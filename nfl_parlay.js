@@ -50,8 +50,9 @@
   const shortfall=requested-legs.length;
   return {legs,requested,shortfall,reason:shortfall?'Only '+legs.length+' supported distinct '+(mode==='across'?'players from different games':'players in this game')+' available; no filler legs added.':'Research draft generated.'};
  }
- function generateAnytime(candidates,{now=Date.now()}={}){
-  const empty=reason=>({legs:[],requested:5,shortfall:5,reason});
+ function generateAnytime(candidates,{now=Date.now(),count=5}={}){
+  const requested=Number.isInteger(count)&&count>=2&&count<=10?count:5;
+  const empty=reason=>({legs:[],requested,shortfall:requested,reason});
   if(!finite(now)||!Array.isArray(candidates)||typeof top?.select!=='function'||typeof board?.isReserveQuarterback!=='function')return empty('Current anytime-TD research rankings are unavailable. Scores are not touchdown probabilities.');
   const signatures=new Map(),ambiguous=new Set(),blocked=/^(OUT|INACTIVE|SUSPENDED|IR|PUP|RES|DEV|CUT|RET|EXE|TRD|TRT|DOUBTFUL)$/;
   for(const c of candidates){const key=fixtureId(c?.fixture);if(!key)continue;const signature=JSON.stringify([c.fixture.home,c.fixture.away,c.fixture.kickoff_at]);if(signatures.has(key)&&signatures.get(key)!==signature)ambiguous.add(key);else signatures.set(key,signature)}
@@ -69,8 +70,8 @@
   });
   // Reuse the board's ordering and player deduplication. Its QUESTIONABLE and
   // practice flags stay visible; TD research does not require yardage history.
-  const legs=top.select({candidates:pool},'TD',5),shortfall=5-legs.length;
-  return {legs,requested:5,shortfall,reason:(shortfall?'Only '+legs.length+' qualifying anytime-TD plays; no filler legs added. ':'')+'Scores are research rankings, not touchdown probabilities.'};
+  const legs=top.select({candidates:pool},'TD',requested),shortfall=requested-legs.length;
+  return {legs,requested,shortfall,reason:(shortfall?'Only '+legs.length+' qualifying anytime-TD plays; no filler legs added. ':'')+'Scores are research rankings, not touchdown probabilities.'};
  }
  function validGroup(group){
   const p=group?.parlay;if(!id(group?.gameId)||!p||!Number.isSafeInteger(p.count)||p.count<1000||!Number.isInteger(p.legs)||p.legs<1||p.legs>10)return false;
