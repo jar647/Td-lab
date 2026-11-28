@@ -1,4 +1,4 @@
-/* Fixed five-scorer TD drafts use rankings and actual book prices, never invented TD simulations. */
+/* Anytime TD drafts use rankings and actual book prices, never invented TD simulations. */
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ui=require('./nfl_anytime_parlay_ui.js');
@@ -47,7 +47,7 @@ function mount(overrides={}){
 const count=view=>(view.host.innerHTML.match(/data-td-parlay-key=/g)||[]).length;
 function noTDProbability(view){
  assert.doesNotMatch(view.host.innerHTML+view.result.innerHTML,/All legs win:|% simulated|simulated wins|simulated hit frequency|Model is [^<]*percentage points/);
- assert.doesNotMatch(view.host.innerHTML,/data-td-parlay-(?:line|simulate|count|mode|replace)(?:=|\s|>)/);
+ assert.doesNotMatch(view.host.innerHTML,/data-td-parlay-(?:line|simulate|mode|replace)(?:=|\s|>)/);
  assert.equal(typeof view.controller.simulate,'undefined','TD draft has no unsupported simulation method');
 }
 
@@ -68,6 +68,24 @@ for(const saved of view.picks.slice(1)){
  assert(!Object.hasOwn(saved,'overOdds'),'a TD YES selection must not become a yardage OVER leg');
 }
 view.controller.destroy();assert.equal(Object.keys(view.host.listeners).length,0);
+
+const expanded=mount({candidates:[...candidates(),...Array.from({length:5},(_,i)=>candidate('extra-'+i,89-i,'CD'))]});
+assert.match(expanded.host.innerHTML,/data-td-parlay-count/);
+for(let size=2;size<=10;size++)assert.match(expanded.host.innerHTML,new RegExp('<option value="'+size+'"'));
+expanded.host.listeners.change({target:{dataset:{tdParlayCount:''},value:'10'}});
+const ten=expanded.controller.generate();
+assert.equal(ten.length,10);assert.equal(new Set(ten.map(c=>c.p.player_id)).size,10);
+assert.equal(count(expanded),10);assert.equal(expanded.controller.add(),true);
+assert.equal(expanded.picks.length,11);
+assert(expanded.picks.slice(1).every(p=>p.parlaySize===10&&p.parlayType==='anytime_td'));
+expanded.input('tdParlayCombined','+500');
+expanded.odds(ten[0].key,'+150');
+expanded.input('tdParlayCombined','+500');
+expanded.host.listeners.change({target:{dataset:{tdParlayCount:''},value:'2'}});
+assert.equal(expanded.controller.add(),false);
+assert.equal(expanded.controller.generate().length,2);
+assert.equal(expanded.combined.value,'');assert.equal(expanded.oddsNodes.get(ten[0].key).value,'');
+expanded.controller.destroy();
 
 const pending=mount({ready:true,tdReady:false});assert.deepEqual(pending.controller.generate(),[],'explicit TD unavailability overrides generic ready');assert.equal(pending.controller.add(),false);pending.controller.destroy();
 const legacy=mount();delete legacy.state.tdReady;assert.equal(legacy.controller.generate().length,5,'legacy ready fallback remains supported');legacy.controller.destroy();
@@ -116,4 +134,4 @@ const malicious=mount({candidates:[...candidates().slice(0,4),candidate('unsafe'
 
 const browser={PropShopNFLParlay:require('./nfl_parlay.js'),CookItUpPricing:require('./market_odds.js')};
 vm.runInNewContext(fs.readFileSync('nfl_anytime_parlay_ui.js','utf8'),browser);assert.equal(typeof browser.PropShopNFLAnytimeParlayUI.create,'function');
-console.log('NFL anytime TD UI: fixed board top five, pending-yardage independence, honest book payout, exact saved legs, input persistence and source/ranking/kickoff guards PASS');
+console.log('NFL anytime TD UI: 2–10 board selections, pending-yardage independence, honest book payout, exact saved legs, input persistence and source/ranking/kickoff guards PASS');
