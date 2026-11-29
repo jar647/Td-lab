@@ -56,13 +56,13 @@ function captureSources(now=Date.now(),overrides={}){
   const feed=overrides.nflInputs?.feed||read('data/matchups.json',[]),status=overrides.nflInputs?.status||read('data/status.json'),games=overrides.nflInputs?.games||read('data/game_picks.json');if(!fresh(status.generated_at,now,48)||!fresh(games.generated_at,now,48)){coverage.push({sport:'NFL',status:'stale',reason:'NFL feed older than 48 hours'});return;}
   const topPlays=require('../nfl_top_plays'),engine=overrides.nflEngine||require('../nfl_game_engine'),goal=require('../nfl_goal1');
   const records=topPlays.mergeRecords(feed,status.rosterPlayers||[]);
-  const modelVersion='nfl-analyst-'+hash(['nfl_top_plays.js','nfl_goal1.js','nfl_game_engine.js']);
-  const topPlaysVersion='nfl-top-plays-'+hash(['nfl_top_plays.js','nfl_goal1.js','nfl_player_board.js','nfl_td_matchup.js','nfl_game_engine.js']);
+  const modelVersion='nfl-analyst-'+hash(['nfl_top_plays.js','nfl_goal1.js','nfl_game_engine.js','nfl_prop_weather.js']);
+  const topPlaysVersion='nfl-top-plays-'+hash(['nfl_top_plays.js','nfl_goal1.js','nfl_player_board.js','nfl_td_matchup.js','nfl_game_engine.js','nfl_prop_weather.js']);
   const due=(games.games||[]).filter(g=>Date.parse(g.kickoff_at)>now&&Date.parse(g.kickoff_at)<now+7*86400000);
   for(const g of due){const pool=records.filter(p=>[g.home,g.away].includes(p.team)&&[g.home,g.away].includes(p.opp));if(!pool.length)continue;
    let sim=null;
    try{
-   sim=engine.simulate(pool,10000,982451653,[],{collectSettlements:true});const lookup=new Map(sim.markets.map(x=>[x.id+'|'+x.market+'|'+x.line,x]));
+   sim=engine.simulate(pool,10000,982451653,[],{collectSettlements:true,weatherFixture:g,weatherNow:now});const lookup=new Map(sim.markets.map(x=>[x.id+'|'+x.market+'|'+x.line,x]));
    const candidates=pool.flatMap(p=>topPlays.defs.map(d=>topPlays.choose(p,d,lookup)).filter(Boolean)).sort((a,b)=>b.score-a.score);
    const selected=new Map([...goal.rankPlayers(candidates,3),...goal.buildTicket(candidates,4)].map(c=>[goal.marketId(c),c]));
    for(const c of [...selected.values()].filter(c=>recommendationScore(c.researchScore,goal.MIN_SCORE)))picks.push({sport:'NFL',board:'Game analyst (top 3/default ticket)',gameId:g.game_id,startsAt:g.kickoff_at,playerId:String(c.p.player_id),player:c.p.player,team:c.p.team,market:c.d.key,side:'at_least',line:c.line,score:c.researchScore,scoreKind:'NFL matchup score /100',modelVersion,label:c.p.player+' '+c.line+'+ '+c.d.label,reason:c.reasons.join(' '),probability:c.scenarioRate,inputs:{feed:status.generated_at,games:games.generated_at,rawRank:c.score}});
@@ -80,7 +80,7 @@ function captureSources(now=Date.now(),overrides={}){
      if(!recommendationScore(c.researchScore,goal.MIN_SCORE)||!['rushYards','recYards','receptions','passYards','anytime_td'].includes(c.market)||!(c.market==='anytime_td'?c.side==='winner':c.side==='at_least'&&Number.isFinite(c.line)&&c.line>0))continue;
      const touchdown=c.market==='anytime_td';
 
-     picks.push({sport:'NFL',board:'Game top plays',gameId:g.game_id,startsAt:g.kickoff_at,playerId:String(c.p.player_id),player:c.p.player,team:c.p.team,opponent:c.p.opp,market:c.market,side:c.side,line:touchdown?null:c.line,score:c.researchScore,scoreKind:'NFL matchup score /100',modelVersion:topPlaysVersion,label:touchdown?c.p.player+' anytime rushing/receiving TD':c.p.player+' '+c.line+'+ '+c.d.label,reason:(c.reasons||[]).join(' '),...(Number.isFinite(c.scenarioRate)?{probability:c.scenarioRate}:{}),inputs:{feed:status.generated_at,games:games.generated_at,category:c.category,rawRank:c.score,rating:c.rating||null,roleLabel:c.roleLabel||null,opponentContext:c.opponentContext||null,depthChart:c.p.depthChart||null}});
+     picks.push({sport:'NFL',board:'Game top plays',gameId:g.game_id,startsAt:g.kickoff_at,playerId:String(c.p.player_id),player:c.p.player,team:c.p.team,opponent:c.p.opp,market:c.market,side:c.side,line:touchdown?null:c.line,score:c.researchScore,scoreKind:'NFL matchup score /100',modelVersion:topPlaysVersion,label:touchdown?c.p.player+' anytime rushing/receiving TD':c.p.player+' '+c.line+'+ '+c.d.label,reason:(c.reasons||[]).join(' '),...(Number.isFinite(c.scenarioRate)?{probability:c.scenarioRate}:{}),inputs:{feed:status.generated_at,games:games.generated_at,category:c.category,rawRank:c.score,weatherRank:c.weatherRank??null,weatherEffects:sim?.weatherEffects??null,rating:c.rating||null,roleLabel:c.roleLabel||null,opponentContext:c.opponentContext||null,depthChart:c.p.depthChart||null}});
     }
    }catch(error){coverage.push({sport:'NFL',gameId:g.game_id,status:'partial',reason:'Game top plays withheld: '+error.message})}
   }

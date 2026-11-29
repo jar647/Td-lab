@@ -58,7 +58,7 @@
    try{for(const [id,group]of groups){const fixture=group[0].c.fixture,players=state.records.filter(p=>p.market==='ATD'&&((p.team===fixture.home&&p.opp===fixture.away)||(p.team===fixture.away&&p.opp===fixture.home)));
      const s=await new Promise((resolve,reject)=>{const worker=workerFactory(),job={worker,reject,timer:setTimeout(()=>{worker.terminate();reject(Error('Simulation timed out. Try again.'))},45000)};active.push(job);
       worker.onerror=()=>reject(Error('Ticket simulation failed.'));worker.onmessage=e=>{clearTimeout(job.timer);worker.terminate();active=active.filter(j=>j!==job);const r=e.data?.result;if(e.data?.requestId!==token||r?.count!==10000||r.seed!==982451653||!r.modelVersion)reject(Error('Invalid simulation response.'));else resolve(r)};
-      worker.postMessage({players,count:10000,seed:982451653,selected:[],requestId:token,options:{collectPlayerOutcomes:group.map(l=>({id:l.id,market:l.market}))}});});
+      worker.postMessage({players,count:10000,seed:982451653,selected:[],requestId:token,options:{weatherFixture:fixture,weatherNow:now(),collectPlayerOutcomes:group.map(l=>({id:l.id,market:l.market}))}});});
      if(token!==generation)return;simulations.set(id,s);}
     if(stamp!==fingerprint()||legs.some(l=>Date.parse(l.c.fixture.kickoff_at)<=now()))throw Error('The slip, research or kickoff status changed. Run a fresh check.');
     result=analyze(legs,simulations);render();

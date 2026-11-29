@@ -1,9 +1,9 @@
 /* Shared NFL game-first player research. Matchup scores never use prices. */
 (function(root,factory){
  const node=typeof module==='object'&&module.exports;
- const api=factory(node?require('./nfl_goal1.js'):root.PropVaultGoal1,node?require('./nfl_player_board.js'):root.PropShopNFLBoard,node?require('./nfl_td_matchup.js'):root.PropShopNFLTD);
+ const api=factory(node?require('./nfl_goal1.js'):root.PropVaultGoal1,node?require('./nfl_player_board.js'):root.PropShopNFLBoard,node?require('./nfl_td_matchup.js'):root.PropShopNFLTD,node?require('./nfl_prop_weather.js'):root.PropShopNFLPropWeather);
  if(node)module.exports=api;root.PropShopNFLTopPlays=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(goal,board,td){
+})(typeof globalThis!=='undefined'?globalThis:this,function(goal,board,td,weather){
 'use strict';
 const categories=['ALL','PASS','RUSH','REC','CATCH','TD'];
 const defs=[
@@ -71,7 +71,7 @@ function choose(p,d,scenarioLookup,options={}){
  if(last.length<5)risks.push('Limited recent sample.');
  return {p,d,line:best.line,score,researchScore,reasons,risks,hits:best.hits,sample,injuryFlag,scenarioRate:best.scenarioRate,modeledMean:best.modeledMean};
 }
-function order(a,b){return b.researchScore-a.researchScore||b.score-a.score||String(a.key).localeCompare(String(b.key));}
+function order(a,b){return (b.weatherRank??b.researchScore)-(a.weatherRank??a.researchScore)||b.score-a.score||String(a.key).localeCompare(String(b.key));}
 function selectionLimit(category){return category==='TD'?10:3}
 function select(result,category='ALL',limit=selectionLimit(category)){
  if(!categories.includes(category))return [];
@@ -124,7 +124,7 @@ function build(records,fixture,simulation,options={}){
   const key=String(row.id)+'|'+row.market+'|'+row.line;
   if(lookup.has(key)||duplicates.has(key)){lookup.delete(key);duplicates.add(key)}else lookup.set(key,row);
  }
- const candidates=[],parlayCandidates=[];
+ const candidates=[],parlayCandidates=[],weatherEffects=weather?.effects(verified,now);
  try{
   for(const d of defs){
    const rows=board.rows(records,d.ratio,{game:gameKey(verified),excluded:p=>excluded(options,p,d.ratio,'',d.key)});
@@ -144,7 +144,9 @@ function build(records,fixture,simulation,options={}){
    if(observed.length)reasons.push('Scored a rushing/receiving TD in '+hits+' of '+observed.length+' known recent appearances.');
    else reasons.push('Recent rushing/receiving TD outcomes are unavailable; no historical hit rate is inferred.');
    const risks=['Game-day active and starting status remain unconfirmed.'];if(String(p.availability).toUpperCase()==='QUESTIONABLE'||String(p.injuryReportStatus).toUpperCase()==='QUESTIONABLE')risks.push('QUESTIONABLE: verify the official active list.');
-   candidates.push({p,d:{key:'anytime_td',label:'anytime rushing/receiving TD',ratio:'TD'},line:null,score:row.score,researchScore:row.score,reasons,risks,hits,sample:observed.length,scenarioRate:null,key,market:'anytime_td',category:'TD',side:'winner',rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives:[]});
+   const weatherRank=weather?.tdRank(row.score,p,weatherEffects);
+   if(weatherEffects)reasons.push('Kickoff weather changes ordering using the player’s rushing and receiving red-zone roles. Matchup score stays separate.');
+   candidates.push({p,...(weatherEffects?{weatherRank}:{}),d:{key:'anytime_td',label:'anytime rushing/receiving TD',ratio:'TD'},line:null,score:row.score,researchScore:row.score,reasons,risks,hits,sample:observed.length,scenarioRate:null,key,market:'anytime_td',category:'TD',side:'winner',rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives:[]});
   }
  }catch{return empty('Player eligibility or exclusion evidence is unavailable.');}
  candidates.sort(order);

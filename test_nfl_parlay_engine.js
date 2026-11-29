@@ -98,3 +98,27 @@ const tenLegs=tenLineup.map(p=>leg(p.player_id,p.pos==='QB'?'passYards':'recYard
 const tenResult=engine.simulate(tenLineup,count,seed,[],{parlayLegs:tenLegs});
 assert.equal(tenResult.parlay.legs,10);partition(tenResult);
 assert.throws(()=>engine.simulate(tenLineup,count,seed,[],{parlayLegs:[...tenLegs,tenLegs[0]]}),/Parlay/);
+
+const weatherNow=Date.parse('2026-11-29T17:00:00Z');
+const weatherFixture={home:'A',away:'B',kickoff_at:'2026-11-29T18:25:00Z',
+ model_inputs:{research_context:{venue:{roof:'outdoors'},weather:{
+  available:true,source:'National Weather Service hourly forecast',
+  updated_at:'2026-11-29T15:00:00Z',forecast_time:'2026-11-29T18:00:00Z',
+  wind_mph:30,temperature_f:18,condition:'Snow',precipitation_probability:90
+ }}}};
+const wet=engine.simulate(lineup,count,seed,selected,{collectSettlements:true,weatherNow,weatherFixture});
+assert.match(wet.modelVersion,/-weather-v1$/);
+assert.equal(wet.audit.passingReceivingConservation,true);
+for(const market of ['passYards','recYards','receptions']){
+ const playerId=market==='passYards'?'A-qb':'A-wr';
+ const mean=result=>result.markets.find(row=>row.id===playerId&&row.market===market).modeledMean;
+ assert(mean(wet)<mean(base),market+' responds to strong wind and snow');
+}
+assert(wet.teams[0].scenarioAvgRushes>base.teams[0].scenarioAvgRushes);
+assert.notEqual(wet.markets.find(row=>row.id==='A-rb'&&row.market==='rushYards').modeledMean,
+ base.markets.find(row=>row.id==='A-rb'&&row.market==='rushYards').modeledMean);
+for(const fixture of [{...weatherFixture,home:'C'},
+ {...weatherFixture,kickoff_at:'2026-11-30T18:25:00Z'},
+ {...weatherFixture,model_inputs:{research_context:{...weatherFixture.model_inputs.research_context,venue:{roof:'closed'}}}}]){
+ assert.deepEqual(engine.simulate(lineup,count,seed,selected,{collectSettlements:true,weatherNow,weatherFixture:fixture}),base);
+}
