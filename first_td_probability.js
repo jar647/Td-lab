@@ -5,13 +5,16 @@
  const PLAYING=new Set(['ROSTER_ACTIVE','QUESTIONABLE']);
  const finite=(value)=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value));
 
- function estimate(gameRecords,allRecords){
+ const propWeather=typeof module==='object'&&module.exports?require('./nfl_prop_weather.js'):root.PropShopNFLPropWeather;
+ function estimate(gameRecords,allRecords,fixture,now=Date.now()){
   const game=Array.isArray(gameRecords)?gameRecords:[];
   const slate=Array.isArray(allRecords)?allRecords:[];
   const eligible=game.filter(r=>r&&r.market==='ATD'&&POSITIONS.has(String(r.pos||'').toUpperCase())&&PLAYING.has(String(r.availability||'').toUpperCase())&&r.playerAppearancesVerified!==false&&finite(r.playerRz)&&Number(r.playerRz)>=0&&finite(r.rzshare)&&Number(r.rzshare)>=0&&finite(r.tdallowed)&&finite(r.rzallowed)&&Number(r.rzallowed)>0&&finite(r.games)&&Number(r.games)>0);
   const teams=[...new Set(game.filter(r=>r&&r.team&&r.opp).map(r=>String(r.team)))];
   if(teams.length!==2)return {status:'insufficient_data',reason:'A complete two-team matchup was not identified.',players:[]};
 
+  const adjustment=fixture&&teams.includes(fixture.home)&&teams.includes(fixture.away)&&fixture.home!==fixture.away
+   ?propWeather?.effects(fixture,now):null;
   // Require broad red-zone usage coverage on both offenses. Missing players
   // must not disappear from the first-scorer denominator silently.
   const coverage={};
@@ -58,7 +61,7 @@
    const questionable=String(r.availability).toUpperCase()==='QUESTIONABLE';
    // This is conditional on the player being active. Do not invent an
    // availability probability from an injury designation.
-   const hazard=Math.max(0,workload*conversion);
+   const hazard=Math.max(0,workload*conversion*(propWeather?.tdExposure(r,adjustment)??1));
    players.push({record:r,hazard,conversion,workload,questionable});
   }
   const total=players.reduce((sum,p)=>sum+p.hazard,0);
@@ -66,7 +69,7 @@
   const anyTrackedTd=1-Math.exp(-total);
   for(const p of players)p.probability=anyTrackedTd*p.hazard/total;
   players.sort((a,b)=>b.probability-a.probability||String(a.record.player).localeCompare(String(b.record.player)));
-  return {status:'uncalibrated',reason:'Experimental competing-risk estimate: red-zone workload × opponent position TD conversion. First-score order has not passed independent holdout calibration; defensive/special-teams scores and untracked players are not modeled.',coverage,trackedTdProbability:anyTrackedTd,players};
+  return {status:'uncalibrated',reason:'Experimental competing-risk estimate: red-zone workload × opponent position TD conversion. First-score order has not passed independent holdout calibration; defensive/special-teams scores and untracked players are not modeled.',coverage,trackedTdProbability:anyTrackedTd,players,...(adjustment?{weatherEffects:adjustment}:{})};
  }
 
  const api={estimate};

@@ -1,13 +1,13 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CoOk It Up | Game Analyst</title><style>:root{font-family:system-ui;background:#07120f;color:#e9fff3}*{box-sizing:border-box}body{margin:0}header{padding:22px 16px;background:#0d2119;border-bottom:1px solid #285440}main{max-width:800px;margin:auto;padding:18px}h1{margin:0;font-size:25px}h1 span{color:#27e59a}.sub{color:#a1b9ad;font-size:13px;line-height:1.5}.panel{border:1px solid #2b5342;background:#10241b;border-radius:15px;padding:17px;margin:13px 0}select,button,input{width:100%;padding:14px;background:#0a1912;color:white;border:1px solid #39634c;border-radius:10px;font-size:16px}input{padding:12px;background:#0a1912;color:#fff;border:1px solid #39634c;border-radius:9px;font-size:16px}button{background:#16d98a;color:#062017;font-weight:850;margin-top:12px;cursor:pointer}.leg{border-top:1px solid #31523e;padding:15px 0}.pick{color:#48f3ab;font-size:21px;font-weight:800}.small{font-size:12px;color:#b2cabc}.warning{color:#ffd083}.reason{line-height:1.55;font-size:14px}a{color:#4be9a6}.status{padding:10px 0;color:#b8d0c1}</style></head><body><header><h1><img src="./cook-it-up-mark.svg" alt="" width="32" height="32" style="vertical-align:middle;margin-right:6px">CoOk <span style="color:#ffad36">It Up</span></h1><div class="sub">GAME ANALYST · Evidence-led player props · No sportsbook odds needed</div></header><main><a href="./">← Main app</a> · <a href="./results.html?sport=NFL">📊 Recorded recommendation results</a><section class="panel"><h2>Game-first matchup research</h2><p class="sub">Choose a matchup. The analyst evaluates recent production, usage, opponent tendencies, and injury uncertainty before selecting alternate lines. Player prop recommendations require a matchup score of at least 60/100. You make the final betting decision.</p><select id="game"><option value="">Loading matchups…</option></select><button id="build">Analyze game & build research ticket</button><div id="status" class="status"></div><div id="feedHealth" class="warning" role="status" aria-live="polite"></div><div id="validationStatus" class="sub" aria-live="polite">Probability validation: checking forward results…</div></section><section id="results"></section><p class="sub">Research tool, not a guarantee. Historical performance is not a calibrated probability. Data source: existing CoOk It Up matchup feed. Verify official active/inactive lists before placing a bet.</p></main><script src="./nfl_game_engine.js?v=nfl-ten-legs-v1"></script><script src="./nfl_goal1.js?v=nfl-prop-score60-v1"></script><script src="./nfl_td_matchup.js?v=nfl-full-boards-v1"></script><script src="./nfl_player_board.js?v=nfl-full-boards-v1"></script><script src="./nfl_top_plays.js?v=nfl-ten-legs-v1"></script><script src="./quick_slip.js?v=score-badge-v1"></script><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CoOk It Up | Game Analyst</title><style>:root{font-family:system-ui;background:#07120f;color:#e9fff3}*{box-sizing:border-box}body{margin:0}header{padding:22px 16px;background:#0d2119;border-bottom:1px solid #285440}main{max-width:800px;margin:auto;padding:18px}h1{margin:0;font-size:25px}h1 span{color:#27e59a}.sub{color:#a1b9ad;font-size:13px;line-height:1.5}.panel{border:1px solid #2b5342;background:#10241b;border-radius:15px;padding:17px;margin:13px 0}select,button,input{width:100%;padding:14px;background:#0a1912;color:white;border:1px solid #39634c;border-radius:10px;font-size:16px}input{padding:12px;background:#0a1912;color:#fff;border:1px solid #39634c;border-radius:9px;font-size:16px}button{background:#16d98a;color:#062017;font-weight:850;margin-top:12px;cursor:pointer}.leg{border-top:1px solid #31523e;padding:15px 0}.pick{color:#48f3ab;font-size:21px;font-weight:800}.small{font-size:12px;color:#b2cabc}.warning{color:#ffd083}.reason{line-height:1.55;font-size:14px}a{color:#4be9a6}.status{padding:10px 0;color:#b8d0c1}</style></head><body><header><h1><img src="./cook-it-up-mark.svg" alt="" width="32" height="32" style="vertical-align:middle;margin-right:6px">CoOk <span style="color:#ffad36">It Up</span></h1><div class="sub">GAME ANALYST · Evidence-led player props · No sportsbook odds needed</div></header><main><a href="./">← Main app</a> · <a href="./results.html?sport=NFL">📊 Recorded recommendation results</a><section class="panel"><h2>Game-first matchup research</h2><p class="sub">Choose a matchup. The analyst evaluates recent production, usage, opponent tendencies, and injury uncertainty before selecting alternate lines. Player prop recommendations require a matchup score of at least 60/100. You make the final betting decision.</p><select id="game"><option value="">Loading matchups…</option></select><button id="build">Analyze game & build research ticket</button><div id="status" class="status"></div><div id="feedHealth" class="warning" role="status" aria-live="polite"></div><div id="validationStatus" class="sub" aria-live="polite">Probability validation: checking forward results…</div></section><section id="results"></section><p class="sub">Research tool, not a guarantee. Historical performance is not a calibrated probability. Data source: existing CoOk It Up matchup feed. Verify official active/inactive lists before placing a bet.</p></main><script src="./nfl_prop_weather.js?v=prop-weather-v2"></script><script src="./nfl_game_engine.js?v=prop-weather-v2"></script><script src="./nfl_goal1.js?v=nfl-prop-score60-v1"></script><script src="./nfl_td_matchup.js?v=nfl-full-boards-v1"></script><script src="./nfl_player_board.js?v=nfl-full-boards-v1"></script><script src="./nfl_top_plays.js?v=prop-weather-v2"></script><script src="./quick_slip.js?v=score-badge-v1"></script><script>
 const $=id=>document.getElementById(id);let players=[];let exclusions=new Set();let feedMeta=null;let currentModel=null;let currentJoint=null;let validationGate=null;let desiredLegs=4;let gameLeg=null;let gamePicksByKey=new Map();let manualLines=new Map();let windowLastMatchup=null;
 const n=v=>v===null||v===undefined||v===''?null:(Number.isFinite(Number(v))?Number(v):null);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const defs=PropShopNFLTopPlays.defs;
 const choose=PropShopNFLTopPlays.choose;
-function invokeGameWorker(gamePlayers,count,selected){
+function invokeGameWorker(gamePlayers,count,selected,game){
  return new Promise((resolve,reject)=>{
   if(typeof Worker==='undefined'){reject(Error('Web Workers are unavailable on this browser'));return}
-  const worker=new Worker('./nfl_game_worker.js?v=nfl-ten-legs-v1');
+  const worker=new Worker('./nfl_game_worker.js?v=prop-weather-v2');
   worker.onmessage=e=>{
    worker.terminate();
    if(e.data&&e.data.error)reject(Error(e.data.error));
@@ -15,7 +15,7 @@ function invokeGameWorker(gamePlayers,count,selected){
    else reject(Error('Invalid simulation response'));
   };
   worker.onerror=e=>{worker.terminate();reject(Error(e.message||'Simulation worker failed'))};
-  worker.postMessage({players:gamePlayers,count,seed:982451653,selected: selected||[],requestId:1});
+  worker.postMessage({players:gamePlayers,count,seed:982451653,selected: selected||[],requestId:1,options:{weatherFixture:gamePicksByKey.get(game),weatherNow:Date.now()}});
  });
 }
 function render(g,sim){
@@ -99,7 +99,7 @@ const gameMarketPanel='<div class="panel"><h2>Optional game-market leg · ML / A
  '<button type="button" id="applyGameMarket">Update game-market leg</button><div id="marketFeedback" class="warning" role="status"></div>'+
  (gameLeg?'<p class="reason">Included: '+esc(gameLeg.name)+' · user-entered line, not an engine recommendation</p>':'')+'</div>';
 const montePanel='<div class="panel"><h2>Game-first Monte Carlo · Research only</h2><p class="sub">Each scenario generates team plays, passing and rushing attempts, player targets and carries, completions and yards. Teammates compete for opportunities; quarterback passing yards depend on completed receivers. These are NOT calibrated probabilities.</p><div id="gameModel" class="reason"></div><label class="small" for="simCount">Game simulations</label><select id="simCount"><option value="10000" selected>10,000 · Standard</option><option value="50000">50,000 · Detailed</option><option value="100000">100,000 · Deep</option></select><button type="button" id="runSim">Run correlated game simulation</button><div id="simResult" class="reason" aria-live="polite"></div></div>';
-function mountMonteCarlo(legs,gamePlayers,initial){
+function mountMonteCarlo(legs,gamePlayers,initial,g){
  const btn=$('runSim');if(!btn)return;
  $('gameModel').innerHTML='<p><strong>Full matchup opportunity forecast</strong></p>'+
   initial.teams.map(t=>'<p><strong>'+esc(t.team)+'</strong>: '+t.estimatedPlays+' plays, ~'+
@@ -130,7 +130,7 @@ function mountMonteCarlo(legs,gamePlayers,initial){
    const requested=Number($('simCount').value);
    const lines=legs.map(c=>({id:String(c.p.player_id||c.p.team+'|'+c.p.player),
                             market:c.d.key,line:c.line}));
-   const response=await invokeGameWorker(gamePlayers,requested,lines);
+   const response=await invokeGameWorker(gamePlayers,requested,lines,g);
    showResult(response);
   }catch(error){currentJoint=null;out.textContent='Game simulation unavailable: '+error.message}
   finally{btn.disabled=false}
@@ -142,7 +142,7 @@ const playerCount=selected.length,ticketCount=playerCount+(gameLeg?1:0);
 if(!selected.length){
  el.innerHTML=scriptPanel+topThreePanel+bestPanel+countPanel+gameMarketPanel+montePanel+
   '<div class="panel"><h2>NO BET</h2><p>No player props met the 60/100 matchup score minimum and research thresholds. The engine did not invent alternatives.</p></div>';
- mountMonteCarlo([],gamePlayers,sim);
+ mountMonteCarlo([],gamePlayers,sim,g);
  mountControls();return;
 }
 const marketLegHtml=gameLeg?'<article class="leg"><div class="small">GAME MARKET · USER ADDED</div><div class="pick">'+
@@ -169,7 +169,7 @@ const ticketHtml='<div class="panel"><h2>Game-first research candidates · '+tic
  }).join('')+marketLegHtml+'</div>';
 el.innerHTML=scriptPanel+topThreePanel+bestPanel+countPanel+ticketHtml+riskPanel+gameMarketPanel+montePanel;
 mountControls();
-mountMonteCarlo(selected,gamePlayers,sim);
+mountMonteCarlo(selected,gamePlayers,sim,g);
 for(const btn of el.querySelectorAll('.exclude'))btn.onclick=()=>{
  exclusions.add(btn.dataset.key);render(g,sim)
 };
@@ -261,7 +261,7 @@ $('build').onclick=async()=>{
  $('results').innerHTML='<div class="panel"><h2>Analyzing both offenses</h2><p class="sub">Simulating team plays, game script, opportunities, player yards and correlations before assembling research candidates.</p></div>';
  try{
   const gamePlayers=players.filter(p=>p.team+'-'+p.opp===g||p.opp+'-'+p.team===g);
-  const sim=await invokeGameWorker(gamePlayers,10000,[]);
+  const sim=await invokeGameWorker(gamePlayers,10000,[],g);
   currentModel=sim;
   render(g,sim);
   $('results').scrollIntoView({behavior:'smooth'});

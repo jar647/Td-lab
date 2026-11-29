@@ -178,7 +178,7 @@
       results.set(group.id,r);pump();
      };
      const players=s.records.filter(p=>p.market==='ATD'&&((p.team===group.fixture.home&&p.opp===group.fixture.away)||(p.team===group.fixture.away&&p.opp===group.fixture.home)));
-     try{worker.postMessage({players,count:10000,seed:982451653,selected:[],options:{collectSettlements:true,collectPlayerOutcomes:[...group.markets.values()]},requestId:runToken})}catch{stop('Offered options could not be simulated.');return}
+     try{worker.postMessage({players,count:10000,seed:982451653,selected:[],options:{weatherFixture:group.fixture,weatherNow:now(),collectSettlements:true,collectPlayerOutcomes:[...group.markets.values()]},requestId:runToken})}catch{stop('Offered options could not be simulated.');return}
     }
     if(!queue.length&&!task.active.size){
      const currentState=state();if(!currentState.ready||currentState.signature!==source){stop('The player or game sources changed. Recheck your book options.');return}
@@ -239,7 +239,7 @@
      };
      worker.onerror=()=>stop('Ticket simulation failed; no partial ticket percentage is shown.');
      const players=s.records.filter(p=>p.market==='ATD'&&((p.team===group.fixture.home&&p.opp===group.fixture.away)||(p.team===group.fixture.away&&p.opp===group.fixture.home)));
-     try{worker.postMessage({players,count:10000,seed:982451653,selected:[],options:{parlayLegs:group.legs},requestId:runToken})}
+     try{worker.postMessage({players,count:10000,seed:982451653,selected:[],options:{weatherFixture:group.fixture,weatherNow:now(),parlayLegs:group.legs},requestId:runToken})}
      catch{stop('Ticket simulation unavailable.');return}
     }
     if(!queue.length&&!task.active.size){

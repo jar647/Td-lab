@@ -39,8 +39,8 @@ const injured=game.map(r=>({...r,availability:'OUT'}));
 assert.equal(estimate(injured,all).status,'insufficient_data');
 
 const ui=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
-assert.match(ui,/<script src=\"\.\/first_td_probability\.js\"><\/script>/);
-assert.match(ui,/FirstTDProbability\.estimate\(gameRecords,autoRecords\)/);
+assert.match(ui,/<script src=\"\.\/first_td_probability\.js\?v=prop-weather-v2\"><\/script>/);
+assert.match(ui,/FirstTDProbability\.estimate\(gameRecords,autoRecords,fixture\)/);
 assert.match(ui,/id=\"firstTDProbabilityPanel\"/);
 assert.match(ui,/renderFirstTdProbability\(\)/);
 assert.match(ui,/BEST UNCALIBRATED ESTIMATE/);

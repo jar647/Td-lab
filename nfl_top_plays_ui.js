@@ -39,7 +39,7 @@
   }
   function sourceSignature(x){
    const excluded=(x.state.records||[]).filter(r=>typeof x.state.excluded==='function'&&x.state.excluded(r)).map(r=>String(r.player_id||r.player)).sort();
-   return JSON.stringify([x.state.feedGeneratedAt,x.state.fixturesGeneratedAt,x.state.fixtures,excluded]);
+   return JSON.stringify([x.state.feedGeneratedAt,x.state.fixturesGeneratedAt,x.state.fixtures,excluded,(x.state.fixtures||[]).map(g=>options.describeWeather?.(g,null,now()))]);
   }
   function cancel(){if(pending){for(const worker of pending.active.values())worker.terminate();pending.resolve(null);pending=null}generation++}
   function schedule(){
@@ -178,7 +178,7 @@
      }
      worker.onmessage=e=>finish(e.data?.result||null);worker.onerror=()=>finish(null);
      try{worker.postMessage({players:x.state.records.filter(r=>r.market==='ATD'&&pair(r)===gameKey&&
-      !(typeof x.state.excluded==='function'&&x.state.excluded(r))),count:10000,seed:982451653,selected:[],options:{collectSettlements:true},requestId:token})}
+      !(typeof x.state.excluded==='function'&&x.state.excluded(r))),count:10000,seed:982451653,selected:[],options:{collectSettlements:true,weatherFixture:game,weatherNow:now()},requestId:token})}
      catch{finish(null)}
     }
     if(!batch.active.size&&!batch.queue.length&&pending===batch){pending=null;result=snapshot();render();schedule();resolve(result)}

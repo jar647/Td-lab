@@ -12,9 +12,9 @@ const forecast = {
 function game(weather = forecast, roof = 'outdoors') {
   return { kickoff_at, model_inputs: { research_context: { weather, venue: { roof } } } };
 }
-assert.match(describe(game(), 'passYards', now), /Wind 18 mph.*70% precipitation.*Snow.*downfield efficiency/);
-assert.match(describe(game(), 'rushYards', now), /Review rushing workload/);
-assert.match(describe(game(), 'anytime_td', now), /Review team scoring outlook and goal-line role/);
+assert.match(describe(game(), 'passYards', now), /Wind 18 mph.*70% precipitation.*Snow.*efficiency adjusted/);
+assert.match(describe(game(), 'rushYards', now), /Rushing workload and efficiency/);
+assert.match(describe(game(), 'anytime_td', now), /Weather-adjusted TD ordering/);
 assert.match(describe(game(forecast, 'closed'), 'anytime_td', now), /Indoor venue$/);
 assert.equal(describe(game(), 'anytime_td', Date.parse(kickoff_at)), '');
 for (const override of [
@@ -25,3 +25,9 @@ for (const override of [
   assert.match(describe(game({ ...forecast, ...override }), 'anytime_td', now), /Verified forecast unavailable$/);
 }
 console.log('NFL prop weather: kickoff hour, age, source, indoor and market context checks passed');
+
+const { effects, tdRank }=require('./nfl_prop_weather.js');
+const adjustment=effects(game(),now);
+assert(tdRank(90,{pos:'WR',playerRz:2,playerRzTargets:2},adjustment)<
+ tdRank(88,{pos:'RB',playerRz:3,playerRzTargets:0},adjustment));
+assert.equal(tdRank(90,{pos:'WR'},effects(game(forecast,'dome'),now)),90);

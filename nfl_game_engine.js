@@ -5,6 +5,7 @@
 */
 (function(root){
 "use strict";
+const propWeather=typeof module==='object'&&module.exports?require('./nfl_prop_weather.js'):root.PropShopNFLPropWeather;
 const LEGACY_MODEL_VERSION='game-first-volume-v4-depth-chart-qb';
 const MODEL_VERSION='game-first-volume-v5-counts-catch';
 const DEFAULT_EFFICIENCY_PROFILE='sample_counts';
@@ -212,6 +213,10 @@ function build(records,options={}){
 function simulate(records,count=10000,seed=1307,selected=[],options={}){
  if(!Number.isInteger(count)||count<1000||count>100000)throw Error('Simulation count must be 1,000 to 100,000');
  const model=build(records,options),random=rng(seed);
+ const fixture=options.weatherFixture;
+ const weather=fixture&&model.teams.map(t=>t.team).sort().join('|')===[fixture.home,fixture.away].sort().join('|')
+  ?propWeather?.effects(fixture,options.weatherNow??Date.now()):null;
+ const {passShareDelta=0,catchFactor=1,receivingYardsFactor=1,rushingYardsFactor=1}=weather||{};
  const hits=new Map(),totals=new Map(),samples=new Map();
  if(!Array.isArray(selected))throw Error('Selected player props must be an array');
  const selections=selected.map(x=>({id:String(x?.id),market:String(x?.market),
@@ -293,7 +298,7 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
   for(let ti=0;ti<model.teams.length;ti++){
    const t=model.teams[ti];
    const plays=clamp(Math.round(t.pace*Math.exp(paceShock+normal(random)*.07)),35,90);
-   const passRate=clamp(t.passRate+(ti===0?1:-1)*scriptShock*.032+normal(random)*.043,.33,.84);
+   const passRate=clamp(t.passRate+passShareDelta+(ti===0?1:-1)*scriptShock*.032+normal(random)*.043,.33,.84);
    const attempts=randCount(plays,passRate,random),rushes=plays-attempts;
    let qbYards=0,knownReceiving=0,untrackedPassing=0;
    const teamRecFactor=clamp(Math.exp(normal(random)*.12),.68,1.42);
@@ -302,11 +307,11 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
     const to=weighted(t.targetPool.items,t.targetPool.sum,random);
     if(to.p){
      const p=to.p;
-     if(random()<p.catchRate){
-      const yards=clamp(p.ypc*p.recMatch*teamRecFactor*Math.exp(normal(random)*.55-.55*.55/2),0,85);
+     if(random()<p.catchRate*catchFactor){
+      const yards=clamp(p.ypc*p.recMatch*teamRecFactor*receivingYardsFactor*Math.exp(normal(random)*.55-.55*.55/2),0,85);
       p.output.receptions+=1;p.output.recYards+=yards;qbYards+=yards;knownReceiving+=yards;
      }
-    }else if(random()<.65){const yards=clamp(9.5*t.qb.passMatch*teamRecFactor*Math.exp(normal(random)*.55-.15),0,70);qbYards+=yards;untrackedPassing+=yards;}
+    }else if(random()<.65*catchFactor){const yards=clamp(9.5*t.qb.passMatch*teamRecFactor*receivingYardsFactor*Math.exp(normal(random)*.55-.15),0,70);qbYards+=yards;untrackedPassing+=yards;}
    }
    t.qb.output.passYards=qbYards;
    if(Math.abs(qbYards-knownReceiving-untrackedPassing)>1e-7)throw Error('Passing/receiving yard conservation failed');
@@ -314,7 +319,7 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
     const to=weighted(t.carryPool.items,t.carryPool.sum,random);
     if(!to.p)continue;
     const p=to.p;
-    const yards=clamp(p.ypcarry*p.rushMatch*teamRushFactor*Math.exp(normal(random)*.68-.68*.68/2),0,55);
+    const yards=clamp(p.ypcarry*p.rushMatch*teamRushFactor*rushingYardsFactor*Math.exp(normal(random)*.68-.68*.68/2),0,55);
     p.output.rushYards+=yards;
    }
    const scores=sumScores[t.team]||(sumScores[t.team]={plays:0,passes:0,rushes:0,passingYards:0,untrackedPassingYards:0});
@@ -373,12 +378,12 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
   scenarioAvgRushes:Math.round(sumScores[t.team].rushes/count*10)/10
  }));
  const baseVersion=model.efficiencyProfile==='legacy'?LEGACY_MODEL_VERSION:MODEL_VERSION;
- const outputVersion=model.players.some(p=>p.targetMatchup)?baseVersion+'-receiver-target-scenario-v2':baseVersion;
+ const outputVersion=(model.players.some(p=>p.targetMatchup)?baseVersion+'-receiver-target-scenario-v2':baseVersion)+(weather?'-weather-v1':'');
  let fingerprint=2166136261;
- const evidence=JSON.stringify(model.players.map(p=>[p.id,p.team,p.pos,p.pass,p.targets,p.carries,p.catchRate,p.ypc,p.ypcarry,p.passMatch,p.recMatch,p.rushMatch,p.sourceAvailability,...(p.targetMatchup?[p.targetMatchup]:[])]));
+ const evidence=(weather?JSON.stringify(weather):'')+JSON.stringify(model.players.map(p=>[p.id,p.team,p.pos,p.pass,p.targets,p.carries,p.catchRate,p.ypc,p.ypcarry,p.passMatch,p.recMatch,p.rushMatch,p.sourceAvailability,...(p.targetMatchup?[p.targetMatchup]:[])]));
  for(let i=0;i<evidence.length;i++)fingerprint=Math.imul(fingerprint^evidence.charCodeAt(i),16777619);
  const outcomeSetId=[outputVersion,seed,count,(fingerprint>>>0).toString(16)].join('|');
- return {status:'RESEARCH_ONLY_UNCALIBRATED',modelVersion:outputVersion,efficiencyProfile:model.efficiencyProfile,inputAudit:model.players.map(p=>({id:p.id,name:p.name,team:p.team,games:p.gameCount,history:p.history,sourceAvailability:p.sourceAvailability,catchRate:p.catchRate,catchRateEvidence:p.catchRateEvidence,historicalPassingYards:p.historicalPassingYards,historicalPassAttempts:p.historicalPassAttempts,modeledPassAttempts:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?null:p.pass,...(p.targetMatchup?{targetMatchup:p.targetMatchup}:{}),passingMatchupFactor:p.passMatch,receivingMatchupFactor:p.recMatch,rushingMatchupFactor:p.rushMatch,participationAssumption:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?'Not selected as the modeled quarterback; named QB passing and rushing scenarios are unavailable. Game-day starting status is not confirmed.':'Assumes listed eligible player participates; game-day active status is not confirmed'})),audit:{passingReceivingConservation:true},
+ return {status:'RESEARCH_ONLY_UNCALIBRATED',modelVersion:outputVersion,...(weather?{weatherEffects:weather}:{}),efficiencyProfile:model.efficiencyProfile,inputAudit:model.players.map(p=>({id:p.id,name:p.name,team:p.team,games:p.gameCount,history:p.history,sourceAvailability:p.sourceAvailability,catchRate:p.catchRate,catchRateEvidence:p.catchRateEvidence,historicalPassingYards:p.historicalPassingYards,historicalPassAttempts:p.historicalPassAttempts,modeledPassAttempts:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?null:p.pass,...(p.targetMatchup?{targetMatchup:p.targetMatchup}:{}),passingMatchupFactor:p.passMatch,receivingMatchupFactor:p.recMatch,rushingMatchupFactor:p.rushMatch,participationAssumption:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?'Not selected as the modeled quarterback; named QB passing and rushing scenarios are unavailable. Game-day starting status is not confirmed.':'Assumes listed eligible player participates; game-day active status is not confirmed'})),audit:{passingReceivingConservation:true},
   count,seed,teams:summary,markets,unavailableMarkets,
   ...(outcomeRows.size?{outcomeSetId,playerOutcomes:[...outcomeRows].map(([key,values])=>{const [id,market]=JSON.parse(key);return {id,market,values,outcomeSetId}})}:{}),
   ...(settlementBins?{settlements:[...settlementBins].map(([key,bins])=>{
