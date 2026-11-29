@@ -93,6 +93,7 @@
   function card(row,index){
    const p=row.p,alt=chosen(row),isTD=row.market==='anytime_td';
    const fixture=row.fixture||result.fixture;
+   const weather=options.describeWeather?.(fixture,row.market,now());
    const input=inputs(),research=isTD?null:altCards.nfl(row,cache.get(fixtureId(fixture))?.settlements?.find(r=>r.id===String(p.player_id)&&r.market===row.market),{now:now(),sourceUpdatedAt:input.state.feedGeneratedAt,startsAt:fixture?.kickoff_at,maxAgeMs:48*3600000,injuryUnresolved:/OUT|DOUBTFUL|QUESTIONABLE|DNP/.test(String(p.injuryReportStatus)+' '+String(p.injuryPracticeStatus)+' '+String(p.availability))});
    const researchHTML=research?'<p class="muted">Strict OVER '+(alt.line-.5)+' equals '+alt.line+'+ on whole-number results.</p>'+altCards.html(research,{line:alt.line-.5,historyGames:alt.sample,caveats:row.risks||[]}):'';
    const line=isTD?'Anytime rushing / receiving TD':alt.line+'+ '+row.d.label;
@@ -115,6 +116,7 @@
     '<div class="row"><span class="pill">'+(category==='ALL'&&!result?.fixture||index===0?'BEST SINGLE':'#'+(index+1))+'</span><strong class="score mono nfl-top-score">'+row.researchScore+'<small>/100</small></strong></div>'+
     '<h3>'+esc(p.player)+' <span class="pill">'+esc(p.team)+' · '+esc(p.pos)+'</span></h3>'+
     (fixture?'<p class="statsline nfl-top-matchup">'+esc(fixture.away+' @ '+fixture.home)+'</p>':'')+
+    (weather?'<p class="statsline nfl-prop-weather">'+esc(weather)+'</p>':'')+
     (questionable?'<p class="notice">QUESTIONABLE · verify the official active list</p>':'')+'<p class="nfl-top-selection">'+esc(line)+'</p>'+
     '<div class="bar"><div style="width:'+row.researchScore+'%"></div></div><p class="statsline">'+esc(opposing||'Opponent evidence requires review.')+'</p>'+
     (usage?'<p class="statsline">'+esc(usage)+'</p>':'')+'<p class="statsline">'+esc(recent)+'</p>'+alternatives+simulated+researchHTML+bookSection(row)+
