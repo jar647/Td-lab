@@ -38,8 +38,10 @@
     '<div data-td-parlay-legs>'+draft.map((c,i)=>{
      const q=odds.get(c.key)||'',questionable=[c.p.availability,c.p.injuryReportStatus].some(v=>String(v).toUpperCase()==='QUESTIONABLE');
      const practice=String(c.p.injuryPracticeStatus||'').toUpperCase();
+     const weather=options.describeWeather?.(c.fixture,'anytime_td',now());
      return '<section class="nfl-parlay-leg" data-td-parlay-key="'+esc(c.key)+'"><div class="row"><strong>Leg '+(i+1)+' · '+esc(c.p.player)+'</strong><span class="pill">'+c.researchScore+'/100</span></div>'+
       '<p class="statsline">'+esc(c.fixture.away+' @ '+c.fixture.home)+' · '+esc(c.p.pos)+'</p><p class="statsline"><strong>Anytime rushing / receiving TD</strong></p>'+
+      (weather?'<p class="statsline nfl-prop-weather">'+esc(weather)+'</p>':'')+
       (questionable?'<p class="notice">QUESTIONABLE · confirm the official active list.</p>':'')+
       (/DNP|LIMITED/.test(practice)?'<p class="notice">Practice report: '+esc(practice.replace('_PRACTICE',''))+'. Game-day status requires confirmation.</p>':'')+
       '<label>Book American odds · optional<input type="text" data-td-parlay-odds="'+esc(c.key)+'" value="'+esc(q)+'" placeholder="+150 or -110" aria-label="Anytime TD odds for '+esc(c.p.player)+'"></label></section>';
