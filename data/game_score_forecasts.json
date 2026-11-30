@@ -1,14 +1,14 @@
 {
   "status": "PROSPECTIVE_RESEARCH_NOT_CALIBRATED",
-  "updated_at": "2026-11-30T02:37:29.323Z",
+  "updated_at": "2026-11-30T12:18:29.335Z",
   "method": "First baseline and supported lineup-scenario forecasts per game/model frozen before verified scheduled kickoff. Existing predictions are never replaced. Results graded next calendar day from schedule finals; no historical backfill.",
   "summary": {
     "frozen": 119,
-    "graded": 100,
-    "non_tie_winner_games": 100,
-    "margin_mae": 10.484000000000002,
-    "total_mae": 11.835999999999997,
-    "brier": 0.2227907400089248,
+    "graded": 117,
+    "non_tie_winner_games": 117,
+    "margin_mae": 9.895726495726498,
+    "total_mae": 11.447863247863244,
+    "brier": 0.21389931256849667,
     "calibration": [
       {
         "range": [
@@ -24,36 +24,36 @@
           0.2,
           0.4
         ],
-        "games": 19,
-        "mean_forecast": 0.3428284219088769,
-        "actual_home_win_rate": 0.47368421052631576
+        "games": 20,
+        "mean_forecast": 0.3442195587114495,
+        "actual_home_win_rate": 0.45
       },
       {
         "range": [
           0.4,
           0.6
         ],
-        "games": 50,
-        "mean_forecast": 0.5165301260241303,
-        "actual_home_win_rate": 0.58
+        "games": 58,
+        "mean_forecast": 0.5173384174203433,
+        "actual_home_win_rate": 0.5344827586206896
       },
       {
         "range": [
           0.6,
           0.8
         ],
-        "games": 30,
-        "mean_forecast": 0.6719013080894172,
-        "actual_home_win_rate": 0.7666666666666667
+        "games": 37,
+        "mean_forecast": 0.6720057894525251,
+        "actual_home_win_rate": 0.8108108108108109
       },
       {
         "range": [
           0.8,
           1
         ],
-        "games": 0,
-        "mean_forecast": null,
-        "actual_home_win_rate": null
+        "games": 1,
+        "mean_forecast": 0.8855,
+        "actual_home_win_rate": 1
       }
     ],
     "by_model_signature": {
@@ -94,17 +94,17 @@
       },
       "213a848f692a9c8037cd03c1e71cbbac8bd43feb56291ad2c6042c75c968853c|nfl-qb-lineup-scenario-v2": {
         "frozen": 25,
-        "graded": 17,
-        "margin_mae": 9.129411764705882,
-        "total_mae": 14.200000000000003,
-        "brier": 0.2514020749316656
+        "graded": 24,
+        "margin_mae": 7.845833333333334,
+        "total_mae": 12.837500000000006,
+        "brier": 0.22244542841265338
       },
       "213a848f692a9c8037cd03c1e71cbbac8bd43feb56291ad2c6042c75c968853c": {
         "frozen": 16,
-        "graded": 5,
-        "margin_mae": 8.559999999999999,
-        "total_mae": 19,
-        "brier": 0.2663746486082743
+        "graded": 15,
+        "margin_mae": 7.9399999999999995,
+        "total_mae": 12.273333333333337,
+        "brier": 0.20094425363984297
       }
     },
     "scope": "Aggregate research scorecard; compare per-signature groups when model code changes."
@@ -9480,7 +9480,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 19,
+        "away": 9,
+        "margin_error": -4.4,
+        "total_error": 20.200000000000003,
+        "brier": 0.13183072419822867,
+        "home_won": true
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_12_LV_CLE",
@@ -9514,7 +9522,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 13,
+        "away": 16,
+        "margin_error": 5.5,
+        "total_error": 17.9,
+        "brier": 0.305461996646508,
+        "home_won": false
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_12_BAL_HOU",
@@ -9548,7 +9564,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 26,
+        "away": 23,
+        "margin_error": 0.7000000000000002,
+        "total_error": -1.7000000000000028,
+        "brier": 0.16178161324168713,
+        "home_won": true
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_12_NYG_IND",
@@ -9582,7 +9606,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 30,
+        "away": 34,
+        "margin_error": 2.7,
+        "total_error": -19.299999999999997,
+        "brier": 0.21562897543563328,
+        "home_won": false
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_12_NYJ_MIA",
@@ -9616,7 +9648,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 12,
+        "away": 23,
+        "margin_error": 11.3,
+        "total_error": 8.299999999999997,
+        "brier": 0.17519167173535188,
+        "home_won": false
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_12_ATL_MIN",
@@ -9650,7 +9690,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 28,
+        "away": 14,
+        "margin_error": -10.3,
+        "total_error": -0.7000000000000028,
+        "brier": 0.16178161324168713,
+        "home_won": true
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_12_TEN_JAX",
@@ -9684,7 +9732,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 37,
+        "away": 20,
+        "margin_error": -8.1,
+        "total_error": -10.5,
+        "brier": 0.05241053557669472,
+        "home_won": true
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_12_WAS_ARI",
@@ -9718,7 +9774,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 17,
+        "away": 27,
+        "margin_error": 8,
+        "total_error": 1.7999999999999972,
+        "brier": 0.13738228089733215,
+        "home_won": false
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_12_SEA_SF",
@@ -9752,7 +9816,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 20,
+        "away": 17,
+        "margin_error": 0.8999999999999999,
+        "total_error": 8.299999999999997,
+        "brier": 0.13701837574680586,
+        "home_won": true
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_12_NE_LAC",
@@ -9786,7 +9858,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 10,
+        "away": 35,
+        "margin_error": 24.4,
+        "total_error": -0.3999999999999986,
+        "brier": 0.20380277483634449,
+        "home_won": false
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_12_CAR_TB",
@@ -10820,7 +10900,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 19,
+        "away": 9,
+        "margin_error": -1.9000000000000004,
+        "total_error": 22.700000000000003,
+        "brier": 0.08522877534966193,
+        "home_won": true
+      }
     },
     {
       "key": "nfl-qb-lineup-scenario-v2|2026_12_LV_CLE",
@@ -10980,7 +11068,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 13,
+        "away": 16,
+        "margin_error": 5.3,
+        "total_error": 15.100000000000001,
+        "brier": 0.29547727691063136,
+        "home_won": false
+      }
     },
     {
       "key": "nfl-qb-lineup-scenario-v2|2026_12_BAL_HOU",
@@ -11140,7 +11236,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 26,
+        "away": 23,
+        "margin_error": 1.9000000000000004,
+        "total_error": -1.1000000000000014,
+        "brier": 0.12129955858500091,
+        "home_won": true
+      }
     },
     {
       "key": "nfl-qb-lineup-scenario-v2|2026_12_NYJ_MIA",
@@ -11300,7 +11404,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 12,
+        "away": 23,
+        "margin_error": 13.7,
+        "total_error": 6.700000000000003,
+        "brier": 0.3057385640232035,
+        "home_won": false
+      }
     },
     {
       "key": "nfl-qb-lineup-scenario-v2|2026_12_ATL_MIN",
@@ -11460,7 +11572,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 28,
+        "away": 14,
+        "margin_error": -7.3,
+        "total_error": -1.1000000000000014,
+        "brier": 0.08528254260166843,
+        "home_won": true
+      }
     },
     {
       "key": "nfl-qb-lineup-scenario-v2|2026_12_TEN_JAX",
@@ -11620,7 +11740,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 37,
+        "away": 20,
+        "margin_error": -2.1999999999999993,
+        "total_error": -9.600000000000001,
+        "brier": 0.01311025000000001,
+        "home_won": true
+      }
     },
     {
       "key": "nfl-qb-lineup-scenario-v2|2026_12_SEA_SF",
@@ -11780,7 +11908,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-11-30T12:18:29.335Z",
+        "home": 20,
+        "away": 17,
+        "margin_error": 0.7999999999999998,
+        "total_error": 10.399999999999999,
+        "brier": 0.15871804059519923,
+        "home_won": true
+      }
     },
     {
       "key": "nfl-qb-lineup-scenario-v2|2026_12_CAR_TB",
