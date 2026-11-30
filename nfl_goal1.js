@@ -4,8 +4,8 @@
 */
 (function(root){
 'use strict';
-const MIN_ALT={rushYards:40,recYards:30,receptions:3,passYards:200};
-const LABEL={rushYards:'rushing yards',recYards:'receiving yards',receptions:'receptions',passYards:'passing yards'};
+const MIN_ALT={rushYards:40,rushRecYards:50,recYards:30,receptions:3,passYards:200};
+const LABEL={rushYards:'rushing yards',rushRecYards:'rushing + receiving yards',recYards:'receiving yards',receptions:'receptions',passYards:'passing yards'};
 const MIN_SCORE=60;
 // The same bounded matchup rating used by the main NFL prop board. The
 // analyst's line-selection utility remains a separate, unbounded raw rank.
@@ -14,6 +14,7 @@ const SPECS={
  PASS:{pos:['QB'],def:'defPassYardsAllowed',volume:'defPassAttemptsAllowed',player:'playerPassYards',usage:'playerPassAttempts',defCap:300,volumeCap:40,playerCap:300,usageCap:40,unit:'passing yards'},
  RUSH:{pos:['QB','RB','WR','TE'],def:'defRushYardsAllowed',volume:'defRushAttemptsAllowed',player:'playerRushYards',usage:'playerCarries',defCap:100,volumeCap:20,playerCap:100,usageCap:20,unit:'rushing yards'},
  REC:{pos:['RB','WR','TE'],def:'defRecYardsAllowed',volume:'defTargetsAllowed',player:'playerRecYards',usage:'playerTargets',defCap:130,volumeCap:13,playerCap:100,usageCap:10,unit:'receiving yards'},
+ RUSHREC:{pos:['RB'],def:'defRushRecYardsAllowed',volume:'defRushRecOpportunitiesAllowed',player:'playerRushRecYards',usage:'playerRushRecOpportunities',defCap:150,volumeCap:30,playerCap:145,usageCap:26,unit:'rushing + receiving yards'},
  CATCH:{pos:['RB','WR','TE'],def:'defReceptionsAllowed',volume:'defTargetsAllowed',player:'playerReceptions',usage:'playerTargets',defCap:9,volumeCap:13,playerCap:8,usageCap:10,unit:'receptions'}
 };
 function finite(value){
@@ -32,7 +33,7 @@ function matchupRating(r,category){
  const d=.6*cap(r[cfg.def],cfg.defCap)+.4*cap(r[cfg.volume],cfg.volumeCap);
  const o=.6*cap(r[cfg.player],cfg.playerCap)+.4*cap(r[cfg.usage],cfg.usageCap);
  const score=Math.round(100*(.5*d+.5*o));
- const trendKey={PTD:'recent3PassAttempts',PASS:'recent3PassAttempts',RUSH:'recent3Carries',REC:'recent3Targets',CATCH:'recent3Targets'}[category];
+ const trendKey={PTD:'recent3PassAttempts',PASS:'recent3PassAttempts',RUSH:'recent3Carries',RUSHREC:'recent3RushRecOpportunities',REC:'recent3Targets',CATCH:'recent3Targets'}[category];
  const trend=finite(r[trendKey]),base=Number(r[cfg.usage]);
  const trendRatio=trend!==null&&base>0?trend/base:null;
  const trendAdjustment=trendRatio===null?0:Math.max(-6,Math.min(6,Math.round((trendRatio-1)*20)));
@@ -54,7 +55,7 @@ function propProjection(record,category){
  if(!cfg||!record||record.playerAppearancesVerified!==true)return null;
  const average=finite(record[cfg.player]);
  if(average===null||average<0)return null;
- const recentField={PTD:'recent3PassTDs',PASS:'recent3PassYards',RUSH:'recent3RushYards',REC:'recent3RecYards',CATCH:'recent3Receptions'}[category];
+ const recentField={PTD:'recent3PassTDs',PASS:'recent3PassYards',RUSH:'recent3RushYards',RUSHREC:'recent3RushRecYards',REC:'recent3RecYards',CATCH:'recent3Receptions'}[category];
  const recent=Number(record.games)>=3?finite(record[recentField]):null;
  const blend=recent!==null&&recent>=0?.7*average+.3*recent:average;
  const ratio=finite(record.defenseOpponentRatio?.[category]);

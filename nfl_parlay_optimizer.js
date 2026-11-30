@@ -31,7 +31,7 @@
    // Avoid constructing a ticket around an unsupported long shot or a token
    // threshold. Exact harder lines remain available in the ordinary reviewer.
    if(rate<.5||rate>.97)continue;
-   const volume=c.market==='passYards'?'passAttempts':c.market==='rushYards'?'rushAttempts':'targets';
+   const volume=c.market==='passYards'?'passAttempts':c.market==='rushYards'?'rushAttempts':c.market==='rushRecYards'?'rushRecOpportunities':'targets';
    const history=(c.p.last5GameStats||[]).map(r=>r?.[volume]).filter(finite),avg=mean(history),spread=avg>0?Math.sqrt(mean(history.map(v=>(v-avg)**2)))/avg:1;
    const stability=(1-clamp(spread))*.75+clamp(history.length/5)*.25;
    out.push({c,offer,line,price,win,nonLoss,rate,pushes,game:game(c),player:player(c),batch:sim.outcomeSetId,count:sim.count,stability,
@@ -85,7 +85,7 @@
   const final=metrics(best.legs,true);
   return {available:true,status:'READY',requested:count,shortfall:0,objective:best.score,shorter,groups:final.groups,correlations:final.correlations,jointFrequency:final.jointFrequency,independentGames:final.independentGames,
    legs:best.legs.map(r=>({...r.c,offerId:r.offer.id,bookLine:r.line,bookOdds:r.price?.american??null,offered:!research,scenarioRate:r.rate,pushRate:r.pushes/r.count,
-    selectionReason:r.c.researchScore+'/100 matchup; '+(100*r.rate).toFixed(1)+'% simulated at the exact book OVER '+r.line+'. Recent workload '+r.workload.toFixed(1)+' '+({passAttempts:'pass attempts',rushAttempts:'carries',targets:'targets'}[r.volume])+'/game across '+r.historyGames+' recorded appearances. '+(final.independentGames?'Adds a distinct game.':'Counted jointly with this game’s other legs; targets and carries compete.')})),
+    selectionReason:r.c.researchScore+'/100 matchup; '+(100*r.rate).toFixed(1)+'% simulated at the exact book OVER '+r.line+'. Recent workload '+r.workload.toFixed(1)+' '+({passAttempts:'pass attempts',rushAttempts:'carries',rushRecOpportunities:'carries + targets',targets:'targets'}[r.volume])+'/game across '+r.historyGames+' recorded appearances. '+(final.independentGames?'Adds a distinct game.':'Counted jointly with this game’s other legs; targets and carries compete.')})),
    reason:research?'Research draft selected by simulated all-legs hit frequency.':'Best all-legs hit frequency found among the eligible entered lines.',limits:[...limits],calibrated:false,play:false};
  }
  return {optimize};

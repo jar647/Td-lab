@@ -129,7 +129,7 @@
    const active=host.ownerDocument?.activeElement;
    const focus=active?.dataset?.bookLine?{field:'bookLine',key:active.dataset.bookLine}:active?.dataset?.bookOdds?{field:'bookOdds',key:active.dataset.bookOdds}:null;
    const caret=focus&&typeof active.selectionStart==='number'?{start:active.selectionStart,end:active.selectionEnd}:null;
-   const labels={ALL:'Best single from each game',PASS:'Best passing plays',RUSH:'Best rushing plays',REC:'Best receiving plays',CATCH:'Best reception plays',TD:'Top 10 anytime TD scorers'};
+   const labels={ALL:'Best single from each game',PASS:'Best passing plays',RUSH:'Best rushing plays',RUSHREC:'Best rushing + receiving plays',REC:'Best receiving plays',CATCH:'Best reception plays',TD:'Top 10 anytime TD scorers'};
    if(heading)heading.textContent=(category==='ALL'&&result?.fixture?'Top three OVER matchup plays':labels[category])+' · '+(result?.fixture?result.fixture.away+' @ '+result.fixture.home:'All games');
    if(options.description)options.description.textContent=category==='ALL'?(result?.fixture?'Top three distinct OVER matchup plays · 60/100 minimum.':'One Best Single per game · 60/100 minimum.'):'Best plays in each category · 60/100 minimum.';
    const rows=loading&&category!=='TD'?[]:rowsFor(result);
@@ -186,7 +186,7 @@
    pump();
    return promise;
   }
-  function setCategory(value){category=['PASS','RUSH','REC','CATCH','TD'].includes(value)?value:'ALL';return refresh()}
+  function setCategory(value){category=['PASS','RUSH','RUSHREC','REC','CATCH','TD'].includes(value)?value:'ALL';return refresh()}
   function getBuilderState(){
    const x=inputs(),current=lastRecords===x.state.records&&sourceSignature(x)===inputKey?snapshot():null;
    return {ready:!!current?.ready&&!pending,tdReady:!!current?.ready,reason:pending?'Finish analyzing the board before generating a ticket.':current?.reason||'Current matchup data is unavailable.',

@@ -11,6 +11,7 @@ const MODEL_VERSION='game-first-volume-v5-counts-catch';
 const DEFAULT_EFFICIENCY_PROFILE='sample_counts';
 const MARKETS={
  rushYards:[25,40,50,60,70,80,100],
+ rushRecYards:[50,60,70,80,90,100,110,125,150],
  recYards:[20,25,30,40,50,60,70,80,100],
  receptions:[2,3,4,5,6,7,8],
  passYards:[150,175,200,225,250,275,300]
@@ -227,8 +228,9 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
  const teamsByName=new Map(model.teams.map(t=>[t.team,t]));
  const marketKey=(id,market)=>JSON.stringify([id,market]);
  const allStats={};
- for(const p of model.players){allStats[p.id]={rushYards:0,recYards:0,receptions:0,passYards:0};}
+ for(const p of model.players){allStats[p.id]={rushYards:0,recYards:0,receptions:0,passYards:0,...(p.pos==='RB'?{rushRecYards:0}:{})};}
  for(const p of model.players)for(const [market,lines] of Object.entries(MARKETS)){
+  if(market==='rushRecYards'&&p.pos!=='RB')continue;
   if(market==='passYards'&&p.pos!=='QB')continue;
   if(['recYards','receptions'].includes(market)&&!['RB','WR','TE'].includes(p.pos))continue;
   if(market==='rushYards'&&!['QB','RB','WR'].includes(p.pos))continue;
@@ -237,6 +239,8 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
   let reason=null;
   if(p.pos==='QB'&&!selectedQuarterback)
    reason=p.name+' is not the modeled quarterback for '+p.team+'. Named QB passing and rushing scenarios are unavailable; game-day starting status is not confirmed.';
+  else if(market==='rushRecYards'&&![...team.carryPool.items,...team.targetPool.items].some(x=>x.p?.id===p.id))
+   reason='No supported rushing or receiving workload for '+p.name+'.';
   else if(market==='rushYards'&&!team.carryPool.items.some(x=>x.p?.id===p.id))
    reason='No supported rushing opportunity for '+p.name+' in the verified workload inputs. A rushing frequency is unavailable.';
   else if(['recYards','receptions'].includes(market)&&!team.targetPool.items.some(x=>x.p?.id===p.id))
@@ -327,6 +331,7 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
    scores.plays+=plays;scores.passes+=attempts;scores.rushes+=rushes;scores.passingYards+=qbYards;scores.untrackedPassingYards+=untrackedPassing;
   }
   for(const p of model.players){
+   if(p.pos==='RB')p.output.rushRecYards=Math.floor(p.output.rushYards)+Math.floor(p.output.recYards);
    for(const [market,lines] of Object.entries(MARKETS)){
     const outcomes=outcomeRows.get(marketKey(p.id,market));
     if(outcomes)outcomes.push(Math.floor(p.output[market]));

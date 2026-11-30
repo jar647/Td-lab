@@ -5,9 +5,10 @@
  if(node)module.exports=api;root.PropShopNFLTopPlays=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(goal,board,td,weather){
 'use strict';
-const categories=['ALL','PASS','RUSH','REC','CATCH','TD'];
+const categories=['ALL','PASS','RUSH','RUSHREC','REC','CATCH','TD'];
 const defs=[
  {key:'rushYards',season:'playerRushYards',recent:'recent3RushYards',volume:'playerCarries',volumeLabel:'carries/game',def:'defRushYardsAllowed',ratio:'RUSH',label:'rushing yards',positions:['RB','QB'],steps:[25,40,50,60,70,80,100]},
+ {key:'rushRecYards',season:'playerRushRecYards',recent:'recent3RushRecYards',volume:'playerRushRecOpportunities',volumeLabel:'carries + targets/game',def:'defRushRecYardsAllowed',ratio:'RUSHREC',label:'rushing + receiving yards',positions:['RB'],steps:[50,60,70,80,90,100,110,125,150]},
  {key:'recYards',season:'playerRecYards',recent:'recent3RecYards',volume:'playerTargets',volumeLabel:'targets/game',def:'defRecYardsAllowed',ratio:'REC',label:'receiving yards',positions:['WR','TE','RB'],steps:[20,25,30,40,50,60,70,80,100]},
  {key:'receptions',season:'playerReceptions',recent:'recent3Receptions',volume:'playerTargets',volumeLabel:'targets/game',def:'defReceptionsAllowed',ratio:'CATCH',label:'receptions',positions:['WR','TE','RB'],steps:[2,3,4,5,6,7,8]},
  {key:'passYards',season:'playerPassYards',recent:'recent3PassYards',volume:'playerPassAttempts',volumeLabel:'attempts/game',def:'defPassYardsAllowed',ratio:'PASS',label:'passing yards',positions:['QB'],steps:[150,175,200,225,250,275,300]}
@@ -31,9 +32,23 @@ function mergeRecords(feed,rosterPlayers){
  }
  return result;
 }
+function withRushRec(p){
+ if(p?.pos!=='RB')return p;
+ const sum=(a,b)=>n(a)===null||n(b)===null?null:n(a)+n(b);
+ const history=rows=>(Array.isArray(rows)?rows:[]).map(row=>({...row,rushRecYards:sum(row?.rushYards,row?.recYards),
+  rushRecOpportunities:sum(row?.rushAttempts,row?.targets)}));
+ return {...p,playerRushRecYards:sum(p.playerRushYards,p.playerRecYards),
+  recent3RushRecYards:sum(p.recent3RushYards,p.recent3RecYards),
+  playerRushRecOpportunities:sum(p.playerCarries,p.playerTargets),
+  recent3RushRecOpportunities:sum(p.recent3Carries,p.recent3Targets),
+  defRushRecYardsAllowed:sum(p.defRushYardsAllowed,p.defRecYardsAllowed),
+  defRushRecOpportunitiesAllowed:sum(p.defRushAttemptsAllowed,p.defTargetsAllowed),
+  last5GameStats:history(p.last5GameStats),seasonGameStats:history(p.seasonGameStats)};
+}
 function choose(p,d,scenarioLookup,options={}){
  if(!p||!d||!byMarket[d.key]||!scenarioLookup||typeof scenarioLookup.get!=='function')return null;
  d=byMarket[d.key];
+ if(d.key==='rushRecYards')p=withRushRec(p);
  if(p.qbRole==='BACKUP'||board.isReserveQuarterback(p)||!d.positions.includes(p.pos)||p.playerAppearancesVerified===false)return null;
  const sample=n(p.last5GamesPlayed)||0;if(sample<3)return null;
  const rating=goal.matchupRating(p,d.ratio),researchScore=rating?.score;
@@ -41,7 +56,7 @@ function choose(p,d,scenarioLookup,options={}){
  if(!goal.qualifies(researchScore)||[cfg.def,cfg.volume,cfg.player,cfg.usage].some(k=>n(p[k])===null||n(p[k])<0))return null;
  const season=n(p[d.season]),recent=n(p[d.recent]),volume=n(p[d.volume]);
  if(season===null||season<=0||recent===null||volume===null)return null;
- if(d.key==='rushYards'&&volume<5||d.key==='passYards'&&volume<20||['recYards','receptions'].includes(d.key)&&volume<3)return null;
+ if(['rushYards','rushRecYards'].includes(d.key)&&volume<5||d.key==='passYards'&&volume<20||['recYards','receptions'].includes(d.key)&&volume<3)return null;
  const last=(Array.isArray(p.last5GameStats)?p.last5GameStats:[]).map(g=>n(g?.[d.key])).filter(v=>v!==null);
  if(last.length<3)return null;
  const ratio=n(p.defenseOpponentRatio?.[d.ratio]);
@@ -127,7 +142,7 @@ function build(records,fixture,simulation,options={}){
  const candidates=[],parlayCandidates=[],weatherEffects=weather?.effects(verified,now);
  try{
   for(const d of defs){
-   const rows=board.rows(records,d.ratio,{game:gameKey(verified),excluded:p=>excluded(options,p,d.ratio,'',d.key)});
+   const rows=board.rows(d.key==='rushRecYards'?records.map(withRushRec):records,d.ratio,{game:gameKey(verified),excluded:p=>excluded(options,p,d.ratio,'',d.key)});
    for(const row of rows.filter(r=>r.recommendable)){
     const c=choose(row.record,d,lookup),option=c||choose(row.record,d,lookup,{forParlay:true});
     if(option){const key=[fixtureId(verified),option.p.team,identity(option.p),d.key].join('|');if(!excluded(options,option.p,d.ratio,key,d.key))parlayCandidates.push({...option,key,market:d.key,category:d.ratio,side:'at_least',rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives:alternatives(option,lookup)});}

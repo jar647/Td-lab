@@ -8,7 +8,7 @@
  root.PropShopNFLBookReview=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(pricing){
  'use strict';
- const markets=new Set(['passYards','rushYards','recYards','receptions']);
+ const markets=new Set(['passYards','rushYards','rushRecYards','recYards','receptions']);
  function parseLine(raw){
   if(typeof raw!=='number'&&typeof raw!=='string')return null;
   if(typeof raw==='string'&&!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(raw.trim()))return null;
