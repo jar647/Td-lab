@@ -41,14 +41,15 @@
   const tie=c=>String(c.key||[fixtureId(c.fixture),id(c.p.player_id),c.market].join('|'));
   const pool=candidates.filter(c=>eligible(c,now)&&!ambiguous.has(fixtureId(c.fixture))&&(mode!=='same'||fixtureId(c.fixture)===selectedGame))
    .sort((a,b)=>b.researchScore-a.researchScore||b.score-a.score||(tie(a)<tie(b)?-1:tie(a)>tie(b)?1:0));
-  const players=new Set(),games=new Set(),legs=[];
+  const playerGames=new Map(),playerMarkets=new Set(),games=new Set(),legs=[];
   for(const c of pool){
    const player=id(c.p.player_id),game=fixtureId(c.fixture);
-   if(players.has(player)||mode==='across'&&games.has(game))continue;
-   players.add(player);games.add(game);legs.push(c);if(legs.length===requested)break;
+   const market=JSON.stringify([player,c.market]);
+   if(playerMarkets.has(market)||(playerGames.has(player)&&playerGames.get(player)!==game)||mode==='across'&&games.has(game))continue;
+   playerMarkets.add(market);playerGames.set(player,game);games.add(game);legs.push(c);if(legs.length===requested)break;
   }
   const shortfall=requested-legs.length;
-  return {legs,requested,shortfall,reason:shortfall?'Only '+legs.length+' supported distinct '+(mode==='across'?'players from different games':'players in this game')+' available; no filler legs added.':'Research draft generated.'};
+  return {legs,requested,shortfall,reason:shortfall?'Only '+legs.length+' supported '+(mode==='across'?'plays from different games':'player markets in this game')+' available; no filler legs added.':'Research draft generated.'};
  }
  function generateAnytime(candidates,{now=Date.now(),count=5}={}){
   const requested=Number.isInteger(count)&&count>=2&&count<=10?count:5;

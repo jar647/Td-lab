@@ -281,11 +281,12 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
     throw Error('Parlay legs require an exact player identity, supported player market and over or at_least side');
    if(!Number.isFinite(line)||line<0||line>10000||!Number.isInteger(line*2)||leg.side==='at_least'&&line===0)
     throw Error('Parlay lines must be finite whole or half thresholds; at_least thresholds must be positive');
-   if(seen.has(id))throw Error('A parlay may contain only one prop per player');
+   const key=marketKey(id,leg.market);
+   if(seen.has(key))throw Error('A parlay may contain only one line per player market');
    if(!byId.has(id))throw Error('Cannot simulate parlay '+id+': player has no eligible verified history in this matchup');
    if(!supportedMarkets.has(marketKey(id,leg.market)))
     throw Error('Cannot simulate parlay '+id+' '+leg.market+': this player market is unavailable');
-   seen.add(id);parlayLegs.push({p:byId.get(id),market:leg.market,line,side:leg.side});
+   seen.add(key);parlayLegs.push({p:byId.get(id),market:leg.market,line,side:leg.side});
   }
  }
  let joint=0;

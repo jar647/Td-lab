@@ -7,7 +7,7 @@
  function prepare(picks,state,now,eligible,{min=2,max=10}={}){
   if(!state?.ready)throw Error(state?.reason||'Wait for current NFL research to finish.');
   if(!Array.isArray(picks)||picks.length<min||picks.length>max)throw Error('Save '+min+'–'+max+' NFL player props to check a ticket.');
-  const pool=[...(state.offeredCandidates||[]),...(state.candidates||[])],seen=new Set();
+  const pool=[...(state.offeredCandidates||[]),...(state.candidates||[])],seen=new Set(),playerGames=new Map();
   return picks.map(p=>{
    if(p.sport!=='NFL')throw Error('This checker supports NFL yardage and reception props. Mixed sports, TD and game-line tickets cannot receive a complete percentage.');
    const market=markets[p.marketKey]||markets[String(p.market).toLowerCase()],raw=p.recommendationLine??p.line;
@@ -19,7 +19,10 @@
    if(unique.size!==1)throw Error('Cannot verify '+p.player+' against current research. Select All games and refresh; no partial ticket is shown.');
    const c=[...unique.values()][0],id=String(c.p.player_id),gameId=String(c.fixture.game_id??c.fixture.id);
    if(!eligible(c,now))throw Error(p.player+' needs current supported history and cleared injury screening before simulation.');
-   if(seen.has(id))throw Error('Only one prop per player is supported in this ticket.');seen.add(id);
+   const key=JSON.stringify([id,market]);
+   if(seen.has(key))throw Error('Only one line per player market is supported in this ticket.');
+   if(playerGames.has(id)&&playerGames.get(id)!==gameId)throw Error('Conflicting fixtures for '+p.player+'.');
+   seen.add(key);playerGames.set(id,gameId);
    return {pick:p,c,id,gameId,market,line,side};
   });
  }

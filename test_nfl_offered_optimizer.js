@@ -21,6 +21,12 @@ const paired=new Map([['AB',simulation([[b,values(800)],[c,values(800,200)]])]])
 const joint=api.optimize([b,c],[offer(b),offer(c)],paired,{count:2,mode:'same',gameId:'AB',now});assert(joint.available);assert.equal(joint.jointFrequency,.6);assert.notEqual(joint.jointFrequency,.8*.8,'same-game frequencies must use aligned outcomes');
 const negative=new Map([['AB',simulation([[b,values(500)],[c,values(500,500)]])]]);assert.equal(api.optimize([b,c],[offer(b),offer(c)],negative,{count:2,mode:'same',gameId:'AB',now}).available,false);
 const alt=api.optimize([b,c],[offer(b,79.5),offer(b,49.5),offer(c)],paired,{count:2,mode:'same',gameId:'AB',now});assert(alt.available);assert.equal(new Set(alt.legs.map(p=>p.p.player_id)).size,2);
+const catches={...b,key:'AB|B|receptions',market:'receptions',line:3,d:{key:'receptions',label:'receptions'}};
+const samePlayer=api.optimize([b,catches],[offer(b),offer(catches,2.5)],
+ new Map([['AB',simulation([[b,values(800)],[catches,values(800,200).map(v=>v===80?4:1)]])]]),
+ {count:2,mode:'same',gameId:'AB',now});
+assert(samePlayer.available,samePlayer.reason);
+assert.equal(samePlayer.jointFrequency,.6);
 const acrossC=candidate('E',80,'CD'),across=new Map([...paired,['CD',simulation([[acrossC,values(750)]],'CD')]]);
 const cross=api.optimize([b,acrossC],[offer(b),offer(acrossC)],across,{count:2,mode:'across',now});assert(cross.available);assert(Math.abs(cross.jointFrequency-.8*.75)<1e-12);assert(cross.independentGames);
 assert.equal(api.optimize([b,c],[offer(b),offer(c)],paired,{count:2,mode:'across',now}).available,false,'distinct-games mode cannot fill from a single game');

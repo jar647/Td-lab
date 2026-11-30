@@ -13,7 +13,7 @@
   const host=options.root,now=options.now||Date.now;
   const setTimer=options.setTimeout||setTimeout,clearTimer=options.clearTimeout||clearTimeout;
   let count=3,mode='across',game='',signature=null,lastReady=null,lastQuotes='',draft=[],message='',combinedOdds='',stake='10',simulation=null,running=null,token=0,destroyed=false;
-  const quotes=new Map(),excludedPlayers=new Set();
+  const quotes=new Map(),excludedLegs=new Set();
   let offers=[],offerSerial=0,optimized=false,offerChoice='',offerLine='',offerOdds='',offeredOutcomes=new Map();
   const researchPool=s=>s.offeredCandidates||s.candidates||[];
   const allKeys=s=>new Set([...(s.candidates||[]),...researchPool(s)].map(c=>c.key));
@@ -71,7 +71,7 @@
     '<div class="grid"><label>Legs<select data-parlay-count aria-label="Parlay leg count">'+[2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+' legs</option>').join('')+'</select></label>'+
     '<label>Ticket type<select data-parlay-mode aria-label="Parlay ticket type"><option value="across"'+(mode==='across'?' selected':'')+'>Different games</option><option value="same"'+(mode==='same'?' selected':'')+'>Same game</option></select></label></div>'+
     (mode==='same'?'<label>Matchup<select data-parlay-game aria-label="Parlay matchup">'+fixtures.map(g=>{const id=String(g.game_id??g.id);return '<option value="'+esc(id)+'"'+(id===game?' selected':'')+'>'+esc(g.away+' @ '+g.home)+'</option>'}).join('')+'</select></label>':'')+
-    '<details class="nfl-offered-options" open><summary>Book options · '+offers.length+' entered</summary><p class="statsline">Add multiple players or alternative lines for the same player. Only one leg per player can be selected. Enter strict OVER lines: 3+ catches corresponds to OVER 2.5.</p>'+
+    '<details class="nfl-offered-options" open><summary>Book options · '+offers.length+' entered</summary><p class="statsline">Add multiple players or alternative lines for the same player. Same-game tickets can include different markets for one player. Each market can use one line. Enter strict OVER lines: 3+ catches corresponds to OVER 2.5.</p>'+
     '<label>Player and market<select data-parlay-offer-player aria-label="Offered player and market">'+pool.map(c=>'<option value="'+esc(c.key)+'"'+(c.key===offerChoice?' selected':'')+'>'+esc(c.fixture.away+' @ '+c.fixture.home+' · '+c.p.player+' · '+c.d.label+' · '+c.researchScore+'/100')+'</option>').join('')+'</select></label>'+
     '<div class="grid"><label>Actual book OVER line<input type="number" min="0.5" step="0.5" data-parlay-offer-line value="'+esc(offerLine)+'" aria-label="New offered OVER line" placeholder="Exact book line"></label><label>American odds<input type="text" data-parlay-offer-odds value="'+esc(offerOdds)+'" aria-label="New offered American odds" placeholder="-110 or +150"></label></div>'+
     '<button type="button" class="smallbtn" data-parlay-offer-add>Add offered alternative</button><button type="button" class="smallbtn" data-parlay-offer-import>Use book lines entered on the board</button>'+
@@ -88,7 +88,7 @@
       '<div class="grid"><label>Book OVER line<input type="number" min="0" max="10000" step="0.5" inputmode="decimal" data-parlay-line="'+esc(c.key)+'" value="'+esc(q.line)+'"'+(optimized?' readonly':'')+' aria-label="Parlay book OVER line for '+esc(c.p.player)+'"></label>'+
       '<label>American odds<input type="text" data-parlay-odds="'+esc(c.key)+'" value="'+esc(q.odds)+'" placeholder="-110 or +150" aria-label="Parlay American odds for '+esc(c.p.player)+'"></label></div>'+
       '<p class="statsline" data-parlay-review="'+esc(c.key)+'">'+legReviewHTML(c,s)+'</p>'+
-      '<button type="button" class="smallbtn" data-parlay-replace="'+esc(c.key)+'">Replace player</button></section>';
+      '<button type="button" class="smallbtn" data-parlay-replace="'+esc(c.key)+'">Replace leg</button></section>';
     }).join('')+'</div>'+
     (draft.length?'<label>Book’s combined American odds<input type="text" data-parlay-combined value="'+esc(combinedOdds)+'" placeholder="Enter the book’s full-ticket price" aria-label="Combined parlay American odds"></label>'+
      '<label>Stake ($)<input type="number" min="0.01" max="100000" step="0.01" data-parlay-stake value="'+esc(stake)+'" aria-label="Parlay stake"></label>'+
@@ -102,7 +102,7 @@
    const s=state(),keys=allKeys(s);
    const changed=signature!==s.signature;
    const expired=draft.some(c=>!keys.has(c.key)||Date.parse(c.fixture?.kickoff_at)<=now());
-   if(changed||expired){const hadDraft=draft.length;cancel();simulation=null;draft=[];quotes.clear();excludedPlayers.clear();offers=[];optimized=false;offeredOutcomes.clear();combinedOdds='';signature=s.signature;message=hadDraft?'The board changed. Generate a fresh draft and recheck book lines.':'';render()}
+   if(changed||expired){const hadDraft=draft.length;cancel();simulation=null;draft=[];quotes.clear();excludedLegs.clear();offers=[];optimized=false;offeredOutcomes.clear();combinedOdds='';signature=s.signature;message=hadDraft?'The board changed. Generate a fresh draft and recheck book lines.':'';render()}
    else if(running&&running.kind!=='optimize'&&running.fingerprint!==fingerprint(s)){cancel();simulation=null;combinedOdds='';message='A book line changed. Simulate the updated ticket.';render()}
    else if(simulation&&simulation.fingerprint!==fingerprint(s)){simulation=null;combinedOdds='';message='A book line changed. Simulate the updated ticket.';render()}
    else if(draft.length&&lastQuotes!==quoteFingerprint(s)){combinedOdds='';render()}
@@ -113,9 +113,9 @@
    if(optimized&&replaceKey)return optimize(replaceKey);
    refresh();const s=state();
    if(!s.ready){message=s.reason;render();return []}
-   if(replaceKey){const old=draft.find(c=>c.key===replaceKey);if(old)excludedPlayers.add(playerId(old))}else excludedPlayers.clear();
+   if(replaceKey){const old=draft.find(c=>c.key===replaceKey);if(old)excludedLegs.add(old.key)}else excludedLegs.clear();
    cancel();simulation=null;optimized=false;combinedOdds='';
-   const result=parlay.generate((s.candidates||[]).filter(c=>!excludedPlayers.has(playerId(c))),{count,mode,gameId:game,now:now()});
+   const result=parlay.generate((s.candidates||[]).filter(c=>!excludedLegs.has(c.key)),{count,mode,gameId:game,now:now()});
    draft=result.legs;message=result.shortfall?result.reason:'Draft ready. Enter each leg’s actual book line and price.';
    render();return draft;
   }
@@ -137,10 +137,10 @@
   function optimize(replaceKey=null){
    refresh();const s=state();
    if(!s.ready||!optimizer){message=s.reason||'Offered-line comparison is unavailable. Refresh and retry.';render();return Promise.resolve(null)}
-   if(replaceKey){const old=draft.find(c=>c.key===replaceKey);if(old)excludedPlayers.add(playerId(old))}else excludedPlayers.clear();
-   const pool=researchPool(s).filter(c=>!excludedPlayers.has(playerId(c))),byKey=new Map(pool.map(c=>[c.key,c]));
+   if(replaceKey){const old=draft.find(c=>c.key===replaceKey);if(old)excludedLegs.add(old.key)}else excludedLegs.clear();
+   const pool=researchPool(s).filter(c=>!excludedLegs.has(c.key)),byKey=new Map(pool.map(c=>[c.key,c]));
    const selected=offers.filter(o=>byKey.has(o.candidateKey)&&(mode!=='same'||gameId(byKey.get(o.candidateKey))===game));
-   if(selected.length<count){message='Add at least '+count+' offered alternatives from distinct players before comparing a complete ticket.';render();return Promise.resolve(null)}
+   if(selected.length<count){message='Add at least '+count+' offered alternatives before comparing a complete ticket.';render();return Promise.resolve(null)}
    cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();const runToken=token,source=s.signature,groups=new Map();
    for(const o of selected){const c=byKey.get(o.candidateKey),id=gameId(c);if(!groups.has(id))groups.set(id,{id,fixture:c.fixture,markets:new Map()});groups.get(id).markets.set(playerId(c)+'|'+c.market,{id:playerId(c),market:c.market})}
    const queue=[...groups.values()],results=new Map();let resolve;const promise=new Promise(r=>{resolve=r});
@@ -255,8 +255,8 @@
   function addResearch(){
    const s=current();
    if(!s||!draft.length||optimized){message='Explore current unpriced research targets first.';render();return false}
-   const distinct=new Set(draft.map(c=>playerId(c)));
-   if(distinct.size!==draft.length){message='Duplicate players in research draft; no picks saved.';render();return false}
+   const distinct=new Set(draft.map(c=>JSON.stringify([playerId(c),c.market])));
+   if(distinct.size!==draft.length){message='Duplicate player markets in research draft; no picks saved.';render();return false}
    for(const c of draft){
     const line=Number(c.line);
     if(!Number.isSafeInteger(line)||line<0){message='An unsupported research target was found; no picks saved.';render();return false}

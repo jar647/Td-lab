@@ -72,11 +72,11 @@
   for(let depth=1;depth<=count;depth++){
    const next=[];
    for(const prior of beam)for(let index=prior.last+1;index<pool.length;index++){
-    const r=pool[index];if(prior.legs.some(p=>p.player===r.player||mode==='across'&&p.game===r.game))continue;
+    const r=pool[index];if(prior.legs.some(p=>p.player===r.player&&(p.game!==r.game||p.c.market===r.c.market)||mode==='across'&&p.game===r.game))continue;
     const legs=[...prior.legs,r],m=metrics(legs),score=utility(legs,m);if(score===null)continue;
     next.push({legs,last:index,m,score,key:legs.map(r=>r.identity).sort().join('|')});
    }
-   next.sort((a,b)=>b.score-a.score||a.key.localeCompare(b.key));beam=next.slice(0,48);if(!beam.length)return empty('Available book lines cannot form a complete supported ticket with distinct players and compatible shared outcomes.',count);best=beam[0];
+   next.sort((a,b)=>b.score-a.score||a.key.localeCompare(b.key));beam=next.slice(0,48);if(!beam.length)return empty('Available book lines cannot form a complete supported ticket with distinct player markets and compatible shared outcomes.',count);best=beam[0];
   }
   return {available:true,status:'READY',requested:count,shortfall:0,objective:best.score,groups:best.m.groups,correlations:best.m.correlations,jointFrequency:best.m.jointFrequency,independentGames:best.m.independentGames,
    legs:best.legs.map(r=>({...r.c,offerId:r.offer.id,bookLine:r.line,bookOdds:r.price.american,offered:true,scenarioRate:r.rate,pushRate:r.pushes/r.count,

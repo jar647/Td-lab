@@ -12,7 +12,8 @@ const pool=[candidate('a','AB','recYards',99),candidate('b','AB','recYards',98),
 const untouched=JSON.stringify(pool);
 let result=api.generate(pool,{now});assert.equal(result.requested,3);assert.equal(result.shortfall,0);assert.deepEqual(result.legs.map(c=>c.p.player_id),['a','d','e'],'full pool supplies different games beyond the first three candidates');assert.equal(result.legs[0],pool[0],'draft keeps original candidate objects');assert.equal(JSON.stringify(pool),untouched,'generation never mutates source candidates');
 result=api.generate([...pool].reverse(),{now,count:4});assert.deepEqual(result.legs.map(c=>c.p.player_id),['a','d','e','f']);assert.equal(new Set(result.legs.map(c=>c.fixture.game_id)).size,4);
-result=api.generate(pool,{now,count:4,mode:'same',gameId:'AB'});assert.equal(result.legs.length,3);assert.equal(result.shortfall,1);assert.match(result.reason,/no filler/i);assert.equal(new Set(result.legs.map(c=>c.p.player_id)).size,3);assert(result.legs.every(c=>c.fixture.game_id==='AB'));
+result=api.generate(pool,{now,count:4,mode:'same',gameId:'AB'});assert.equal(result.shortfall,0);assert.deepEqual(result.legs.map(c=>c.key),pool.slice(0,4).map(c=>c.key));
+const sameMarket={...pool[0],key:'alternate',line:50};assert.equal(api.generate([pool[0],sameMarket],{now,count:2,mode:'same',gameId:'AB'}).legs.length,1);
 for(const count of [0,1,11,2.5,'3',NaN,Infinity,null])assert.deepEqual(api.generate(pool,{now,count}).legs,[],'invalid count '+count);
 for(const options of [{mode:'same'},{mode:'same',gameId:'unknown'},{mode:'other'},{now:NaN}])assert.deepEqual(api.generate(pool,{now,...options}).legs,[]);
 assert.deepEqual(api.generate(null,{now}).legs,[]);
