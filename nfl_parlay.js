@@ -39,8 +39,11 @@
   const signatures=new Map(),ambiguous=new Set();
   for(const c of candidates){const key=fixtureId(c?.fixture);if(!key)continue;const signature=JSON.stringify([c.fixture.home,c.fixture.away,c.fixture.kickoff_at]);if(signatures.has(key)&&signatures.get(key)!==signature)ambiguous.add(key);else signatures.set(key,signature)}
   const tie=c=>String(c.key||[fixtureId(c.fixture),id(c.p.player_id),c.market].join('|'));
-  const pool=candidates.filter(c=>eligible(c,now)&&!ambiguous.has(fixtureId(c.fixture))&&(mode!=='same'||fixtureId(c.fixture)===selectedGame))
-   .sort((a,b)=>b.researchScore-a.researchScore||b.score-a.score||(tie(a)<tie(b)?-1:tie(a)>tie(b)?1:0));
+  const pool=candidates.filter(c=>(c?.market==='anytime_td'
+   ?eligibleAnytime(c,now)&&c.p.availability==='ROSTER_ACTIVE'&&
+    !/QUESTIONABLE|DOUBTFUL|DNP|\bQ\b/.test([c.p.injuryReportStatus,c.p.injuryPracticeStatus].join(' ').trim().toUpperCase())
+   :eligible(c,now))&&!ambiguous.has(fixtureId(c.fixture))&&(mode!=='same'||fixtureId(c.fixture)===selectedGame))
+   .sort((a,b)=>(b.weatherRank??b.researchScore)-(a.weatherRank??a.researchScore)||b.score-a.score||(tie(a)<tie(b)?-1:tie(a)>tie(b)?1:0));
   const playerGames=new Map(),playerMarkets=new Set(),games=new Set(),legs=[];
   for(const c of pool){
    const player=id(c.p.player_id),game=fixtureId(c.fixture);
@@ -51,24 +54,26 @@
   const shortfall=requested-legs.length;
   return {legs,requested,shortfall,reason:shortfall?'Only '+legs.length+' supported '+(mode==='across'?'plays from different games':'player markets in this game')+' available; no filler legs added.':'Research draft generated.'};
  }
- function generateAnytime(candidates,{now=Date.now(),count=5}={}){
-  const requested=Number.isInteger(count)&&count>=2&&count<=10?count:5;
-  const empty=reason=>({legs:[],requested,shortfall:requested,reason});
-  if(!finite(now)||!Array.isArray(candidates)||typeof top?.select!=='function'||typeof board?.isReserveQuarterback!=='function')return empty('Current anytime-TD research rankings are unavailable. Scores are not touchdown probabilities.');
-  const signatures=new Map(),ambiguous=new Set(),blocked=/^(OUT|INACTIVE|SUSPENDED|IR|PUP|RES|DEV|CUT|RET|EXE|TRD|TRT|DOUBTFUL)$/;
-  for(const c of candidates){const key=fixtureId(c?.fixture);if(!key)continue;const signature=JSON.stringify([c.fixture.home,c.fixture.away,c.fixture.kickoff_at]);if(signatures.has(key)&&signatures.get(key)!==signature)ambiguous.add(key);else signatures.set(key,signature)}
-  const pool=candidates.filter(c=>{
+ const blockedTD=/^(OUT|INACTIVE|SUSPENDED|IR|PUP|RES|DEV|CUT|RET|EXE|TRD|TRT|DOUBTFUL)$/;
+ function eligibleAnytime(c,now){
    const p=c?.p,g=c?.fixture;
    if(!p||!g||c.market!=='anytime_td'||c.category!=='TD'||c.side!=='winner'||!id(p.player_id)||
     !finite(c.researchScore)||c.researchScore<60||c.researchScore>100||!finite(c.score)||p.playerAppearancesVerified!==true||
     !['QB','RB','WR','TE'].includes(p.pos)||p.qbRole==='BACKUP'||board.isReserveQuarterback(p)||!['ROSTER_ACTIVE','QUESTIONABLE'].includes(String(p.availability).toUpperCase())||
-    blocked.test(String(p.availability).toUpperCase())||blocked.test(String(p.injuryReportStatus||'').toUpperCase()))return false;
+    blockedTD.test(String(p.availability).toUpperCase())||blockedTD.test(String(p.injuryReportStatus||'').toUpperCase()))return false;
    const sample=p.seasonGamesPlayed??p.games;
    if(!['number','string'].includes(typeof sample)||typeof sample==='string'&&!sample.trim()||!Number.isFinite(Number(sample))||Number(sample)<2)return false;
    const kickoff=time(g.kickoff_at),key=fixtureId(g);
-   return !!key&&!ambiguous.has(key)&&typeof g.home==='string'&&!!g.home.trim()&&typeof g.away==='string'&&!!g.away.trim()&&g.home!==g.away&&
+   return !!key&&typeof g.home==='string'&&!!g.home.trim()&&typeof g.away==='string'&&!!g.away.trim()&&g.home!==g.away&&
     ((p.team===g.home&&p.opp===g.away)||(p.team===g.away&&p.opp===g.home))&&Number.isFinite(kickoff)&&kickoff>now&&kickoff-now<=7*86400000;
-  });
+ }
+ function generateAnytime(candidates,{now=Date.now(),count=5}={}){
+  const requested=Number.isInteger(count)&&count>=2&&count<=10?count:5;
+  const empty=reason=>({legs:[],requested,shortfall:requested,reason});
+  if(!finite(now)||!Array.isArray(candidates)||typeof top?.select!=='function'||typeof board?.isReserveQuarterback!=='function')return empty('Current anytime-TD research rankings are unavailable. Scores are not touchdown probabilities.');
+  const signatures=new Map(),ambiguous=new Set();
+  for(const c of candidates){const key=fixtureId(c?.fixture);if(!key)continue;const signature=JSON.stringify([c.fixture.home,c.fixture.away,c.fixture.kickoff_at]);if(signatures.has(key)&&signatures.get(key)!==signature)ambiguous.add(key);else signatures.set(key,signature)}
+  const pool=candidates.filter(c=>!ambiguous.has(fixtureId(c?.fixture))&&eligibleAnytime(c,now));
   // Reuse the board's ordering and player deduplication. Its QUESTIONABLE and
   // practice flags stay visible; TD research does not require yardage history.
   const legs=top.select({candidates:pool},'TD',requested),shortfall=requested-legs.length;
