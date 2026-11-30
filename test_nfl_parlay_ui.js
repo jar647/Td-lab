@@ -39,6 +39,23 @@ function visibleResult(view){const start=view.host.innerHTML.indexOf('data-parla
 async function complete(view,counts={}){const pending=view.controller.simulate();view.finishAll(counts);return pending}
 (async()=>{
  const html=fs.readFileSync('index.html','utf8');assert.match(html,/src="\.\/nfl_parlay_ui\.js\?v=/);assert.match(html,/id="nflParlayBuilder"/);
+ const mixed=mount(), prior=mixed.state.candidates[0];
+ const td={...prior,key:'anytime',market:'anytime_td',category:'TD',side:'winner',line:null,scenarioRate:null,
+  researchScore:100,d:{key:'anytime_td',label:'Anytime TD'},p:{...prior.p,games:5}};
+ mixed.state.candidates=[td,...mixed.state.candidates];
+ assert.equal(mixed.controller.generate()[0].market,'anytime_td');
+ assert.match(mixed.host.innerHTML,/Full-ticket simulation is unavailable/);
+ assert.doesNotMatch(mixed.host.innerHTML,/data-parlay-simulate|Research target: null/);
+ assert.equal(await mixed.controller.simulate(),null);
+ assert.equal(mixed.jobs.length,0);
+ mixed.host.listeners.click({target:{closest:()=>({dataset:{parlayAddResearch:''}})}});
+ assert.equal(mixed.picks[1].side,'winner');assert.equal(mixed.picks[1].line,null);
+ assert.equal(mixed.picks[1].scenarioRate,null);
+ for(const injury of ['QUESTIONABLE','Q','OUT']) {
+  mixed.state.candidates=[{...td,p:{...td.p,injuryReportStatus:injury}},...mixed.state.candidates.slice(1)];
+  assert(!mixed.controller.generate().some(c=>c.market==='anytime_td'));
+ }
+ mixed.controller.destroy();
  const view=mount();view.state.records.push({...view.state.records[0],player_id:'invalid-same-team-pair',player:'Invalid opponent pair',opp:view.state.records[0].team});let draft=view.controller.generate();assert.deepEqual(draft.map(c=>c.p.player_id),['a','d','e'],'generator uses supported full pool beyond the first three cards');assert.equal(view.controller.getDraft().length,3);assert.equal(view.controller.add(),false);assert.equal(await view.controller.simulate(),null);assert.equal(view.jobs.length,0,'missing prices do not trigger an assumed ticket');
  assert.match(view.host.innerHTML,/every leg/);assert.equal(view.controller.setQuote('unknown',{line:'53.5',odds:'-110'}),false);
  const imported=draft[0];view.state.quotes[imported.key]={line:'54.5',odds:'+150'};view.controller.generate();assert.equal(inputValue(view,imported.key,'data-parlay-line'),'54.5');assert.equal(inputValue(view,imported.key,'data-parlay-odds'),'+150','main-board quotes import into a generated draft');assert.doesNotMatch(view.host.innerHTML,/<p\b[^>]*data-parlay-result/,'result container must allow payout paragraphs without the browser moving them outside its updater');

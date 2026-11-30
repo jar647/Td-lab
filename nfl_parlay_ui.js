@@ -33,7 +33,10 @@
    const s=state(),keys=allKeys(s);
    return s.ready&&s.signature===signature&&draft.every(c=>keys.has(c.key)&&Date.parse(c.fixture?.kickoff_at)>now())?s:null;
   }
+  const isTD=c=>c.market==='anytime_td';
+  const hasTD=()=>draft.some(isTD);
   function resultHTML(s){
+   if(hasTD())return 'Full-ticket simulation is unavailable for drafts with Anytime TD legs. You can save the complete research draft.';
    if(running)return running.kind==='optimize'?'Comparing your offered alternatives together within each game…':'Simulating this ticket’s players together within each game…';
    if(!simulation||simulation.fingerprint!==fingerprint(s))return 'Enter each leg’s actual book line and odds, then simulate the ticket.';
    const result=parlay.combine(simulation.groups,{combinedOdds});
@@ -79,23 +82,24 @@
     '<button type="button" class="primary" data-parlay-optimize'+(!s.ready||running?' disabled':'')+'>Compare my options · '+count+' legs</button>'+
     '<button type="button" class="smallbtn" data-parlay-generate'+(!s.ready?' disabled':'')+'>Explore '+count+' unpriced research targets</button>'+
     '<button type="button" class="primary" data-parlay-add-research'+(!draft.length||optimized||!s.ready?' disabled':'')+'>＋ Add all '+draft.length+' picks to Quick Slip</button>'+ 
-    '<p class="statsline" data-parlay-status role="status">'+esc(message||(!s.ready?s.reason:'Distinct players; no filler legs. Same-game mode accounts for shared opportunities.'))+'</p>'+
+    '<p class="statsline" data-parlay-status role="status">'+esc(message||(!s.ready?s.reason:'Research drafts include supported yardage, reception and Anytime TD props.'))+'</p>'+
     '<div data-parlay-legs>'+draft.map((c,i)=>{
      const q=quote(c,s);
      return '<section class="nfl-parlay-leg" data-parlay-key="'+esc(c.key)+'"><div class="row"><strong>Leg '+(i+1)+' · '+esc(c.p.player)+'</strong><span class="pill">'+c.researchScore+'/100</span></div>'+
       '<p class="statsline">'+esc(c.fixture.away+' @ '+c.fixture.home)+' · '+esc(c.d.label)+'</p>'+
+      (isTD(c)?'<p class="statsline">Anytime TD research pick · matchup score only.</p>':(
       (optimized?'<p class="statsline"><strong>Selected book OVER '+esc(c.bookLine)+' '+esc(c.d.label)+'</strong> · '+percent(c.scenarioRate)+' simulated.</p><p class="statsline">'+esc(c.selectionReason)+'</p>':'<p class="statsline">Research target: '+c.line+'+ · '+percent(c.scenarioRate)+' simulated. Availability at your book is unconfirmed.</p>')+
       '<div class="grid"><label>Book OVER line<input type="number" min="0" max="10000" step="0.5" inputmode="decimal" data-parlay-line="'+esc(c.key)+'" value="'+esc(q.line)+'"'+(optimized?' readonly':'')+' aria-label="Parlay book OVER line for '+esc(c.p.player)+'"></label>'+
       '<label>American odds<input type="text" data-parlay-odds="'+esc(c.key)+'" value="'+esc(q.odds)+'" placeholder="-110 or +150" aria-label="Parlay American odds for '+esc(c.p.player)+'"></label></div>'+
-      '<p class="statsline" data-parlay-review="'+esc(c.key)+'">'+legReviewHTML(c,s)+'</p>'+
+      '<p class="statsline" data-parlay-review="'+esc(c.key)+'">'+legReviewHTML(c,s)+'</p>'))+
       '<button type="button" class="smallbtn" data-parlay-replace="'+esc(c.key)+'">Replace leg</button></section>';
     }).join('')+'</div>'+
-    (draft.length?'<label>Book’s combined American odds<input type="text" data-parlay-combined value="'+esc(combinedOdds)+'" placeholder="Enter the book’s full-ticket price" aria-label="Combined parlay American odds"></label>'+
+    (draft.length&&!hasTD()?'<label>Book’s combined American odds<input type="text" data-parlay-combined value="'+esc(combinedOdds)+'" placeholder="Enter the book’s full-ticket price" aria-label="Combined parlay American odds"></label>'+
      '<label>Stake ($)<input type="number" min="0.01" max="100000" step="0.01" data-parlay-stake value="'+esc(stake)+'" aria-label="Parlay stake"></label>'+
      '<button type="button" class="primary" data-parlay-simulate'+(running?' disabled':'')+'>Simulate exact book lines</button>'+
      '<div class="statsline" data-parlay-result aria-live="polite">'+resultHTML(s)+'</div>'+
-     '<button type="button" class="smallbtn" data-parlay-add>Add these book legs to Quick Slip</button>':'')+
-    '<p class="muted">A draft is not a placed bet. OVER-only player props; no TD or game-line legs without supported simulation. Confirm injuries and the book’s parlay rules.</p>';
+     '<button type="button" class="smallbtn" data-parlay-add>Add these book legs to Quick Slip</button>':hasTD()?'<p class="statsline" role="status">'+resultHTML(s)+'</p>':'')+
+    '<p class="muted">A draft is not a placed bet. Exact-line comparison supports yardage and receptions. Anytime TDs are available in research drafts. Confirm injuries and the book’s parlay rules.</p>';
    lastQuotes=quoteFingerprint(s);
   }
   function refresh(){
@@ -214,6 +218,7 @@
    updateResults();return true;
   }
   function simulate(){
+   if(hasTD()){message=resultHTML(state());render();return null}
    const s=current();if(!s||draft.length!==count){message='Generate a complete, current draft before simulating.';render();return Promise.resolve(null)}
    const checked=draft.map(c=>({c,r:review(c,s),q:quote(c,s)}));
    if(checked.some(x=>x.r.status!=='ready')){message='Enter a valid book OVER line and American odds for every leg.';render();return Promise.resolve(null)}
@@ -258,13 +263,15 @@
    const distinct=new Set(draft.map(c=>JSON.stringify([playerId(c),c.market])));
    if(distinct.size!==draft.length){message='Duplicate player markets in research draft; no picks saved.';render();return false}
    for(const c of draft){
+    if(isTD(c))continue;
     const line=Number(c.line);
     if(!Number.isSafeInteger(line)||line<0){message='An unsupported research target was found; no picks saved.';render();return false}
    }
    for(const c of draft){
     options.quickSlip.add({sport:'NFL',game:c.fixture.away+' @ '+c.fixture.home,gameId:gameId(c),
      player:c.p.player,playerId:playerId(c),team:c.p.team,opponent:c.p.opp,market:c.d.label,marketKey:c.market,
-     side:'at_least',recommendationLine:Number(c.line),line:Number(c.line),recommendation:c.line+'+ '+c.d.label,
+     side:isTD(c)?'winner':'at_least',recommendationLine:isTD(c)?null:Number(c.line),line:isTD(c)?null:Number(c.line),
+     recommendation:isTD(c)?c.d.label:c.line+'+ '+c.d.label,
      researchScore:c.researchScore,scenarioRate:c.scenarioRate,researchMethod:'nfl-unpriced-research-target',
      notes:'Unpriced research target only. Verify availability, current injury status, sportsbook line and odds before betting.'});
    }
