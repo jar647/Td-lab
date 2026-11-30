@@ -10,6 +10,7 @@ from injury_readiness import diagnose_injury_feed, trusted_injury_rows
 from nfl_starters import apply_starter_context
 from nfl_depth_charts import apply_depth_chart_context, fetch_depth_charts
 from nfl_live_injuries import fetch_live_injuries
+from nfl_weather import kickoff_utc
 
 SEASON = int(os.getenv('TDLAB_SEASON', datetime.now(timezone.utc).year))
 WINDOW = int(os.getenv('TDLAB_WINDOW', '5'))
@@ -22,6 +23,19 @@ def frame(x):
 def required(df, columns, label):
     missing = set(columns) - set(df.columns)
     if missing: raise RuntimeError(f'{label}: missing required columns {sorted(missing)}; no feed published')
+
+def upcoming_regular_games(schedules, now):
+    games = schedules[(pd.to_numeric(schedules.season, errors='coerce') == SEASON) &
+                      schedules.game_type.astype(str).str.upper().eq('REG')].copy()
+    game_dates = pd.to_datetime(games.gameday, errors='coerce', utc=True)
+    kickoffs = pd.to_datetime([kickoff_utc(row, row.home_team) for _, row in games.iterrows()], utc=True)
+    games['scheduled_at'] = pd.Series(kickoffs, index=games.index)
+    has_kickoff = games.scheduled_at.notna()
+    upcoming = ((has_kickoff & games.scheduled_at.gt(pd.Timestamp(now))) |
+                (~has_kickoff & game_dates.ge(pd.Timestamp(now).normalize())))
+    games['scheduled_at'] = games.scheduled_at.fillna(game_dates)
+    return games.loc[upcoming].sort_values(['scheduled_at', 'week'])
+
 
 def official_stat_plays(plays):
     """Keep stat-bearing spikes/kneels even when the general play flag is zero."""
@@ -247,11 +261,7 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
                    'rusher_player_name','receiver_player_name','touchdown','td_team','sack','qb_kneel','qb_spike','two_point_attempt'], 'play-by-play')
     required(schedules,['season','week','game_type','home_team','away_team','gameday'], 'schedules')
     required(rosters,['gsis_id','position','team'], 'rosters')
-    sch = schedules[(pd.to_numeric(schedules.season,errors='coerce') == SEASON) &
-                    (schedules.game_type.astype(str).str.upper()=='REG')].copy()
-    sch['date'] = pd.to_datetime(sch.gameday,errors='coerce',utc=True)
-    today = pd.Timestamp(now).normalize()
-    upcoming = sch[sch.date >= today].sort_values(['date','week'])
+    upcoming = upcoming_regular_games(schedules, now)
     if upcoming.empty: raise RuntimeError('No upcoming regular-season games in schedule; refusing to publish stale matchups')
     week = int(upcoming.iloc[0].week)
     slate = upcoming[upcoming.week == week]
@@ -921,10 +931,7 @@ def main():
     except Exception as exc:
         print(f'Snap counts unavailable; leaving snap share blank: {exc}',file=sys.stderr)
         snap_counts=None
-    upcoming=schedules[(pd.to_numeric(schedules.season,errors='coerce')==SEASON)&
-        schedules.game_type.astype(str).str.upper().eq('REG')&
-        pd.to_datetime(schedules.gameday,errors='coerce',utc=True).ge(pd.Timestamp(now).normalize())].copy()
-    upcoming=upcoming.sort_values(['gameday','week'])
+    upcoming = upcoming_regular_games(schedules, now)
     target_week=int(upcoming.iloc[0].week) if not upcoming.empty else None
     target=upcoming[pd.to_numeric(upcoming.week,errors='coerce').eq(target_week)] if target_week is not None else upcoming
     depth_charts=fetch_depth_charts(set(target.home_team.astype(str))|set(target.away_team.astype(str)),SEASON,now=now)

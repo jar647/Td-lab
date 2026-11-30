@@ -1,8 +1,20 @@
 import unittest
+from datetime import datetime
 import pandas as pd
-from build_feed import official_pass_attempts, official_rush_attempts, official_stat_plays
+from build_feed import SEASON, official_pass_attempts, official_rush_attempts, official_stat_plays, upcoming_regular_games
 
 class OfficialAttemptsTests(unittest.TestCase):
+    def test_upcoming_slate_uses_kickoff_across_utc_midnight(self):
+        games = pd.DataFrame([
+            dict(season=SEASON, week=12, game_type='REG', gameday=f'{SEASON}-11-29', gametime='13:00', home_team='NYG'),
+            dict(season=SEASON, week=12, game_type='REG', gameday=f'{SEASON}-11-29', gametime='20:20', home_team='CLE'),
+            dict(season=SEASON, week=12, game_type='REG', gameday=f'{SEASON}-11-30', gametime='20:15', home_team='TB'),
+        ])
+        def teams_at(hour):
+            return upcoming_regular_games(games, datetime.fromisoformat(f'{SEASON}-11-30T{hour}+00:00')).home_team.tolist()
+        self.assertEqual(teams_at('00:38'), ['CLE', 'TB'])
+        self.assertEqual(teams_at('01:20'), ['TB'])
+
     def fixture(self):
         return pd.DataFrame([
             dict(name='completion',pass_attempt=1,qb_spike=0,sack=0,rush_attempt=0,qb_kneel=0,two_point_attempt=0),
