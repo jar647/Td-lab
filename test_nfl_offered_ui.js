@@ -5,18 +5,18 @@ const records=[];for(const [team,opp]of [['A','B'],['B','A']])for(const pos of [
  seasonGameStats:Array.from({length:5},(_,i)=>({gameId:team+i,week:i+1,passAttempts:32,passYards:250,rushAttempts:pos==='RB'?16:2,rushYards:60,targets:8,receptions:6,recYards:90})),last5GameStats:Array.from({length:5},()=>({targets:8,receptions:6,recYards:90,rushAttempts:16,rushYards:60}))});
 const candidates=records.filter(p=>p.pos!=='QB').map((p,i)=>({p,key:'AB|'+p.player_id+'|recYards',fixture,market:'recYards',side:'at_least',line:60,scenarioRate:.7,researchScore:85-i,score:100,d:{key:'recYards',label:'receiving yards'}}));
 const base=engine.simulate(records,10000,982451653,[],{collectSettlements:true});
-function mount(){
+function mount(optimizerWorkerFactory){
  const host={innerHTML:'',listeners:{},addEventListener(k,v){this.listeners[k]=v},removeEventListener(k){delete this.listeners[k]}};
  const state={ready:true,signature:'fresh-1',candidates:candidates.slice(0,1),offeredCandidates:candidates,fixtures:[fixture],records,simulations:new Map([['AB',base]]),quotes:{}};
  const jobs=[],saved=[{sport:'NBA',player:'Saved existing'}],timers=new Map();let serial=0;
- const controller=ui.create({root:host,getState:()=>state,now:()=>now,quickSlip:{add:p=>saved.push(p)},setTimeout(fn){timers.set(++serial,fn);return serial},clearTimeout(id){timers.delete(id)},workerFactory(){const job={terminate(){this.terminated=true},postMessage(m){this.message=m}};jobs.push(job);return job}});
+ const controller=ui.create({optimizerWorkerFactory,root:host,getState:()=>state,now:()=>now,quickSlip:{add:p=>saved.push(p)},setTimeout(fn){timers.set(++serial,fn);return serial},clearTimeout(id){timers.delete(id)},workerFactory(){const job={terminate(){this.terminated=true},postMessage(m){this.message=m}};jobs.push(job);return job}});
  const change=(key,value)=>host.listeners.change({target:{dataset:{[key]:''},value:String(value)}}),input=(key,value)=>host.listeners.input({target:{dataset:{[key]:''},value:String(value)}});
  function finish(job){const m=job.message,result=engine.simulate(m.players,m.count,m.seed,m.selected,m.options);job.onmessage({data:{requestId:m.requestId,result}})}
  return {host,state,jobs,saved,timers,controller,change,input,finish};
 }
 (async()=>{
  const view=mount();view.change('parlayMode','same');view.change('parlayGame','AB');view.change('parlayCount',2);
- assert.match(view.host.innerHTML,/Compare my options/);assert.match(view.host.innerHTML,/Explore 2 unpriced research targets/);
+ assert.match(view.host.innerHTML,/Compare my options/);assert.match(view.host.innerHTML,/Generate 2 research legs/);
  assert.equal(await view.controller.optimize(),null);assert.equal(view.jobs.length,0,'no invented book offers');
  const a=candidates.find(c=>c.p.player_id==='AWR'),b=candidates.find(c=>c.p.player_id==='BWR');
  assert(view.controller.addOffer(a.key,{line:49.5,odds:'-110'}));assert(view.controller.addOffer(a.key,{line:59.5,odds:'+100'}));assert(view.controller.addOffer(b.key,{line:49.5,odds:'-120'}));
@@ -32,6 +32,23 @@ function mount(){
  const id=view.controller.getOffers()[0].id;assert(view.controller.removeOffer(id));assert.equal(view.controller.getDraft().length,0);assert.equal(view.controller.add(),false,'changing the offered pool invalidates the previous selected ticket');
  const stale=mount();stale.change('parlayMode','same');stale.change('parlayCount',2);stale.controller.addOffer(a.key,{line:49.5,odds:'-110'});stale.controller.addOffer(b.key,{line:49.5,odds:'-110'});const awaiting=stale.controller.optimize();stale.state.signature='changed';stale.finish(stale.jobs[0]);assert.equal(await awaiting,null);assert.equal(stale.controller.getDraft().length,0);
  const failure=mount();failure.change('parlayMode','same');failure.change('parlayCount',2);failure.controller.addOffer(a.key,{line:49.5,odds:'-110'});failure.controller.addOffer(b.key,{line:49.5,odds:'-110'});const bad=failure.controller.optimize();failure.jobs[0].onmessage({data:{requestId:999,result:{count:10000}}});assert.equal(await bad,null);assert.equal(failure.controller.getDraft().length,0);assert.match(failure.host.innerHTML,/aligned outcomes/);
+ const optimizer=require('./nfl_parlay_optimizer');
+ const research=mount(()=>({terminate(){},postMessage(m){
+  assert.equal(m.options.research,true);
+  assert(m.offers.every(o=>o.odds===undefined));
+  this.onmessage({data:{requestId:m.requestId,result:optimizer.optimize(m.candidates,m.offers,new Map(m.simulations),m.options)}});
+ }}));
+ research.change('parlayMode','same');research.change('parlayCount',2);
+ research.state.candidates=candidates.map(c=>({...c,scenarioRate:base.markets.find(row=>row.id===c.p.player_id&&row.market===c.market&&row.line===c.line).scenarioRate}));
+ const researchPending=research.controller.generate();
+ assert.equal(research.jobs.length,1);
+ research.finish(research.jobs[0]);
+ const researchResult=await researchPending;
+ assert(researchResult.available,researchResult.reason);
+ assert.match(research.host.innerHTML,/Joint research hit frequency/);
+ assert.equal(research.controller.getDraft().length,2);
+ assert.equal(research.controller.getOffers().length,0);
+ research.controller.destroy();
  view.controller.destroy();stale.controller.destroy();failure.controller.destroy();
  console.log('NFL offered UI: exact options before selection, broader pool, real shared simulation, refresh/race guards, actual payout, quote edits and preserved Quick Slip PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});
