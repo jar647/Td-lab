@@ -76,11 +76,11 @@ const old={key:'late|player|rebounds',game:late,gameId:'late',playerId:'player',
  // Quick Slip must save the newly verified exact line and outcome frequency.
  const refreshed={...old,line:11.5,probability:.72,reason:'FRESH source evidence',matchupBoost:.08};
  context.refreshed=refreshed;let buildOptions;
- context.CookNBAGameFirst={analyze:()=>({rows:[refreshed]}),build:(rows,options)=>{assert.equal(rows[0],refreshed);buildOptions=options;return {picks:[context.refreshed]}}};
- evaluate('nbaGameFirstResult={picks:[old]};nbaGameFirstLines={};nbaGameFirstExcluded=["threes"];nbaGameFirstMax=2;nbaGameFirstCache.clear();nbaGameFirstPick(old.key)');
+ context.CookNBAGameFirst={analyze:()=>({rows:[refreshed]}),build:(rows,options)=>{assert.equal(rows[0],refreshed);buildOptions=options;return {picks:[],qualifying:[context.refreshed]}}};
+ evaluate('nbaGameFirstResult={picks:[],qualifying:[old]};nbaGameFirstLines={};nbaGameFirstExcluded=["threes"];nbaGameFirstCache.clear();nbaGameFirstPick(old.key)');
  assert.equal(saved.length,1);assert.equal(saved[0].line,11.5);assert.equal(saved[0].scenarioRate,.72);
  assert.match(saved[0].notes,/^FRESH source evidence/);assert(!saved[0].notes.includes('OLD'));
- assert.equal(saved[0].recommendation,'OVER 11.5 Rebounds');assert.equal(buildOptions.maxLegs,2);
+ assert.equal(saved[0].recommendation,'OVER 11.5 Rebounds');
  assert.deepEqual(plain(buildOptions.excludedMarkets),['threes']);
  context.refreshed={...refreshed,score:74};evaluate('nbaGameFirstPick(old.key)');assert.equal(saved.length,1,'A newly disqualified player cannot enter Quick Slip');
 
