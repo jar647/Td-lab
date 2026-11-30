@@ -19,6 +19,11 @@ assert.equal(JSON.stringify([pool,offers,[...sims]]),before,'selection must not 
 assert.deepEqual(api.optimize(pool,[...offers].reverse(),sims,{count:3,mode:'same',gameId:'AB',now}).legs.map(x=>x.key),result.legs.map(x=>x.key),'input quote ordering cannot change deterministic selection');
 const paired=new Map([['AB',simulation([[b,values(800)],[c,values(800,200)]])]]);
 const joint=api.optimize([b,c],[offer(b),offer(c)],paired,{count:2,mode:'same',gameId:'AB',now});assert(joint.available);assert.equal(joint.jointFrequency,.6);assert.notEqual(joint.jointFrequency,.8*.8,'same-game frequencies must use aligned outcomes');
+const compare=new Map([['AB',simulation([[a,values(900)],[b,values(800)],[c,values(790,210)]])]]);
+const byJoint=api.optimize([a,b,c],[offer(a),offer(b),offer(c)],compare,{count:2,mode:'same',gameId:'AB',now});
+assert.equal(byJoint.jointFrequency,.8);
+assert.deepEqual(new Set(byJoint.legs.map(x=>x.key)),new Set([a.key,b.key]));
+assert.equal(result.shorter.count,2);
 const negative=new Map([['AB',simulation([[b,values(500)],[c,values(500,500)]])]]);assert.equal(api.optimize([b,c],[offer(b),offer(c)],negative,{count:2,mode:'same',gameId:'AB',now}).available,false);
 const alt=api.optimize([b,c],[offer(b,79.5),offer(b,49.5),offer(c)],paired,{count:2,mode:'same',gameId:'AB',now});assert(alt.available);assert.equal(new Set(alt.legs.map(p=>p.p.player_id)).size,2);
 const catches={...b,key:'AB|B|receptions',market:'receptions',line:3,d:{key:'receptions',label:'receptions'}};
