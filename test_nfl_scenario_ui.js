@@ -46,7 +46,7 @@ async function load(result){
  const players=[{player_id:'mccarthy',team:'NYG',pos:'QB',market:'ATD'},
   {player_id:'winston',team:'NYG',pos:'QB',market:'ATD'},
   {player_id:'receiver',team:'WAS',pos:'WR',market:'ATD'}];
- const cacheContext={autoRecords:players,gameKey:()=>'NYG|WAS',Worker};
+ const cacheContext={autoRecords:players,gameKey:()=>'NYG|WAS',Worker,propVaultGameFeed:null,window:{}};
  vm.createContext(cacheContext);
  vm.runInContext(html.slice(html.indexOf(' const nflScenarioCache='),html.indexOf(' function nflScenarioInputs(')),cacheContext);
  const [jj,winston]=await Promise.all([cacheContext.runNFLPlayerScenario('NYG|WAS','mccarthy'),cacheContext.runNFLPlayerScenario('NYG|WAS','winston')]);

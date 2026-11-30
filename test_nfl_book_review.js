@@ -85,9 +85,9 @@ assert(fallback.settlements.some(row=>row.id==='B-wr'&&row.market==='recYards'),
 const browser={};vm.runInNewContext(fs.readFileSync('market_odds.js','utf8'),browser);vm.runInNewContext(fs.readFileSync('nfl_book_review.js','utf8'),browser);
 assert.equal(browser.PropShopNFLBookReview.evaluate({settlement,line:50,odds:-110}).winCount,500,'browser global matches Node helper');
 let loaded,message,posted;
-const worker={importScripts:path=>{loaded=path},PropVaultGameEngine:{simulate(...args){message=args;return {settlements:[settlement]}}},postMessage:value=>{posted=value}};
+const worker={importScripts:(...paths)=>{loaded=paths},PropVaultGameEngine:{simulate(...args){message=args;return {settlements:[settlement]}}},postMessage:value=>{posted=value}};
 vm.runInNewContext(fs.readFileSync('nfl_game_worker.js','utf8'),{...worker,self:worker});
 worker.onmessage({data:{players:lineup,count:10000,seed:982451653,selected:[],requestId:7,options:{collectSettlements:true,receiverMatchup:{id:'A-te',leagueTargets:7}}}});
-assert.equal(loaded,'./nfl_game_engine.js?v=nfl-target-scenario-v2');assert.equal(message[4].collectSettlements,true);assert.equal(message[4].receiverMatchup.id,'A-te');assert.equal(posted.requestId,7);
+assert.deepEqual(loaded,['./nfl_prop_weather.js?v=prop-weather-v2','./nfl_game_engine.js?v=multi-market-v1']);assert.equal(message[4].collectSettlements,true);assert.equal(message[4].receiverMatchup.id,'A-te');assert.equal(posted.requestId,7);
 assert.equal(posted.result.settlements[0],settlement);
 console.log('NFL book review: exact OVER settlement, pushes, American odds, malformed-data safeguards and unchanged seeded simulations PASS');
