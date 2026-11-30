@@ -14,8 +14,8 @@ nav{display:flex;gap:18px;margin-bottom:25px}
 h1{margin:0 0 16px;font-size:clamp(26px,7vw,34px)}
 form{background:#10231b;border:1px solid #315145;border-radius:16px;padding:20px}
 label{display:block;margin-bottom:6px;font-weight:650}
-input,button{box-sizing:border-box;width:100%;font:inherit;border-radius:9px;padding:12px}
-input{background:#07140f;color:inherit;border:1px solid #547367;font-size:16px;margin-bottom:16px}
+input,select,button{box-sizing:border-box;width:100%;font:inherit;border-radius:9px;padding:12px}
+input,select{background:#07140f;color:inherit;border:1px solid #547367;font-size:16px;margin-bottom:16px}
 details{margin-bottom:16px}
 summary{color:#8af5bf;cursor:pointer;margin-bottom:10px}
 button{background:#31df94;color:#032417;border:0;font-weight:850;cursor:pointer}
@@ -42,12 +42,17 @@ output[data-decision="invalid"]{color:#ffc482}
     <input id="other-projection" type="text" inputmode="decimal" placeholder="58">
     <label for="shop-projection">The Prop Shop probability (%)</label>
     <input id="shop-projection" type="text" inputmode="decimal" placeholder="54">
-    <p class="details">PLAY requires two projections to clear the cutoff. A matchup score cannot serve as a probability.</p>
+    <label for="consensus-rule">Comparison rule</label>
+    <select id="consensus-rule">
+      <option value="balanced">Balanced</option>
+      <option value="strict">Strict</option>
+    </select>
+    <p class="details">Balanced requires two models above break-even, including one at least +5 points above. Strict requires two models at +5 points or more. Use probabilities only.</p>
   </details>
   <label for="odds">Your book’s American odds</label>
   <input id="odds" type="text" placeholder="−150 or +125" >
   <button type="submit">Check price</button>
-  <output id="decision" for="projection other-projection shop-projection odds" aria-live="polite"></output>
+  <output id="decision" for="projection other-projection shop-projection consensus-rule odds" aria-live="polite"></output>
   <p class="details">A projection clears the cutoff when it is at least 5 percentage points above the book’s break-even rate.</p>
 </form>
 </main>
@@ -57,6 +62,7 @@ output[data-decision="invalid"]{color:#ffc482}
 const form = document.getElementById('price-check');
 const projection = document.getElementById('projection');
 const consensus = document.getElementById('consensus');
+const rule = document.getElementById('consensus-rule');
 const otherProjection = document.getElementById('other-projection');
 const shopProjection = document.getElementById('shop-projection');
 const odds = document.getElementById('odds');
@@ -87,15 +93,19 @@ form.addEventListener('submit', event => {
   }
   const breakEven = 100 * price.implied;
   const edges = probabilities.map(probability => probability - breakEven);
-  const votes = edges.filter(edge => edge >= 5 - 1e-12).length;
-  const decision = votes >= required ? 'PLAY' : 'PASS';
+  const strongVotes = edges.filter(edge => edge >= 5 - 1e-12).length;
+  const positiveVotes = edges.filter(edge => edge > 1e-12).length;
+  const balanced = consensus.open && rule.value === 'balanced';
+  const passes = balanced ? positiveVotes >= 2 && strongVotes >= 1 : strongVotes >= required;
+  const decision = passes ? 'PLAY' : 'PASS';
   const headline = document.createElement('strong');
   headline.textContent = decision;
   const details = document.createElement('span');
   details.className = 'details';
   const edge = edges[0];
   details.textContent = 'Break-even ' + breakEven.toFixed(2) + '% · ' + (consensus.open
-    ? votes + ' of ' + probabilities.length + ' models clear +5 points'
+    ? (balanced ? 'Balanced' : 'Strict') + ' · ' + positiveVotes + ' of ' + probabilities.length +
+      ' above break-even · ' + strongVotes + ' clear +5 points'
     : 'Edge ' + (edge >= 0 ? '+' : '−') + Math.abs(edge).toFixed(2) + ' points');
   output.dataset.decision = decision;
   output.replaceChildren(headline, details);
