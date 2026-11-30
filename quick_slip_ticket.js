@@ -1,7 +1,7 @@
 /* Exact saved-ticket diagnostics; uses existing NFL game workers, never marginal multiplication within games. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.PropShopSlipTicket=api})(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
- const markets={passYards:'passYards',rushYards:'rushYards',recYards:'recYards',receptions:'receptions','passing yards':'passYards','rushing yards':'rushYards','receiving yards':'recYards'};
+ const markets={passYards:'passYards',rushYards:'rushYards',rushRecYards:'rushRecYards','rushing + receiving yards':'rushRecYards',recYards:'recYards',receptions:'receptions','passing yards':'passYards','rushing yards':'rushYards','receiving yards':'recYards'};
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const pct=x=>(100*x).toFixed(1)+'%';
  function prepare(picks,state,now,eligible,{min=2,max=10}={}){

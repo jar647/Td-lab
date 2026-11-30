@@ -126,3 +126,12 @@ for(const fixture of [{...weatherFixture,home:'C'},
  {...weatherFixture,model_inputs:{research_context:{...weatherFixture.model_inputs.research_context,venue:{roof:'closed'}}}}]){
  assert.deepEqual(engine.simulate(lineup,count,seed,selected,{collectSettlements:true,weatherNow,weatherFixture:fixture}),base);
 }
+
+const comboMarkets=['rushYards','recYards','rushRecYards'];
+const combo=engine.simulate(lineup,count,seed,[],{collectPlayerOutcomes:comboMarkets.map(market=>({id:'A-rb',market}))});
+const values=Object.fromEntries(combo.playerOutcomes.map(row=>[row.market,row.values]));
+assert(values.rushRecYards.every((yards,i)=>yards===values.rushYards[i]+values.recYards[i]));
+assert(!combo.markets.some(row=>row.market==='rushRecYards'&&!['A-rb','B-rb'].includes(row.id)));
+const comboLegs=[leg('A-rb','rushRecYards',70),leg('A-rb','recYards',15)];
+const comboTicket=run(comboLegs);
+assert.equal(comboTicket.parlay.allWinCount,values.rushRecYards.filter((yards,i)=>yards>=70&&values.recYards[i]>=15).length);

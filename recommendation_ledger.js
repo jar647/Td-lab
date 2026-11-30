@@ -65,6 +65,7 @@ function gradeOne(p,data,now){
   if(rows.length!==1||!rows[0].participationVerified)return {status:'awaiting_result',reason:'Snap-verified player result unavailable; no zero inferred'};
   if(rows[0].didNotPlay)return {status:'void',reason:'Verified DNP'};
   if(p.market==='anytime_td'){const td=rows[0].scoredTD;return typeof td==='boolean'?{status:td?'win':'loss',actual:td?1:0}:{status:'awaiting_result',reason:'Rushing/receiving TD result unavailable'};}
+  if(p.market==='rushRecYards'){const {rushYards,recYards}=rows[0];return settle(p,num(rushYards)&&num(recYards)?rushYards+recYards:null);}
   return settle(p,rows[0][p.market]);
  }
  if(p.sport==='UFC'){

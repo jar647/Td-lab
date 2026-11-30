@@ -7,8 +7,8 @@
  root.PropShopNFLParlay=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(goal,pricing,top,board){
  'use strict';
- const markets=new Set(['passYards','rushYards','recYards','receptions']);
- const positions={passYards:['QB'],rushYards:['QB','RB','WR'],recYards:['RB','WR','TE'],receptions:['RB','WR','TE']};
+ const markets=new Set(['passYards','rushYards','rushRecYards','recYards','receptions']);
+ const positions={passYards:['QB'],rushYards:['QB','RB','WR'],rushRecYards:['RB'],recYards:['RB','WR','TE'],receptions:['RB','WR','TE']};
  const finite=value=>typeof value==='number'&&Number.isFinite(value);
  const id=value=>typeof value==='string'&&value.trim()?value.trim():Number.isSafeInteger(value)&&value>=0?String(value):null;
  const fixtureId=fixture=>id(fixture?.game_id??fixture?.id);

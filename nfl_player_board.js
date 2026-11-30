@@ -1,8 +1,8 @@
 /* Complete NFL research boards. Visibility is independent of recommendation eligibility. */
 (function(root){
 'use strict';
-const POSITIONS={PASS:['QB'],PTD:['QB'],RUSH:['QB','RB','WR','TE'],REC:['RB','WR','TE'],CATCH:['RB','WR','TE'],TD:['QB','RB','WR','TE']};
-const FIELDS={PASS:'defPassYardsAllowed',PTD:'defPassTDsAllowed',RUSH:'defRushYardsAllowed',REC:'defRecYardsAllowed',CATCH:'defReceptionsAllowed',TD:'tdallowed'};
+const POSITIONS={PASS:['QB'],PTD:['QB'],RUSH:['QB','RB','WR','TE'],RUSHREC:['RB'],REC:['RB','WR','TE'],CATCH:['RB','WR','TE'],TD:['QB','RB','WR','TE']};
+const FIELDS={PASS:'defPassYardsAllowed',PTD:'defPassTDsAllowed',RUSH:'defRushYardsAllowed',RUSHREC:'defRushRecYardsAllowed',REC:'defRecYardsAllowed',CATCH:'defReceptionsAllowed',TD:'tdallowed'};
 const ORDER={QB:0,RB:1,WR:2,TE:3};
 const BLOCKED=/^(OUT|INACTIVE|SUSPENDED|IR|PUP|RES|DEV|CUT|RET|EXE|TRD|TRT|DOUBTFUL)$/;
 const HTTPS=/^https:\/\/[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d+)?(?:[/?#][^\s]*)?$/i;

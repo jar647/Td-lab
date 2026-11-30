@@ -65,7 +65,7 @@
     let note = '';
     if (adjusted) {
       if (passing) note = ' · Passing volume and efficiency adjusted in simulation.';
-      else if (market === 'rushYards') note = ' · Rushing workload and efficiency considered in simulation.';
+      else if (market === 'rushYards' || market === 'rushRecYards') note = ' · Rushing workload and efficiency considered in simulation.';
       else if (market === 'anytime_td') note = ' · Weather-adjusted TD ordering.';
     }
     return 'Kickoff weather (NWS) · ' + facts.join(' · ') + note + (adjusted ? ' Research assumptions.' : '');
