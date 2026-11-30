@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const pricing = require('./market_odds.js');
 
-const elements = Object.fromEntries(['price-check', 'projection', 'odds', 'decision'].map(id => [id, {
+const elements = Object.fromEntries(['price-check', 'projection', 'consensus', 'other-projection', 'shop-projection', 'odds', 'decision'].map(id => [id, {
   value: '', dataset: {}, listeners: {},
   addEventListener(name, callback) { this.listeners[name] = callback; },
   replaceChildren(...children) { this.children = children; }
@@ -31,6 +31,22 @@ for (const [projection, odds] of [['', '-150'], ['101', '-150'], ['68', '-99'], 
 }
 elements['price-check'].listeners.input();
 assert.equal(elements.decision.dataset.decision, undefined);
+elements.consensus.open = true;
+elements['other-projection'].value = '58';
+elements['shop-projection'].value = '54';
+assert.equal(check('60', '-110').dataset.decision, 'PLAY');
+assert.match(elements.decision.children[1].textContent, /2 of 3 models/);
+assert.equal(check('56', '-110').dataset.decision, 'PASS');
+elements['shop-projection'].value = '';
+assert.equal(check('60', '-110').dataset.decision, 'PLAY');
+assert.match(elements.decision.children[1].textContent, /2 of 2 models/);
+assert.equal(check('', '-110').dataset.decision, 'invalid');
+elements['shop-projection'].value = '101';
+assert.equal(check('60', '-110').dataset.decision, 'invalid');
+elements.consensus.open = false;
+elements.consensus.listeners.toggle();
+assert.equal(elements.decision.dataset.decision, undefined);
+assert.equal(check('60', '+100').dataset.decision, 'PLAY');
 for (const file of ['index.html', 'nba.html']) {
   assert.match(fs.readFileSync(file, 'utf8'), /href="\.\/play-pass\.html"/);
 }

@@ -16,6 +16,8 @@ form{background:#10231b;border:1px solid #315145;border-radius:16px;padding:20px
 label{display:block;margin-bottom:6px;font-weight:650}
 input,button{box-sizing:border-box;width:100%;font:inherit;border-radius:9px;padding:12px}
 input{background:#07140f;color:inherit;border:1px solid #547367;font-size:16px;margin-bottom:16px}
+details{margin-bottom:16px}
+summary{color:#8af5bf;cursor:pointer;margin-bottom:10px}
 button{background:#31df94;color:#032417;border:0;font-weight:850;cursor:pointer}
 :focus-visible{outline:2px solid #b0ffda;outline-offset:3px}
 output{display:block;margin-top:16px;min-height:1.5em}
@@ -31,13 +33,22 @@ output[data-decision="invalid"]{color:#ffc482}
 <nav aria-label="The Prop Shop"><a href="./">NFL</a><a href="./nba.html">NBA</a></nav>
 <h1>Play or Pass</h1>
 <form id="price-check">
-  <label for="projection">AdaEdge win projection (%)</label>
-  <input id="projection" type="text" inputmode="decimal" placeholder="68" required>
+  <label for="projection">Model probability (%)</label>
+  <input id="projection" type="text" inputmode="decimal" placeholder="68">
+  <details id="consensus">
+    <summary>Compare up to three models</summary>
+    <p class="details">Use probabilities for the same game, market, side and exact line. Enter AdaEdge above. Leave any unavailable projection blank.</p>
+    <label for="other-projection">Second service probability (%)</label>
+    <input id="other-projection" type="text" inputmode="decimal" placeholder="58">
+    <label for="shop-projection">The Prop Shop probability (%)</label>
+    <input id="shop-projection" type="text" inputmode="decimal" placeholder="54">
+    <p class="details">PLAY requires two projections to clear the cutoff. A matchup score cannot serve as a probability.</p>
+  </details>
   <label for="odds">Your book’s American odds</label>
-  <input id="odds" type="text" placeholder="−150 or +125" required>
+  <input id="odds" type="text" placeholder="−150 or +125" >
   <button type="submit">Check price</button>
-  <output id="decision" for="projection odds" aria-live="polite"></output>
-  <p class="details">PLAY means your projection is at least 5 percentage points above the book’s break-even rate. The check uses the projection you enter.</p>
+  <output id="decision" for="projection other-projection shop-projection odds" aria-live="polite"></output>
+  <p class="details">A projection clears the cutoff when it is at least 5 percentage points above the book’s break-even rate.</p>
 </form>
 </main>
 <script src="./market_odds.js"></script>
@@ -45,31 +56,47 @@ output[data-decision="invalid"]{color:#ffc482}
 'use strict';
 const form = document.getElementById('price-check');
 const projection = document.getElementById('projection');
+const consensus = document.getElementById('consensus');
+const otherProjection = document.getElementById('other-projection');
+const shopProjection = document.getElementById('shop-projection');
 const odds = document.getElementById('odds');
 const output = document.getElementById('decision');
-form.addEventListener('input', () => {
+function clearResult() {
   output.textContent = '';
   delete output.dataset.decision;
-});
+}
+form.addEventListener('input', clearResult);
+consensus.addEventListener('toggle', clearResult);
 form.addEventListener('submit', event => {
   event.preventDefault();
-  const entered = projection.value.trim().replace(/\s*%$/, '');
-  const probability = /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(entered) ? Number(entered) : NaN;
+  const sources = consensus.open ? [projection, otherProjection, shopProjection] : [projection];
+  const probabilities = sources.map(field => field.value.trim()).filter(Boolean).map(value => {
+    const entered = value.replace(/\s*%$/, '');
+    return /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(entered) ? Number(entered) : NaN;
+  });
   const price = CookItUpPricing.quote(odds.value.trim().replace(/^−/, '-'));
-  if (!Number.isFinite(probability) || probability < 0 || probability > 100 || !price) {
-    output.dataset.decision = 'invalid';
-    output.textContent = 'Enter a projection from 0 to 100 and valid American odds, such as −150 or +125.';
+  output.dataset.decision = 'invalid';
+  if (!price || probabilities.some(value => !Number.isFinite(value) || value < 0 || value > 100)) {
+    output.textContent = 'Use probabilities from 0 to 100 and valid American odds, such as −150 or +125.';
+    return;
+  }
+  const required = consensus.open ? 2 : 1;
+  if (probabilities.length < required) {
+    output.textContent = consensus.open ? 'Enter at least two model probabilities.' : 'Enter a model probability.';
     return;
   }
   const breakEven = 100 * price.implied;
-  const edge = probability - breakEven;
-  const decision = edge >= 5 - 1e-12 ? 'PLAY' : 'PASS';
+  const edges = probabilities.map(probability => probability - breakEven);
+  const votes = edges.filter(edge => edge >= 5 - 1e-12).length;
+  const decision = votes >= required ? 'PLAY' : 'PASS';
   const headline = document.createElement('strong');
   headline.textContent = decision;
   const details = document.createElement('span');
   details.className = 'details';
-  details.textContent = 'Break-even ' + breakEven.toFixed(2) + '% · Edge ' + (edge >= 0 ? '+' : '−') +
-    Math.abs(edge).toFixed(2) + ' points';
+  const edge = edges[0];
+  details.textContent = 'Break-even ' + breakEven.toFixed(2) + '% · ' + (consensus.open
+    ? votes + ' of ' + probabilities.length + ' models clear +5 points'
+    : 'Edge ' + (edge >= 0 ? '+' : '−') + Math.abs(edge).toFixed(2) + ' points');
   output.dataset.decision = decision;
   output.replaceChildren(headline, details);
 });
