@@ -20,7 +20,7 @@ const leg=row=>api.evaluateLeg(row,{now});
 const near=(actual,expected,message)=>assert(Math.abs(actual-expected)<1e-12,message||`${actual} != ${expected}`);
 function mustPass(result,message){assert.equal(result.available,false,message);assert.equal(result.status,'PASS');assert.equal(result.jointFrequency,null);assert.equal(result.play,false)}
 
-// A high matchup score is not permission to always select the easiest threshold.
+// Rank the complete ticket by joint frequency after applying the eligibility screens.
 const ranked=[];
 for(let i=1;i<=3;i++){
  const easy=candidate('easy'+i,'g'+i,{score:100,samples:outcomes(940)});
@@ -29,11 +29,11 @@ for(let i=1;i<=3;i++){
 }
 const balanced=generate(ranked);
 assert(balanced.available,balanced.reason);assert.equal(balanced.legs.length,3);
-assert.deepEqual(balanced.legs.map(p=>p.playerId).sort(),['balanced1','balanced2','balanced3']);
+assert.deepEqual(balanced.legs.map(p=>p.playerId).sort(),['easy1','easy2','easy3']);
 assert.equal(new Set(balanced.legs.map(p=>p.gameId)).size,3);
-near(balanced.jointFrequency,.75**3);assert.equal(balanced.independentGames,true);
+near(balanced.jointFrequency,.94**3);assert.equal(balanced.independentGames,true);
 assert.match(balanced.limits.join(' '),/independence assumption/);assert.equal(balanced.calibrated,false);assert.equal(balanced.play,false);
-assert.match(balanced.objective.definition,/not a hit probability/);
+assert.match(balanced.objective.definition,/Simulated all-legs hit frequency/);
 
 // Same-game legs are paired by outcome index, not multiplied as independent bets.
 const same=[candidate('positive-a'),candidate('positive-b')];

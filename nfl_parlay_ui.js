@@ -81,7 +81,7 @@
     '<div data-parlay-offer-list>'+offers.map(o=>{const c=researchPool(s).find(c=>c.key===o.candidateKey);return '<p class="statsline">'+esc(c?.p.player||'Unavailable player')+' · OVER '+esc(o.line)+' '+esc(c?.d.label||'')+' · '+esc(Number(o.odds)>0?'+'+Number(o.odds):o.odds)+' <button type="button" class="smallbtn" data-parlay-offer-remove="'+esc(o.id)+'">Remove option</button></p>'}).join('')+'</div></details>'+
     '<button type="button" class="primary" data-parlay-optimize'+(!s.ready||running?' disabled':'')+'>Compare my options · '+count+' legs</button>'+
     '<button type="button" class="smallbtn" data-parlay-generate'+(!s.ready?' disabled':'')+'>Generate '+count+' research legs</button>'+
-    (hasTD()&&typeof options.optimizerWorkerFactory==='function'?'<button type="button" class="smallbtn" data-parlay-optimize-research>Optimize yards &amp; catches together</button>':'')+
+    ((s.candidates||[]).some(isTD)?'<button type="button" class="smallbtn" data-parlay-mixed-research'+(!s.ready?' disabled':'')+'>Explore mixed research with Anytime TDs</button>':'')+
     '<button type="button" class="primary" data-parlay-add-research'+(!draft.length||optimized||!s.ready?' disabled':'')+'>＋ Add all '+draft.length+' picks to Quick Slip</button>'+ 
     '<p class="statsline" data-parlay-status role="status">'+esc(message||(!s.ready?s.reason:'Research drafts include supported yardage, reception and Anytime TD props.'))+'</p>'+
     '<div data-parlay-legs>'+draft.map((c,i)=>{
@@ -114,14 +114,14 @@
    else if(lastReady!==s.ready)render();
    lastReady=s.ready;
   }
-  function generate(replaceKey=null){
+  function generate(replaceKey=null,mixedResearch=false){
    if(optimized&&replaceKey)return optimize(replaceKey);
    refresh();const s=state();
    if(!s.ready){message=s.reason;render();return []}
    if(replaceKey){const old=draft.find(c=>c.key===replaceKey);if(old)excludedLegs.add(old.key)}else excludedLegs.clear();
    cancel();simulation=null;optimized=false;combinedOdds='';
    const result=parlay.generate((s.candidates||[]).filter(c=>!excludedLegs.has(c.key)),{count,mode,gameId:game,now:now()});
-   if(result.shortfall===0&&!result.legs.some(isTD)&&typeof options.optimizerWorkerFactory==='function')return optimize(null,true,true);
+   if(!mixedResearch&&typeof options.optimizerWorkerFactory==='function')return optimize(null,true,true);
    draft=result.legs;message=result.shortfall?result.reason:hasTD()?'Mixed research draft selected by matchup rank. TD legs cannot enter the joint search.':'Draft ready. Enter each leg’s actual book line and price.';
    render();return draft;
   }
@@ -326,7 +326,7 @@
    if(button.dataset.parlayOfferRemove)removeOffer(button.dataset.parlayOfferRemove);
    if(Object.hasOwn(button.dataset,'parlayOfferImport')){const s=state();for(const [key,q]of Object.entries(s.quotes||{}))if(String(q.line??'').trim()&&String(q.odds??'').trim())addOffer(key,q)}
    if(Object.hasOwn(button.dataset,'parlayOptimize'))optimize();
-   if(Object.hasOwn(button.dataset,'parlayOptimizeResearch'))optimize(null,true);
+   if(Object.hasOwn(button.dataset,'parlayMixedResearch'))generate(null,true);
    if(button.dataset.parlayReplace)generate(button.dataset.parlayReplace);
    if(Object.hasOwn(button.dataset,'parlaySimulate'))simulate();
    if(Object.hasOwn(button.dataset,'parlayAddResearch'))addResearch();

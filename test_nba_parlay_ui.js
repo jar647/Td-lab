@@ -57,7 +57,7 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
 (async()=>{
  const view=mount();assert.deepEqual(view.controller.getState().count,3);
  let draft=await view.controller.generate();assert.equal(draft.length,3);assert.equal(new Set(draft.map(c=>c.gameId)).size,3);assert.equal(new Set(draft.map(c=>c.playerId)).size,3);
- assert(draft.every(c=>c.score>=85&&c.side==='over'));assert.match(view.host.innerHTML,/supported minutes/);assert.match(view.host.innerHTML,/rather than simply taking the highest scores/);
+ assert(draft.every(c=>c.score>=85&&c.side==='over'));assert.match(view.host.innerHTML,/supported minutes/);assert.match(view.host.innerHTML,/compared by simulated all-legs hit frequency/);
  assert.match(view.result(),/Unverified research targets/);assert.match(view.result(),/34\.3% simulated/);assert.match(view.result(),/Separate games are assumed independent/);
  for(const input of view.host.querySelectorAll('[data-nba-parlay-line]'))assert.equal(input.value,'','research lines must not masquerade as actual book offerings');
  assert.equal(view.node('add').disabled,true);assert.equal(await view.controller.add(),false);assert.equal(view.picks.length,1);

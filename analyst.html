@@ -44,6 +44,24 @@ for(const c of selected){
 }
 const playerTop3=PropVaultGoal1.rankPlayers(eligible,3);
 const bestSingle=playerTop3[0]||null;
+const qualifying=eligible.filter(PropVaultGoal1.eligibleCandidate).sort((a,b)=>b.researchScore-a.researchScore||b.score-a.score);
+const tdRows=scoreData&&Date.parse(scoreData.kickoff_at)>Date.now()&&typeof PropShopNFLBoard!=='undefined'
+ ?PropShopNFLBoard.rows(gamePlayers,'TD').filter(row=>row.recommendable):[];
+const tdResearch=tdRows.length?'<h3>Anytime touchdowns</h3>'+tdRows.map(row=>{
+ const p=row.record,risks=[p.availability,p.injuryReportStatus,p.injuryPracticeStatus].filter(x=>/QUESTIONABLE|LIMITED|DNP/.test(x||''));
+ return '<article class="leg"><strong>'+esc(p.player)+'</strong> · '+row.score+'/100 matchup<p class="reason">'+esc(p.team)+' · '+esc(p.pos)+' · '+esc(row.rating.coverage)+'</p>'+
+  (risks.length?'<p class="warning">'+esc(risks.join(' · '))+'</p>':'')+
+  CookItUpQuickSlip.button({sport:'NFL',game:scoreData.away+' @ '+scoreData.home,gameId:scoreData.game_id,player:p.player,playerId:p.player_id,team:p.team,opponent:p.opp,market:'Anytime TD',marketKey:'anytime_td',side:'winner',line:null,researchScore:row.score})+'</article>';
+}).join(''):'';
+const allPropsPanel='<section class="panel"><h2>All qualifying NFL props</h2>'+
+ (qualifying.length?qualifying.map(c=>'<article class="leg"><strong>'+esc(c.p.player)+'</strong> · '+c.researchScore+'/100 matchup'+
+  '<p class="reason">'+c.line+'+ '+esc(c.d.label)+' · '+(100*c.scenarioRate).toFixed(1)+'% simulated</p>'+
+  '<p class="small">'+esc(c.reasons.slice(1).join(' '))+'</p>'+
+  (c.risks.length?'<p class="warning">'+esc(c.risks.join(' '))+'</p>':'')+
+  CookItUpQuickSlip.button({sport:'NFL',game:scoreData?scoreData.away+' @ '+scoreData.home:g,gameId:scoreData?.game_id,player:c.p.player,playerId:c.p.player_id,team:c.p.team,opponent:c.p.opp,market:c.d.label,marketKey:c.d.key,side:'at_least',line:c.line,recommendationLine:c.line,scenarioRate:c.scenarioRate,researchScore:c.researchScore})+'</article>').join('')
+ :'')+tdResearch+(!qualifying.length&&!tdRows.length?'<p>No props meet the current research criteria.</p>':'')+'</section>';
+const ticketLink='<p><a href="./index.html#nflParlayPanel">Open NFL Parlay Generator</a></p>';
+const advanced=html=>'<details class="panel"><summary>Manual ticket tools</summary>'+html+'</details>';
 const gameScript=PropVaultGoal1.script(sim,scoreData);
 const omitted=candidates.length-selected.length;
 const teamCounts=selected.reduce((a,c)=>(a[c.p.team]=(a[c.p.team]||0)+1,a),{});
@@ -140,7 +158,7 @@ function mountMonteCarlo(legs,gamePlayers,initial,g){
 const el=$('results');
 const playerCount=selected.length,ticketCount=playerCount+(gameLeg?1:0);
 if(!selected.length){
- el.innerHTML=scriptPanel+topThreePanel+bestPanel+countPanel+gameMarketPanel+montePanel+
+ el.innerHTML=scriptPanel+allPropsPanel+ticketLink+advanced(topThreePanel+bestPanel+countPanel+gameMarketPanel+montePanel)+
   '<div class="panel"><h2>NO BET</h2><p>No player props met the 60/100 matchup score minimum and research thresholds. The engine did not invent alternatives.</p></div>';
  mountMonteCarlo([],gamePlayers,sim,g);
  mountControls();return;
@@ -167,7 +185,7 @@ const ticketHtml='<div class="panel"><h2>Game-first research candidates · '+tic
   '<button type="button" class="exclude" data-key="'+esc(c.p.player+'|'+c.d.key)+'">Exclude this market & rebuild</button>'+
   '</article>';
  }).join('')+marketLegHtml+'</div>';
-el.innerHTML=scriptPanel+topThreePanel+bestPanel+countPanel+ticketHtml+riskPanel+gameMarketPanel+montePanel;
+el.innerHTML=scriptPanel+allPropsPanel+ticketLink+advanced(topThreePanel+bestPanel+countPanel+ticketHtml+riskPanel+gameMarketPanel+montePanel);
 mountControls();
 mountMonteCarlo(selected,gamePlayers,sim,g);
 for(const btn of el.querySelectorAll('.exclude'))btn.onclick=()=>{
