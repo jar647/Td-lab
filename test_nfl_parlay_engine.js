@@ -80,6 +80,10 @@ assert.equal(mixed.parlay.allWinCount,allWins.joint.hits);assert.equal(mixed.par
 assert(mixed.parlay.pushOnlyCount>0);partition(mixed);
 const four=run([leg('A-qb','passYards',150),leg('A-rb','rushYards',25),leg('A-wr','recYards',30),leg('B-wr','receptions',2,'over')]);
 assert.equal(four.parlay.legs,4);partition(four);
+const samePlayer=[leg('A-wr','recYards',50),leg('A-wr','receptions',4)];
+const samePlayerResult=run(samePlayer,samePlayer);
+assert.equal(samePlayerResult.parlay.allWinCount,samePlayerResult.joint.hits);
+assert.equal(samePlayerResult.parlay.legs,2);partition(samePlayerResult);
 const valid=leg('A-wr','recYards',50,'over');
 for(const malformed of [null,false,'legs',{},[],[valid,valid],Array(1),Array(5).fill(valid),[null],[[]],[false],
  [{...valid,id:null}],[{...valid,id:''}],[{...valid,id:true}],[{...valid,id:{toString(){return 'A-wr'}}}],
@@ -87,7 +91,7 @@ for(const malformed of [null,false,'legs',{},[],[valid,valid],Array(1),Array(5).
  [{...valid,side:'under'}],[{...valid,side:'OVER'}],[{...valid,side:null}],
  ...[null,undefined,'',' ',true,false,{},[],NaN,Infinity,-.5,.25,10000.5,'1e2','0x40','50x','+50','50.'].map(line=>[{...valid,line}]),
  [leg('A-wr','recYards',0)],
- [valid,leg('A-wr','receptions',4)],
+ [valid,leg('A-wr','recYards',40)],
  [leg('out','recYards',20)],[leg('backup','passYards',150)],[leg('no-targets','recYards',20)],
  [leg('A-wr','passYards',150)],[leg('missing','rushYards',25)]]){
  assert.throws(()=>run(malformed),/parlay|Parlay|player market/, 'unsupported or malformed parlay is unavailable, not a fabricated zero');
