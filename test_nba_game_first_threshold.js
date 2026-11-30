@@ -53,6 +53,13 @@ test('OVER and UNDER alternate lines use exact strict directional settlement, in
  assert.equal(mixed.jointHitRate,.25);
  assert.equal(api.build([under],{lines:{[under.key]:.5}}).picks.length,0);
 });
+test('the Game Analyzer includes all qualifying props beyond the ticket and top three',()=>{
+ const rows=Array.from({length:7},(_,i)=>row('player-'+i,'points','over',88,-.1));
+ const result=api.build(rows,{maxLegs:2});
+ assert.equal(result.qualifying.length,7);
+ assert.equal(result.topThree.length,3);
+ assert.equal(result.picks.length,2);
+});
 test('odds and choice of supported line do not change the underlying matchup score',()=>{
  const r=row('player','points','over',85,-.1);
  const a=api.candidate(r),b=api.candidate({...r,samples:[10,10,10,10,20,20,20,20]},[],{[r.key]:12.5});

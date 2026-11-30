@@ -14,7 +14,7 @@
   'Experimental shared-outcome frequencies, not calibrated win probabilities or a verified betting edge.',
   'Same-game results are counted from aligned simulated outcomes. Distinct game groups are combined under an explicit independence assumption.',
   'Default lines are research targets until the actual sportsbook line is entered. No sportsbook price influences matchup scores or draft selection.',
-  'The bounded research search balances matchup quality, minutes stability, line difficulty and joint outcomes; it is not a guarantee of an optimal or profitable ticket.'
+  'The bounded search prioritizes all-legs hit frequency across supported tickets. Simulated frequencies are uncalibrated.'
  ];
  function sensitivity(prepared){
   const players=[...new Set(prepared.flatMap(p=>p.raw.availabilitySensitivity?.type==='equal_weight_in_out'
@@ -150,10 +150,10 @@
    if(prepared[a].market===prepared[b].market)exposurePenalty+=.015;
   }
   exposurePenalty+=result.correlations.filter(p=>p.coefficient!==null&&p.coefficient>.65).length*.04;
-  const score=.35*balance+.25*quality+.25*stability+.15*jointSupport-exposurePenalty;
+  const score=result.jointFrequency;
   return {score,meanMatchupScore:mean(prepared.map(p=>p.raw.score)),meanMinutesRange:mean(prepared.map(p=>p.raw.roleEvidence.minutesHigh-p.raw.roleEvidence.minutesLow)),
    lineBalance:balance,roleStability:stability,jointPlanningBound,exposurePenalty,
-   definition:'Research planning rank, not a hit probability. Prices are excluded.'};
+   definition:'Simulated all-legs hit frequency. Uncalibrated and independent of sportsbook odds.'};
  }
  function generate(candidates,{count=3,mode='cross_game',gameId,now=Date.now()}={}){
   const requested=Number.isInteger(count)&&count>=2&&count<=10?count:0,selectedGame=id(gameId);
@@ -173,7 +173,7 @@
    if(!unique.has(p.key))unique.set(p.key,p);
   }
   const intrinsic=p=>.35*p.balance+.25*p.quality+.25*(p.stability*.75+p.coverage*.25)+.15*p.probability;
-  const order=(a,b)=>intrinsic(b)-intrinsic(a)||a.key.localeCompare(b.key);
+  const order=(a,b)=>b.probability-a.probability||intrinsic(b)-intrinsic(a)||a.key.localeCompare(b.key);
   const sorted=[...unique.values()].sort(order),perPlayer=new Map(),pool=[],pooled=new Set();
   const add=p=>{const key=p.gameId+'|'+p.playerId,n=perPlayer.get(key)||0;if(pooled.has(p.key)||n>=3||pool.length>=120)return;
    perPlayer.set(key,n+1);pooled.add(p.key);pool.push(p)};
@@ -199,7 +199,7 @@
     const scored=scoreCombo(combo);if(!scored)continue;
     next.push({indices:[...prior.indices,index],prepared:combo,score:scored.objective.score,key:combo.map(x=>x.key).sort().join('|'),...scored});
    }
-   next.sort((a,b)=>b.score-a.score||a.key.localeCompare(b.key));beam=next.slice(0,BEAM);
+   next.sort((a,b)=>b.score-a.score||b.objective.meanMatchupScore-a.objective.meanMatchupScore||a.key.localeCompare(b.key));beam=next.slice(0,BEAM);
    if(!beam.length)break;best=beam[0];
   }
   if(!best)return fail('Supported candidates do not form a compatible research draft.');
@@ -207,7 +207,7 @@
   if(shortfall){return {...empty('Only '+legs.length+' compatible supported legs are available; no filler was added and no complete-ticket percentage is supplied.',{requested,legs,mode,gameId:selectedGame}),
    legFrequencies:best.prepared.map(p=>({key:p.key,winFrequency:p.probability,pushFrequency:p.settlement.pushFrequency,lossFrequency:p.settlement.lossFrequency,count:p.win.length}))};}
   return {...evaluate(legs,{now}),requested,shortfall:0,mode,gameId:selectedGame,objective:best.objective,
-   reason:'Draft balances supported matchup quality, minutes stability, line difficulty and shared game outcomes rather than taking the highest scores alone.'};
+   reason:'Highest simulated all-legs hit frequency found in the bounded ticket search.'};
  }
  return {generate,evaluate,evaluateResearch:(legs,options={})=>evaluate(legs,{...options,research:true}),evaluateLeg,MIN_SAMPLES,LIMITS:[...LIMITS]};
 });

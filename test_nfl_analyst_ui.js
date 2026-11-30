@@ -86,7 +86,7 @@ vm.runInContext(inline[0],context);
  assert(!el('results').innerHTML.includes('Simulation unavailable'),'simulator should initialize');
  assert(el('results').innerHTML.includes('Game-first Monte Carlo'),'game analysis panel expected, received: '+el('results').innerHTML.slice(0,1000));
  assert(el('results').innerHTML.includes('Game-first research candidates'),'fixture should yield at least one matchup-driven research candidate, received: '+el('results').innerHTML.slice(0,1100));
- assert(el('results').innerHTML.includes('Top 3 player recommendations'));
+ assert(el('results').innerHTML.includes('All qualifying NFL props'));
  assert(el('results').innerHTML.includes('Best single research candidate'));
  assert(!el('results').innerHTML.includes('legOdds'));
  assert(!el('results').innerHTML.includes('fullOdds'));

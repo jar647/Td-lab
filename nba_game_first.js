@@ -45,7 +45,7 @@ function build(rows,options={}){
   wins=wins?wins.map((v,i)=>v&&hit[i]):hit;seen.add(String(row.playerId));picks.push(row);if(picks.length>=max)break;
  }
  const unique=new Set(),topThree=ranked.filter(r=>!unique.has(r.playerId)&&unique.add(r.playerId)).slice(0,3);
- return {picks,bestSingle:ranked[0]||null,topThree,minScore,correlations,jointHitRate:wins?mean(wins.map(Number)):null,excludedMarkets:excluded,disclaimer:'Experimental simulation frequencies, not calibrated win probabilities or verified sportsbook edges. Ticket frequency is counted from shared game outcomes, never multiplied from individual percentages. Fewer legs are shown when evidence or compatibility is insufficient.'};
+ return {picks,qualifying:ranked,bestSingle:ranked[0]||null,topThree,minScore,correlations,jointHitRate:wins?mean(wins.map(Number)):null,excludedMarkets:excluded,disclaimer:'Experimental simulation frequencies, not calibrated win probabilities or verified sportsbook edges. Ticket frequency is counted from shared game outcomes, never multiplied from individual percentages. Fewer legs are shown when evidence or compatibility is insufficient.'};
 }
 function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
  try{
