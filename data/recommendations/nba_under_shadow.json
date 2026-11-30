@@ -1020,8 +1020,10 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-11-29T07:14:24.491Z",
-      "result": "pending",
-      "frozen": true
+      "result": "win",
+      "frozen": true,
+      "actual": 0,
+      "gradedAt": "2026-11-30T12:10:33.835Z"
     },
     {
       "key": "401910051|4397014|threes|under-shadow",
@@ -1146,14 +1148,264 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-11-29T12:57:22.002Z",
+      "result": "loss",
+      "frozen": true,
+      "actual": 5,
+      "gradedAt": "2026-11-30T12:10:33.835Z"
+    },
+    {
+      "key": "401910063|4683778|rebounds|under-shadow",
+      "gameId": "401910063",
+      "game": {
+        "id": "401910063",
+        "date": "2026-12-01T00:30Z",
+        "status": "STATUS_SCHEDULED",
+        "season_type": 2,
+        "home": "Brooklyn Nets",
+        "away": "Oklahoma City Thunder",
+        "players": []
+      },
+      "startsAt": "2026-12-01T00:30Z",
+      "playerId": "4683778",
+      "player": "Jared McCain",
+      "team": "Oklahoma City Thunder",
+      "opponent": "Brooklyn Nets",
+      "position": "SG",
+      "market": "rebounds",
+      "side": "under",
+      "score": 82,
+      "line": 4.5,
+      "projection": 2.851,
+      "recordedBaseline": 3.5833333333333335,
+      "simulatedFrequency": 0.845,
+      "simulatedRuns": 1000,
+      "sourceTimestamps": {
+        "games": "2026-11-30T10:33:50.402194+00:00",
+        "injuries": "2026-11-30T12:06:44.933959+00:00",
+        "rosters": "2026-11-30T10:33:53.561663+00:00"
+      },
+      "sampleDepth": 10,
+      "factors": [
+        {
+          "label": "Opponent suppression by position (shrunk and schedule-adjusted)",
+          "points": 26,
+          "max": 40
+        },
+        {
+          "label": "Supported and stable minutes",
+          "points": 25,
+          "max": 25
+        },
+        {
+          "label": "Simulated projection below recorded player baseline",
+          "points": 16,
+          "max": 20
+        },
+        {
+          "label": "Verified player and opponent samples",
+          "points": 15,
+          "max": 15
+        }
+      ],
+      "studyOnly": true,
+      "priceVerified": false,
+      "probabilityCalibrated": false,
+      "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
+      "capturedAt": "2026-11-30T12:10:33.835Z",
+      "result": "pending",
+      "frozen": true
+    },
+    {
+      "key": "401910064|4433136|threes|under-shadow",
+      "gameId": "401910064",
+      "game": {
+        "id": "401910064",
+        "date": "2026-12-01T00:30Z",
+        "status": "STATUS_SCHEDULED",
+        "season_type": 2,
+        "home": "Houston Rockets",
+        "away": "Los Angeles Lakers",
+        "players": []
+      },
+      "startsAt": "2026-12-01T00:30Z",
+      "playerId": "4433136",
+      "player": "Walker Kessler",
+      "team": "Los Angeles Lakers",
+      "opponent": "Houston Rockets",
+      "position": "C",
+      "market": "threes",
+      "side": "under",
+      "score": 85,
+      "line": 0.5,
+      "projection": 0.034,
+      "recordedBaseline": 0.09090909090909091,
+      "simulatedFrequency": 0.966,
+      "simulatedRuns": 1000,
+      "sourceTimestamps": {
+        "games": "2026-11-30T10:33:50.402194+00:00",
+        "injuries": "2026-11-30T12:06:44.933959+00:00",
+        "rosters": "2026-11-30T10:33:53.561663+00:00"
+      },
+      "sampleDepth": 10,
+      "factors": [
+        {
+          "label": "Opponent suppression by position (shrunk and schedule-adjusted)",
+          "points": 25,
+          "max": 40
+        },
+        {
+          "label": "Supported and stable minutes",
+          "points": 25,
+          "max": 25
+        },
+        {
+          "label": "Simulated projection below recorded player baseline",
+          "points": 20,
+          "max": 20
+        },
+        {
+          "label": "Verified player and opponent samples",
+          "points": 15,
+          "max": 15
+        }
+      ],
+      "studyOnly": true,
+      "priceVerified": false,
+      "probabilityCalibrated": false,
+      "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
+      "capturedAt": "2026-11-30T12:10:33.835Z",
+      "result": "pending",
+      "frozen": true
+    },
+    {
+      "key": "401910064|4871144|assists|under-shadow",
+      "gameId": "401910064",
+      "game": {
+        "id": "401910064",
+        "date": "2026-12-01T00:30Z",
+        "status": "STATUS_SCHEDULED",
+        "season_type": 2,
+        "home": "Houston Rockets",
+        "away": "Los Angeles Lakers",
+        "players": []
+      },
+      "startsAt": "2026-12-01T00:30Z",
+      "playerId": "4871144",
+      "player": "Alperen Sengun",
+      "team": "Houston Rockets",
+      "opponent": "Los Angeles Lakers",
+      "position": "C",
+      "market": "assists",
+      "side": "under",
+      "score": 85,
+      "line": 7.5,
+      "projection": 5.526,
+      "recordedBaseline": 6.666666666666667,
+      "simulatedFrequency": 0.797,
+      "simulatedRuns": 1000,
+      "sourceTimestamps": {
+        "games": "2026-11-30T10:33:50.402194+00:00",
+        "injuries": "2026-11-30T12:06:44.933959+00:00",
+        "rosters": "2026-11-30T10:33:53.561663+00:00"
+      },
+      "sampleDepth": 10,
+      "factors": [
+        {
+          "label": "Opponent suppression by position (shrunk and schedule-adjusted)",
+          "points": 31,
+          "max": 40
+        },
+        {
+          "label": "Supported and stable minutes",
+          "points": 25,
+          "max": 25
+        },
+        {
+          "label": "Simulated projection below recorded player baseline",
+          "points": 14,
+          "max": 20
+        },
+        {
+          "label": "Verified player and opponent samples",
+          "points": 15,
+          "max": 15
+        }
+      ],
+      "studyOnly": true,
+      "priceVerified": false,
+      "probabilityCalibrated": false,
+      "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
+      "capturedAt": "2026-11-30T12:10:33.835Z",
+      "result": "pending",
+      "frozen": true
+    },
+    {
+      "key": "401910065|4397424|threes|under-shadow",
+      "gameId": "401910065",
+      "game": {
+        "id": "401910065",
+        "date": "2026-12-01T01:00Z",
+        "status": "STATUS_SCHEDULED",
+        "season_type": 2,
+        "home": "Dallas Mavericks",
+        "away": "Boston Celtics",
+        "players": []
+      },
+      "startsAt": "2026-12-01T01:00Z",
+      "playerId": "4397424",
+      "player": "Neemias Queta",
+      "team": "Boston Celtics",
+      "opponent": "Dallas Mavericks",
+      "position": "C",
+      "market": "threes",
+      "side": "under",
+      "score": 89,
+      "line": 0.5,
+      "projection": 0.137,
+      "recordedBaseline": 0.2727272727272727,
+      "simulatedFrequency": 0.874,
+      "simulatedRuns": 1000,
+      "sourceTimestamps": {
+        "games": "2026-11-30T10:33:50.402194+00:00",
+        "injuries": "2026-11-30T12:06:44.933959+00:00",
+        "rosters": "2026-11-30T10:33:53.561663+00:00"
+      },
+      "sampleDepth": 10,
+      "factors": [
+        {
+          "label": "Opponent suppression by position (shrunk and schedule-adjusted)",
+          "points": 29,
+          "max": 40
+        },
+        {
+          "label": "Supported and stable minutes",
+          "points": 25,
+          "max": 25
+        },
+        {
+          "label": "Simulated projection below recorded player baseline",
+          "points": 20,
+          "max": 20
+        },
+        {
+          "label": "Verified player and opponent samples",
+          "points": 15,
+          "max": 15
+        }
+      ],
+      "studyOnly": true,
+      "priceVerified": false,
+      "probabilityCalibrated": false,
+      "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
+      "capturedAt": "2026-11-30T12:10:33.835Z",
       "result": "pending",
       "frozen": true
     }
   ],
   "summary": {
-    "captured": 18,
-    "graded": 16,
-    "pending": 2,
+    "captured": 22,
+    "graded": 18,
+    "pending": 4,
     "void": 0,
     "probabilitiesCalibrated": false,
     "betReady": false,
@@ -1170,10 +1422,10 @@
       {
         "market": "assists",
         "band": "BELOW",
-        "n": 4,
-        "observedHitRate": 0.75,
-        "meanSimulatedFrequency": 0.8767499999999999,
-        "brier": 0.15277175,
+        "n": 5,
+        "observedHitRate": 0.6,
+        "meanSimulatedFrequency": 0.8469999999999999,
+        "brier": 0.22821420000000003,
         "statisticallyReviewed": false
       },
       {
@@ -1206,10 +1458,10 @@
       {
         "market": "threes",
         "band": "BELOW",
-        "n": 6,
-        "observedHitRate": 0.5,
-        "meanSimulatedFrequency": 0.8171666666666666,
-        "brier": 0.34290983333333336,
+        "n": 7,
+        "observedHitRate": 0.5714285714285714,
+        "meanSimulatedFrequency": 0.8298571428571427,
+        "brier": 0.29518500000000003,
         "statisticallyReviewed": false
       }
     ]
