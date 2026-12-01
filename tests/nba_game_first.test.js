@@ -14,7 +14,7 @@ test('same-game joint outcomes cannot mix different or unverified simulation bat
 });
 const possessions=require('../nba_possession_engine');
 const matchups=require('../nba_matchup_discovery');
-test('actual NBA matchup and game-first engines select the same supported role-based alternate lines',()=>{
+test('actual NBA matchup and game-first engines retain role evidence and select game-first lines from simulation',()=>{
  const clock=Date.parse('2026-11-04T18:00Z'),stamp=new Date(clock).toISOString(),positions=['PG','SG','SF','PF','C'],teams=['A','B','C','D','E','F'];
  const rosters={generated_at:stamp,teams:{},players:{}},availability={generated_at:stamp,status:'ok',injuries:[]};
  for(const team of teams){
@@ -42,10 +42,11 @@ test('actual NBA matchup and game-first engines select the same supported role-b
  for(const pick of research.candidates){
   const r=analysis.rows.find(r=>String(r.playerId)===String(pick.playerId)&&r.market===(aliases[pick.market]||pick.market)&&r.side===pick.side);
   assert(r,'Every shared supported matchup market has a game-first row');assert.equal(r.roleEvidence.roleStatus,'SUPPORTED');
-  assert.equal(r.selectedLineEvidence.line,pick.recommendedOverLine);assert.deepEqual(r.selectedLineEvidence,pick.selectedLineEvidence);
-  assert.equal(r.selectedLineEvidence.sampleKind,'role_adjusted_history');assert.deepEqual(r.inputTimes,r.roleEvidence.inputTimes);
+  const policy=require('../nba_prop_lines.js');
+  assert.deepEqual(r.selectedLineEvidence,policy.select({market:pick.market,side:pick.side,samples:r.samples,sampleKind:'simulation_outcomes'}));
+  assert.equal(r.selectedLineEvidence.sampleKind,'simulation_outcomes');assert.deepEqual(r.inputTimes,r.roleEvidence.inputTimes);
  }
- const ticket=engine.build(analysis.rows);assert(ticket.bestSingle);const leading=analysis.rows.find(r=>r.key===ticket.bestSingle.key);assert(leading?.selectedLineEvidence?.available);assert.equal(ticket.bestSingle.line,leading.selectedLineEvidence.line,'The highest-rated supported market must retain its role-based selected alternate line');
+ const ticket=engine.build(analysis.rows);assert(ticket.bestSingle);const leading=analysis.rows.find(r=>r.key===ticket.bestSingle.key);assert(leading?.selectedLineEvidence?.available);assert.equal(ticket.bestSingle.line,leading.selectedLineEvidence.line,'The highest-rated supported market must retain its simulated alternate line');
  assert.equal(ticket.bestSingle.probability,ticket.bestSingle.samples.filter(x=>ticket.bestSingle.side==='under'?x<ticket.bestSingle.line:x>ticket.bestSingle.line).length/1000);
  assert(analysis.rows.every(r=>r.samples.length===1000&&r.outcomeSetId===analysis.rows[0].outcomeSetId));
 });

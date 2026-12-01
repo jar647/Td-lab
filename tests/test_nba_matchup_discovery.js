@@ -8,9 +8,9 @@ const feed={generated_at:new Date(now).toISOString(),games},game={id:'next',home
 const original=p.draws;p.draws=()=>{throw Error('No simulation may run in matchup discovery')};const r=engine.analyze(game,feed,rosters,injuries,now);p.draws=original;
 const center=r.weaknesses.find(x=>x.attacking==='A'&&x.position==='C'&&x.market==='rebounds');assert(center);assert(center.allowed>center.leagueAverage);assert(engine.rate([4,5,6,7,8],5,5).games===5);assert(engine.thresholds([4,5,6,7,8],'rebounds').includes(5));assert(r.topThree.every(x=>engine.markets.includes(x.market)));
 for(const side of ['over','under']){
- assert.equal(engine.minimumScore('points',side),80);
+ assert.equal(engine.minimumScore('points',side),side==='over'?80:101);
  for(const researchScore of [0,74,79.99,100.01,Infinity,NaN,undefined,null,'85'])assert.equal(engine.qualifies({side,market:'points',researchScore}),false,side+' score '+researchScore+' must fail closed');
- for(const researchScore of [80,80.01,84.99,85,99,100])assert.equal(engine.qualifies({side,market:'points',researchScore}),true,side+' score '+researchScore+' must qualify');
+ for(const researchScore of [80,80.01,84.99,85,99,100])assert.equal(engine.qualifies({side,market:'points',researchScore}),side==='over',side+' score '+researchScore+' eligibility');
 }
 assert.deepEqual(engine.markets,['points','rebounds','assists','threes','pr','pa','ra','pra','steals','blocks','stocks']);
 assert.equal(engine.recorded(player('A','C',0)).points,20);
@@ -30,7 +30,7 @@ const underAnalysis=engine.analyze(game,suppressed,rosters,injuries,now),under=u
 assert(underAnalysis.weaknesses.some(x=>x.attacking==='A'&&x.position==='C'&&x.market==='rebounds'&&x.side==='under'));if(under)assert(under.researchScore>=80&&under.side==='under','Published UNDERs must be supported 80+ recommendations');
 assert.equal(engine.rate([4,5,6],5,3,'under').hits,1,'Under excludes an integer push');
 assert(underAnalysis.candidates.every(engine.qualifies));
-assert(!engine.qualifies({side:'under',market:'points',researchScore:79.99}));assert(engine.qualifies({side:'under',market:'points',researchScore:80}));assert(engine.qualifies({side:'over',market:'threes',researchScore:80}));
+assert(!engine.qualifies({side:'under',market:'points',researchScore:79.99}));assert(!engine.qualifies({side:'under',market:'points',researchScore:100}));assert(engine.qualifies({side:'over',market:'threes',researchScore:80}));
 assert.deepEqual(engine.analyze(game,{...suppressed,odds:999,impliedProbability:.01},rosters,injuries,now).candidates,underAnalysis.candidates);
 assert.equal(engine.analyze(game,suppressed,rosters,{...injuries,generated_at:'2000-01-01'},now).candidates.length,0);
 

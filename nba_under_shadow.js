@@ -39,7 +39,7 @@
     {label:'Verified player and opponent samples',points:Math.round(15*clamp(depth/10)),max:15}
    ];
    const score=factors.reduce((sum,x)=>sum+x.points,0);
-   if(!lines.qualifiesScore(score,market,'under'))continue;
+   if(!lines.qualifiesScore(score,market,'over'))continue;
    const target=lines.select({market,side:'under',samples:row.roleEvidence.selectionSamples?.[market],sampleKind:row.roleEvidence.sampleKind||'role_adjusted_history'});
    if(!target.available||!finite(target.line)||target.line<=0||!(row.forecast<=target.line*.9))continue;
    const simulated=lines.evaluateSide(row.samples,target.line,'under');
