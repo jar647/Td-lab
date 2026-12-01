@@ -26,6 +26,7 @@ output[data-decision="PLAY"] strong{color:#75f5b9}
 output[data-decision="PASS"] strong{color:#ffc482}
 output[data-decision="invalid"]{color:#ffc482}
 .details{color:#bdd4c9;font-size:.9rem;line-height:1.5}
+.nba-compare{margin-top:16px}.nba-entry{border-top:1px solid #315145;padding-top:12px;margin:12px 0}.nba-entry button{margin-bottom:12px}.nba-compare input[type=checkbox]{width:auto;margin-right:8px}.nba-compare h2{font-size:20px}
 </style>
 </head>
 <body>
@@ -33,6 +34,13 @@ output[data-decision="invalid"]{color:#ffc482}
 <nav aria-label="The Prop Shop"><a href="./">NFL</a><a href="./nba.html">NBA</a></nav>
 <h1>Play or Pass</h1>
 <form id="price-check">
+  <section id="nba-context" class="nba-compare" hidden>
+    <label for="nba-game">NBA matchup</label><input id="nba-game" placeholder="Nuggets at Pistons" maxlength="100">
+    <label for="nba-market">Market</label><select id="nba-market"><option value="moneyline">Moneyline</option><option value="spread">Spread</option><option value="total">Game total</option></select>
+    <label for="nba-side">Team or side</label><input id="nba-side" placeholder="Pistons" maxlength="60">
+    <div id="nba-line-wrap" hidden><label for="nba-line">Exact line</label><input id="nba-line" type="number" step="any" inputmode="decimal"></div>
+    <label><input id="nba-match" type="checkbox">All projections are for this exact selection</label>
+  </section>
   <label for="projection">Model probability (%)</label>
   <input id="projection" type="text" inputmode="decimal" placeholder="68">
   <details id="consensus">
@@ -51,10 +59,24 @@ output[data-decision="invalid"]{color:#ffc482}
   </details>
   <label for="odds">Your book’s American odds</label>
   <input id="odds" type="text" placeholder="−150 or +125" >
+  <details id="nba-options" class="nba-compare" hidden>
+    <summary>Opposing price, freshness &amp; sizing</summary>
+    <label for="nba-opposite">Opposite side’s American odds (optional)</label><input id="nba-opposite" placeholder="+130">
+    <p class="details">Use the same sportsbook and exact market for both prices.</p>
+    <label for="nba-time">Oldest projection timestamp (optional)</label><input id="nba-time" type="datetime-local">
+    <label for="nba-note">Injury or lineup context (optional)</label><input id="nba-note" maxlength="200">
+    <label><input id="nba-sizing" type="checkbox">Show an optional stake estimate</label>
+  </details>
   <button type="submit">Check price</button>
   <output id="decision" for="projection other-projection shop-projection consensus-rule odds" aria-live="polite"></output>
   <p class="details">A projection clears the cutoff when it is at least 5 percentage points above the book’s break-even rate.</p>
 </form>
+<details id="nba-history" class="nba-compare" hidden>
+  <summary>NBA check history</summary>
+  <p class="details">Saved on this device. Enter closing odds for the exact original selection. Results show hypothetical one-unit ROI for both verdicts.</p>
+  <label for="nba-history-filter">Verdict</label><select id="nba-history-filter"><option value="">All checks</option><option value="PLAY">Play</option><option value="PASS">Pass</option></select>
+  <div id="nba-records"></div>
+</details>
 </main>
 <script src="./market_odds.js"></script>
 <script>
@@ -92,6 +114,12 @@ form.addEventListener('submit', event => {
     return;
   }
   const breakEven = 100 * price.implied;
+  const nba = typeof window !== 'undefined' ? window.NBAPlayPass : null;
+  const context = nba?.context(price);
+  if (context?.error) {
+    output.textContent = context.error;
+    return;
+  }
   const edges = probabilities.map(probability => probability - breakEven);
   const strongVotes = edges.filter(edge => edge >= 5 - 1e-12).length;
   const positiveVotes = edges.filter(edge => edge > 1e-12).length;
@@ -109,7 +137,13 @@ form.addEventListener('submit', event => {
     : 'Edge ' + (edge >= 0 ? '+' : '−') + Math.abs(edge).toFixed(2) + ' points');
   output.dataset.decision = decision;
   output.replaceChildren(headline, details);
+  if (nba) nba.show(output, context, {
+    decision, breakEven, rule: consensus.open ? rule.value : 'single',
+    models: sources.map((field, index) => [index, field.value.trim()]).filter(([, value]) => value)
+      .map(([index], i) => ({name: ['AdaEdge', 'Second service', 'The Prop Shop'][index], probability: probabilities[i]}))
+  });
 });
 </script>
+<script src="./nba_play_pass.js?v=nba-price-context-v1"></script>
 </body>
 </html>
