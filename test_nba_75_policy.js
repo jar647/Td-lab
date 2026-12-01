@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const lines=require('./nba_prop_lines'),gf=require('./nba_game_first'),auto=require('./nba_auto_alt_ui');
 const parlay=require('./nba_parlay'),ledger=require('./recommendation_ledger'),validation=require('./nba_prop_validation');
 const now=Date.parse('2026-11-20T12:00:00Z'),stamp=new Date(now).toISOString(),tip='2026-11-21T01:00:00Z';
-const markets=['points','rebounds','assists','threes','steals','blocks','stocks','pr','pa','ra','pra'];
+const markets=['points','rebounds','assists','threes','pr','pa','ra','pra'];
 function row(market='points',score=80,side='over'){
  return {key:'g|p|'+market+'|'+side,playerId:'p',name:'Player',gameId:'g',
  game:{id:'g',home:'B',away:'A',date:tip,status:'STATUS_SCHEDULED'},team:'A',opponent:'B',market,side,
@@ -14,7 +14,7 @@ function row(market='points',score=80,side='over'){
  roleEvidence:{playerId:'p',team:'A',eligible:true,roleStatus:'SUPPORTED',status:'ACTIVE',
  projectedMinutes:32,minutesLow:31,minutesHigh:33,historyGames:8,holdReasons:[]}};
 }
-for(const market of [...markets,'Points + Assists','PRA','Steals + Blocks']){
+for(const market of [...markets,'Points + Assists','PRA']){
  for(const side of ['over','under']){
   assert.equal(lines.minimumScore(market,side),80,market+' '+side+' minimum must be 80');
   assert(lines.qualifiesScore(80,market,side));
@@ -29,8 +29,20 @@ for(const market of [...markets,'Points + Assists','PRA','Steals + Blocks']){
 assert(gf.candidate({...row('Rebounds + Assists',86),forecast:9.22,
  samples:Array.from({length:1000},(_,i)=>i<700?11:5)}),'RA uses its own projection floor');
 assert.equal(gf.candidate({...row('Rebounds + Assists',79.99),forecast:9.22}),null);
-assert.equal(auto.shortlist([row('steals',80,'under')]).length,1);
-assert.equal(auto.shortlist([row('blocks',79.99)]).length,0);
+for(const market of ['steals','blocks','stocks','Steals + Blocks']){
+ for(const side of ['over','under']){
+  const defensive=row(market,95,side);
+  defensive.selectedLineEvidence={available:true,side,line:defensive.line};
+  assert.equal(lines.selectionMarket(market),false);
+  assert.equal(gf.candidate(defensive),null);
+  assert.equal(auto.shortlist([defensive]).length,0);
+  assert.equal(parlay.evaluateResearch([defensive],{now}).available,false);
+ }
+}
+assert.deepEqual(lines.SELECTION_MARKETS,markets);
+const page=require('node:fs').readFileSync('nba.html','utf8');
+assert.doesNotMatch(page,/data-nba-market="(?:steals|blocks|stocks)"/);
+assert.match(page,/data-nba-market="threes"/);
 assert.equal(parlay.evaluateResearch([row('points',80)],{now}).available,true);
 const underTicket=row('points',80,'under');underTicket.selectedLineEvidence={available:true,side:'under',line:underTicket.line};
 assert.equal(parlay.evaluateResearch([underTicket],{now}).available,true,'Real UNDER evidence must be present for the correlated ticket');
@@ -51,4 +63,4 @@ assert.equal(captured.ledger.picks[0].revisions.length,1,'Later model updates ar
 const under={...over,market:'stocks',side:'under',line:2.5,label:'Player UNDER 2.5 stocks',score:80,playerId:'another'};
 assert.equal(ledger.capture(original,[under],now+1000).added,1,'Track the exact recommended UNDER for defensive stocks');
 assert.equal(require('./nfl_goal1').MIN_SCORE,60,'NFL requirements must not change');
-console.log('NBA eleven stat markets, universal 80/100 OVER + UNDER, frozen lines and unchanged NFL 60 PASS');
+console.log('NBA eight selectable stat markets, universal 80/100 OVER + UNDER, frozen lines and unchanged NFL 60 PASS');

@@ -10,8 +10,8 @@ test('matchup rating is separate from simulation line frequency',()=>{
  assert.equal(c.score,85);assert.equal(c.matchupQuality,85);assert.equal(c.lineConfidence,Math.round(100*c.probability));
  assert.notEqual(c.score,Math.round(c.probability*100));
 });
-test('flat 80/100 for all eleven markets on both sides',()=>{
- for(const market of ['points','rebounds','assists','threes','steals','blocks','Steals + Blocks','Points + Rebounds','Points + Assists','Rebounds + Assists','PRA']){
+test('flat 80/100 for all eight selectable markets on both sides',()=>{
+ for(const market of ['points','rebounds','assists','threes','Points + Rebounds','Points + Assists','Rebounds + Assists','PRA']){
   for(const side of ['over','under']){
    const supported=row(market+'-'+side,market,side,80);
    assert.equal(api.minimumScore(market,side),80);
@@ -67,12 +67,12 @@ test('odds and choice of supported line do not change the underlying matchup sco
  assert.notEqual(a.probability,b.probability);
  assert.equal(api.candidate({...r,matchupBoost:NaN}),null);
 });
-test('defensive UNDER and 3PM are eligible at 80, invalid draws are not',()=>{
- for(const market of ['threes','steals','blocks','Steals + Blocks']){
+test('3PM UNDER is eligible at 80, invalid draws are not',()=>{
+ for(const market of ['threes']){
   const r={...row('special',market,'under',80,-.1),forecast:3,samples:[0,1,2,3,4,5]};
   assert(api.candidate(r),market+' UNDER rating 80');
   assert.equal(api.candidate(r,[],{[r.key]:2.5}).probability,.5);
   for(const samples of [[],[0,null,3],[0,NaN,3],[0,'3',4]])assert.equal(api.candidate({...r,samples}),null);
  }
 });
-console.log('NBA uniform 80 OVER/UNDER candidate, alternate lines, defensive markets and shared ticket checks PASS');
+console.log('NBA uniform 80 OVER/UNDER candidate, alternate lines, shared ticket checks PASS');
