@@ -36,7 +36,7 @@
  }
  function prepare(raw,now){
   const c=raw,g=c?.game,r=c?.roleEvidence,market=lines?.canonical(c?.market);
-  if(!c||!g||!r||!market||!id(c.key)||!id(c.playerId)||!id(c.gameId)||id(g.id)!==id(c.gameId)||
+  if(!c||!g||!r||!lines.selectionMarket(market)||!id(c.key)||!id(c.playerId)||!id(c.gameId)||id(g.id)!==id(c.gameId)||
    typeof c.name!=='string'||!c.name.trim()||!['over','under'].includes(c.side)||c.eligible!==true||c.reviewRequired||c.parlayEligible===false||
    !finite(c.score)||c.score<lines.minimumScore(c.market,c.side)||c.score>100||!finite(c.line)||c.line<.5||c.line>400||
    c.matchupRating?.score!==undefined&&c.matchupRating.score!==c.score||
