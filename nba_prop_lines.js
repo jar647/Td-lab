@@ -91,7 +91,7 @@
   }
   return eligible.sort((a,b)=>Math.abs(a.line-median)-Math.abs(b.line-median)||Math.abs(a.frequency-.575)-Math.abs(b.frequency-.575))[0]||null;
  }
- function minimumScore(market,side='over'){if(!['over','under'].includes(side))return 101;return canonical(market)?80:101;}
+ function minimumScore(market,side='over'){return side==='over'&&canonical(market)?80:101;}
  function qualifiesScore(score,market,side='over'){return Number.isFinite(score)&&score>=minimumScore(market,side)&&score<=100;}
  function minimum(market){const key=canonical(market);return key?GRIDS[key][0]:null;}
  return {minimumScore,qualifiesScore,POLICY,MIN_SAMPLES,TARGET,COMPETITIVE_POLICY,competitive,canonical,SELECTION_MARKETS,selectionMarket,minimum,select,ladder,evaluate,evaluateSide};

@@ -11,9 +11,9 @@ context.row={...row,researchScore:79};assert.equal(vm.runInContext('nbaMatchupCa
 context.row={...row,researchScore:85};assert(vm.runInContext('nbaMatchupCard(row)',context).includes('85/100'));
 context.row={...row,key:'g|c|rebounds|under',side:'under',researchScore:79};assert.equal(vm.runInContext('nbaMatchupCard(row)',context),'');
 context.row={...context.row,researchScore:85,baseline:6.5,thresholds:[5.5,6.5,7.5]};
-assert(vm.runInContext('nbaMatchupCard(row)',context).includes('85/100'),'Supported 80+ UNDER must remain visible');
+assert.equal(vm.runInContext('nbaMatchupCard(row)',context),'','UNDER is excluded from the recommendation cards');
 const priorSaved=saved;context.CookNBAMatchups.analyze=()=>({candidates:[context.row]});
-vm.runInContext('nbaMatchupCache.clear();nbaMatchupRows.set(row.key,row);addNBAMatchupPick(row.key)',context);assert.notEqual(saved,priorSaved,'Supported UNDER can enter Quick Slip');assert.equal(saved.side,'under');assert.equal(saved.line,6.5);
+vm.runInContext('nbaMatchupCache.clear();nbaMatchupRows.set(row.key,row);addNBAMatchupPick(row.key)',context);assert.equal(saved,priorSaved,'UNDER cannot be added from the recommendation board');
 context.row={...row,key:'g|c|threes',side:'over',market:'threes',researchScore:85,baseline:3,thresholds:[1,2,3,4]};assert(vm.runInContext('nbaMatchupCard(row)',context).includes('85/100'));vm.runInContext('nbaMatchupCache.clear();addNBAMatchupPick(row.key)',context);assert.equal(saved.market,'threes');assert.equal(saved.side,'over');
 
 for(const side of ['over','under'])for(const researchScore of [74,74.99,79.99,100.01,NaN,Infinity,null,'85']){context.row={...row,side,researchScore};assert.equal(vm.runInContext('nbaMatchupCard(row)',context),'');}

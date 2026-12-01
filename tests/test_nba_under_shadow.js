@@ -16,9 +16,9 @@ function input(market='points'){
  return {analysis:{reason:null,rows:[row],underWeaknesses:[weakness]},rosters:{players:{'1':{position:'PF'}}}};
 }
 test('all eleven NBA markets use 80/100 on both sides; invalid directions fail closed',()=>{
- for(const m of ['points','rebounds','assists','threes','steals','blocks','stocks','pr','pa','ra','pra']){assert.equal(lines.minimumScore(m),80);assert.equal(lines.minimumScore(m,'under'),80);assert(lines.qualifiesScore(80,m,'under'));assert(!lines.qualifiesScore(79.99,m,'under'))}
- assert.equal(lines.minimumScore('threes'),80);assert.equal(lines.minimumScore('threes','under'),80);
- assert(!lines.qualifiesScore(79.99,'threes','under'));assert(lines.qualifiesScore(80,'threes','under'));
+ for(const m of ['points','rebounds','assists','threes','steals','blocks','stocks','pr','pa','ra','pra']){assert.equal(lines.minimumScore(m),80);assert.equal(lines.minimumScore(m,'under'),101);assert(!lines.qualifiesScore(100,m,'under'));assert(!lines.qualifiesScore(79.99,m,'under'))}
+ assert.equal(lines.minimumScore('threes'),80);assert.equal(lines.minimumScore('threes','under'),101);
+ assert(!lines.qualifiesScore(79.99,'threes','under'));assert(!lines.qualifiesScore(100,'threes','under'));
  assert.equal(lines.minimumScore('points','sideways'),101);
 });
 test('strict UNDER settlement, fractional thresholds, and tighter line tie-break',()=>{

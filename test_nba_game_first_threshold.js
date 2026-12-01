@@ -10,9 +10,9 @@ test('matchup rating is separate from simulation line frequency',()=>{
  assert.equal(c.score,85);assert.equal(c.matchupQuality,85);assert.equal(c.lineConfidence,Math.round(100*c.probability));
  assert.notEqual(c.score,Math.round(c.probability*100));
 });
-test('flat 80/100 for all eight selectable markets on both sides',()=>{
+test('flat 80/100 for all eight selectable markets for OVERs',()=>{
  for(const market of ['points','rebounds','assists','threes','Points + Rebounds','Points + Assists','Rebounds + Assists','PRA']){
-  for(const side of ['over','under']){
+  for(const side of ['over']){
    const supported=row(market+'-'+side,market,side,80);
    assert.equal(api.minimumScore(market,side),80);
    assert(api.candidate(supported),market+' '+side+' 80 should qualify');
@@ -34,11 +34,11 @@ test('best single, top three and same-game research ticket all use the 80 minimu
  assert.equal(api.build([row('a')],{minScore:0}).minScore,80);
  assert.equal(api.build([row('a')],{minScore:90}).picks.length,0);
 });
-test('actual UNDER evidence is required, and supported UNDERs can be recommended',()=>{
+test('even fully supported UNDERs are excluded from recommendations',()=>{
  const u=row('under','rebounds','under',85,-.2);
  const candidate=api.candidate(u);
- assert(candidate&&candidate.side==='under');
- assert(api.build([u]).bestSingle?.side==='under');
+ assert.equal(candidate,null);
+ assert.equal(api.build([u]).bestSingle,null);
  assert.equal(api.candidate({...u,matchupRating:{score:100,side:'over'}}),null);
  assert.equal(api.candidate({...u,matchupRating:{score:100}}),null);
  assert.equal(api.candidate({...u,reviewRequired:true}),null);
@@ -49,8 +49,8 @@ test('OVER and UNDER alternate lines use exact strict directional settlement, in
  assert.equal(api.chance(under,10),.25);
  assert.equal(api.chance(over,10),.5);
  const mixed=api.build([under,over],{lines:{[under.key]:10,[over.key]:10}});
- assert.equal(mixed.picks.length,2);
- assert.equal(mixed.jointHitRate,.25);
+ assert.equal(mixed.picks.length,1);
+ assert.equal(mixed.jointHitRate,.5);
  assert.equal(api.build([under],{lines:{[under.key]:.5}}).picks.length,0);
 });
 test('the Game Analyzer includes all qualifying props beyond the ticket and top three',()=>{
@@ -67,12 +67,12 @@ test('odds and choice of supported line do not change the underlying matchup sco
  assert.notEqual(a.probability,b.probability);
  assert.equal(api.candidate({...r,matchupBoost:NaN}),null);
 });
-test('3PM UNDER is eligible at 80, invalid draws are not',()=>{
+test('3PM OVER is eligible at 80, invalid draws are excluded',()=>{
  for(const market of ['threes']){
-  const r={...row('special',market,'under',80,-.1),forecast:3,samples:[0,1,2,3,4,5]};
-  assert(api.candidate(r),market+' UNDER rating 80');
+  const r={...row('special',market,'over',80,-.1),forecast:3,samples:[0,1,2,3,4,5]};
+  assert(api.candidate(r),market+' OVER rating 80');
   assert.equal(api.candidate(r,[],{[r.key]:2.5}).probability,.5);
   for(const samples of [[],[0,null,3],[0,NaN,3],[0,'3',4]])assert.equal(api.candidate({...r,samples}),null);
  }
 });
-console.log('NBA uniform 80 OVER/UNDER candidate, alternate lines, shared ticket checks PASS');
+console.log('NBA uniform 80 OVER candidate, alternate lines, shared ticket checks PASS');

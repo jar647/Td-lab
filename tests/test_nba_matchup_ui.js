@@ -89,15 +89,16 @@ test('NBA game-first and matchup recommendations share one model, draw batch and
    assert.equal(r.roleEvidence,f.role);assert.equal(r.roleEvidence.observedHistory[0].points,25);
    assert.deepEqual(r.availabilitySensitivity,{type:'equal_weight_in_out',players:['Questionable teammate'],probabilityValidated:false});
   }
-  const row=analysis.rows.find(r=>r.market==='points'),candidate=engine.candidate(row),fromMatchups=f.candidates.find(r=>r.market==='points');
-  assert(candidate);assert.equal(candidate.line,fromMatchups.selectedLineEvidence.line);assert.equal(candidate.line,19.5);
-  assert.equal(candidate.selectedLineEvidence.sampleKind,'role_adjusted_history');assert.equal(candidate.selectedLineEvidence.frequency,.75);
+  const row=analysis.rows.find(r=>r.market==='points'),candidate=engine.candidate(row);
+  const expected=require('../nba_prop_lines').select({market:'points',samples:row.samples,side:'over',sampleKind:'simulation_outcomes'});
+  assert(candidate);assert.equal(candidate.line,expected.line);
+  assert.deepEqual(candidate.selectedLineEvidence,expected);
   assert.equal(candidate.probability,1,'Displayed simulation frequency uses shared simulated outcomes, not constructed historical frequency');
   assert.equal(candidate.matchupEvidence[0].last5.hits,4,'Recorded hit labels retain observed results');
   const exact=engine.candidate({...row,samples:[19,20,20,21,21,22,23,24]},[],{[row.key]:20});
   assert.equal(exact.line,20);assert.equal(exact.probability,5/8);assert.equal(exact.selectedLineEvidence.line,20);
   assert.equal(exact.selectedLineEvidence.pushFrequency,2/8);assert.equal(exact.selectedLineEvidence.sampleKind,'simulation_outcomes');
-  assert.equal(exact.defaultLineEvidence.line,19.5);assert.equal(exact.score,candidate.score);
+  assert.equal(exact.defaultLineEvidence.line,expected.line);assert.equal(exact.score,candidate.score);
  });
  const changed=fixture();changed.now++;mockAnalyze(changed,analysis=>{assert(analysis.rows.every(r=>r.outcomeSetId.includes(String(changed.now))))});
 });
