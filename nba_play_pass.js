@@ -106,7 +106,8 @@
       entry.className = 'nba-entry';
       const selection = [row.side, row.line].filter(value => value !== null).join(' ');
       const averageEdge = points(row.blend - row.breakEven);
-      make('summary', row.decision + ' · ' + row.game + ' · ' + selection + ' · ' + averageEdge + ' average edge', entry);
+      const verdict = row.decision === 'PLAY' ? 'PLAY · ' + ratePlay(row).label : row.decision;
+      make('summary', verdict + ' · ' + row.game + ' · ' + selection + ' · ' + averageEdge + ' average edge', entry);
       make('p', new Date(row.recordTime).toLocaleString() + ' · ' + row.market + ' · ' + row.rule + ' · Checked at ' + (row.odds > 0 ? '+' : '') + row.odds, entry);
       make('p', row.models.map(model => model.name + ' ' + percent(model.probability)).join(' · '), entry);
       if (row.note) make('p', row.note, entry);
