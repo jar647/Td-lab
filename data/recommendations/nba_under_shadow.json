@@ -1212,8 +1212,10 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-11-30T12:10:33.835Z",
-      "result": "pending",
-      "frozen": true
+      "result": "win",
+      "frozen": true,
+      "actual": 3,
+      "gradedAt": "2026-12-01T12:21:42.034Z"
     },
     {
       "key": "401910064|4433136|threes|under-shadow",
@@ -1274,8 +1276,10 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-11-30T12:10:33.835Z",
-      "result": "pending",
-      "frozen": true
+      "result": "win",
+      "frozen": true,
+      "actual": 0,
+      "gradedAt": "2026-12-01T12:21:42.034Z"
     },
     {
       "key": "401910064|4871144|assists|under-shadow",
@@ -1336,8 +1340,10 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-11-30T12:10:33.835Z",
-      "result": "pending",
-      "frozen": true
+      "result": "loss",
+      "frozen": true,
+      "actual": 8,
+      "gradedAt": "2026-12-01T12:21:42.034Z"
     },
     {
       "key": "401910065|4397424|threes|under-shadow",
@@ -1398,8 +1404,10 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-11-30T12:10:33.835Z",
-      "result": "pending",
-      "frozen": true
+      "result": "win",
+      "frozen": true,
+      "actual": 0,
+      "gradedAt": "2026-12-01T12:21:42.034Z"
     },
     {
       "key": "401910070|4431680|threes|under-shadow",
@@ -1648,16 +1656,87 @@
       "capturedAt": "2026-12-01T05:28:54.745Z",
       "result": "pending",
       "frozen": true
+    },
+    {
+      "key": "401910069|2581018|threes|under-shadow",
+      "gameId": "401910069",
+      "game": {
+        "id": "401910069",
+        "date": "2026-12-02T00:00Z",
+        "status": "STATUS_SCHEDULED",
+        "season_type": 2,
+        "home": "Philadelphia 76ers",
+        "away": "Memphis Grizzlies",
+        "players": []
+      },
+      "startsAt": "2026-12-02T00:00Z",
+      "playerId": "2581018",
+      "player": "Kentavious Caldwell-Pope",
+      "team": "Philadelphia 76ers",
+      "opponent": "Memphis Grizzlies",
+      "position": "SG",
+      "market": "threes",
+      "side": "under",
+      "score": 80,
+      "line": 2.5,
+      "projection": 1.157,
+      "recordedBaseline": 1.5,
+      "simulatedFrequency": 0.893,
+      "simulatedRuns": 1000,
+      "sourceTimestamps": {
+        "games": "2026-12-01T12:12:22.438975+00:00",
+        "injuries": "2026-12-01T01:49:44.427999+00:00",
+        "rosters": "2026-12-01T12:12:27.215908+00:00"
+      },
+      "sampleDepth": 9,
+      "factors": [
+        {
+          "label": "Opponent suppression by position (shrunk and schedule-adjusted)",
+          "points": 28,
+          "max": 40
+        },
+        {
+          "label": "Supported and stable minutes",
+          "points": 20,
+          "max": 25
+        },
+        {
+          "label": "Simulated projection below recorded player baseline",
+          "points": 18,
+          "max": 20
+        },
+        {
+          "label": "Verified player and opponent samples",
+          "points": 14,
+          "max": 15
+        }
+      ],
+      "studyOnly": true,
+      "priceVerified": false,
+      "probabilityCalibrated": false,
+      "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
+      "capturedAt": "2026-12-01T12:21:42.034Z",
+      "result": "pending",
+      "frozen": true
     }
   ],
   "summary": {
-    "captured": 26,
-    "graded": 18,
-    "pending": 8,
+    "captured": 27,
+    "graded": 22,
+    "pending": 5,
     "void": 0,
     "probabilitiesCalibrated": false,
     "betReady": false,
     "groups": [
+      {
+        "market": "assists",
+        "band": "85–89",
+        "n": 1,
+        "observedHitRate": 0,
+        "meanSimulatedFrequency": 0.797,
+        "brier": 0.635209,
+        "statisticallyReviewed": false
+      },
       {
         "market": "assists",
         "band": "90–94",
@@ -1677,12 +1756,21 @@
         "statisticallyReviewed": false
       },
       {
+        "market": "rebounds",
+        "band": "BELOW",
+        "n": 1,
+        "observedHitRate": 1,
+        "meanSimulatedFrequency": 0.845,
+        "brier": 0.024025000000000008,
+        "statisticallyReviewed": false
+      },
+      {
         "market": "threes",
         "band": "85–89",
-        "n": 2,
+        "n": 4,
         "observedHitRate": 1,
-        "meanSimulatedFrequency": 0.7925,
-        "brier": 0.04636250000000001,
+        "meanSimulatedFrequency": 0.8562500000000001,
+        "brier": 0.027439250000000005,
         "statisticallyReviewed": false
       },
       {
