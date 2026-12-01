@@ -15,14 +15,14 @@ function row(market='points',score=80,side='over'){
  projectedMinutes:32,minutesLow:31,minutesHigh:33,historyGames:8,holdReasons:[]}};
 }
 for(const market of [...markets,'Points + Assists','PRA']){
- for(const side of ['over','under']){
+ for(const side of ['over']){
   assert.equal(lines.minimumScore(market,side),80,market+' '+side+' minimum must be 80');
   assert(lines.qualifiesScore(80,market,side));
   assert(!lines.qualifiesScore(79.99,market,side));
  }
  assert(lines.canonical(market),'Unsupported required player prop '+market);
  assert(gf.candidate(row(market,80)),'A supported 80+ OVER is eligible '+market);
- assert(gf.candidate(row(market,80,'under')),'A supported 80+ UNDER is eligible '+market);
+ assert.equal(gf.candidate(row(market,100,'under')),null);
  assert.equal(gf.candidate(row(market,79.99)),null);
  assert.equal(gf.candidate(row(market,79.99,'under')),null);
 }
@@ -45,7 +45,7 @@ assert.doesNotMatch(page,/data-nba-market="(?:steals|blocks|stocks)"/);
 assert.match(page,/data-nba-market="threes"/);
 assert.equal(parlay.evaluateResearch([row('points',80)],{now}).available,true);
 const underTicket=row('points',80,'under');underTicket.selectedLineEvidence={available:true,side:'under',line:underTicket.line};
-assert.equal(parlay.evaluateResearch([underTicket],{now}).available,true,'Real UNDER evidence must be present for the correlated ticket');
+assert.equal(parlay.evaluateResearch([underTicket],{now}).available,false,'NBA UNDERs are excluded from new research tickets');
 assert.equal(parlay.evaluateResearch([row('threes',79.99)],{now}).available,false);
 assert.equal(parlay.evaluateResearch([row('threes',80)],{now}).available,true);
 const over={sport:'NBA',board:'Game-first recommendations',gameId:'g',playerId:'p',player:'Player',
@@ -63,4 +63,4 @@ assert.equal(captured.ledger.picks[0].revisions.length,1,'Later model updates ar
 const under={...over,market:'stocks',side:'under',line:2.5,label:'Player UNDER 2.5 stocks',score:80,playerId:'another'};
 assert.equal(ledger.capture(original,[under],now+1000).added,1,'Track the exact recommended UNDER for defensive stocks');
 assert.equal(require('./nfl_goal1').MIN_SCORE,60,'NFL requirements must not change');
-console.log('NBA eight selectable stat markets, universal 80/100 OVER + UNDER, frozen lines and unchanged NFL 60 PASS');
+console.log('NBA eight selectable stat markets, universal 80/100 OVER, frozen lines and unchanged NFL 60 PASS');
