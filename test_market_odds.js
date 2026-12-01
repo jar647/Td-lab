@@ -26,7 +26,8 @@ for(const [name,html] of [['NFL',nfl],['NBA',nba]]){
  assert.ok(html.includes('Vegas line')||html.includes('Vegas Line'),name+' must have a player market line');
  if(name==='NBA'){
   assert.ok(html.includes('src="./player_probability.js"'),name+' must load the model probability research engine');
-  assert.ok(html.includes('Over odds')&&html.includes('Under odds'),name+' must retain both-sided pricing');
+  assert.ok(html.includes('Over odds'),name+' must offer player-prop over odds');
+  assert.ok(!html.includes("field('under','Under odds"),name+' must exclude under odds from player-prop entry');
  }else{
   assert.ok(html.includes('src="./nfl_game_engine.js?v=rb-combo-v1"'),'NFL must load matchup simulations');
   assert.ok(html.includes('UNCALIBRATED'),'NFL scenario frequencies must be identified as uncalibrated');

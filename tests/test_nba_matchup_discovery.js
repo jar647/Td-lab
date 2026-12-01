@@ -10,7 +10,7 @@ const center=r.weaknesses.find(x=>x.attacking==='A'&&x.position==='C'&&x.market=
 for(const side of ['over','under']){
  assert.equal(engine.minimumScore('points',side),80);
  for(const researchScore of [0,74,79.99,100.01,Infinity,NaN,undefined,null,'85'])assert.equal(engine.qualifies({side,market:'points',researchScore}),false,side+' score '+researchScore+' must fail closed');
- for(const researchScore of [80,80.01,84.99,85,99,100])assert.equal(engine.qualifies({side,market:'points',researchScore}),true,side+' score '+researchScore+' must qualify');
+ for(const researchScore of [80,80.01,84.99,85,99,100])assert.equal(engine.qualifies({side,market:'points',researchScore}),side==='over',side+' score '+researchScore+' must obey the direction policy');
 }
 assert.deepEqual(engine.markets,['points','rebounds','assists','threes','pr','pa','ra','pra','steals','blocks','stocks']);
 assert.equal(engine.recorded(player('A','C',0)).points,20);
@@ -27,10 +27,10 @@ console.log('NBA position matchups: sourced positions, opponent/peer comparisons
 // Low-production players facing strong position defenses have separate UNDER evidence.
 const suppressed=structuredClone(feed);for(const g of suppressed.games)for(const x of g.players)if(x.id==='AC'){x.stats.REB='3';x.stats.DREB='1'}
 const underAnalysis=engine.analyze(game,suppressed,rosters,injuries,now),under=underAnalysis.candidates.find(x=>x.playerId==='AC'&&x.market==='rebounds'&&x.side==='under');
-assert(underAnalysis.weaknesses.some(x=>x.attacking==='A'&&x.position==='C'&&x.market==='rebounds'&&x.side==='under'));if(under)assert(under.researchScore>=80&&under.side==='under','Published UNDERs must be supported 80+ recommendations');
+assert(underAnalysis.weaknesses.some(x=>x.attacking==='A'&&x.position==='C'&&x.market==='rebounds'&&x.side==='under'));assert.equal(under,undefined,'Under evidence must stay out of recommendations');
 assert.equal(engine.rate([4,5,6],5,3,'under').hits,1,'Under excludes an integer push');
 assert(underAnalysis.candidates.every(engine.qualifies));
-assert(!engine.qualifies({side:'under',market:'points',researchScore:79.99}));assert(engine.qualifies({side:'under',market:'points',researchScore:80}));assert(engine.qualifies({side:'over',market:'threes',researchScore:80}));
+assert(!engine.qualifies({side:'under',market:'points',researchScore:79.99}));assert(!engine.qualifies({side:'under',market:'points',researchScore:80}));assert(!engine.qualifies({side:'over',market:'threes',researchScore:80}));
 assert.deepEqual(engine.analyze(game,{...suppressed,odds:999,impliedProbability:.01},rosters,injuries,now).candidates,underAnalysis.candidates);
 assert.equal(engine.analyze(game,suppressed,rosters,{...injuries,generated_at:'2000-01-01'},now).candidates.length,0);
 
@@ -39,7 +39,8 @@ for(const [stats,value] of [[{'3PT':'0-4'},0],[{'3PT':'5-8'},5],[{'3PM':'3'},3],
 const withoutThree=player('A','C',0);delete withoutThree.stats['3PT'];assert.equal(engine.recorded(withoutThree).threes,null);assert.equal(engine.recorded(withoutThree).points,20);
 const shooting=structuredClone(feed);for(const g of shooting.games)for(const x of g.players){const made=x.id==='ASG'?5:1;x.stats['3PT']=made+'-'+(x.id==='ASG'?12:4);x.stats.PTS=String(20+made)}
 const shootingAnalysis=engine.analyze(game,shooting,rosters,injuries,now),shooter=shootingAnalysis.candidates.find(x=>x.playerId==='ASG'&&x.market==='threes');
-assert(shooter,'Observed shooting role and opponent position weakness should support a qualifying three-point OVER');assert(shooter.researchScore>=80);assert.equal(shooter.history.length,10);assert(shooter.history.every(x=>x===5));assert.equal(shooter.weakness.games,10);assert.equal(shooter.baseline,5);
+assert.equal(shooter,undefined,'Three-point evidence must stay out of recommendations');
+assert(shootingAnalysis.weaknesses.some(x=>x.market==='threes'),'Observed shooting defense remains available as model evidence');
 const sourceRecords=p.records;p.records=(f,cutoff)=>sourceRecords(f,cutoff).map(g=>({...g,players:g.players.map(x=>{const stats={...x.stats};delete stats['3PT'];return {...x,stats}})}));
 try{const missing=engine.analyze(game,shooting,rosters,injuries,now);assert(!missing.candidates.some(x=>x.market==='threes'));assert(missing.weaknesses.some(x=>x.market==='rebounds'),'Missing 3PM must not erase other observed matchup research');assert(!missing.weaknesses.some(x=>x.market==='threes'));}finally{p.records=sourceRecords}
-console.log('NBA 80+ two-sided three-point boundary / known versus missing 3PM samples PASS');
+console.log('NBA prop exclusions and known versus missing 3PM samples PASS');
