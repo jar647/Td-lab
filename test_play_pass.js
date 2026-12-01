@@ -88,7 +88,7 @@ assert.deepEqual(nba.summarize([
 ], 'PLAY', pricing).count, 3);
 assert.equal(nba.summarize([{decision:'PASS', odds:100, outcome:'win'}], 'PASS', pricing).roi, 100);
 assert.match(fs.readFileSync('nba.html','utf8'), /href="\.\/play-pass\.html\?sport=NBA"/);
-assert.match(fs.readFileSync('index.html','utf8'), /href="\.\/play-pass\.html"/);
+assert.match(fs.readFileSync('index.html','utf8'), /href="\.\/play-pass\.html\?sport=NBA"[^>]*>Play or Pass · check your price/);
 const checkRating = (decision, breakEven, probabilities) => nba.ratePlay({
   decision, breakEven, models: probabilities.map(probability => ({probability}))
 }).label;
