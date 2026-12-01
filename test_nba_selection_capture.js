@@ -115,11 +115,12 @@ const rejectedBest=invalidScores.map((researchScore,i)=>({...best[0],playerId:'b
 const rejectedRows=invalidScores.map((score,i)=>({...rows[0],key:'bad-game-'+i,playerId:'bad-game-'+i,
  matchupRating:{...rows[0].matchupRating,score}}));
 const qualifiedThree={...best[0],playerId:'three-80',market:'threes',researchScore:80};
-const gates=capture({candidates:[...rejectedBest,qualifiedThree,
+const qualifiedPoints={...best[0],playerId:'points-80',market:'points',researchScore:80};
+const gates=capture({candidates:[...rejectedBest,qualifiedThree,qualifiedPoints,
  {...best[0],playerId:'best-under',side:'under',researchScore:100},
  {...best[0],playerId:'not-eligible',eligible:false,researchScore:100}],
  simulationRows:[...rejectedRows,{...rows[0],playerId:'game-under',side:'under',matchupRating:{side:'under',score:100}},rows[0]]});
-assert.deepEqual(gates.picks.filter(p=>p.board==='Best Props').map(p=>p.playerId),['three-80']);
+assert.deepEqual(gates.picks.filter(p=>p.board==='Best Props').map(p=>p.playerId),['points-80']);
 assert.deepEqual(gates.picks.filter(p=>p.board==='Game-first recommendations').map(p=>p.playerId),['p0']);
 assert.equal(capture({ready:false}).picks.filter(p=>p.board==='Best Props').length,0,'PASS cannot publish candidates left in an unavailable analysis');
 assert(capture({ready:false}).coverage.some(c=>c.status==='withheld'&&c.gameId===game.id));
@@ -197,7 +198,7 @@ assert.notEqual(changedGameFirst.find(p=>p.board==='Game-first recommendations')
 assert.equal(capture({},withChangedSource('nba_game_first.js')).picks.find(p=>p.board==='Best Props').modelVersion,bestPicks[0].modelVersion);
 assert(!result.picks.some(p=>p.market==='first_basket'));
 console.log('NBA frozen selection capture: one issued exact line, no First Basket/automatic alternates, OVER gate, observed quotes and immutable evidence PASS');
-const newMinimumCapture=capture({candidates:[{...best[0],playerId:'regular-79',researchScore:79},{...best[0],playerId:'three-79',market:'threes',researchScore:79.99},{...best[0],playerId:'three-85',market:'threes',researchScore:85}],simulationRows:[{...rows[0],matchupRating:{...rows[0].matchupRating,score:79}}]});
-assert.deepEqual(newMinimumCapture.picks.filter(p=>p.board==='Best Props').map(p=>p.playerId),['three-85']);
+const newMinimumCapture=capture({candidates:[{...best[0],playerId:'regular-79',researchScore:79},{...best[0],playerId:'three-79',market:'threes',researchScore:79.99},{...best[0],playerId:'three-85',market:'threes',researchScore:85},{...best[0],playerId:'regular-85',market:'points',researchScore:85}],simulationRows:[{...rows[0],matchupRating:{...rows[0].matchupRating,score:79}}]});
+assert.deepEqual(newMinimumCapture.picks.filter(p=>p.board==='Best Props').map(p=>p.playerId),['regular-85']);
 assert(!newMinimumCapture.picks.some(p=>p.board==='Game-first recommendations'&&p.score<80),'Sub-80 simulated research must not be captured');
 assert(newMinimumCapture.picks.filter(p=>p.sport==='NBA'&&p.market!=='first_basket').every(p=>p.inputs.recommendationMinimum===80));

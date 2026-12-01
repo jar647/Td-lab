@@ -162,7 +162,7 @@
   if(!['cross_game','multi_game','sgp'].includes(mode))return fail('Choose distinct games or a selected same-game parlay.');
   if(mode==='sgp'&&!selectedGame)return fail('Choose a verified game for the same-game draft.');
   if(!finite(now)||!Array.isArray(candidates)||typeof lines?.evaluate!=='function')return fail('Current supported NBA outcomes are unavailable.');
-  const prepared=candidates.map(c=>prepare(c,now)).filter(Boolean),bad=ambiguousGames(prepared),unique=new Map(),keys=new Map(),ambiguousKeys=new Set();
+  const prepared=candidates.filter(c=>lines.recommendationAllowed(c?.market,c?.side)).map(c=>prepare(c,now)).filter(Boolean),bad=ambiguousGames(prepared),unique=new Map(),keys=new Map(),ambiguousKeys=new Set();
   for(const p of prepared){
    const signature=JSON.stringify([p.playerId,p.gameId,p.raw.team,p.market,p.raw.line,p.raw.score,p.fixture,p.source,p.set,
     p.raw.roleEvidence.projectedMinutes,p.raw.roleEvidence.minutesLow,p.raw.roleEvidence.minutesHigh,p.raw.roleEvidence.historyGames,p.raw.samples]);
