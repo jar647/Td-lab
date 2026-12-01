@@ -5,7 +5,7 @@ const MAX_PLAYS=20;
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key=(p,i)=>p.key||[p.sport,p.game,p.player,p.market,p.line,i].join('|');
 const number=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;
-function confidence(p){const scenario=number(p.scenarioRate);const sample=number(p.sampleSize),hits=number(p.sampleHits);return {scenario:scenario!==null&&scenario>=0&&scenario<=1?scenario:null,sample:sample>0&&hits!==null?hits/sample:null,score:number(p.propScore)??number(p.researchScore)??number(p.matchupConfidence)}}
+function confidence(p){const scenario=number(p.scenarioRate);const sample=number(p.sampleSize),hits=number(p.sampleHits);return {scenario:scenario!==null&&scenario>=0&&scenario<=1?scenario:null,sample:sample>0&&hits!==null?hits/sample:null,score:[p.propScore,p.researchScore,p.matchupConfidence].map(number).find(value=>value!==null&&value>=0&&value<=100)??null}}
 function relation(a,b){
  if(String(a.sport)!==String(b.sport))return null;
  const sameGame=a.gameId&&b.gameId?String(a.gameId)===String(b.gameId):a.game&&b.game&&String(a.game)===String(b.game);
@@ -29,9 +29,10 @@ function mount({host,slip,sport}){
  function render(){const ps=picks(),valid=new Set(ps.map(p=>p._key));selected=new Set([...selected].filter(k=>valid.has(k)));list.innerHTML=ps.map((p,i)=>'<label style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" style="width:auto" data-smart-pick="'+i+'" '+(selected.has(p._key)?'checked':'')+'><span>'+escape(p.player)+' · '+escape(p.recommendation||p.market||'prop')+'</span></label>').join('')||'<p>Save player props to use the analyzer.</p>';showHistory()}
 
  function verdict(p){
-  const c=confidence(p),score=c.score!==null?c.score/100:c.scenario;
+  const c=confidence(p),minimum=p.sport==='NBA'?80:70;
+  const score=c.score!==null?c.score/100:p.sport==='NBA'?null:c.scenario;
   if(score===null)return {icon:'⚠',label:'REVIEW',color:'#ffce7d',reason:'Insufficient verified evidence to recommend this leg'};
-  if(score<0.7)return {icon:'✕',label:'LEAVE OUT',color:'#ff7676',reason:c.score!==null?'Research score below 70/100':'Uncalibrated scenario estimate below 70%; review against verified simulation'};
+  if(score<minimum/100)return {icon:'✕',label:'LEAVE OUT',color:'#ff7676',reason:c.score!==null?'Research score below '+minimum+'/100':'Uncalibrated scenario estimate below 70%; review against verified simulation'};
   return {icon:'✓',label:'KEEP',color:'#72f1b8',reason:c.score!==null?'Research score '+c.score+'/100':'Scenario estimate '+(c.scenario*100).toFixed(1)+'% (uncalibrated)'};
  }
  function analyze(){
@@ -42,8 +43,8 @@ function mount({host,slip,sport}){
   const relations=[];for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const r=relation(ps[i],ps[j]);if(r)relations.push(r)}
   const names=new Set(relations.map(r=>r.kind));
   out.innerHTML='<h4 style="margin-bottom:8px">Your slip: '+ps.length+' plays</h4><p style="font-weight:700">✓ '+kept+' keep &nbsp; <span style="color:#ff7676">✕ '+left+' leave out</span> &nbsp; <span style="color:#ffce7d">⚠ '+review+' review</span></p>'+
-   rows.map(({p,v})=>'<div style="display:flex;gap:12px;align-items:start;padding:12px 0;border-top:1px solid #315644"><span style="font-size:24px;font-weight:900;color:'+v.color+'">'+v.icon+'</span><div><b>'+escape(p.player)+' · '+escape(p.recommendation||p.market||'prop')+'</b><div style="font-weight:800;color:'+v.color+'">'+v.label+'</div><small style="color:#a9c7b7">'+escape(v.reason)+'</small></div></div>').join('')+
-   '<p class="quick-slip-help"><b>Why these marks?</b> Preliminary research filter: score or scenario estimate of 70%+ = ✓; below 70% = ✕; missing evidence = ⚠. Scenario estimates are uncalibrated, so ✓ is not a guaranteed bet and ✕ is not a validated losing pick.</p>'+
+   rows.map(({p,v})=>'<div style="display:flex;gap:12px;align-items:start;padding:12px 0;border-top:1px solid #315644"><span style="font-size:24px;font-weight:900;color:'+v.color+'">'+v.icon+'</span><div><b>'+escape(p.player)+'</b>'+(confidence(p).score!==null?' <span class="quick-slip-score">'+confidence(p).score+'/100</span>':'')+' · '+escape(p.recommendation||p.market||'prop')+'<div style="font-weight:800;color:'+v.color+'">'+v.label+'</div><small style="color:#a9c7b7">'+escape(v.reason)+'</small></div></div>').join('')+
+   '<p class="quick-slip-help"><b>Why these marks?</b> Preliminary research filter: 80/100 NBA matchup score or 70/100 NFL score = ✓ at or above the cutoff; missing evidence = ⚠. NFL also supports scenario estimates. Scenario estimates are uncalibrated, so ✓ is not a guaranteed bet and ✕ is not a validated losing pick.</p>'+
    (relations.length?'<p class="quick-slip-help"><b>Game overlap:</b> '+relations.length+' related pair'+(relations.length===1?'':'s')+' ('+escape([...names].join(', '))+'). Shared-game picks may help or compete with one another. Confirm with the exact joint simulator.</p>':'')+
    '<button type="button" data-smart-place>Record these as placed</button>';
  }

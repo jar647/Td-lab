@@ -118,7 +118,7 @@
    const modelCandidates=rows.map(row=>gf.candidate(row)).filter(Boolean);const eligible=supported(modelCandidates,inputs);diagnostics.qualifiedRows=eligible.length;diagnostics.marketAudit=marketAudit(modelCandidates,eligible,stages(rows),diagnostics.scoreBands);return {candidates:eligible,held,diagnostics,signature:inputs.signature,ready:true,reason:''};
   }
   function runWorker(inputs,version){
-   const make=options.workerFactory||(typeof root.Worker==='function'?()=>new root.Worker('./nba_parlay_worker.js?v=nba-qualified-view-v1'):null);
+   const make=options.workerFactory||(typeof root.Worker==='function'?()=>new root.Worker('./nba_parlay_worker.js?v=nba-nfl-parity-v1'):null);
    if(!make)return fallback(inputs,version);
    return new Promise(resolve=>{
     let worker,timer,finished=false;const requestId=++request;
@@ -141,7 +141,7 @@
   async function getCandidates(options={}){
    // Only a scan that just completed an explicit full source refresh may reuse
    // those already validated bytes; Quick Slip and other calls still refetch.
-   const reuse=options.reuseFreshInputs===true&&current?.ready&&now()-lastRefreshAt>=0&&now()-lastRefreshAt<=10000&&!validate(current,now());
+   const reuse=options.reuseFreshInputs===true&&current?.ready&&now()-lastRefreshAt>=0&&now()-lastRefreshAt<=Math.min(30000,options.reuseFreshForMs||10000)&&!validate(current,now());
    const inputs=reuse?current:await refreshInputs();if(destroyed||!inputs.ready)return unavailable(inputs.reason||'Fresh NBA research is unavailable.');
    if(!inputs.games.length)return {candidates:[],signature:inputs.signature,reason:inputs.reason,ready:true};
    if(cache&&cache.signature===inputs.signature&&now()-cache.at<=5*60000&&now()>=cache.at)return {...cache.result,candidates:supported(cache.result.candidates,inputs)};

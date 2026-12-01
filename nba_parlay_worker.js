@@ -5,10 +5,17 @@ importScripts('./nba_game_context.js?v=nba-sim-availability-1',
  './nba_prop_evidence.js?v=nba80-def-under-20261121',
  './nba_prop_lines.js?v=nba80-def-under-20261121',
  './nba_matchup_discovery.js?v=nba-score-band-audit-20261123',
- './nba_game_first.js?v=nba-qualified-view-v1');
+ './nba_game_first.js?v=nba-qualified-view-v1',
+ './nba_parlay.js?v=nba-nfl-parity-v1');
 self.onmessage=function(event){
  const {requestId,feed,rosters,injuries,context,games,now}=event.data||{};
  try{
+  if(event.data?.type==='ticket'){
+   const {candidates,settings}=event.data;
+   if(!Array.isArray(candidates)||!settings||!Number.isFinite(settings.now))throw Error('Invalid NBA ticket inputs.');
+   self.postMessage({type:'ticket',result:PropShopNBAParlay.generate(candidates,settings)});
+   return;
+  }
   if(!Array.isArray(games)||!Array.isArray(feed?.games)||!Number.isFinite(now))throw Error('Invalid NBA source inputs. Refresh and retry.');
   const candidates=[],held=[],diagnostics={gamesAnalyzed:0,modelRows:0,eligibleRows:0,ratedRows:0,qualifiedRows:0,modelUnavailableGames:0};
   const stages={simulated:{},eligible:{},rated:{}};
