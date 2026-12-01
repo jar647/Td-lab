@@ -17,7 +17,16 @@
     return Math.min(1, Math.max(0, 100 * fraction / 4));
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { noVig, stake, summarize };
+  function ratePlay({decision, breakEven, models}) {
+    if (decision === 'PASS') return {label: 'Below threshold', reason: 'The projections did not clear the selected rule at this price.'};
+    if (models.length < 2) return {label: 'Single model', reason: 'Only one projection supports the verdict.'};
+    const edges = models.map(model => model.probability - breakEven).sort((a, b) => b - a);
+    const supportingEdge = edges[1];
+    const label = supportingEdge >= 5 - 1e-12 ? 'Strong' : supportingEdge >= 2 - 1e-12 ? 'Solid' : 'Thin';
+    return {label, reason: 'The second-highest projection is ' + points(supportingEdge) + ' vs. your book’s break-even rate.'};
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = { noVig, stake, summarize, ratePlay };
   if (!root.document || new URLSearchParams(root.location.search).get('sport') !== 'NBA') return;
 
   const document = root.document;
@@ -153,6 +162,18 @@
     if (context.sizing && decision === 'PLAY') {
       if (context.stale || !context.observed || probabilities.length < 2) make('p', 'Stake estimate needs two projections and a timestamp within two hours.', section);
       else make('p', 'Illustrative quarter-Kelly stake ' + percent(stake(blend, pricing.quote(context.odds))) + ' of bankroll · capped at 1%. Models may share data and overstate confidence.', section);
+    }
+    const rating = ratePlay(check);
+    const ratingSection = make('section', null, output);
+    ratingSection.className = 'nba-entry details';
+    ratingSection.setAttribute('aria-label', 'Play rating');
+    make('h2', 'Play rating · ' + rating.label, ratingSection);
+    make('p', rating.reason, ratingSection);
+    if (decision === 'PLAY' && models.length >= 2) {
+      make('p', 'Thin: under +2 pts. Solid: +2 to under +5 pts. Strong: +5 pts or more. These levels measure price cushion.', ratingSection);
+    }
+    if (decision === 'PLAY' && (!context.observed || context.stale)) {
+      make('p', 'Check projection freshness before relying on this rating.', ratingSection);
     }
     records.unshift({ ...context, ...check, blend, spread });
     if (!save()) make('p', 'Device storage unavailable. This check could not be saved.', section);

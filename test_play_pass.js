@@ -89,3 +89,12 @@ assert.deepEqual(nba.summarize([
 assert.equal(nba.summarize([{decision:'PASS', odds:100, outcome:'win'}], 'PASS', pricing).roi, 100);
 assert.match(fs.readFileSync('nba.html','utf8'), /href="\.\/play-pass\.html\?sport=NBA"/);
 assert.match(fs.readFileSync('index.html','utf8'), /href="\.\/play-pass\.html"/);
+const checkRating = (decision, breakEven, probabilities) => nba.ratePlay({
+  decision, breakEven, models: probabilities.map(probability => ({probability}))
+}).label;
+assert.equal(checkRating('PLAY', 52.38, [56, 61]), 'Solid');
+assert.equal(checkRating('PLAY', 60, [68, 61]), 'Thin');
+assert.equal(checkRating('PLAY', 60, [54, 65, 68]), 'Strong');
+assert.equal(checkRating('PLAY', 60, [68]), 'Single model');
+assert.equal(checkRating('PASS', 60.78, [68, 55]), 'Below threshold');
+assert.equal(checkRating('PLAY', 60, [68, 62]), 'Solid');
