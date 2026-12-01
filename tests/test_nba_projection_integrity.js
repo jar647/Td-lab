@@ -5,7 +5,8 @@ const upcoming=feed.games.filter(g=>g.status==='STATUS_SCHEDULED'&&Date.parse(g.
 let game,model;
 for(const candidate of upcoming){try{model=p.build(candidate,feed,injuries,rosters,now,{context});game=candidate;break}catch(error){withheld.push({game:candidate,reason:error.message})}}
 
-const recovered=feed.games.find(g=>g.id==='401909095'),ny=recovered.players.filter(p=>p.team==='New York Knicks');assert(p.box(ny),'A fully documented zero-minute placeholder must not discard Towns valid game');
+// This ESPN box score aged out of the rolling published feed. Retain its actual placeholder row.
+const ny=require('./fixtures/nba-knicks-401909095.json');assert(p.box(ny),'A fully documented zero-minute placeholder must not discard Towns valid game');
 const incomplete=structuredClone(ny),placeholder=incomplete.find(p=>p.stats?.MIN==='--'&&!p.didNotPlay);assert(placeholder);delete placeholder.stats.MIN;assert.equal(p.box(incomplete),null,'Missing minutes remain unknown, even with zero production');
 const invalid=structuredClone(ny),bad=invalid.find(p=>p.stats?.MIN==='--'&&!p.didNotPlay);bad.stats.AST='1';assert.equal(p.box(invalid),null,'A placeholder with any production must fail closed');
 
