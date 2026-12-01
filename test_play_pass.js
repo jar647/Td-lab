@@ -70,6 +70,22 @@ elements.consensus.listeners.toggle();
 assert.equal(elements.decision.dataset.decision, undefined);
 assert.equal(check('60', '+100').dataset.decision, 'PLAY');
 for (const file of ['index.html', 'nba.html']) {
-  assert.match(fs.readFileSync(file, 'utf8'), /href="\.\/play-pass\.html"/);
+  assert.match(fs.readFileSync(file, 'utf8'), /href="\.\/play-pass\.html(?:\?sport=NBA)?"/);
 }
 console.log('Play or Pass: both entry points, exact cutoff, signed prices, invalid input and stale result clearing passed');
+const nba = require('./nba_play_pass.js');
+assert.equal(nba.noVig(pricing.quote(-110), pricing.quote(-110)), 50);
+assert.equal(nba.noVig(pricing.quote(-150), null), null);
+assert.equal(nba.stake(60, pricing.quote(-150)), 0);
+assert.equal(nba.stake(68, pricing.quote(-150)), 1);
+assert(Math.abs(nba.stake(51, pricing.quote(100)) - .5) < 1e-10);
+assert.deepEqual(nba.summarize([
+  { decision: 'PLAY', odds: 120, outcome: 'win' },
+  { decision: 'PLAY', odds: -110, outcome: 'loss' },
+  { decision: 'PLAY', odds: 100, outcome: 'push' },
+  { decision: 'PASS', odds: 100, outcome: 'win' },
+  { decision: 'PLAY', odds: 100 }
+], 'PLAY', pricing).count, 3);
+assert.equal(nba.summarize([{decision:'PASS', odds:100, outcome:'win'}], 'PASS', pricing).roi, 100);
+assert.match(fs.readFileSync('nba.html','utf8'), /href="\.\/play-pass\.html\?sport=NBA"/);
+assert.match(fs.readFileSync('index.html','utf8'), /href="\.\/play-pass\.html"/);
