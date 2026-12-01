@@ -112,7 +112,9 @@ const old={key:'late|player|rebounds',game:late,gameId:'late',playerId:'player',
  const delayed=new Map(),core=['nba_game_context','nba_rosters','nba_injuries','nba_games'];
  context.fetch=url=>core.some(name=>url==='./data/'+name+'.json')?new Promise(resolve=>delayed.set(url,resolve)):Promise.resolve({ok:false});
  element('games').value='';element('show').click=()=>{};
- const initialLoad=evaluate('init()');assert.equal(delayed.size,4);
+ await evaluate('init()');assert.equal(delayed.size,0,'The mounted board owns the initial source requests');
+ evaluate('nbaSelectionController=null');
+ const initialLoad=evaluate('init()');assert.equal(delayed.size,4,'Fallback still loads all four core sources');
  context.raceFresh={feed:{generated_at:stamp,games:[late]},rosters:{generated_at:stamp,teams:{Home:['player']},revision:'current'},injuries:{generated_at:stamp,status:'ok',injuries:[{player_id:'player',status:'OUT'}]},context:{generated_at:stamp,revision:'current'}};
  evaluate('updateNBASelectionInputs(raceFresh)');
  const olderStamp='2026-11-18T16:00:00Z',older={nba_game_context:{generated_at:olderStamp,revision:'old'},nba_rosters:{generated_at:olderStamp,teams:{Home:['old-player']},revision:'old'},nba_injuries:{generated_at:olderStamp,status:'ok',injuries:[]},nba_games:{generated_at:olderStamp,games:[fixture('old-slate','2026-11-18T22:00:00Z')]}};

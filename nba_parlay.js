@@ -122,7 +122,7 @@
   const prepared=legs.map(c=>prepare(c,now));
   if(prepared.some(p=>!p))return empty('A selected player, line, role, source timestamp or upcoming fixture is no longer supported.',{requested:legs.length});
   if(new Set(prepared.map(p=>p.key)).size!==prepared.length)return empty('Selected legs must have distinct, unambiguous identities.',{requested:legs.length});
-  if(new Set(prepared.map(p=>p.playerId)).size!==prepared.length)return empty('Use one leg per player; overlapping player props cannot be treated as separate support.',{requested:legs.length});
+  if(prepared.some((p,i)=>prepared.slice(0,i).some(q=>p.playerId===q.playerId&&(p.gameId!==q.gameId||p.market===q.market))))return empty('Use one line per player market and one verified fixture per player.',{requested:legs.length});
   if(ambiguousGames(prepared).size)return empty('The game identities or kickoff records are ambiguous.',{requested:legs.length});
   const result=metrics(prepared);if(!result)return empty('Same-game legs require the same aligned outcome batch and source records.',{requested:legs.length});
   return {available:true,status:'READY',legs:describe(prepared,result),requested:legs.length,shortfall:0,...result,
@@ -174,11 +174,11 @@
   }
   const intrinsic=p=>.35*p.balance+.25*p.quality+.25*(p.stability*.75+p.coverage*.25)+.15*p.probability;
   const order=(a,b)=>b.probability-a.probability||intrinsic(b)-intrinsic(a)||a.key.localeCompare(b.key);
-  const sorted=[...unique.values()].sort(order),perPlayer=new Map(),pool=[],pooled=new Set();
-  const add=p=>{const key=p.gameId+'|'+p.playerId,n=perPlayer.get(key)||0;if(pooled.has(p.key)||n>=3||pool.length>=120)return;
-   perPlayer.set(key,n+1);pooled.add(p.key);pool.push(p)};
+  const sorted=[...unique.values()].sort(order),pool=[],pooled=new Set();
+  const add=p=>{if(pooled.has(p.key)||pool.length>=120)return;
+   pooled.add(p.key);pool.push(p)};
   // Reserve fixture diversity before bounding search; a crowded game must not
-  // erase otherwise supported games. Keep at most three markets per player.
+  // erase otherwise supported games.
   if(mode!=='sgp'){const games=new Set();for(const p of sorted)if(!games.has(p.gameId)){games.add(p.gameId);add(p)}}
   for(const p of sorted)add(p);
   pool.sort(order);
@@ -189,11 +189,11 @@
    const result=metrics(combo,groupCache),objective=utility(combo,result);
    return objective?{result,objective}:null;
   }
-  const attainable=Math.min(requested,new Set(pool.map(p=>mode==='cross_game'?p.gameId:p.playerId)).size);
+  const attainable=Math.min(requested,new Set(pool.map(p=>mode==='cross_game'?p.gameId:JSON.stringify([p.gameId,p.playerId,p.market]))).size);
   for(let depth=1;depth<=attainable;depth++){
    const next=[];
    for(const prior of beam)for(let index=(prior.indices.at(-1)??-1)+1;index<=pool.length-(attainable-depth)-1;index++){
-    const p=pool[index];if(prior.prepared.some(x=>x.playerId===p.playerId||mode==='cross_game'&&x.gameId===p.gameId))continue;
+    const p=pool[index];if(prior.prepared.some(x=>x.playerId===p.playerId&&(x.gameId!==p.gameId||x.market===p.market)||mode==='cross_game'&&x.gameId===p.gameId))continue;
     const combo=[...prior.prepared,p];
     if(mode==='multi_game'&&depth===requested&&combo.every(x=>x.gameId===p.gameId))continue;
     const scored=scoreCombo(combo);if(!scored)continue;

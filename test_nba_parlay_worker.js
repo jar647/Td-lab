@@ -5,7 +5,7 @@ const context={console,Date,Math,Number,String,Object,Array,Set,Map,JSON,Uint8Ar
 context.self=context;
 context.importScripts=(...urls)=>{for(const url of urls){const file=url.replace(/^\.\//,'').split('?')[0];imports.push(file);vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),context,{filename:file})}};
 vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'nba_parlay_worker.js'),'utf8'),context,{filename:'nba_parlay_worker.js'});
-assert.deepEqual(imports,['nba_game_context.js','nba_possession_engine.js','nba_prop_evidence.js','nba_prop_lines.js','nba_matchup_discovery.js','nba_game_first.js']);
+assert.deepEqual(imports,['nba_game_context.js','nba_possession_engine.js','nba_prop_evidence.js','nba_prop_lines.js','nba_matchup_discovery.js','nba_game_first.js','nba_parlay.js']);
 const positions=['PG','SG','SF','PF','C','PG','SG','C'],rosters={generated_at:stamp,teams:{},players:{}};
 function players(team){return positions.map((position,i)=>({id:team+i,name:team+' Player '+i,team,position,starter:i<5,didNotPlay:false,
  stats:{MIN:'30',FG:'4-10','3PT':'1-3',FT:'2-2',PTS:'11',OREB:'1',DREB:'4',REB:'5',AST:'3',STL:'2',BLK:'1',TO:'1'}}))}
@@ -36,4 +36,9 @@ const prior=messages.length;
 context.self.onmessage({data:{requestId:18,feed,rosters,injuries,games:[future],now:'invalid'}});
 assert.equal(messages.length,prior+1);assert.equal(messages.at(-1).type,'error');assert.equal(messages.at(-1).requestId,18);
 assert.match(messages.at(-1).error,/Invalid NBA source inputs/);assert.equal(draws,1,'Invalid requests cannot start a simulation');
+context.self.onmessage({data:{type:'ticket',candidates:[],settings:{now:clock,count:10,mode:'sgp',gameId:future.id}}});
+assert.equal(messages.at(-1).type,'ticket');
+assert.equal(messages.at(-1).result.requested,10);
+assert.equal(messages.at(-1).result.legs.length,0);
+assert.equal(draws,1,'Ticket search reuses outcomes instead of running another simulation');
 console.log('NBA parlay worker: real dependency imports, existing aligned 1,000-outcome engine, started-game exclusion, PASS/progress and request-scoped errors PASS');
