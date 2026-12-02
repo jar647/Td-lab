@@ -1468,8 +1468,10 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-12-01T05:28:54.745Z",
-      "result": "pending",
-      "frozen": true
+      "result": "win",
+      "frozen": true,
+      "actual": 1,
+      "gradedAt": "2026-12-02T10:58:03.593Z"
     },
     {
       "key": "401910070|4431680|assists|under-shadow",
@@ -1530,8 +1532,10 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-12-01T05:28:54.745Z",
-      "result": "pending",
-      "frozen": true
+      "result": "win",
+      "frozen": true,
+      "actual": 2,
+      "gradedAt": "2026-12-02T10:58:03.593Z"
     },
     {
       "key": "401910072|2991230|rebounds|under-shadow",
@@ -1592,8 +1596,9 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-12-01T05:28:54.745Z",
-      "result": "pending",
-      "frozen": true
+      "result": "void",
+      "frozen": true,
+      "gradedAt": "2026-12-02T10:58:03.593Z"
     },
     {
       "key": "401910072|2991230|threes|under-shadow",
@@ -1654,8 +1659,9 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-12-01T05:28:54.745Z",
-      "result": "pending",
-      "frozen": true
+      "result": "void",
+      "frozen": true,
+      "gradedAt": "2026-12-02T10:58:03.593Z"
     },
     {
       "key": "401910069|2581018|threes|under-shadow",
@@ -1716,15 +1722,17 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-12-01T12:21:42.034Z",
-      "result": "pending",
-      "frozen": true
+      "result": "win",
+      "frozen": true,
+      "actual": 1,
+      "gradedAt": "2026-12-02T10:58:03.593Z"
     }
   ],
   "summary": {
     "captured": 27,
-    "graded": 22,
-    "pending": 5,
-    "void": 0,
+    "graded": 25,
+    "pending": 0,
+    "void": 2,
     "probabilitiesCalibrated": false,
     "betReady": false,
     "groups": [
@@ -1749,10 +1757,10 @@
       {
         "market": "assists",
         "band": "BELOW",
-        "n": 5,
-        "observedHitRate": 0.6,
-        "meanSimulatedFrequency": 0.8469999999999999,
-        "brier": 0.22821420000000003,
+        "n": 6,
+        "observedHitRate": 0.6666666666666666,
+        "meanSimulatedFrequency": 0.8484999999999999,
+        "brier": 0.19363450000000004,
         "statisticallyReviewed": false
       },
       {
@@ -1767,10 +1775,10 @@
       {
         "market": "threes",
         "band": "85–89",
-        "n": 4,
+        "n": 5,
         "observedHitRate": 1,
-        "meanSimulatedFrequency": 0.8562500000000001,
-        "brier": 0.027439250000000005,
+        "meanSimulatedFrequency": 0.8338000000000001,
+        "brier": 0.03505860000000001,
         "statisticallyReviewed": false
       },
       {
@@ -1794,10 +1802,10 @@
       {
         "market": "threes",
         "band": "BELOW",
-        "n": 7,
-        "observedHitRate": 0.5714285714285714,
-        "meanSimulatedFrequency": 0.8298571428571427,
-        "brier": 0.29518500000000003,
+        "n": 8,
+        "observedHitRate": 0.625,
+        "meanSimulatedFrequency": 0.8377499999999999,
+        "brier": 0.259718,
         "statisticallyReviewed": false
       }
     ]
