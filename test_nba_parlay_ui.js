@@ -57,7 +57,7 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
 (async()=>{
  const view=mount();assert.deepEqual(view.controller.getState().count,3);
  let draft=await view.controller.generate();assert.equal(draft.length,3);assert.equal(new Set(draft.map(c=>c.gameId)).size,3);assert.equal(new Set(draft.map(c=>c.playerId)).size,3);
- assert(draft.every(c=>c.score>=85&&c.side==='over'));assert.match(view.host.innerHTML,/supported minutes/);assert.match(view.host.innerHTML,/compared by simulated all-legs hit frequency/);
+ assert(draft.every(c=>c.score>=85&&c.side==='over'));assert.match(view.host.innerHTML,/supported minutes/);assert.match(view.host.innerHTML,/Ranking weighs joint simulation/);
  assert.match(view.result(),/Unverified research targets/);assert.match(view.result(),/34\.3% simulated/);assert.match(view.result(),/Separate games are assumed independent/);
  for(const input of view.host.querySelectorAll('[data-nba-parlay-line]'))assert.equal(input.value,'','research lines must not masquerade as actual book offerings');
  assert.equal(view.node('add').disabled,true);assert.equal(await view.controller.add(),false);assert.equal(view.picks.length,1);
@@ -91,7 +91,16 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  for(const count of [2,4]){assert.equal(view.controller.setCount(count),true);draft=await view.controller.generate();assert.equal(draft.length,count);assert.equal(new Set(draft.map(c=>c.gameId)).size,count)}
  view.controller.setCount(3);view.controller.setMode('sgp');view.controller.setGame('G1');draft=await view.controller.generate();assert.equal(draft.length,3);assert(draft.every(c=>c.gameId==='G1'));assert.match(view.result(),/70\.0% simulated/,'shared same-game draws replace a product of 70% marginals');assert.match(view.result(),/same simulated games/);assert.doesNotMatch(view.result(),/assumed independent/);fill(view);
  assert.equal(await view.controller.add(),true);for(const pick of view.picks.slice(-3)){near(pick.parlayJointFrequency,.7);assert.equal(pick.parlayType,'sgp');assert.equal(pick.side,'over')}
- view.controller.setGame('G2');draft=await view.controller.generate();assert.equal(draft.length,1);assert.match(view.result(),/complete 3-leg/);assert.doesNotMatch(view.result(),/all legs win:/);assert.equal(await view.controller.add(),false);
+ view.controller.setGame('G2');draft=await view.controller.generate();assert.equal(draft.length,1);assert.match(view.result(),/Partial draft · 1 of 3 legs/);assert.doesNotMatch(view.result(),/all legs win:/);assert.equal(await view.controller.add(),false);
+ const one=mount([pool()[0]]);
+ assert.equal((await one.controller.generate()).length,1);
+ assert.match(one.host.innerHTML,/Add 1 pick to Quick Slip/);
+ assert.equal(await one.controller.addResearch(),true);
+ assert.equal(one.picks.length,2);
+ assert.equal(one.picks[1].lineOfferingConfirmed,false);
+ await one.controller.refresh();
+ assert.equal(one.controller.getDraft().length,1,'A fresh single-leg draft survives refresh');
+ one.controller.destroy();
  const ten=mount(Array.from({length:10},(_,i)=>candidate('ten'+i,i<5?'G1':'G2')));
  ten.controller.setCount(10);ten.controller.setMode('multi_game');
  assert.equal((await ten.controller.generate()).length,10);
