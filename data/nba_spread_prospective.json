@@ -28,18 +28,18 @@
     },
     "NBA|nba-possession-strength-events-v1": {
       "frozen": 61,
-      "graded": 35,
+      "graded": 50,
       "baseline": {
-        "margin_mae": 12.324491428571429,
-        "margin_bias": 1.0661028571428572,
-        "spread_brier": 0.2026541478367347,
-        "interval80_coverage": 0.8285714285714286
+        "margin_mae": 11.979646000000002,
+        "margin_bias": 1.875266,
+        "spread_brier": 0.20972785142857145,
+        "interval80_coverage": 0.84
       },
       "candidate": {
-        "margin_mae": 10.699045714285715,
-        "margin_bias": 1.2951885714285716,
-        "spread_brier": 0.17956419118367348,
-        "interval80_coverage": 0.8571428571428571
+        "margin_mae": 10.535553999999998,
+        "margin_bias": 1.456226,
+        "spread_brier": 0.1873198689142857,
+        "interval80_coverage": 0.9
       }
     }
   },
@@ -2342,7 +2342,11 @@
           24
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 115,
+        "away": 103,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -2386,7 +2390,11 @@
           26
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 112,
+        "away": 99,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -2430,7 +2438,11 @@
           20
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 101,
+        "away": 109,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -2474,7 +2486,11 @@
           23
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 110,
+        "away": 105,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -2518,7 +2534,11 @@
           19
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 101,
+        "away": 125,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -2562,7 +2582,11 @@
           10
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 132,
+        "away": 125,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -2606,7 +2630,11 @@
           21
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 105,
+        "away": 113,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -2650,7 +2678,11 @@
           26
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 107,
+        "away": 124,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -2694,7 +2726,11 @@
           21
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 103,
+        "away": 97,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -2738,7 +2774,11 @@
           21
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 105,
+        "away": 100,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -2782,7 +2822,11 @@
           21
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 123,
+        "away": 117,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -2826,7 +2870,11 @@
           26
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 119,
+        "away": 114,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -2870,7 +2918,11 @@
           29
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 94,
+        "away": 104,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -2914,7 +2966,11 @@
           26
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 110,
+        "away": 114,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -2958,7 +3014,11 @@
           19
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 104,
+        "away": 113,
+        "graded_at": "2026-12-02T14:30:54.627Z"
+      }
     },
     {
       "sport": "NBA",
@@ -3445,7 +3505,64 @@
       "actual": null
     }
   ],
-  "latest_failures": [],
-  "updated_at": "2026-12-01T07:50:57.200Z",
+  "latest_failures": [
+    {
+      "game_id": "401910076",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910077",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910078",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910079",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910080",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910081",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910082",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910085",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910088",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910083",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910084",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910086",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910087",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910089",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    }
+  ],
+  "updated_at": "2026-12-02T14:30:54.627Z",
   "limits": "First paired pregame freeze per model version. Synthetic fixed thresholds, not sportsbook lines; no profitability or live promotion implied."
 }
