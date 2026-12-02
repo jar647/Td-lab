@@ -51,7 +51,7 @@
   }
   const validPrices=()=>!draft.some(c=>String(quote(c).odds).trim()&&!pricing.quote(quote(c).odds))&&(!String(combinedOdds).trim()||!!pricing.quote(combinedOdds));
   function resultHTML(exact){
-   if(draft.length!==count)return 'A complete '+count+'-leg supported draft is required. No filler legs are added.';
+   if(draft.length!==count)return 'Partial draft · '+draft.length+' of '+count+' legs. Save the qualified research legs to Quick Slip.';
    const allEntered=checkedLegs()!==null;
    if(allEntered&&!complete(exact))return esc(exact?.reason||'The exact book lines cannot be evaluated with current evidence. Regenerate the draft.');
    const rates=allEntered?exact:selection;
@@ -86,13 +86,13 @@
    if(destroyed)return;
    const fixtures=games(),exact=evaluation();
    if(!fixtures.some(g=>g.id===game))game=fixtures[0]?.id||'';
-   host.innerHTML='<p class="muted">Build an OVER research ticket from supported 80/100+ NBA matchups. Eligible tickets are compared by simulated all-legs hit frequency.</p>'+
+   host.innerHTML='<p class="muted">Build an OVER research ticket from supported 80/100+ NBA matchups. Ranking weighs joint simulation, matchup quality, role stability, consistency and data coverage.</p>'+
     '<div class="grid"><label>Legs<select data-nba-parlay-count aria-label="NBA parlay leg count">'+[2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+' legs</option>').join('')+'</select></label>'+
     '<label>Ticket type<select data-nba-parlay-mode aria-label="NBA parlay ticket type"><option value="cross_game"'+(mode==='cross_game'?' selected':'')+'>Different games</option><option value="multi_game"'+(mode==='multi_game'?' selected':'')+'>Mix legs across games</option><option value="sgp"'+(mode==='sgp'?' selected':'')+'>Same game</option></select></label></div>'+
     (mode==='sgp'?'<label>Matchup<select data-nba-parlay-game aria-label="NBA parlay matchup">'+(fixtures.length?fixtures.map(g=>'<option value="'+esc(g.id)+'"'+(g.id===game?' selected':'')+'>'+esc(g.label)+'</option>').join(''):'<option value="">Load current matchups with Generate</option>')+'</select></label>':'')+
     '<button type="button" class="primary" data-nba-parlay-generate'+(pending?' disabled':'')+'>Generate '+count+' research legs</button>'+
     '<p class="muted" data-nba-parlay-status role="status">'+esc(message||'Distinct players, supported minutes and no filler legs.')+'</p>'+
-    (draft.length===count&&complete(selection)?'<button type="button" class="primary" data-nba-parlay-add-research'+(pending?' disabled':'')+'>＋ Add all '+draft.length+' picks to Quick Slip</button>':'')+'<div data-nba-parlay-legs>'+draft.map((c,index)=>{
+    (draft.length>0?'<button type="button" class="primary" data-nba-parlay-add-research'+(pending?' disabled':'')+'>＋ '+(draft.length===1?'Add 1 pick':'Add all '+draft.length+' picks')+' to Quick Slip</button>':'')+'<div data-nba-parlay-legs>'+draft.map((c,index)=>{
      const q=quote(c),role=c.roleEvidence||{},range=Number.isFinite(role.minutesLow)&&Number.isFinite(role.minutesHigh)?role.minutesLow.toFixed(1)+'–'+role.minutesHigh.toFixed(1):'unavailable';
      return '<section class="nfl-parlay-leg nba-parlay-leg" data-nba-parlay-key="'+esc(c.key)+'"><div class="row"><strong>Leg '+(index+1)+' · '+esc(name(c))+'</strong><span class="pill">'+score(c)+'/100</span></div>'+
       '<p class="muted">'+esc(gameLabel(c))+' · '+esc(label(c))+' · supported minutes '+esc(range)+'.</p>'+
@@ -105,6 +105,7 @@
     (draft.length?'<div class="sim-grid"><div class="sim-field"><label>Book’s combined American odds<input type="text" data-nba-parlay-combined value="'+esc(combinedOdds)+'" aria-label="Combined NBA parlay odds" placeholder="Actual full-ticket price"></label></div>'+
      '<div class="sim-field"><label>Stake ($)<input type="number" min="0.01" max="100000" step="0.01" data-nba-parlay-stake value="'+esc(stake)+'" aria-label="NBA parlay stake"></label></div></div>'+
      '<div data-nba-parlay-result aria-live="polite">'+resultHTML(exact)+'</div><button type="button" data-nba-parlay-add'+(pending||!complete(exact)||!validPrices()?' disabled':'')+'>Add exact book legs to Quick Slip</button>':'')+
+    (selection?.exclusions?.length?'<details><summary>Why props were left out</summary><ul>'+selection.exclusions.map(row=>'<li>'+esc(row.name)+' · '+esc(label(row))+(row.score===null?'':' · '+row.score+'/100')+' — '+esc(row.reason)+'</li>').join('')+'</ul></details>':'')+
     (draft.length?'<details><summary>Simulation assumptions and research limits</summary>'+(draft.some(c=>c.availabilitySensitivity)?'<p class="muted">Questionable teammate outcomes are sensitivity scenarios, not estimates of participation probability.</p>':'')+(Array.isArray(selection?.limits)?selection.limits.filter(text=>typeof text==='string').map(text=>'<p class="muted">'+esc(text)+'</p>').join(''):'')+'</details>':'')+
     '<p class="muted">This is a research draft, not a placed bet. Verify injuries, exact book lines and parlay rules. Adding a price does not change matchup scores or simulated outcomes.</p>';
   }
@@ -114,6 +115,7 @@
    for(const node of host.querySelectorAll?.('[data-nba-parlay-review]')||[]){const c=draft.find(row=>row.key===node.dataset.nbaParlayReview);if(c)node.innerHTML=legReviewHTML(c)}
    const target=host.querySelector?.('[data-nba-parlay-result]');if(target)target.innerHTML=resultHTML(exact);
    const status=host.querySelector?.('[data-nba-parlay-status]');if(status)status.textContent=message;
+   const addResearch=host.querySelector?.('[data-nba-parlay-add-research]');if(addResearch)addResearch.disabled=pending;
    const add=host.querySelector?.('[data-nba-parlay-add]');if(add)add.disabled=pending||!complete(exact)||!validPrices();
   }
   async function load(fresh=false){
@@ -133,7 +135,7 @@
    try{
     const payload=await load();if(destroyed||id!==operation)return false;
     const changed=applyPool(payload);
-    if(draft.length&&!complete(parlay.evaluate(draft,{now:now()})))clearDraft('Current NBA eligibility or kickoff changed. Generate a fresh draft.');
+    if(draft.length&&!complete(parlay.evaluateResearch(draft,{now:now()})))clearDraft('Current NBA eligibility or kickoff changed. Generate a fresh draft.');
     pending=false;if(changed||!draft.length){if(!pool.length&&!draft.length)message=payload.reason||'No supported NBA matchups are currently available.';render()}else update();
     return true;
    }catch(_){if(destroyed||id!==operation)return false;pending=false;clearDraft('Current NBA research could not be refreshed. Try again when source data is available.');render();return false}
@@ -201,15 +203,15 @@
    const next=draft.map(c=>c.key===key?{...c,line}:c);
    const result=parlay.evaluateResearch(next,{now:now()});
    if(!complete(result)){render();return false;}
-   draft=next;selection=result;quotes.delete(key);combinedOdds='';edits++;
+   draft=next;selection={...result,exclusions:selection?.exclusions};quotes.delete(key);combinedOdds='';edits++;
    message='Research line updated. Verify the book offering before placing a bet.';
    render();return true;
   }
   function change(event){const d=event.target.dataset;if(d.nbaParlayAlt)setResearchLine(d.nbaParlayAlt,event.target.value);if(Object.hasOwn(d,'nbaParlayCount'))setCount(event.target.value);if(Object.hasOwn(d,'nbaParlayMode'))setMode(event.target.value);if(Object.hasOwn(d,'nbaParlayGame'))setGame(event.target.value)}
   function input(event){const d=event.target.dataset;if(d.nbaParlayLine)setQuote(d.nbaParlayLine,{line:event.target.value});if(d.nbaParlayOdds)setQuote(d.nbaParlayOdds,{odds:event.target.value});if(Object.hasOwn(d,'nbaParlayCombined'))setCombined(event.target.value);if(Object.hasOwn(d,'nbaParlayStake'))setStake(event.target.value)}
   async function addResearch(){
-   if(destroyed||pending||draft.length!==count||!complete(selection))return false;
-   const id=++operation,previous=signature;pending=true;update();
+   if(destroyed||pending||!draft.length)return false;
+   const id=++operation,previous=signature,edit=edits;pending=true;update();
    let payload;
    try{payload=await load(true)}catch{payload={candidates:[]};}
    if(destroyed||id!==operation)return false;
@@ -217,6 +219,7 @@
    if(poolSignature(payload)!==previous){
     applyPool(payload);message=payload.reason||'Sources changed. Generate a fresh research ticket before saving.';render();return false;
    }
+   if(edit!==edits){message='The ticket changed during the source check. Review it before saving.';update();return false;}
    const current=parlay.evaluateResearch(draft,{now:now()});
    if(!complete(current)){message='Research expired or unsupported. Generate a fresh draft.';update();return false}
    for(const c of draft){

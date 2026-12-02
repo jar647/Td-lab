@@ -20,7 +20,7 @@ const leg=row=>api.evaluateLeg(row,{now});
 const near=(actual,expected,message)=>assert(Math.abs(actual-expected)<1e-12,message||`${actual} != ${expected}`);
 function mustPass(result,message){assert.equal(result.available,false,message);assert.equal(result.status,'PASS');assert.equal(result.jointFrequency,null);assert.equal(result.play,false)}
 
-// Rank the complete ticket by joint frequency after applying the eligibility screens.
+// Rank by all five factors after the eligibility screens.
 const ranked=[];
 for(let i=1;i<=3;i++){
  const easy=candidate('easy'+i,'g'+i,{score:100,samples:outcomes(940)});
@@ -29,11 +29,11 @@ for(let i=1;i<=3;i++){
 }
 const balanced=generate(ranked);
 assert(balanced.available,balanced.reason);assert.equal(balanced.legs.length,3);
-assert.deepEqual(balanced.legs.map(p=>p.playerId).sort(),['easy1','easy2','easy3']);
+assert.deepEqual(balanced.legs.map(p=>p.playerId).sort(),['balanced1','balanced2','balanced3']);
 assert.equal(new Set(balanced.legs.map(p=>p.gameId)).size,3);
-near(balanced.jointFrequency,.94**3);assert.equal(balanced.independentGames,true);
+near(balanced.jointFrequency,.75**3);assert.equal(balanced.independentGames,true);
 assert.match(balanced.limits.join(' '),/independence assumption/);assert.equal(balanced.calibrated,false);assert.equal(balanced.play,false);
-assert.match(balanced.objective.definition,/Simulated all-legs hit frequency/);
+assert.match(balanced.objective.definition,/simulated all-legs hit frequency/);
 
 // Same-game legs are paired by outcome index, not multiplied as independent bets.
 const same=[candidate('positive-a'),candidate('positive-b')];
@@ -48,7 +48,7 @@ const negativeB=candidate('negative-b','negative',{samples:outcomes(650,350),sco
 const negative=evaluate([negativeA,negativeB]);assert(negative.available,negative.reason);
 near(negative.jointFrequency,.3);near(negative.correlations[0].independentHitFrequency,.65**2);
 assert(negative.correlations[0].coefficient<0);
-mustPass(generate([negativeA,negativeB],{count:2,mode:'sgp',gameId:'negative'}),'Do not fill a draft with heavily conflicting legs');
+assert.equal(generate([negativeA,negativeB],{count:2,mode:'sgp',gameId:'negative'}).jointFrequency,.3,'Negative dependence lowers joint frequency without an arbitrary pairing cutoff');
 const compatible=candidate('compatible','negative',{samples:outcomes(650),score:89});
 const screened=generate([negativeA,negativeB,compatible],{count:2,mode:'sgp',gameId:'negative'});
 assert(screened.available,screened.reason);assert.deepEqual(screened.legs.map(p=>p.playerId).sort(),['compatible','negative-a']);
@@ -165,6 +165,15 @@ const ambiguousKey=structuredClone(same[0]);ambiguousKey.samples=outcomes(700);
 mustPass(generate([same[0],ambiguousKey,candidate('other','g2')],{count:2}));
 
 // A crowded fixture may not remove distinct-game candidates before search starts.
+const veryHigh=candidate('very-high','very-high',{samples:outcomes(1000)});
+const ceiling=generate([veryHigh,candidate('other-high','other-high')],{count:2});
+assert(ceiling.available && ceiling.legs.some(p=>p.playerId==='very-high'),'A 100% simulation frequency does not imply ineligibility');
+const competingAlternates=Array.from({length:70},(_,i)=>candidate('single-identity','recovery',
+ {key:'alt-'+i,score:100,samples:outcomes(500)}));
+const recovered=generate([...competingAlternates,candidate('late-a','recovery',{score:80,samples:outcomes(500,500)}),
+ candidate('late-b','recovery',{score:80,samples:outcomes(500,500)})],{count:2,mode:'sgp',gameId:'recovery'});
+assert.deepEqual(recovered.legs.map(p=>p.playerId),['late-a','late-b'],'A full-pool feasibility pass recovers lower-ranked compatible legs');
+assert(recovered.exclusions.some(row=>row.score===100 && /no shared|ranked higher/.test(row.reason)));
 const crowded=Array.from({length:125},(_,i)=>candidate('crowded-'+String(i).padStart(3,'0'),'crowded',{score:100}));
 const diverse=generate([...crowded,candidate('other-1','other-1',{score:85}),candidate('other-2','other-2',{score:85})]);
 assert(diverse.available,diverse.reason);assert.equal(new Set(diverse.legs.map(p=>p.gameId)).size,3);
