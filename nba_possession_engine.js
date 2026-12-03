@@ -3,7 +3,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.CookNBAPossessions=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const contextAPI=typeof module==='object'&&module.exports?require('./nba_game_context.js'):globalThis.CookNBAGameContext;
-const VERSION='nba-possession-audit-v6-role-history',clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+const VERSION='nba-possession-audit-v7-absence-sensitivity',clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
 const finite=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x))?Number(x):null;
  const recordedCount=x=>{const n=finite(x);return Number.isInteger(n)&&n>=0?n:null;};
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -34,6 +34,17 @@ function allocate(weights,total=240,cap=40){
  return out;
 }
 function playerLimits(players){return Object.fromEntries(players.filter(p=>p.minutesLimit!==null&&p.minutesLimit!==undefined).map(p=>[p.id,p.minutesLimit]));}
+// Recent absence is a workload sensitivity, never an injury designation.
+function recentAbsenceFactor(player,team,prior,status){
+ if(['ACTIVE','AVAILABLE','PROBABLE'].includes(status))return 1;
+ const seen=new Set(),games=[];
+ for(const g of prior){
+  if(g.home!==team&&g.away!==team||seen.has(String(g.id)))continue;
+  seen.add(String(g.id));games.push(g);if(games.length===3)break;
+ }
+ if(games.length!==3||games.some(g=>!Array.isArray(g.players)||g.players.filter(p=>p.team===team&&!p.didNotPlay&&(min(p)||0)>0).length<5))return 1;
+ return games.every(g=>!g.players.some(p=>String(p.id)===String(player)&&p.team===team&&!p.didNotPlay&&(min(p)||0)>0))?.5:1;
+}
 function confirmedLimit(report,id,game,now){
  const limits=(report?.injuries||[]).filter(row=>{
   const rule=row.minutes_restriction,at=Date.parse(rule?.reported_at);
@@ -66,6 +77,7 @@ function build(game,feed,injuries,rosters,now=Date.now(),options={}){
  L.orb=total('orb')/Math.max(1,total('orb')+total('drb'));
  L.liveRebound=clamp((total('orb')+total('drb'))/Math.max(1,total('fga')-total('fgm')+.5*(total('fta')-total('ftm'))),.5,1);
  const teams={},warnings=[],uncertain=[];
+ const absenceHistory=(feed.games||[]).filter(g=>g.status==='STATUS_FINAL'&&g.season_type===2&&Date.parse(g.date)+4*3600000<=cutoff).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
  for(const team of [game.home,game.away]){
   const longHistory=hist.filter(g=>[g.home,g.away].includes(team)).slice(0,20),hs=longHistory.slice(0,12);if(hs.length<3)throw Error(team+': at least three complete earlier team box scores required');
   const own=g=>g.home===team?g.h:g.a,opp=g=>g.home===team?g.a:g.h,rows=hs.map(own),def=hs.map(opp),sum=(rs,k)=>rs.reduce((s,x)=>s+x[k],0),pos=hs.reduce((s,g)=>s+g.poss*g.duration/48,0),shrink=hs.length/(hs.length+12);
@@ -93,9 +105,11 @@ function build(game,feed,injuries,rosters,now=Date.now(),options={}){
    const participation=hs.slice(0,8).filter(g=>(g.players||[]).some(row=>String(row.id)===id&&recentPlayers.has(row))).length/Math.min(hs.length,8);
    const stability=matching.length>=3&&roleHistory.slice(0,5).filter(row=>min(row)>=20).length>=3;
    const consistency=stability?Math.max(.9,participation):.4+.6*participation;
-   const weight=consistency*(.55*mean(roleHistory.slice(0,5).map(min))+.30*mean(roleHistory.slice(0,12).map(min))+.15*mean(roleHistory.map(min)));
+   const absenceFactor=options.rotationAbsenceSensitivity===false?1:recentAbsenceFactor(id,team,absenceHistory,status);
+   const weight=absenceFactor*consistency*(.55*mean(roleHistory.slice(0,5).map(min))+.30*mean(roleHistory.slice(0,12).map(min))+.15*mean(roleHistory.map(min)));
+   if(absenceFactor<1)warnings.push(p.name+': recent absence workload sensitivity; not a confirmed injury');
    const minutesLimit=options.historical?null:confirmedLimit(injuries,id,game,now)??confirmedLimit(originalAvailability,id,game,now);
-   players.push({minutesLimit,statHistory:valid.map(x=>({minutes:min(x),starter:x.starter,points:Number(x.stats.PTS),rebounds:Number(x.stats.OREB)+Number(x.stats.DREB),assists:Number(x.stats.AST),threes:pair(x.stats['3PT'])[0],steals:recordedCount(x.stats?.STL),blocks:recordedCount(x.stats?.BLK)})),roleMinutes:{starter:mean(starterRows.map(min)),starterGames:starterRows.length,bench:mean(benchRows.map(min)),benchGames:benchRows.length},recentStarterRate:recent.filter(p=>p.starter===true).length/recent.length,quarterWeights,rimShare:zoneN>=30&&L.rim!==null?za('rim','attempts')/zoneN:null,rimFG:L.rim!==null?(za('rim','made')+20*L.rim)/(za('rim','attempts')+20):null,midFG:L.mid!==null?(za('two_other','made')+20*L.mid)/(za('two_other','attempts')+20):null,id,name:p.name,team,status,pending,baseline,weight,fga:fg[1]/mins,tpa:tp[1]/mins,fta:ft[1]/mins,ast:v('AST')/mins,to:v('TO')/mins,orb:v('OREB')/mins,drb:v('DREB')/mins,stl:defensiveRate(stealsRows,'STL'),blk:defensiveRate(blocksRows,'BLK'),two:(fg[0]-tp[0]+20*L.two)/(fg[1]-tp[1]+20),three:(tp[0]+30*L.three)/(tp[1]+30),ft:(ft[0]+20*L.ft)/(ft[1]+20),sample:valid.length});
+   players.push({minutesLimit,absenceFactor,statHistory:valid.map(x=>({minutes:min(x),starter:x.starter,points:Number(x.stats.PTS),rebounds:Number(x.stats.OREB)+Number(x.stats.DREB),assists:Number(x.stats.AST),threes:pair(x.stats['3PT'])[0],steals:recordedCount(x.stats?.STL),blocks:recordedCount(x.stats?.BLK)})),roleMinutes:{starter:mean(starterRows.map(min)),starterGames:starterRows.length,bench:mean(benchRows.map(min)),benchGames:benchRows.length},recentStarterRate:recent.filter(p=>p.starter===true).length/recent.length,quarterWeights,rimShare:zoneN>=30&&L.rim!==null?za('rim','attempts')/zoneN:null,rimFG:L.rim!==null?(za('rim','made')+20*L.rim)/(za('rim','attempts')+20):null,midFG:L.mid!==null?(za('two_other','made')+20*L.mid)/(za('two_other','attempts')+20):null,id,name:p.name,team,status,pending,baseline,weight,fga:fg[1]/mins,tpa:tp[1]/mins,fta:ft[1]/mins,ast:v('AST')/mins,to:v('TO')/mins,orb:v('OREB')/mins,drb:v('DREB')/mins,stl:defensiveRate(stealsRows,'STL'),blk:defensiveRate(blocksRows,'BLK'),two:(fg[0]-tp[0]+20*L.two)/(fg[1]-tp[1]+20),three:(tp[0]+30*L.three)/(tp[1]+30),ft:(ft[0]+20*L.ft)/(ft[1]+20),sample:valid.length});
   }
   const caps=playerLimits(players);
   const minutes=allocate(Object.fromEntries(players.map(p=>[p.id,p.weight])),240,caps);if(!minutes)throw Error(team+': fewer than six supported active rotation players');
@@ -244,6 +258,6 @@ function injurySensitivity(model,team,playerId,{count=1000,seed=6472026}={}){
  if(Math.abs(totalMinutes-240)>1e-5)throw Error('Replacement rotation minute budget failed');
  return {team,player:target.name,removedMinutes:originalMinutes,baselinePoints:before,withoutPoints:after,teamPointDelta:after-before,opponentPointDelta:oppAfter-oppBefore,replacementMinutes,draws:count,method:'Seed-paired simulated removal with reallocated rotation minutes; not a causal injury estimate or validated betting edge.',historicallyValidated:false};
 }
-return {VERSION,box,allocate,playerLimits,confirmedLimit,records,build,draws,injurySensitivity};
+return {VERSION,box,allocate,playerLimits,confirmedLimit,recentAbsenceFactor,records,build,draws,injurySensitivity};
 });
 
