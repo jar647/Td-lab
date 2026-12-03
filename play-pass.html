@@ -73,7 +73,7 @@ output[data-decision="invalid"]{color:#ffc482}
 </form>
 <details id="nba-history" class="nba-compare" hidden>
   <summary>NBA check history</summary>
-  <p class="details">Saved on this device. Enter closing odds for the exact original selection. Results show hypothetical one-unit ROI for both verdicts.</p>
+  <p class="details">Saved on this device. Final results are checked automatically while this page is open. Enter closing odds for the exact original selection if available. Results show hypothetical one-unit ROI for both verdicts.</p>
   <label for="nba-history-filter">Verdict</label><select id="nba-history-filter"><option value="">All checks</option><option value="PLAY">Play</option><option value="PASS">Pass</option></select>
   <div id="nba-records"></div>
 </details>
@@ -144,6 +144,6 @@ form.addEventListener('submit', event => {
   });
 });
 </script>
-<script src="./nba_play_pass.js?v=nba-history-rating-v1"></script>
+<script src="./nba_play_pass.js?v=nba-auto-feedback-v1"></script>
 </body>
 </html>

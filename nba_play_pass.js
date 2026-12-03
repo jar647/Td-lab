@@ -26,7 +26,66 @@
     return {label, reason: 'The second-highest projection is ' + points(supportingEdge) + ' vs. your book’s break-even rate.'};
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { noVig, stake, summarize, ratePlay };
+
+  const norm = x => String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const teamMatch = (x,t) => norm(x)===norm(t)||norm(x)===norm(t).split(' ').slice(-1)[0];
+  function grade(row,games){
+    const time=Date.parse(row.recordTime);
+    if(!Number.isFinite(time))return null;
+    const parts=norm(String(row.game||'').replace(/\s*@\s*/g,' at ')).split(/ (?:at|vs|versus) /);
+    if(parts.length!==2)return null;
+    const candidates=games.filter(g=>{
+      const tip=Date.parse(g.date);
+      return tip>time&&tip-time<=24*3600000&&(
+        teamMatch(parts[0],g.home)&&teamMatch(parts[1],g.away)||teamMatch(parts[1],g.home)&&teamMatch(parts[0],g.away));
+    });
+    if(candidates.length!==1)return null;
+    const g=candidates[0];
+    if(g.status!=='STATUS_FINAL'||!Array.isArray(g.players))return null;
+    const scores=[g.home,g.away].map(t=>{
+      const p=g.players.filter(x=>x.team===t&&!x.didNotPlay);
+      const minutes=p.map(x=>{
+        const value=String(x.stats?.MIN??'').trim();
+        if(!/^\d+(?::[0-5]\d)?$/.test(value))return NaN;
+        const [m,seconds=0]=value.split(':').map(Number);return m+seconds/60;
+      });
+      const totalMinutes=minutes.reduce((sum,value)=>sum+value,0);
+      const expected=240+25*Math.max(0,Math.round((totalMinutes-240)/25));
+      const points=p.map(x=>String(x.stats?.PTS??'').trim());
+      return p.length>=5&&Math.abs(totalMinutes-expected)<=6&&points.every(value=>/^\d+$/.test(value))
+        ?points.reduce((sum,value)=>sum+Number(value),0):NaN;
+    });
+    if(scores.some(x=>!Number.isFinite(x)||x<=0)||scores[0]===scores[1])return null;
+    let margin;
+    if(row.market==='total'&&Number.isFinite(row.line)&&/^(over|under)$/i.test(row.side))margin=(scores[0]+scores[1]-row.line)*(norm(row.side)==='over'?1:-1);
+    else if(['spread','moneyline'].includes(row.market)){
+      const i=[g.home,g.away].findIndex(t=>teamMatch(row.side,t));
+      if(i<0||row.market==='spread'&&!Number.isFinite(row.line))return null;
+      margin=scores[i]-scores[1-i]+(row.market==='spread'?row.line:0);
+    }else return null;
+    return {outcome:margin>0?'win':margin<0?'loss':'push',gameId:g.id,finalScore:scores,source:'NBA final box score'};
+  }
+  function feedback(rows){
+    const groups=new Map(),seen=new Set();
+    for(const r of [...rows].sort((a,b)=>Date.parse(a.recordTime)-Date.parse(b.recordTime))){
+      if(!['win','loss'].includes(r.outcome)||!r.gameId)continue;
+      const probabilities=(r.models||[]).map(m=>m.probability).filter(p=>Number.isFinite(p)&&p>=0&&p<=100);
+      const modelSpread=probabilities.length>=2?Math.max(...probabilities)-Math.min(...probabilities):null;
+      const agreement=modelSpread===null?'single model':modelSpread>=10?'10+ pt disagreement':'within 10 pts';
+      for(const m of r.models||[]){
+        if(!Number.isFinite(m.probability)||m.probability<0||m.probability>100)continue;
+        const key=JSON.stringify([r.gameId,r.market,norm(r.side),r.line,m.name]);
+        if(seen.has(key))continue;seen.add(key);
+        for(const label of [m.name+' · all',m.name+' · '+r.market,m.name+' · '+r.decision,m.name+' · '+ratePlay(r).label,m.name+' · '+agreement]){
+          const a=groups.get(label)||{n:0,p:0,w:0,b:0,correct:0,directional:0};
+          const p=m.probability/100,y=Number(r.outcome==='win');a.n++;a.p+=p;a.w+=y;a.b+=(p-y)**2;if(p!==.5){a.directional++;a.correct+=Number(Number(p>.5)===y);}groups.set(label,a);
+        }
+      }
+    }
+    return [...groups].map(([label,a])=>({label,count:a.n,predicted:100*a.p/a.n,actual:100*a.w/a.n,brier:a.b/a.n,accuracy:a.directional?100*a.correct/a.directional:null}));
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = { noVig, stake, summarize, ratePlay, grade, feedback };
   if (!root.document || new URLSearchParams(root.location.search).get('sport') !== 'NBA') return;
 
   const document = root.document;
@@ -98,6 +157,10 @@
       const {count, roi} = summarize(records, decision, pricing);
       return decision + ' · ' + count + ' graded · ROI ' + (roi === null ? '—' : percent(roi));
     }).join(' | '), parent);
+    const report=make('details',null,parent);
+    make('summary','Model feedback · diagnostic only',report);
+    make('p','Unique graded selections per service; pushes excluded. No automatic probability changes.',report);
+    for(const a of feedback(records))make('p',a.label+' · n='+a.count+' · predicted '+percent(a.predicted)+' · actual '+percent(a.actual)+' · Brier '+a.brier.toFixed(3)+(a.accuracy===null?'':' · side accuracy '+percent(a.accuracy)),report);
     const filter = byId('nba-history-filter').value;
     const visible = records.filter(row => !filter || row.decision === filter);
     if (!visible.length) make('p', 'No checks with this verdict.', parent);
@@ -183,4 +246,21 @@
   root.NBAPlayPass = { context, show };
   byId('nba-history-filter').addEventListener('change', renderHistory);
   renderHistory();
+  async function autoGrade(){
+    try{
+      const response=await root.fetch('./data/nba_games.json',{cache:'no-store'});
+      if(!response.ok)return;
+      const feed=await response.json();
+      if(!Array.isArray(feed.games))return;
+      let changed=false;
+      for(const row of records){
+        const result=grade(row,feed.games);
+        if(!result||row.outcome&&row.outcome!==result.outcome)continue;
+        if(!row.gameId||!row.outcome){Object.assign(row,result);changed=true;}
+      }
+      if(changed){save();renderHistory();}
+    }catch(_){/* retain existing records if feed unavailable */}
+  }
+  autoGrade();
+  root.setInterval(autoGrade,300000);
 })(typeof window !== 'undefined' ? window : globalThis);
