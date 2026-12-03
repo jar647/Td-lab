@@ -1,6 +1,7 @@
 /* Shared-outcome NBA matchup research; prices never change the simulation. */
 (function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./nba_possession_engine.js'):root.CookNBAPossessions,typeof module==='object'&&module.exports?require('./nba_matchup_discovery.js'):root.CookNBAMatchups,typeof module==='object'&&module.exports?require('./nba_prop_lines.js'):root.CookNBAPropLines);if(typeof module==='object'&&module.exports)module.exports=api;root.CookNBAGameFirst=api;})(typeof globalThis!=='undefined'?globalThis:this,function(possessions,matchups,propLines){
 'use strict';
+const BOARD_RUNS=2000;
 const markets=['points','rebounds','assists','threes','steals','blocks','Steals + Blocks','Points + Rebounds','Points + Assists','Rebounds + Assists','PRA'];
 const fields=m=>({'Points + Rebounds':['points','rebounds'],'Points + Assists':['points','assists'],'Rebounds + Assists':['rebounds','assists'],PRA:['points','rebounds','assists'],'Steals + Blocks':['steals','blocks']}[m]||[m]);
 const canonical=m=>({'Points + Rebounds':'pr','Points + Assists':'pa','Rebounds + Assists':'ra',PRA:'pra','Steals + Blocks':'stocks'}[m]||m);
@@ -86,7 +87,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
      // same-draw summed outcomes. Individual components need not separately
      // pass 80 when the combined market itself has supported 80+ evidence.
      const limiting=supported?evidenceRows.reduce((lowest,r)=>r.researchScore<lowest.researchScore?r:lowest):null;
-     const matchupRating=limiting?{side,score:limiting.researchScore,factors:limiting.matchupRating.factors,limitingMarket:limiting.market}:null;
+     const matchupRating=limiting?{side,score:limiting.researchScore,factors:limiting.matchupRating.factors,dual:limiting.matchupRating.dual??null,limitingMarket:limiting.market}:null;
      // Only real observed position allowances and player histories enter the
      // evidence card. Never substitute simulated frequencies for observed hits.
      const matchupEvidence=supported?evidenceRows.map(r=>({
@@ -138,5 +139,5 @@ function expandedOpportunity(row,line,feed,injuries,rosters,context,now){
  if(!values||values.length!==row.samples.length)throw Error('The expanded simulation is unavailable.');
  return {line,baseline:chance(row,line),expanded:chance({...row,samples:values},line),baselineMean:mean(row.samples),expandedMean:mean(values)};
 }
-return {minimumScore:propLines.minimumScore,chance,candidate,build,analyze,opportunityEvidence,expandedOpportunity,markets};
+return {BOARD_RUNS,minimumScore:propLines.minimumScore,chance,candidate,build,analyze,opportunityEvidence,expandedOpportunity,markets};
 });
