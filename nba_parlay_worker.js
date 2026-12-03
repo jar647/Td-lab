@@ -4,8 +4,8 @@ importScripts('./nba_game_context.js?v=nba-sim-availability-1',
  './nba_possession_engine.js?v=nba-prop-workload-1',
  './nba_prop_evidence.js?v=nba80-def-under-20261121',
  './nba_prop_lines.js?v=nba-weighted-parlay-v1',
- './nba_matchup_discovery.js?v=nba-overs-v1',
- './nba_game_first.js?v=nba-overs-v1',
+ './nba_matchup_discovery.js?v=nba-rotation-depth-v1',
+ './nba_game_first.js?v=nba-rotation-depth-v1',
  './nba_parlay.js?v=nba-weighted-parlay-v1');
 self.onmessage=function(event){
  const {requestId,feed,rosters,injuries,context,games,now}=event.data||{};
@@ -24,7 +24,7 @@ self.onmessage=function(event){
   const increment=(stage,market)=>{const key=CookNBAPropLines.canonical(market)||String(market||'unknown').toLowerCase();stages[stage][key]=(stages[stage][key]||0)+1;};
   games.forEach((game,index)=>{
    if(game.status!=='STATUS_SCHEDULED'||Date.parse(game.date)<=now)return;
-   const result=CookNBAGameFirst.analyze(game,feed,injuries,rosters,context,now,{count:1000});
+   const result=CookNBAGameFirst.analyze(game,feed,injuries,rosters,context,now,{count:CookNBAGameFirst.BOARD_RUNS});
    diagnostics.gamesAnalyzed++;
    const sourceRows=result.rows||[];
    recordBands(result.scoreBands);

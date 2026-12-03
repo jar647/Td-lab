@@ -15,10 +15,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install browser-compatible NBA client
         run: python3 -m pip install 'curl_cffi>=0.11,<1'
-      - name: Fetch licensed NBA tracking metrics
-        env:
-          SPORTQUANTA_API_TOKEN: \${{ secrets.SPORTQUANTA_API_TOKEN }}
-        run: python3 scripts/fetch_nba_opportunities_sportquanta.py
+      - name: Refresh public NBA tracking when available
+        run: |
+          if ! python3 scripts/fetch_nba_opportunities.py; then
+            echo "::warning::NBA Stats is unavailable. Retaining the last official snapshot. Player cards fall back to ESPN box-score proxies."
+          fi
       - name: Commit verified feed only when changed
         run: |
           git config user.name "github-actions[bot]"

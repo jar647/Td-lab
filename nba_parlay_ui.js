@@ -51,6 +51,7 @@
   }
   const validPrices=()=>!draft.some(c=>String(quote(c).odds).trim()&&!pricing.quote(quote(c).odds))&&(!String(combinedOdds).trim()||!!pricing.quote(combinedOdds));
   function resultHTML(exact){
+   if(draft.length===1)return 'Single qualified play · '+count+' legs requested. Save the pick to Quick Slip.';
    if(draft.length!==count)return 'Partial draft · '+draft.length+' of '+count+' legs. Save the qualified research legs to Quick Slip.';
    const allEntered=checkedLegs()!==null;
    if(allEntered&&!complete(exact))return esc(exact?.reason||'The exact book lines cannot be evaluated with current evidence. Regenerate the draft.');
@@ -102,9 +103,10 @@
       '<div class="sim-field"><label>American odds · optional<input type="text" data-nba-parlay-odds="'+esc(c.key)+'" value="'+esc(q.odds)+'" aria-label="NBA parlay odds for '+esc(name(c))+'" placeholder="-110 or +150"></label></div></div>'+
       '<p class="muted" data-nba-parlay-review="'+esc(c.key)+'">'+legReviewHTML(c)+'</p></section>';
     }).join('')+'</div>'+
-    (draft.length?'<div class="sim-grid"><div class="sim-field"><label>Book’s combined American odds<input type="text" data-nba-parlay-combined value="'+esc(combinedOdds)+'" aria-label="Combined NBA parlay odds" placeholder="Actual full-ticket price"></label></div>'+
-     '<div class="sim-field"><label>Stake ($)<input type="number" min="0.01" max="100000" step="0.01" data-nba-parlay-stake value="'+esc(stake)+'" aria-label="NBA parlay stake"></label></div></div>'+
-     '<div data-nba-parlay-result aria-live="polite">'+resultHTML(exact)+'</div><button type="button" data-nba-parlay-add'+(pending||!complete(exact)||!validPrices()?' disabled':'')+'>Add exact book legs to Quick Slip</button>':'')+
+    (draft.length===count?'<div class="sim-grid"><div class="sim-field"><label>Book’s combined American odds<input type="text" data-nba-parlay-combined value="'+esc(combinedOdds)+'" aria-label="Combined NBA parlay odds" placeholder="Actual full-ticket price"></label></div>'+
+     '<div class="sim-field"><label>Stake ($)<input type="number" min="0.01" max="100000" step="0.01" data-nba-parlay-stake value="'+esc(stake)+'" aria-label="NBA parlay stake"></label></div></div>':'')+
+    (draft.length?'<div data-nba-parlay-result aria-live="polite">'+resultHTML(exact)+'</div>':'')+
+    (draft.length===count?'<button type="button" data-nba-parlay-add'+(pending||!complete(exact)||!validPrices()?' disabled':'')+'>Add exact book legs to Quick Slip</button>':'')+
     (selection?.exclusions?.length?'<details><summary>Why props were left out</summary><ul>'+selection.exclusions.map(row=>'<li>'+esc(row.name)+' · '+esc(label(row))+(row.score===null?'':' · '+row.score+'/100')+' — '+esc(row.reason)+'</li>').join('')+'</ul></details>':'')+
     (draft.length?'<details><summary>Simulation assumptions and research limits</summary>'+(draft.some(c=>c.availabilitySensitivity)?'<p class="muted">Questionable teammate outcomes are sensitivity scenarios, not estimates of participation probability.</p>':'')+(Array.isArray(selection?.limits)?selection.limits.filter(text=>typeof text==='string').map(text=>'<p class="muted">'+esc(text)+'</p>').join(''):'')+'</details>':'')+
     '<p class="muted">This is a research draft, not a placed bet. Verify injuries, exact book lines and parlay rules. Adding a price does not change matchup scores or simulated outcomes.</p>';

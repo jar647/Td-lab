@@ -16,10 +16,10 @@ const closed={...future,id:'already-started',date:new Date(clock-3600000).toISOS
 const injuries={generated_at:stamp,status:'ok',injuries:[]};
 let draws=0,analyzed=0;const actualDraws=context.CookNBAPossessions.draws,actualAnalyze=context.CookNBAGameFirst.analyze;
 let checkedDefensiveDraws=false;
-context.CookNBAPossessions.draws=(model,count,...rest)=>{draws++;assert.equal(count,1000);
+context.CookNBAPossessions.draws=(model,count,...rest)=>{draws++;assert.equal(count,2000);
  const simulation=actualDraws(model,count,...rest),entry=Object.values(simulation.playerOutcomes||{})[0];
- assert(entry&&entry.steals.length===1000&&entry.blocks.length===1000&&entry.stocks.length===1000,
-  'Defensive outcomes must use the same 1,000 game draws as the existing player props');
+ assert(entry&&entry.steals.length===2000&&entry.blocks.length===2000&&entry.stocks.length===2000,
+  'Defensive outcomes must use the same 2,000 game draws as the existing player props');
  assert(entry.stocks.every((v,i)=>v===entry.steals[i]+entry.blocks[i]),'Stocks must equal steals plus blocks within each same-game draw');
  assert(entry.steals.every(v=>Number.isInteger(v)&&v>=0)&&entry.blocks.every(v=>Number.isInteger(v)&&v>=0));
  checkedDefensiveDraws=true;return simulation};
@@ -41,4 +41,4 @@ assert.equal(messages.at(-1).type,'ticket');
 assert.equal(messages.at(-1).result.requested,10);
 assert.equal(messages.at(-1).result.legs.length,0);
 assert.equal(draws,1,'Ticket search reuses outcomes instead of running another simulation');
-console.log('NBA parlay worker: real dependency imports, existing aligned 1,000-outcome engine, started-game exclusion, PASS/progress and request-scoped errors PASS');
+console.log('NBA parlay worker: real dependency imports, existing aligned 2,000-outcome engine, started-game exclusion, PASS/progress and request-scoped errors PASS');
