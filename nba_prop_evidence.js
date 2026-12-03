@@ -58,7 +58,7 @@
     const t=model.teams[team],all=t.players,healthy=all.filter(p=>!p.pending&&supportedStatus(p.status));
     const weights=rows=>Object.fromEntries(rows.map(p=>[String(p.id),p.weight]));
     if(all.some(p=>!finite(p.weight)||p.weight<=0))throw Error(team+': rotation weights are missing or invalid');
-    const included=boxes.allocate(weights(all)),excluded=boxes.allocate(weights(healthy));
+    const included=boxes.allocate(weights(all),240,boxes.playerLimits?.(all)),excluded=boxes.allocate(weights(healthy),240,boxes.playerLimits?.(healthy));
     if(!included||!excluded||healthy.length<6)throw Error(team+': uncertain availability leaves fewer than six supported rotation players');
     teamScenarios[team]={included,excluded,healthyPlayers:healthy.length,uncertainPlayers:all.filter(p=>p.pending||!supportedStatus(p.status)).map(p=>p.name)};
     const actionRate=p=>[p.fga,p.fta,p.to].every(x=>finite(x)&&x>=0)?p.fga+.44*p.fta+p.to:null;
