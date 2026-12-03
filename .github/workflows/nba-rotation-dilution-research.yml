@@ -1,0 +1,26 @@
+name: NBA rotation minutes research
+on:
+  pull_request:
+    paths:
+      - 'nba_possession_engine.js'
+      - 'scripts/audit_nba_rotation_dilution.js'
+      - '.github/workflows/nba-rotation-dilution-research.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rotation-dilution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Audit minutes allocation on development games only
+        run: node scripts/audit_nba_rotation_dilution.js "$RUNNER_TEMP/nba-rotation-dilution.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nba-rotation-dilution-research
+          path: ${{ runner.temp }}/nba-rotation-dilution.json
+          if-no-files-found: error

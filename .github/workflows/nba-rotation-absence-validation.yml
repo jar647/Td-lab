@@ -1,0 +1,28 @@
+name: NBA rotation absence validation
+on:
+  pull_request:
+    paths:
+      - 'nba_possession_engine.js'
+      - 'scripts/audit_nba_projections.js'
+      - 'scripts/audit_nba_rotation_dilution.js'
+      - 'scripts/validate_nba_rotation_absence.js'
+      - '.github/workflows/nba-rotation-absence-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate-rotation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compare frozen candidate on chronological validation games
+        run: node scripts/validate_nba_rotation_absence.js "$RUNNER_TEMP/nba-rotation-absence-validation.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nba-rotation-absence-validation
+          path: ${{ runner.temp }}/nba-rotation-absence-validation.json
+          if-no-files-found: error
