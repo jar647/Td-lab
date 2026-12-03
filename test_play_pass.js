@@ -99,7 +99,7 @@ assert.equal(checkRating('PLAY', 60, [68]), 'Single model');
 assert.equal(checkRating('PASS', 60.78, [68, 55]), 'Below threshold');
 assert.equal(checkRating('PLAY', 60, [68, 62]), 'Solid');
 
-const finalGame={id:'g1',date:'2026-12-03T01:00Z',status:'STATUS_FINAL',home:'San Antonio Spurs',away:'Toronto Raptors',players:['San Antonio Spurs','Toronto Raptors'].flatMap((team,i)=>Array.from({length:5},()=>({team,stats:{PTS:i?20:24}})))};
+const finalGame={id:'g1',date:'2026-12-03T01:00Z',status:'STATUS_FINAL',home:'San Antonio Spurs',away:'Toronto Raptors',players:['San Antonio Spurs','Toronto Raptors'].flatMap((team,i)=>Array.from({length:5},()=>({team,stats:{PTS:i?20:24,MIN:48}})))};
 const row={game:'raptors at spurs',recordTime:'2026-12-02T14:00Z',market:'total',side:'over',line:219.5,decision:'PLAY',breakEven:52,models:[{name:'A',probability:60},{name:'B',probability:62}]};
 assert.equal(nba.grade(row,[finalGame]).outcome,'win');
 assert.equal(nba.grade({...row,line:220},[finalGame]).outcome,'push');
@@ -108,3 +108,8 @@ assert.equal(nba.grade(row,[{...finalGame,status:'STATUS_IN_PROGRESS'}]),null);
 assert.equal(nba.grade(row,[finalGame,{...finalGame,id:'g2'}]),null);
 const graded={...row,...nba.grade(row,[finalGame])};
 assert.equal(nba.feedback([graded,graded]).find(x=>x.label==='A · all').count,1);
+
+assert.equal(nba.grade({...row,game:'Spurs'},[finalGame]),null);
+assert.equal(nba.grade({...row,game:'Raptors @ Spurs'},[finalGame]).outcome,'win');
+assert.equal(nba.grade(row,[{...finalGame,players:finalGame.players.map(p=>({...p,stats:{...p.stats,MIN:30}}))}]),null);
+assert.equal(nba.feedback([graded]).find(x=>x.label==='A · within 10 pts').accuracy,100);
