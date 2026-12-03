@@ -13,7 +13,9 @@ assert.match(html,/nfl_matchup_scenario\.js\?v=nfl-multifactor-20261124/,'Matchu
 assert.match(html,/new Worker\('\.\/game_odds_worker\.js\?v=[^']+'\)/,'Game Odds must use a versioned simulation worker');
 assert.match(html,/CookNBALiveContext\.latest\(\{force:true\}\)/,'NBA simulation must request current availability');
 assert.match(html,/selected\.model=null;lastSimulation=null;lastSimulationModel=null;.*runId\+\+;if\(worker\)/,'Changed availability must invalidate an active forecast before it is displayed');
-assert.ok(fs.readFileSync('game_odds_worker.js','utf8').includes("nba_possession_engine.js?v=availability-scenarios-v1"),'Worker imports must match the page model version');
+const nbaEngineAsset=html.match(/<script src="\.\/(nba_possession_engine\.js\?v=[^"]+)">/)?.[1];
+assert(nbaEngineAsset,'NBA possession engine must be versioned');
+assert(fs.readFileSync('game_odds_worker.js','utf8').includes("./"+nbaEngineAsset+"'"),'Worker imports must match the page model version');
 for(const field of ['game','homeML','awayML','homeSpread','homeATS','awayATS','total','over','under','run','results','sportNFL','sportNBA'])
  assert.ok(html.includes('id="'+field+'"'),'Missing '+field);
 assert.ok(html.indexOf('id="game"')<html.indexOf('id="homeML"'),'Game selector must appear before odds');
