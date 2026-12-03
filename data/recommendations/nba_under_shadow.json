@@ -1786,8 +1786,10 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-12-02T15:10:29.879Z",
-      "result": "pending",
-      "frozen": true
+      "result": "loss",
+      "frozen": true,
+      "actual": 5,
+      "gradedAt": "2026-12-03T13:24:50.984Z"
     },
     {
       "key": "401910078|4396971|threes|under-shadow",
@@ -1848,8 +1850,10 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-12-02T15:10:29.879Z",
-      "result": "pending",
-      "frozen": true
+      "result": "win",
+      "frozen": true,
+      "actual": 1,
+      "gradedAt": "2026-12-03T13:24:50.984Z"
     },
     {
       "key": "401910079|4277847|threes|under-shadow",
@@ -1910,8 +1914,10 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-12-02T15:10:29.879Z",
-      "result": "pending",
-      "frozen": true
+      "result": "win",
+      "frozen": true,
+      "actual": 0,
+      "gradedAt": "2026-12-03T13:24:50.984Z"
     },
     {
       "key": "401910082|4683778|rebounds|under-shadow",
@@ -1972,8 +1978,10 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-12-02T15:10:29.879Z",
-      "result": "pending",
-      "frozen": true
+      "result": "win",
+      "frozen": true,
+      "actual": 0,
+      "gradedAt": "2026-12-03T13:24:50.984Z"
     },
     {
       "key": "401910084|3448|threes|under-shadow",
@@ -2034,14 +2042,16 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-12-02T15:10:29.879Z",
-      "result": "pending",
-      "frozen": true
+      "result": "loss",
+      "frozen": true,
+      "actual": 4,
+      "gradedAt": "2026-12-03T13:24:50.984Z"
     }
   ],
   "summary": {
     "captured": 32,
-    "graded": 25,
-    "pending": 5,
+    "graded": 30,
+    "pending": 0,
     "void": 2,
     "probabilitiesCalibrated": false,
     "betReady": false,
@@ -2049,10 +2059,10 @@
       {
         "market": "assists",
         "band": "85–89",
-        "n": 1,
+        "n": 2,
         "observedHitRate": 0,
-        "meanSimulatedFrequency": 0.797,
-        "brier": 0.635209,
+        "meanSimulatedFrequency": 0.8055,
+        "brier": 0.6489024999999999,
         "statisticallyReviewed": false
       },
       {
@@ -2076,10 +2086,10 @@
       {
         "market": "rebounds",
         "band": "BELOW",
-        "n": 1,
+        "n": 2,
         "observedHitRate": 1,
-        "meanSimulatedFrequency": 0.845,
-        "brier": 0.024025000000000008,
+        "meanSimulatedFrequency": 0.8185,
+        "brier": 0.033644499999999994,
         "statisticallyReviewed": false
       },
       {
@@ -2094,10 +2104,10 @@
       {
         "market": "threes",
         "band": "90–94",
-        "n": 2,
-        "observedHitRate": 1,
-        "meanSimulatedFrequency": 0.8145,
-        "brier": 0.0380705,
+        "n": 3,
+        "observedHitRate": 0.6666666666666666,
+        "meanSimulatedFrequency": 0.8016666666666667,
+        "brier": 0.22610566666666668,
         "statisticallyReviewed": false
       },
       {
@@ -2112,10 +2122,10 @@
       {
         "market": "threes",
         "band": "BELOW",
-        "n": 8,
-        "observedHitRate": 0.625,
-        "meanSimulatedFrequency": 0.8377499999999999,
-        "brier": 0.259718,
+        "n": 10,
+        "observedHitRate": 0.7,
+        "meanSimulatedFrequency": 0.8187999999999999,
+        "brier": 0.2209892,
         "statisticallyReviewed": false
       }
     ]
