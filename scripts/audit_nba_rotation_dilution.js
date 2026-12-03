@@ -25,7 +25,7 @@ function audit(feed){
  const rows=[],excluded=[];let games=0;
  for(const g of history.filter(g=>g.date.slice(0,10)<split)){
   const cutoff=Date.parse(g.date)-1,prior=history.filter(h=>Date.parse(h.date)+4*3600000<=cutoff);
-  let model;try{model=engine.build({id:g.id,home:g.home,away:g.away,date:g.date,status:'STATUS_SCHEDULED'},{...feed,games:prior},{injuries:[]},{},cutoff,{historical:true});}catch(e){excluded.push({game:g.id,reason:e.message});continue;}
+  let model;try{model=engine.build({id:g.id,home:g.home,away:g.away,date:g.date,status:'STATUS_SCHEDULED'},{...feed,games:prior},{injuries:[]},{},cutoff,{historical:true,rotationAbsenceSensitivity:false});}catch(e){excluded.push({game:g.id,reason:e.message});continue;}
   games++;
   for(const [team,t] of Object.entries(model.teams)){
    const teamPrior=prior.filter(h=>h.home===team||h.away===team).reverse();
