@@ -44,3 +44,10 @@ assert(shootingAnalysis.weaknesses.some(x=>x.market==='threes'),'Observed shooti
 const sourceRecords=p.records;p.records=(f,cutoff)=>sourceRecords(f,cutoff).map(g=>({...g,players:g.players.map(x=>{const stats={...x.stats};delete stats['3PT'];return {...x,stats}})}));
 try{const missing=engine.analyze(game,shooting,rosters,injuries,now);assert(!missing.candidates.some(x=>x.market==='threes'));assert(missing.weaknesses.some(x=>x.market==='rebounds'),'Missing 3PM must not erase other observed matchup research');assert(!missing.weaknesses.some(x=>x.market==='threes'));}finally{p.records=sourceRecords}
 console.log('NBA prop exclusions and known versus missing 3PM samples PASS');
+
+// Player-driven discovery must not require a weak opponent.
+const strong={opportunity:1,form:1,stability:1,coverage:1};
+assert(engine.dualScore({...strong,defense:0}).score>=80);
+assert(engine.dualScore({...strong,defense:-1}).score<engine.dualScore({...strong,defense:0}).score);
+assert(engine.dualScore({defense:0,opportunity:.2,form:.2,stability:.2,coverage:.5}).score<80);
+assert(engine.dualScore({...strong,defense:1.5}).score===100);

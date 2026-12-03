@@ -14,6 +14,14 @@ const total=(row,market)=>components[market].every(k=>Number.isFinite(row[k]))?c
 const avg=values=>{const known=values.filter(Number.isFinite);return known.length?known.reduce((s,x)=>s+x,0)/known.length:null};
 const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const clamp=(value,low=0,high=1)=>Math.max(low,Math.min(high,value));
+// Experimental dual-path score; weights require forward validation.
+function dualScore({defense,opportunity,form,stability,coverage}){
+ const opponent=Math.round(30*clamp(defense/1.5));
+ const player=Math.round(20*clamp(opportunity))+Math.round(15*clamp(form))+Math.round(20*clamp(stability))+Math.round(15*clamp(coverage));
+ const matchup=player+opponent;
+ const opportunityPath=Math.round(player*100/70)-Math.round(15*clamp(-defense/1.5));
+ return {score:clamp(Math.max(matchup,opportunityPath),0,100),matchup,opportunityPath:clamp(opportunityPath,0,100),path:matchup>=opportunityPath?'opponent':'player'};
+}
 const COMPLETION_BUFFER_MS=4*3600000;
 function attempts(raw){const match=/^(\d+)-(\d+)$/.exec(String(raw||''));return match&&Number(match[1])<=Number(match[2])?Number(match[2]):null;}
 function position(raw){const x=typeof raw==='object'?raw?.abbreviation||raw?.displayName||raw?.name:raw;return {POINTGUARD:'PG',SHOOTINGGUARD:'SG',SMALLFORWARD:'SF',POWERFORWARD:'PF',CENTER:'C',PG:'PG',SG:'SG',SF:'SF',PF:'PF',C:'C'}[String(x||'').toUpperCase().replace(/[^A-Z]/g,'')]||null;}
@@ -140,16 +148,16 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
    // THIS market; percentages alone overrate sparse counts such as blocks.
    const matchupError=Math.max(leagueNoise/Math.sqrt(marketSample.length),adjustedReference*.02,.05);
    const standardizedAdvantage=Math.abs(shrunk-adjustedReference)/matchupError;
-   if(Math.abs(shrunk-adjustedReference)<1e-12)continue;
-   const side=shrunk<adjustedReference?'under':'over';
+   
+   const defensiveSide=shrunk<adjustedReference?'under':'over';const side='over';
    const strengthRows=marketSample.filter(r=>r.opponentStrength[primary][market].available);
-   const weakness={team:opponent,attacking,position:primary,market,allowed,leagueAverage:reference,games:marketSample.length,side,
+   const weakness={team:opponent,attacking,position:primary,market,allowed,leagueAverage:reference,games:marketSample.length,side:defensiveSide,
     normalizedAllowed,normalizedLeagueAverage:normalizedReference,scheduleAdjustedAllowed:adjusted,scheduleAdjustedLeagueAverage:adjustedReference,
     shrunkNormalizedAllowed:shrunk,shrinkage,priorGames:8,allowanceBasis:'per_100_possessions_per_48_position_minutes',
     opponentStrengthAdjustedGames:strengthRows.length,opponentStrengthAdjustment:normalizedAllowed-adjusted,
     opponentStrengthMethod:'Earlier offensive position rates only with a four-hour completion buffer; at least three prior games and thirty earlier league samples. Missing schedule evidence applies no guessed correction.',
     excess:Math.abs(shrunk/adjustedReference-1),standardizedAdvantage,matchupError};
-   weaknesses.push(weakness);if(!pregame||!inputsFresh||roleEvidence.ready!==true)continue;
+   if(Math.abs(shrunk-adjustedReference)>=1e-12)weaknesses.push(weakness);if(!pregame||!inputsFresh||roleEvidence.ready!==true)continue;
    const marketRows=p=>p.rows.filter(r=>total(r,market)!==null);
    const peers=peerProfiles.filter(p=>p.position===primary&&marketRows(p).length>=5);
    const peerMinutes=avg(peers.map(p=>avg(marketRows(p).slice(0,5).map(r=>r.minutes))));
@@ -180,20 +188,21 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
     const scenarioSpread=Number.isFinite(role.minutesLow)&&Number.isFinite(role.minutesHigh)?Math.max(0,role.minutesHigh-role.minutesLow):0;
     const earlierAverage=avg(history.slice(5)),recentForm=earlierAverage>0?side==='under'?clamp((earlierAverage/Math.max(.1,playerAverage))/1.2):clamp((playerAverage/earlierAverage)/1.2):.5;
     const factors=[
-     {label:'Normalized opponent weakness at position',points:Math.round(30*clamp(weakness.standardizedAdvantage/1.5)),max:30},
+     {label:'Normalized opponent weakness at position',points:Math.round(30*clamp((defensiveSide==='under'?-1:1)*weakness.standardizedAdvantage/1.5)),max:30},
      {label:'Supported role / observed opportunity proxy',points:Math.round(20*clamp(.45+(opportunityRatio-1)/.75)),max:20},
      {label:'Recent performance',points:Math.round(15*recentForm),max:15},
      {label:'Minutes and stability',points:Math.round(20*clamp(role.projectedMinutes/32)*clamp(1-Math.max(minutesSpread,scenarioSpread)/30)),max:20},
      {label:'Available with supported samples',points:Math.round(15*Math.min(observedRows.length,marketSample.length,10)/10*(status==='PROBABLE'?.8:1)),max:15}
     ];
-    const researchScore=factors.reduce((s,f)=>s+f.points,0),matchupRating={side,score:researchScore,factors};
+    const dual=dualScore({defense:(defensiveSide==='under'?-1:1)*weakness.standardizedAdvantage,opportunity:clamp(.45+(opportunityRatio-1)/.75),form:recentForm,stability:clamp(role.projectedMinutes/32)*clamp(1-Math.max(minutesSpread,scenarioSpread)/30),coverage:Math.min(observedRows.length,marketSample.length,10)/10*(status==='PROBABLE'?.8:1)});
+    const researchScore=dual.score,matchupRating={side,score:researchScore,factors,dual};
     const threshold=selected.milestone;
     candidates.push({side,key:[game.id,player.id,market,...(side==='under'?['under']:[])].join('|'),game,playerId:player.id,name:player.name,team:attacking,opponent,position:primary,market,
      history,playerAverage,peerAverage,peerMinutes,peerPlayers:peers.length,recentMinutes,projectedMinutes:role.projectedMinutes,restDays,backToBack,venueAverage,venueGames:venueRows.length,paceEstimate,
      researchScore,matchupRating,status,baseline:threshold,recommendedOverLine:selected.line,linePolicy:selected.policy,selectedLineEvidence:selected,roleEvidence:role,
      opportunityRelativeToPeers:opportunityRatio,opportunityBasis:'Observed shooting attempts; minutes-adjusted recorded assists, rebounds, steals and blocks are role proxies, not official tracking chances.',
      last5:rate(history,threshold,5),last10:rate(history,threshold,10),thresholds:[...new Set([...thresholds(history,market),threshold])].sort((a,b)=>a-b),
-     weakness,priority:weakness.excess*opportunityRatio,eligible:true});
+     weakness,priority:(defensiveSide==='under'?-1:1)*weakness.excess*opportunityRatio,eligible:true});
    }
   }
  }
@@ -210,5 +219,5 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
   roleSummary:{ready:roleEvidence.ready===true,reason:roleEvidence.reason||null,heldPlayers:Object.values(roles).filter(r=>r.eligible!==true).length},roleEvidence,
   method:'ESPN primary positions with verified box-score possessions and positional minutes. Defensive rates are normalized per 100 possessions and 48 positional minutes, adjusted for supported earlier opponent production and shrunk toward league average. Raw per-game totals remain descriptive. Shared rotation evidence supplies minutes and observed opportunity proxies; unknown official tracking is not invented. Recorded hit rates are historical; role-adjusted line samples are not observed hits or calibrated probabilities.'};
 }
-return {minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence};
+return {dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence};
 });
