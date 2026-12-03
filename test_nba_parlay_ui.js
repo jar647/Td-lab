@@ -95,6 +95,7 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  const one=mount([pool()[0]]);
  assert.equal((await one.controller.generate()).length,1);
  assert.match(one.host.innerHTML,/Add 1 pick to Quick Slip/);
+ assert.doesNotMatch(one.host.innerHTML,/Book’s combined American odds|Add exact book legs/);
  assert.equal(await one.controller.addResearch(),true);
  assert.equal(one.picks.length,2);
  assert.equal(one.picks[1].lineOfferingConfirmed,false);
