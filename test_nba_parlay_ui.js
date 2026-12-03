@@ -91,7 +91,7 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  for(const count of [2,4]){assert.equal(view.controller.setCount(count),true);draft=await view.controller.generate();assert.equal(draft.length,count);assert.equal(new Set(draft.map(c=>c.gameId)).size,count)}
  view.controller.setCount(3);view.controller.setMode('sgp');view.controller.setGame('G1');draft=await view.controller.generate();assert.equal(draft.length,3);assert(draft.every(c=>c.gameId==='G1'));assert.match(view.result(),/70\.0% simulated/,'shared same-game draws replace a product of 70% marginals');assert.match(view.result(),/same simulated games/);assert.doesNotMatch(view.result(),/assumed independent/);fill(view);
  assert.equal(await view.controller.add(),true);for(const pick of view.picks.slice(-3)){near(pick.parlayJointFrequency,.7);assert.equal(pick.parlayType,'sgp');assert.equal(pick.side,'over')}
- view.controller.setGame('G2');draft=await view.controller.generate();assert.equal(draft.length,1);assert.match(view.result(),/Partial draft · 1 of 3 legs/);assert.doesNotMatch(view.result(),/all legs win:/);assert.equal(await view.controller.add(),false);
+ view.controller.setGame('G2');draft=await view.controller.generate();assert.equal(draft.length,1);assert.match(view.result(),/Single qualified play · 3 legs requested/);assert.doesNotMatch(view.result(),/all legs win:/);assert.equal(await view.controller.add(),false);
  const one=mount([pool()[0]]);
  assert.equal((await one.controller.generate()).length,1);
  assert.match(one.host.innerHTML,/Add 1 pick to Quick Slip/);

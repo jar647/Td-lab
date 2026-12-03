@@ -51,6 +51,7 @@
   }
   const validPrices=()=>!draft.some(c=>String(quote(c).odds).trim()&&!pricing.quote(quote(c).odds))&&(!String(combinedOdds).trim()||!!pricing.quote(combinedOdds));
   function resultHTML(exact){
+   if(draft.length===1)return 'Single qualified play · '+count+' legs requested. Save the pick to Quick Slip.';
    if(draft.length!==count)return 'Partial draft · '+draft.length+' of '+count+' legs. Save the qualified research legs to Quick Slip.';
    const allEntered=checkedLegs()!==null;
    if(allEntered&&!complete(exact))return esc(exact?.reason||'The exact book lines cannot be evaluated with current evidence. Regenerate the draft.');

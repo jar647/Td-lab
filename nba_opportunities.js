@@ -25,11 +25,41 @@
    reboundConversion5:ratio(rows,'rebounds','rebound_chances',5)};
  }
  function ratio(rows,num,den,n){const v=rows.slice(0,n).filter(r=>finite(r[num])&&finite(r[den])&&r[den]>0);if(!v.length)return null;const d=v.reduce((a,r)=>a+r[den],0);return d?v.reduce((a,r)=>a+r[num],0)/d:null}
- function render(feed,id,tip,escapeHtml){
+ function boxScoreProxy(games,id,tip){
+  if(!Number.isFinite(tip))return null;
+  const rows=[];
+  for(const game of (Array.isArray(games)?games:[])){
+   const date=Date.parse(game.date);
+   if(game.status!=='STATUS_FINAL'||game.season_type!==2||!Number.isFinite(date)||date+4*3600000>tip)continue;
+   const player=(game.players||[]).find(p=>String(p.id)===String(id)&&!p.didNotPlay);
+   if(!player)continue;
+   const field=key=>{
+    const value=String(player.stats?.[key]??'').trim();
+    return /^\d+$/.test(value)?Number(value):null;
+   };
+   const attempts=/^\d+-(\d+)$/.exec(String(player.stats?.FG??'').trim());
+   const minutes=parseFloat(player.stats?.MIN);
+   if(!(minutes>0))continue;
+   rows.push({date,fga:attempts?Number(attempts[1]):null,assists:field('AST'),rebounds:field('REB')});
+  }
+  rows.sort((a,b)=>b.date-a.date);
+  const recent=rows.slice(0,10);
+  if(!recent.length)return null;
+  return {games:recent.length,attempts:avg(recent,'fga',10),assists:avg(recent,'assists',10),rebounds:avg(recent,'rebounds',10)};
+ }
+ function render(feed,id,tip,escapeHtml,games){
   const x=summary(feed,id,tip),esc=escapeHtml||String;
   const fmt=v=>v===null?'N/A':v.toFixed(1);
   const pct=v=>v===null?'N/A':(v*100).toFixed(0)+'%';
-  if(!x.count&&!x.rolling&&!x.season)return '<p class="muted">Tracking opportunities: unavailable for this player. No estimated figures substituted.</p>';
+  const date=Date.parse(feed?.data_as_of||feed?.generated_at||feed?.generated_at_utc||'');
+  const stale=!Number.isFinite(date)||Date.now()-date>7*86400000;
+  if(stale||!x.count&&!x.rolling&&!x.season){
+   const proxy=boxScoreProxy(games,id,Math.min(tip,Date.now()));
+   if(!proxy)return '<p class="muted">Tracking opportunities and recent box-score proxies unavailable.</p>';
+   return '<p class="muted"><strong>Box-score opportunity proxies</strong> · ESPN · '+proxy.games+' prior games<br>'+
+    'Recorded field-goal attempts '+fmt(proxy.attempts)+' · assists '+fmt(proxy.assists)+' · rebounds '+fmt(proxy.rebounds)+
+    '<br>Official potential assists and rebound chances unavailable.</p>';
+  }
   const stamp=feed?.generated_at||feed?.generated_at_utc||'not supplied';
   if(x.season)return '<p class="muted"><strong>Opportunity tracking · season per-game</strong> · '+esc(feed.source||'licensed provider')+' · refreshed '+esc(stamp)+'<br>Potential assists: '+fmt(x.seasonAssists)+' · Rebound chances: '+fmt(x.seasonRebounds)+'<br>Last 5 / Last 10: unavailable from this feed.</p>';
   return '<p class="muted"><strong>Opportunity tracking</strong> · '+(x.rolling?'official rolling averages':x.count+' prior games')+' · '+esc(feed.source||'Source unspecified')+' · refreshed '+esc(stamp)+
@@ -38,5 +68,5 @@
    '<br>Rebound chances L5 / L10: '+fmt(x.reboundChances5)+' / '+fmt(x.reboundChances10)+
    ' · Rebound conversion L5: '+pct(x.reboundConversion5)+'</p>';
  }
- root.CookNBAOpportunities={summary,render};
+ root.CookNBAOpportunities={summary,render,boxScoreProxy};
 })(typeof window!=='undefined'?window:globalThis);
