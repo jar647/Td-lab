@@ -123,7 +123,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
           git reset --hard origin/main
-          python nba_feed.py
+          for attempt in 1 2 3; do
+            if python nba_feed.py; then break; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep 15
+          done
           python nba_rosters.py || echo 'Roster source unavailable; existing file retained'
           python -m unittest -v test_nba_contracts.NBAContracts.test_feed
       - name: Publish current NBA sources before derived research
