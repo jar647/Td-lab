@@ -39,7 +39,7 @@ function run(feed){
  return {...compare(before,after),splitDate:split,targetGames:gameIds.length,baselineExcluded:before.excludedGames,candidateExcluded:after.excludedGames,mode:'RETROSPECTIVE_VALIDATION_RESEARCH_ONLY',frozenRule:'Halve the role weight when absent from three consecutive earlier team games; do not treat absence history as a confirmed injury.',limits:['Existing chronological validation games were used for previous model audits; this is not a fresh independent holdout.','Historical availability and starting lineup announcements are unknown.','1000 seed-matched game simulations per model per game; no sportsbook inputs.','The comparison is against the unapproved role-history candidate, not the production model.','No threshold, forecast, grading or production change; fresh prospective validation is required.']};
 }
 if(require.main===module){
- assert.throws(()=>researchEngine(true).build({},null,null,null,0,{historical:false}),/historical/);
+ assert.throws(()=>researchEngine(true).build({},null,null,null,0,{historical:false}),/Research candidate cannot run in production/);
  const feed=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../data/nba_games.json'))),report=run(feed);
  if(!report.matchedRows)throw Error('No matched validation observations');
  const out=JSON.stringify(report,null,2)+'\n';if(process.argv[2])fs.writeFileSync(process.argv[2],out);console.log(out);
