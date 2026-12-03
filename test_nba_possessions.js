@@ -106,3 +106,12 @@ const restriction={injuries:[{player_id:'0',minutes_restriction:{confirmed:true,
 assert.equal(p.confirmedLimit(restriction,'0',{id:'example'},restrictionNow),22);
 assert.equal(p.confirmedLimit(restriction,'0',{id:'other'},restrictionNow),null);
 assert.equal(p.confirmedLimit(restriction,'0',{id:'example'},restrictionNow+13*3600000),null);
+
+const playedRows=Array.from({length:5},(_,i)=>({id:'other-'+i,team:'A',stats:{MIN:'30'}}));
+const missedGames=Array.from({length:3},(_,i)=>({id:'past-'+i,home:'A',away:'B',players:playedRows}));
+assert.equal(p.recentAbsenceFactor('returning','A',missedGames,'HISTORICAL AVAILABILITY UNKNOWN'),.5);
+for(const status of ['ACTIVE','AVAILABLE','PROBABLE'])assert.equal(p.recentAbsenceFactor('returning','A',missedGames,status),1);
+assert.equal(p.recentAbsenceFactor('returning','A',missedGames.slice(0,2),'NOT LISTED'),1);
+assert.equal(p.recentAbsenceFactor('returning','A',[missedGames[0],missedGames[0],missedGames[1]],'NOT LISTED'),1);
+assert.equal(p.recentAbsenceFactor('returning','A',[{...missedGames[0],players:[]},...missedGames.slice(1)],'NOT LISTED'),1);
+assert.equal(p.recentAbsenceFactor('returning','A',[{...missedGames[0],players:[...playedRows,{id:'returning',team:'A',stats:{MIN:'0:15'}}]},...missedGames.slice(1)],'NOT LISTED'),1);
