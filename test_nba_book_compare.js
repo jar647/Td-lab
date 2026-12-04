@@ -125,3 +125,6 @@ console.log('NBA sportsbook comparison: line, odds, pushes, unpriced/malformed i
  onInput({target:{dataset:{nbaBookInput:'line'},closest:()=>keptPanel}});
  assert.match(alternativeOutput.textContent,/Keep the original suggested OVER 29.5/);
  console.log('NBA original-line priority: keep supported 29.5, avoid needless reductions, preserve bounded fallback and eligibility PASS');
+
+assert.match(api.compare({line:'30.5',projection:16,samples:Array(1000).fill(16)}).text,/Large model-to-book discrepancy/);
+assert(!api.compare({line:'30.5',projection:32.4,samples:Array(1000).fill(32)}).text.includes('Large model-to-book discrepancy'));
