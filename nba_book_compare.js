@@ -141,15 +141,16 @@
    // Old cards are no longer displayed after refresh; bound memory for long-lived tabs.
    if(records.size>1200)records.delete(records.keys().next().value);
    const label=row?.market||'player prop',direction=row?.side==='under'?'UNDER':'OVER';
-   return '<details class="nba-book-compare" data-nba-book-card="'+id+'"'+(expanded?' open':'')+'>'+
-    '<summary>▾ Optional sportsbook comparison · '+esc(label)+'</summary>'+
-    '<p class="nba-book-head">Hard Rock line · find a safer alternative</p>'+
-    '<div class="nba-book-inputs"><label>Hard Rock '+direction+' line<input type="number" min="0.5" max="400" step="0.5" inputmode="decimal" data-nba-book-input="line" placeholder="'+esc(recommendedLine??'e.g. 9.5')+'" aria-label="Sportsbook '+direction+' line for '+esc(row?.name||'player')+'"></label>'+
-    '<label>American odds<input type="text" inputmode="text" data-nba-book-input="odds" placeholder="-110 or +150" aria-label="Sportsbook '+direction+' American odds for '+esc(row?.name||'player')+'"></label><label>Opposite-side odds (optional)<input type="text" inputmode="text" data-nba-book-input="oppositeOdds" placeholder="Same book, same line" aria-label="Opposite-side American odds"></label></div>'+
-    '<div class="nba-book-inputs"><label>Sportsbook for price history<input type="text" maxlength="80" data-nba-book-input="book" placeholder="Book name"></label><button type="button" data-nba-book-save>Save paired price snapshot</button></div><p class="muted" data-nba-book-history role="status">Optional local history: last 500 manually saved observations on this device.</p>'+
-    '<div data-nba-book-alternate-box><strong>Safer alternative to your book line</strong><p class="muted" data-nba-book-alternate role="status">Enter the exact Hard Rock line. Odds are optional for this research.</p></div>'+
+   return '<section class="nba-book-compare" data-nba-book-card="'+id+'">'+
+    '<h4 class="nba-book-head">Hard Rock · line comparison</h4>'+
+    '<label class="nba-book-line-label">Hard Rock '+direction+' line<input type="number" min="0.5" max="400" step="0.5" inputmode="decimal" data-nba-book-input="line" placeholder="Enter actual line" aria-label="Sportsbook '+direction+' line for '+esc(row?.name||'player')+'"></label>'+
+    '<div class="nba-book-alt-box" data-nba-book-alternate-box><span class="muted">Suggested research line</span><strong data-nba-book-number>—</strong><p class="muted" data-nba-book-alternate role="status">Enter the exact Hard Rock line above. Odds are optional.</p></div>'+
+    '<details class="nba-book-help"'+(expanded?' open':'')+'><summary>Optional sportsbook comparison · odds and details</summary>'+
+    '<div class="nba-book-inputs"><label>American odds<input type="text" inputmode="text" data-nba-book-input="odds" placeholder="-110 or +150" aria-label="Sportsbook '+direction+' American odds for '+esc(row?.name||'player')+'"></label><label>Opposite-side odds (optional)<input type="text" inputmode="text" data-nba-book-input="oppositeOdds" placeholder="Same book, same line" aria-label="Opposite-side American odds"></label></div>'+
     '<p class="muted" data-nba-book-result role="status">Enter the book\'s '+direction+' line and American odds to compare the price.</p>'+
-    '<details class="nba-book-help"><summary>How this comparison works</summary><p class="muted">The book line is measured against the current player projection and, when available, the same simulated stat outcomes that powered this recommendation. American odds give the price\'s break-even rate. Neither field changes matchup scores, issued picks or the Quick Slip. Uncalibrated model frequencies cannot establish a true betting edge.</p></details></details>';
+    '<details class="nba-book-help"><summary>Save paired price history</summary><div class="nba-book-inputs"><label>Sportsbook for price history<input type="text" maxlength="80" data-nba-book-input="book" placeholder="Book name"></label><button type="button" data-nba-book-save>Save paired price snapshot</button></div><p class="muted" data-nba-book-history role="status">Optional local history: last 500 manually saved observations on this device.</p></details>'+
+    '<details class="nba-book-help"><summary>How this comparison works</summary><p class="muted">The book line is measured against the current projection and the same simulated stat outcomes that powered this recommendation. American odds give the price\'s break-even rate. Neither field changes the matchup score, issued picks or Quick Slip. Uncalibrated model frequencies cannot establish a true betting edge.</p></details></details></section>';
+
   }
   function update(panel){
    if(!panel?.dataset?.nbaBookCard)return null;
@@ -159,6 +160,8 @@
    const oppositeOdds=panel.querySelector?.('[data-nba-book-input="oppositeOdds"]')?.value??'';
    const result=compare({...item,line,odds,oppositeOdds});
    const alternate=anchoredAlternate({...item,line});
+   const numberTarget=panel.querySelector?.('[data-nba-book-number]');
+   if(numberTarget)numberTarget.textContent=Number.isFinite(alternate.line)?'OVER '+alternate.line:alternate.status==='already_meets'?'OVER '+Number(line)+' (keep book line)':alternate.status==='no_close_alternative'?'PASS':alternate.status==='unavailable'||alternate.status==='ineligible'?'Unavailable':'—';
    const altTarget=panel.querySelector?.('[data-nba-book-alternate]');if(altTarget)altTarget.textContent=alternate.text+' Uncalibrated model frequencies; not a verified edge.';
    const target=panel.querySelector?.('[data-nba-book-result]');if(target)target.textContent=result.text;
    return result;
