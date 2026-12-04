@@ -6,6 +6,7 @@ on:
     paths:
       - 'leakline*'
       - 'test_leakline*'
+      - 'scripts/leakline_fetch_nba.mjs'
       - '.github/workflows/leakline-tests.yml'
 permissions:
   contents: read
@@ -28,7 +29,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/leakline_fetch_nba.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser TLS fallback
+        run: python -m pip install 'curl_cffi==0.13.0'
+      - name: Validate HTTP and empty-slate fixtures
+        run: node scripts/leakline_fetch_nba.mjs --self-test
+      - name: Verify real NBA source
+        run: node scripts/leakline_fetch_nba.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: leakline-official-source-probe
