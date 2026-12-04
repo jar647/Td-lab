@@ -77,7 +77,7 @@ console.log('LeakLine defensive schedule coverage fixtures passed');
 
 const playerProfiles=require('./leakline_nba_player_profiles');
 const baseProfile=r.playerRows[0];
-const profileRows=Array.from({length:5},(_,i)=>({...baseProfile,gameId:'profile-'+i,date:new Date(Date.UTC(2026,10,i+1)).toISOString()}));
+const profileRows=Array.from({length:5},(_,i)=>({...structuredClone(baseProfile),gameId:'profile-'+i,date:new Date(Date.UTC(2026,10,i+1)).toISOString()}));
 const profileOpts={season:input.season,asOf:'2026-12-01T00:00:00Z'};
 const prof=playerProfiles.build(profileRows,profileOpts)[0];
 assert.equal(prof.rebPct,10);assert.equal(prof.astPct,15);assert.equal(prof.threeShare,.2);assert.equal(prof.threeAttempts36,1.5);assert.equal(prof.shotMix.rim,.8);assert.equal(prof.trackingVerified,false);
