@@ -2,10 +2,10 @@
    Uses only existing model draws; prices never change the recommendation score. */
 (function(root,factory){
  const node=typeof module==='object'&&module.exports;
- const api=factory(node?require('./market_odds.js'):root.CookItUpPricing);
+ const api=factory(node?require('./market_odds.js'):root.CookItUpPricing,node?require('./nba_prop_lines.js'):root.CookNBAPropLines);
  if(node)module.exports=api;
  root.PropShopNBABookCompare=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(pricing){
+})(typeof globalThis!=='undefined'?globalThis:this,function(pricing,policy){
  'use strict';
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const validLine=raw=>typeof raw==='string'&&raw.trim()!==''&&Number.isFinite(Number(raw))&&Number(raw)>=.5&&Number(raw)<=400&&Number.isInteger(Number(raw)*2);
@@ -30,6 +30,34 @@
   }
   if(count!==summary.count)return null;
   return {wins,pushes,count};
+ }
+ // Research only: never substitute the primary line's price for an alternate.
+ // First retain the independent suggestion when it is already a nearby,
+ // easier line meeting the 75% planning target. Only a new alternative
+ // requires an additional five-point improvement in simulated clears.
+ // Bound the reduction to 20% or five stat units, whichever is smaller.
+ function anchoredAlternate({line='',recommendedLine=null,market,score,side='over',eligible=true,reviewRequired=false,samples=[],outcomeSummary=null}={}){
+  const hold=(status,text)=>({status,text,line:null,frequency:null,improvement:null,offered:false,calibrated:false});
+  if(!validLine(String(line??'')))return hold('awaiting','Enter Hard Rock’s exact line to find a closer safer alternative.');
+  if(!policy?.recommendationAllowed(market,side)||!policy.qualifiesScore(score,market,side)||eligible!==true||reviewRequired)return hold('ineligible','No safer suggestion: the original prop must be an eligible OVER rated at least 80/100.');
+  const offered=Number(line),summary=outcomeSummary??summarizeSamples(samples),base=settleSummary(summary,offered,'OVER');
+  if(!base||base.count<1000)return hold('unavailable','At least 1,000 complete simulated outcomes are required for a book-anchored alternative.');
+  const baseFrequency=base.wins/base.count,minimum=Math.max(.5,policy.minimum(market)-.5,offered-Math.min(5,offered*.2));
+  // The original suggestion wins when it is already a reasonable safer
+  // line. Do not search lower just to manufacture a larger improvement.
+  const originalValid=typeof recommendedLine==='number'&&validLine(String(recommendedLine))&&recommendedLine<offered&&recommendedLine>=minimum-1e-9;
+  if(originalValid){
+   const result=settleSummary(summary,recommendedLine,'OVER'),frequency=result.wins/result.count,improvement=frequency-baseFrequency;
+   if(frequency>=.75)return {status:'keep_original',line:recommendedLine,frequency,baseFrequency,improvement,offered:false,calibrated:false,text:'Keep the original suggested OVER '+recommendedLine+' · '+pct(frequency)+' simulated clears vs '+pct(baseFrequency)+' at Hard Rock OVER '+offered+'. Already meets the 75% planning target; no need to lower it further. Check that Hard Rock offers this exact alternative and enter its own price before considering value.'};
+  }
+  if(baseFrequency>=.75)return {...hold('already_meets','The entered line already meets the 75% simulated planning target. A lower line is not necessary for that target.'),baseFrequency};
+  // Whole-number book lines are allowed; hypothetical alternatives are
+  // half-point thresholds, avoiding pushes. Only move strictly below the book.
+  for(let candidate=Math.ceil(offered-.5)-.5;candidate>=minimum-1e-9;candidate-=1){
+   const result=settleSummary(summary,candidate,'OVER'),frequency=result.wins/result.count,improvement=frequency-baseFrequency;
+   if(frequency>=.75&&improvement>=.05-1e-12)return {status:'alternative',line:candidate,frequency,baseFrequency,improvement,offered:false,calibrated:false,text:'Closest supported safer research line: OVER '+candidate+' · '+pct(frequency)+' simulated clears vs '+pct(baseFrequency)+' at OVER '+offered+' (+'+(improvement*100).toFixed(1)+' percentage points). Check that Hard Rock offers this exact alternative and enter its own price before considering value.'};
+  }
+  return {...hold('no_close_alternative','PASS · No nearby alternative meets the 75% simulated target and +5 percentage-point improvement within the maximum line reduction (20% or 5 stat units, whichever is smaller). No artificially low line suggested.'),baseFrequency};
  }
  function compare({line='',odds='',oppositeOdds='',samples=[],outcomeSummary=null,projection=null,recommendedLine=null,side='over'}={}){
   const offered=String(line??'').trim(),entered=String(odds??'').trim(),direction=side==='under'?'UNDER':'OVER';
@@ -109,16 +137,17 @@
    const samples=row?.samples;
    let outcomeSummary=null;
    if(Array.isArray(samples)){if(!summaries.has(samples))summaries.set(samples,summarizeSamples(samples));outcomeSummary=summaries.get(samples);}
-   records.set(id,{outcomeSummary,projection:Number.isFinite(row?.forecast)?row.forecast:null,recommendedLine,side:row?.side||'over',key:row?.key,game:row?.game});
+   records.set(id,{outcomeSummary,market:row?.market,score:row?.score??row?.matchupRating?.score,eligible:row?.eligible===true,reviewRequired:!!row?.reviewRequired,projection:Number.isFinite(row?.forecast)?row.forecast:null,recommendedLine,side:row?.side||'over',key:row?.key,game:row?.game});
    // Old cards are no longer displayed after refresh; bound memory for long-lived tabs.
    if(records.size>1200)records.delete(records.keys().next().value);
    const label=row?.market||'player prop',direction=row?.side==='under'?'UNDER':'OVER';
    return '<details class="nba-book-compare" data-nba-book-card="'+id+'"'+(expanded?' open':'')+'>'+
     '<summary>▾ Optional sportsbook comparison · '+esc(label)+'</summary>'+
-    '<p class="nba-book-head">Compare your book</p>'+
-    '<div class="nba-book-inputs"><label>Book '+direction+' line<input type="number" min="0.5" max="400" step="0.5" inputmode="decimal" data-nba-book-input="line" placeholder="'+esc(recommendedLine??'e.g. 9.5')+'" aria-label="Sportsbook '+direction+' line for '+esc(row?.name||'player')+'"></label>'+
+    '<p class="nba-book-head">Hard Rock line · find a safer alternative</p>'+
+    '<div class="nba-book-inputs"><label>Hard Rock '+direction+' line<input type="number" min="0.5" max="400" step="0.5" inputmode="decimal" data-nba-book-input="line" placeholder="'+esc(recommendedLine??'e.g. 9.5')+'" aria-label="Sportsbook '+direction+' line for '+esc(row?.name||'player')+'"></label>'+
     '<label>American odds<input type="text" inputmode="text" data-nba-book-input="odds" placeholder="-110 or +150" aria-label="Sportsbook '+direction+' American odds for '+esc(row?.name||'player')+'"></label><label>Opposite-side odds (optional)<input type="text" inputmode="text" data-nba-book-input="oppositeOdds" placeholder="Same book, same line" aria-label="Opposite-side American odds"></label></div>'+
     '<div class="nba-book-inputs"><label>Sportsbook for price history<input type="text" maxlength="80" data-nba-book-input="book" placeholder="Book name"></label><button type="button" data-nba-book-save>Save paired price snapshot</button></div><p class="muted" data-nba-book-history role="status">Optional local history: last 500 manually saved observations on this device.</p>'+
+    '<div data-nba-book-alternate-box><strong>Safer alternative to your book line</strong><p class="muted" data-nba-book-alternate role="status">Enter the exact Hard Rock line. Odds are optional for this research.</p></div>'+
     '<p class="muted" data-nba-book-result role="status">Enter the book\'s '+direction+' line and American odds to compare the price.</p>'+
     '<details class="nba-book-help"><summary>How this comparison works</summary><p class="muted">The book line is measured against the current player projection and, when available, the same simulated stat outcomes that powered this recommendation. American odds give the price\'s break-even rate. Neither field changes matchup scores, issued picks or the Quick Slip. Uncalibrated model frequencies cannot establish a true betting edge.</p></details></details>';
   }
@@ -129,6 +158,8 @@
    const odds=panel.querySelector?.('[data-nba-book-input="odds"]')?.value??'';
    const oppositeOdds=panel.querySelector?.('[data-nba-book-input="oppositeOdds"]')?.value??'';
    const result=compare({...item,line,odds,oppositeOdds});
+   const alternate=anchoredAlternate({...item,line});
+   const altTarget=panel.querySelector?.('[data-nba-book-alternate]');if(altTarget)altTarget.textContent=alternate.text+' Uncalibrated model frequencies; not a verified edge.';
    const target=panel.querySelector?.('[data-nba-book-result]');if(target)target.textContent=result.text;
    return result;
   }
@@ -147,5 +178,5 @@
   });
   return {render,update,compare};
  }
- return {compare,create,saveQuote,HISTORY_KEY,summarizeSamples};
+ return {compare,create,saveQuote,HISTORY_KEY,summarizeSamples,anchoredAlternate};
 });
