@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install 'curl_cffi==0.13.0'
+      - run: python -m pip install 'curl_cffi==0.13.0' 'pyarrow==22.0.0'
       - name: Restore season cache
         uses: actions/cache/restore@v4
         with:
@@ -38,6 +38,8 @@ jobs:
           key: leakline-season-v1-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             leakline-season-v1-${{ github.ref_name }}-
+      - name: Load public position and injury archive
+        run: python scripts/leakline_public_archive.py
       - name: Backfill completed games
         run: node scripts/leakline_fetch_nba.mjs
       - name: Persist completed games
