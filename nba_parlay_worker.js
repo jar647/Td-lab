@@ -1,7 +1,7 @@
 /* Use the existing game-first engine off the UI thread. No separate simulation. */
 'use strict';
 importScripts('./nba_game_context.js?v=nba-sim-availability-1',
- './nba_possession_engine.js?v=nba-role-depth-v2',
+ './nba_possession_engine.js?v=nba-role-depth-speed-v1',
  './nba_prop_evidence.js?v=nba-role-depth-v2',
  './nba_prop_lines.js?v=nba-weighted-parlay-v1',
  './nba_matchup_discovery.js?v=nba-rotation-depth-v1',
