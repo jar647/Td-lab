@@ -48,15 +48,10 @@ onInput({target});
 assert.match(output.textContent,/70.0% simulated OVER clears/);
 assert.match(output.textContent,/52.4%/);
 const nba=fs.readFileSync('nba.html','utf8'),auto=fs.readFileSync('nba_auto_alt_ui.js','utf8');
-assert(nba.includes('nba_book_compare.js'),'comparison script must load in NBA Edition');
-assert(nba.indexOf('nba_book_compare.js')<nba.indexOf('nba_auto_alt_ui.js'),'comparison loads before recommendations');
-for(const context of ['nba-best-single','nba-top-three','nba-ticket','nba-slate-legacy']){
- assert(nba.includes("context:'"+context+"'"),'All current NBA recommendation surfaces must expose comparison: '+context);
-}
-assert(nba.includes('bookComparison:nbaBookComparison'),'automatic Best Props must receive shared comparison');
-assert(auto.includes("context:'nba-auto'"),'automatic NBA Best Props must show book comparison');
-assert(!nba.includes("First basket scorer</h3>'+nbaBookComparison"),'First Basket is not a stat OVER market');
-console.log('NBA sportsbook comparison: line, odds, pushes, unpriced/malformed input, safe DOM updates, and all recommendation surfaces PASS');
+assert(!nba.includes('nba_book_compare.js'),'NBA Edition must not load the Hard Rock comparison');
+assert(!nba.includes('nbaBookComparison'),'NBA recommendation surfaces must omit the comparison');
+assert(auto.includes('data-auto-line')&&auto.includes('data-auto-add'),'Alternate lines and Quick Slip remain available');
+console.log('NBA sportsbook comparison module and recommendation card integration checks passed');
 
  // Price comparison retains only the marginal distribution. Exact settlement
  // must agree with direct counts at every tested line, including pushes.
