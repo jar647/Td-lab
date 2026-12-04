@@ -45,7 +45,7 @@ test('actual NBA matchup and game-first engines select the same supported role-b
   assert.equal(r.selectedLineEvidence.line,pick.recommendedOverLine);assert.deepEqual(r.selectedLineEvidence,pick.selectedLineEvidence);
   assert.equal(r.selectedLineEvidence.sampleKind,'role_adjusted_history');assert.deepEqual(r.inputTimes,r.roleEvidence.inputTimes);
  }
- const ticket=engine.build(analysis.rows);assert(ticket.bestSingle);const leading=analysis.rows.find(r=>r.key===ticket.bestSingle.key);assert(leading?.selectedLineEvidence?.available);assert.equal(ticket.bestSingle.line,leading.selectedLineEvidence.line,'The highest-rated supported market must retain its role-based selected alternate line');
+ const ticket=engine.build(analysis.rows);assert(ticket.bestSingle);const leading=analysis.rows.find(r=>r.key===ticket.bestSingle.key);assert(leading?.selectedLineEvidence?.available);assert(ticket.bestSingle.line<=leading.selectedLineEvidence.line,'Default line cannot exceed the supported history selection');assert(ticket.bestSingle.probability>=.5,'Default role-supported line must also pass the simulation floor');
  assert.equal(ticket.bestSingle.probability,ticket.bestSingle.samples.filter(x=>ticket.bestSingle.side==='under'?x<ticket.bestSingle.line:x>ticket.bestSingle.line).length/1000);
  assert(analysis.rows.every(r=>r.samples.length===1000&&r.outcomeSetId===analysis.rows[0].outcomeSetId));
 });
@@ -81,4 +81,16 @@ test('missing, stale and post-tipoff inputs produce visible reasons and no inven
  assert.match(check({...emptyFeed,generated_at:new Date(clock-12*3600000).toISOString()}).reason,/At least eight earlier/,'the exact 12-hour boundary remains allowed');
  const stale={...emptyFeed,generated_at:new Date(clock-12*3600000-1).toISOString()};assert.throws(()=>possessions.build(synthetic,stale,availability,rosters,clock),/Fresh game, injury and roster/);assert.match(check(stale).reason,/Fresh game, injury and roster/);
  const near={...synthetic,date:new Date(clock+3600000).toISOString()};assert.match(check(emptyFeed,clock+15*60000,near).reason,/At least eight earlier/);assert.match(check(emptyFeed,clock+15*60000+1,near).reason,/availability must be refreshed within 15 minutes/);
+});
+
+test('history-selected alternate must also have simulated support without lowering conventional floors',()=>{
+ const r=row('1');
+ const role={eligible:true,roleStatus:'SUPPORTED',status:'ACTIVE',playerId:'1',team:'A',historyGames:10,projectedMinutes:30,minutesLow:29,minutesHigh:31,holdReasons:[],sampleKind:'role_adjusted_history',selectionSamples:{rebounds:Array(10).fill(10)}};
+ const input={...r,team:'A',roleEvidence:role,samples:[4,5,5,6,6,7,8,9]};
+ const result=engine.candidate(input);
+ assert(result);assert(result.line<result.defaultLineEvidence.line);
+ assert(result.probability>=.5);assert(result.selectedLineEvidence.simulationFrequency>=.5);
+ assert.equal(result.score,85);
+ assert.equal(engine.candidate({...input,samples:Array(8).fill(2)}),null);
+ assert.equal(engine.candidate({...input,matchupRating:{score:79}}),null);
 });
