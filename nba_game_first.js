@@ -9,7 +9,19 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mean=a=>a.reduce((s,x)=>s+x,0)/Ma
 const hits=(row,x,line)=>row.side==='under'?x<line:x>line;
 function supportedRole(role,playerId,team){return !!role&&role.eligible===true&&role.roleStatus==='SUPPORTED'&&['NOT LISTED','ACTIVE','AVAILABLE','PROBABLE'].includes(String(role.status||'').toUpperCase())&&String(role.playerId)===String(playerId)&&role.team===team&&Number.isInteger(role.historyGames)&&role.historyGames>=5&&Number.isFinite(role.projectedMinutes)&&Number.isFinite(role.minutesLow)&&Number.isFinite(role.minutesHigh)&&role.minutesLow>=20&&role.minutesHigh<=48&&role.minutesHigh>=role.minutesLow&&role.minutesHigh-role.minutesLow<=6&&role.projectedMinutes>=role.minutesLow-.01&&role.projectedMinutes<=role.minutesHigh+.01&&Array.isArray(role.holdReasons)&&!role.holdReasons.length;}
 function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.length)return null;return row.samples.filter(x=>hits(row,x,line)).length/row.samples.length;}
-function candidate(row,excluded=[],lines={}){
+// Optional paired quotes for the identical line, book and observation.
+ // Fair probability is conditional on settlement (pushes excluded).
+ function marketValue(row,quote){
+  if(!row?.riskEvidence||!quote||quote.line!==row.line||!quote.book||!Number.isFinite(Date.parse(quote.observedAt)))return null;
+  const implied=x=>Number.isFinite(x)&&Math.abs(x)>=100?(x<0?-x/(-x+100):100/(x+100)):null;
+  const over=implied(quote.over),under=implied(quote.under);
+  if(over===null||under===null)return null;
+  const {pushFrequency,lossFrequency}=row.riskEvidence,win=row.probability;
+  if(![win,pushFrequency,lossFrequency].every(x=>Number.isFinite(x)&&x>=0&&x<=1)||Math.abs(win+pushFrequency+lossFrequency-1)>1e-8||win+lossFrequency<=0)return null;
+  const fair=over/(over+under),conditionalWin=win/(win+lossFrequency),profit=quote.over<0?100/-quote.over:quote.over/100;
+  return {book:quote.book,observedAt:quote.observedAt,line:quote.line,overOdds:quote.over,underOdds:quote.under,noVigOver:fair,overround:over+under-1,conditionalWin,edge:conditionalWin-fair,expectedReturn:win*profit-lossFrequency};
+ }
+ function candidate(row,excluded=[],lines={}){
  if(row)row={...row,side:String(row.side||'over').toLowerCase()};
  if(row?.matchupRating?.side&&row.matchupRating.side!==row.side)return null;
  if(!row)return null;
@@ -179,5 +191,5 @@ function expandedOpportunity(row,line,feed,injuries,rosters,context,now){
  if(!values||values.length!==row.samples.length)throw Error('The expanded simulation is unavailable.');
  return {line,baseline:chance(row,line),expanded:chance({...row,samples:values},line),baselineMean:mean(row.samples),expandedMean:mean(values)};
 }
-return {BOARD_RUNS,minimumScore:propLines.minimumScore,chance,candidate,build,analyze,opportunityEvidence,expandedOpportunity,markets};
+return {BOARD_RUNS,minimumScore:propLines.minimumScore,chance,marketValue,candidate,build,analyze,opportunityEvidence,expandedOpportunity,markets};
 });
