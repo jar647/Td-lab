@@ -23,3 +23,15 @@ assert.equal(defenseData.build([{...game,possessions:0}],opts).rows.length,0);
 assert.throws(()=>defenseData.build([game,game],opts),/Duplicate defensive game/);
 assert.equal(defenseData.build([{...game,buckets:buckets.map(b=>({...b,PTS:0,REB:0,AST:0,'3PM':0}))}],opts).rows.length,25);
 console.log('LeakLine positional evidence normalization fixtures passed');
+
+const ranking=require('./leakline_nba_defense');
+const rankRows=rows.map(x=>({...x,season:'2026',allowed:x.team==='T29'?(Date.parse(x.date)>=Date.parse('2026-11-11')?22:10):12}));
+const rankOptions={market:'REB',position:'C',profile:'glass',asOf:s.asOf,season:'2026'};
+const before=ranking.rank(rankRows,rankOptions).find(x=>x.team==='T29');
+const regime={verified:true,source:'fixture verified lineup regime',effectiveAt:'2026-11-11T00:00:00Z'};
+const after=ranking.rank(rankRows,{...rankOptions,regimes:{T29:regime}}).find(x=>x.team==='T29');
+assert.equal(before.allowed,14);assert.equal(after.allowed,22);assert.equal(after.games,5);assert.equal(after.regimeAdjusted,true);
+assert.equal(ranking.rank(rankRows,{...rankOptions,regimes:{T29:{...regime,verified:false}}}),null);
+assert.equal(ranking.rank(rankRows,{...rankOptions,regimes:{T29:{...regime,effectiveAt:'2026-11-14T00:00:00Z'}}}),null);
+assert.equal(ranking.rank([...rankRows,{...rankRows[0],season:'2025'}],rankOptions).length,30);
+console.log('LeakLine defensive regime fixtures passed');
