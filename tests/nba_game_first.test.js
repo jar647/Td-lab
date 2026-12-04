@@ -180,3 +180,25 @@ test('alternate-line risk flags describe downside and workload without changing 
  assert.equal(stable.score,lower.score);
  assert.equal(engine.candidate({...input,matchupRating:{score:79}},[],{[input.key]:6.5}),null);
 });
+
+test('NBA book comparison accepts optional paired prices without changing the research line',()=>{
+ const compare=require('../nba_book_compare').compare;
+ const samples=Array.from({length:200},(_,i)=>i<100?10:i<150?8:6);
+ const input={line:'8',odds:'-130',samples,projection:8.5,recommendedLine:9.5,side:'over'};
+ const single=compare(input),paired=compare({...input,oppositeOdds:'+110'});
+ assert.equal(single.status,'compared');assert.equal(single.noVig,null);
+ assert.equal(paired.win,.5);assert.equal(paired.push,.25);assert.equal(paired.loss,.25);
+ assert(Math.abs(paired.noVig-(130/230)/(130/230+100/210))<1e-12);
+ assert(Math.abs(paired.overround-(130/230+100/210-1))<1e-12);
+ assert(Math.abs(paired.modelFairGap-(2/3-paired.noVig))<1e-12);
+ assert(Math.abs(paired.expectedReturn-(.5*100/130-.25))<1e-12);
+ assert(paired.text.includes('original suggested OVER 9.5 is unchanged'));
+ assert(paired.text.includes('Not a validated edge'));
+ assert.equal(compare({...input,oppositeOdds:'-90'}).status,'invalid');
+ const missing=compare({...input,samples:[],oppositeOdds:'+110'});
+ assert.equal(missing.modelFairGap,null);assert.equal(missing.expectedReturn,null);
+ assert(Number.isFinite(missing.noVig));
+ const under=compare({...input,side:'under',odds:'+110',oppositeOdds:'-130'});
+ assert(Math.abs(under.noVig+paired.noVig-1)<1e-12);
+ assert.equal(under.win,.25);assert.equal(under.push,.25);
+});
