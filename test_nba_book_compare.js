@@ -131,7 +131,10 @@ assert(!api.compare({line:'30.5',projection:32.4,samples:Array(1000).fill(32)}).
  assert.equal(nbaCards.recentClears(cardRow,32).hits,1,'Integer line pushes do not count as clears');
  assert.equal(nbaCards.recentClears({...cardRow,roleEvidence:{observedHistory:[{points:20,assists:null}]}},29.5),null);
  const lead=nbaCards.lead(cardRow,29.5,{badge:'BEST SINGLE',frequency:.76});
- for(const phrase of ['BEST SINGLE','98<small>/100','ATL · PF','OVER 29.5 points + assists','PHI allows 37.0','35.0 projected MIN','18.0 projected FGA','5.0 projected FTA','6.2 observed AST/36','Recent clears 3/5 at OVER 29.5','Mean 32.4','76.0% simulated'])assert(lead.includes(phrase),phrase);
+ const screenshot=nbaCards.lead({name:'Victor Wembanyama',market:'rebounds',forecast:9.4,median:9,roleEvidence:{observedHistory:[11,10,16,16,18].map(rebounds=>({rebounds}))}},8.5);
+ assert.match(screenshot,/actual results 11, 10, 16, 16, 18 · Recent mean 14\.2 · Recent median 16\.0/);
+ assert.match(screenshot,/Simulated mean 9\.4 · Simulated median 9\.0/);
+ for(const phrase of ['BEST SINGLE','98<small>/100','ATL · PF','OVER 29.5 points + assists','PHI allows 37.0','35.0 projected MIN','18.0 projected FGA','5.0 projected FTA','6.2 observed AST/36','Recent clears 3/5 at OVER 29.5','Simulated mean 32.4','76.0% simulated'])assert(lead.includes(phrase),phrase);
  assert.match(nbaCards.lead(cardRow,29.5,{badge:'BEST SINGLE',alternateOnly:true}),/ALTERNATE ONLY/);
  assert.match(nbaCards.lead({...cardRow,matchupEvidence:[]},29.5),/Opponent position allowance unavailable/);
  console.log('NBA NFL-style visible card: position allowance, workload, exact recent clears, rating and projection PASS');
