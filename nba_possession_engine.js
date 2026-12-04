@@ -92,6 +92,24 @@ function build(game,feed,injuries,rosters,now=Date.now(),options={}){
   const observed=new Map();for(const g of longHistory)for(const p of g.players||[]){if(p.team!==team||p.didNotPlay||(min(p)||0)<1||ids&&!ids.map(String).includes(String(p.id)))continue;
    if(!observed.has(String(p.id)))observed.set(String(p.id),[]);observed.get(String(p.id)).push(p);}
   const players=[],absent=[];
+  // Only explicitly recorded DNPs and positive-minute appearances establish
+  // historical teammate state. Missing box-score rows are not absences.
+  const teammateStates=new Map(),gameByRow=new Map();
+  if(options.propRecentRates===true&&!options.historical){
+   for(const g of hs){
+    const states=new Map();
+    for(const p of g.players||[]){
+     if(p.team!==team)continue;
+     gameByRow.set(p,states);
+     const id=String(p.id),state=p.didNotPlay===true?'absent':p.didNotPlay!==true&&min(p)>=1?'present':null;
+     if(state!==null)states.set(id,states.has(id)?null:state);
+    }
+    for(const [id,state] of states)if(state!==null){
+     if(!teammateStates.has(id))teammateStates.set(id,[]);
+     teammateStates.get(id).push(state);
+    }
+   }
+  }
   const recentPlayers=new Set(hs.flatMap(g=>(g.players||[]).filter(p=>p.team===team&&!p.didNotPlay&&(min(p)||0)>=1)));
   const recentIds=new Set([...recentPlayers].map(p=>String(p.id)));
   for(const [id,appearances]of observed){if(!recentIds.has(id))continue;const p=appearances[0],recent=appearances.slice(0,5),baseline=mean(recent.map(min));if(recent.length<3||baseline<5)continue;
@@ -110,7 +128,36 @@ function build(game,feed,injuries,rosters,now=Date.now(),options={}){
     const share=matching.length/(matching.length+6);
     return baseline*(1-share)+propRate(matching,count)*share;
    };
-   const rate=count=>options.propRecentRates===true?roleRate(valid,count):valid.reduce((sum,x)=>sum+count(x),0)/mins;
+   // Select a single supported high-minute teammate context; do not stack
+   // correlated absence effects or infer that unlisted injuries mean a return.
+   const splitCandidates=[];
+   for(const [tid,states] of teammateStates){
+    if(tid===id||!ids?.map(String).includes(tid))continue;
+    const prior=observed.get(tid)||[],typical=mean(prior.slice(0,5).map(min));
+    if(prior.length<3||typical<20)continue;
+    const statuses=[...new Set((injuries.injuries||[]).filter(x=>String(x.player_id||x.id||'')===tid).map(x=>String(x.status||'UNKNOWN').toUpperCase()))];
+    if(statuses.length>1)continue;
+    const status=statuses[0]||'NOT LISTED';
+    const state=['OUT','INACTIVE','SUSPENDED'].includes(status)?'absent':(['ACTIVE','AVAILABLE'].includes(status)&&states[0]==='absent'?'present':null);
+    if(!state)continue;
+    const sameRole=valid.filter(x=>x.starter===currentRole);
+    const present=sameRole.filter(x=>gameByRow.get(x)?.get(tid)==='present');
+    const missing=sameRole.filter(x=>gameByRow.get(x)?.get(tid)==='absent');
+    if(present.length<3||missing.length<3)continue;
+    splitCandidates.push({id:tid,name:prior[0].name,state,typical,present,missing});
+   }
+   splitCandidates.sort((a,b)=>b.typical-a.typical||a.id.localeCompare(b.id));
+   const split=splitCandidates[0];
+   const splitRate=(rows,count)=>{
+    const baseline=roleRate(rows,count);
+    if(!split)return baseline;
+    const present=rows.filter(x=>split.present.includes(x)),missing=rows.filter(x=>split.missing.includes(x));
+    if(present.length<3||missing.length<3)return baseline;
+    const matching=split.state==='absent'?missing:present;
+    const share=matching.length/(matching.length+12);
+    return baseline*(1-share)+propRate(matching,count)*share;
+   };
+   const rate=count=>options.propRecentRates===true?splitRate(valid,count):valid.reduce((sum,x)=>sum+count(x),0)/mins;
    const defensiveRate=(rows,key)=>rows.length>=3?(options.propRecentRates===true?roleRate(rows,x=>recordedCount(x.stats[key])):rows.reduce((sum,x)=>sum+recordedCount(x.stats[key]),0)/Math.max(1,rows.reduce((sum,x)=>sum+min(x),0))):null;
    const rotationRows=hs.filter(g=>g.rotation_profile?.available).map(g=>g.rotation_profile.players?.[id]).filter(Boolean);const quarterWeights=rotationRows.length>=3?[0,1,2,3].map(q=>mean(rotationRows.map(r=>r.quarters[q]))):null;
    const zones=hs.filter(g=>g.shot_profile?.available).map(g=>g.shot_profile.players?.[id]).filter(Boolean),za=(z,k)=>zones.reduce((sum,x)=>sum+(x[z]?.[k]||0),0),zoneN=za('rim','attempts')+za('two_other','attempts');
@@ -125,7 +172,7 @@ function build(game,feed,injuries,rosters,now=Date.now(),options={}){
    const weight=absenceFactor*consistency*(.55*mean(roleHistory.slice(0,5).map(min))+.30*mean(roleHistory.slice(0,12).map(min))+.15*mean(roleHistory.map(min)));
    if(absenceFactor<1)warnings.push(p.name+': recent absence workload sensitivity; not a confirmed injury');
    const minutesLimit=options.historical?null:confirmedLimit(injuries,id,game,now)??confirmedLimit(originalAvailability,id,game,now);
-   players.push({minutesLimit,absenceFactor,statHistory:valid.map(x=>({minutes:min(x),starter:x.starter,points:Number(x.stats.PTS),rebounds:Number(x.stats.OREB)+Number(x.stats.DREB),assists:Number(x.stats.AST),threes:pair(x.stats['3PT'])[0],steals:recordedCount(x.stats?.STL),blocks:recordedCount(x.stats?.BLK)})),roleMinutes:{starter:mean(starterRows.map(min)),starterGames:starterRows.length,bench:mean(benchRows.map(min)),benchGames:benchRows.length},recentStarterRate:recent.filter(p=>p.starter===true).length/recent.length,quarterWeights,rimShare:zoneN>=30&&L.rim!==null?za('rim','attempts')/zoneN:null,rimFG:L.rim!==null?(za('rim','made')+20*L.rim)/(za('rim','attempts')+20):null,midFG:L.mid!==null?(za('two_other','made')+20*L.mid)/(za('two_other','attempts')+20):null,id,name:p.name,team,status,pending,baseline,weight,fga:rate(x=>pair(x.stats.FG)[1]),tpa:rate(x=>pair(x.stats['3PT'])[1]),fta:rate(x=>pair(x.stats.FT)[1]),ast:rate(x=>finite(x.stats.AST)||0),to:rate(x=>finite(x.stats.TO)||0),orb:rate(x=>finite(x.stats.OREB)||0),drb:rate(x=>finite(x.stats.DREB)||0),stl:defensiveRate(stealsRows,'STL'),blk:defensiveRate(blocksRows,'BLK'),two:(fg[0]-tp[0]+20*L.two)/(fg[1]-tp[1]+20),three:(tp[0]+30*L.three)/(tp[1]+30),ft:(ft[0]+20*L.ft)/(ft[1]+20),sample:valid.length});
+   players.push({minutesLimit,absenceFactor,...(split?{teammateSplit:{id:split.id,name:split.name,state:split.state,presentGames:split.present.length,absentGames:split.missing.length,shrinkage: (split.state==='absent'?split.missing:split.present).length/((split.state==='absent'?split.missing:split.present).length+12)}}:{}),statHistory:valid.map(x=>({minutes:min(x),starter:x.starter,points:Number(x.stats.PTS),rebounds:Number(x.stats.OREB)+Number(x.stats.DREB),assists:Number(x.stats.AST),threes:pair(x.stats['3PT'])[0],steals:recordedCount(x.stats?.STL),blocks:recordedCount(x.stats?.BLK)})),roleMinutes:{starter:mean(starterRows.map(min)),starterGames:starterRows.length,bench:mean(benchRows.map(min)),benchGames:benchRows.length},recentStarterRate:recent.filter(p=>p.starter===true).length/recent.length,quarterWeights,rimShare:zoneN>=30&&L.rim!==null?za('rim','attempts')/zoneN:null,rimFG:L.rim!==null?(za('rim','made')+20*L.rim)/(za('rim','attempts')+20):null,midFG:L.mid!==null?(za('two_other','made')+20*L.mid)/(za('two_other','attempts')+20):null,id,name:p.name,team,status,pending,baseline,weight,fga:rate(x=>pair(x.stats.FG)[1]),tpa:rate(x=>pair(x.stats['3PT'])[1]),fta:rate(x=>pair(x.stats.FT)[1]),ast:rate(x=>finite(x.stats.AST)||0),to:rate(x=>finite(x.stats.TO)||0),orb:rate(x=>finite(x.stats.OREB)||0),drb:rate(x=>finite(x.stats.DREB)||0),stl:defensiveRate(stealsRows,'STL'),blk:defensiveRate(blocksRows,'BLK'),two:(fg[0]-tp[0]+20*L.two)/(fg[1]-tp[1]+20),three:(tp[0]+30*L.three)/(tp[1]+30),ft:(ft[0]+20*L.ft)/(ft[1]+20),sample:valid.length});
   }
   const caps=playerLimits(players);
   const minutes=allocate(Object.fromEntries(players.map(p=>[p.id,p.weight])),240,caps);if(!minutes)throw Error(team+': fewer than six supported active rotation players');
