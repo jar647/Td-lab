@@ -1,0 +1,51 @@
+name: LeakLine NBA season backfill
+on:
+  workflow_dispatch:
+    inputs:
+      game_limit:
+        description: New completed games to retrieve
+        default: '30'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: leakline-season-backfill-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LEAKLINE_SEASON_CACHE_DIR: .leakline-season-cache
+      LEAKLINE_GAME_LIMIT: ${{ inputs.game_limit }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'curl_cffi==0.13.0'
+      - name: Restore season cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .leakline-season-cache
+          key: leakline-season-v1-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            leakline-season-v1-${{ github.ref_name }}-
+      - name: Backfill completed games
+        run: node scripts/leakline_fetch_nba.mjs
+      - name: Persist completed games
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .leakline-season-cache
+          key: leakline-season-v1-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leakline-season-evidence
+          path: leakline-ingest/*.json
+          if-no-files-found: warn
