@@ -112,3 +112,27 @@ test('history-selected alternate must also have simulated support without loweri
  assert.equal(engine.candidate({...input,samples:Array(8).fill(2)}),null);
  assert.equal(engine.candidate({...input,matchupRating:{score:79}}),null);
 });
+
+test('paired market pricing removes vig, accounts for pushes and leaves matchup evidence unchanged',()=>{
+ const input={...row('priced'),samples:[5,7,8,8,9,10,11,12],median:8.5,distribution:{p10:6.4,p90:11.3,sampleCount:8},volumeEvidence:{minutesCV:.12}};
+ const pick=engine.candidate(input,[],{[input.key]:8});
+ assert(pick);assert.equal(pick.score,85);
+ assert.equal(pick.riskEvidence.pushFrequency,2/8);
+ assert.equal(pick.riskEvidence.lossFrequency,2/8);
+ assert.equal(pick.riskEvidence.overFrequency,4/8);
+ assert(pick.underRisks.some(x=>x.includes('Push frequency')));
+ const before=JSON.stringify(pick);
+ const quote={line:8,over:-130,under:110,book:'Test book',observedAt:'2026-11-04T18:00:00Z'};
+ const value=engine.marketValue(pick,quote);
+ assert(value);
+ const fair=(130/230)/(130/230+100/210);
+ assert(Math.abs(value.noVigOver-fair)<1e-12);
+ assert(Math.abs(value.conditionalWin-2/3)<1e-12);
+ assert(Math.abs(value.edge-(2/3-fair))<1e-12);
+ assert(Math.abs(value.expectedReturn-(.5*100/130-.25))<1e-12);
+ assert.equal(JSON.stringify(pick),before,'Pricing must not rewrite independent projections or score');
+ for(const q of [null,{...quote,line:8.5},{...quote,under:undefined},{...quote,over:-99},{...quote,book:''},{...quote,observedAt:'invalid'}])assert.equal(engine.marketValue(pick,q),null);
+ const alt=engine.candidate(input,[],{[input.key]:8.5});
+ assert(alt);assert.equal(alt.score,pick.score);assert.equal(alt.riskEvidence.pushFrequency,0);
+ assert.equal(engine.marketValue(alt,quote),null,'A quote at another line cannot price the selected prop');
+});
