@@ -743,21 +743,24 @@ let nbaDeepResult=null,nbaDeepJob=null;
 function nbaDeepSignature(g){
  return JSON.stringify([g.id,g.date,g.status,g.home,g.away,generatedAt,injuryData,rosterData,nbaGameContext,nbaResearchSignature]);
 }
-function nbaDeepSelected(g){return $('games').value!==''&&String(games[Number($('games').value)]?.id)===String(g.id);}
+function nbaDeepSelected(g){
+ const current=$('games').value===''?null:games[Number($('games').value)];
+ return !!current&&String(current.id)===String(g.id)&&current.date===g.date&&current.status===g.status&&current.home===g.home&&current.away===g.away;
+}
 function nbaDeepFresh(g,now=Date.now()){
  const age=(value)=>now-Date.parse(value);
  const valid=(value,max)=>Number.isFinite(age(value))&&age(value)>=0&&age(value)<=max;
  return g.status==='STATUS_SCHEDULED'&&Date.parse(g.date)>now&&valid(generatedAt,12*3600000)&&valid(rosterData?.generated_at,72*3600000)&&injuryData?.status==='ok'&&valid(injuryData.generated_at,15*60000);
 }
 function nbaDeepCancel(){
- if(nbaDeepJob){const job=nbaDeepJob;nbaDeepJob=null;clearTimeout(job.timer);job.worker?.terminate();}
+ if(nbaDeepJob){const job=nbaDeepJob;nbaDeepJob=null;clearTimeout(job.timer);job.worker?.terminate();}const button=$('nba-deep-run');if(button)button.disabled=false;
 }
 async function nbaDeepAnalyze(){
  const g=$('games').value===''?null:games[Number($('games').value)];
  if(!g||g.status!=='STATUS_SCHEDULED'||Date.parse(g.date)<=Date.now()||nbaDeepJob)return;
  if(typeof Worker!=='function'||!nbaSelectionController){$('nba-game-first-feedback').textContent='Deep simulation unavailable: current sources and browser worker required.';return;}
  nbaDeepResult=null;nbaGameFirstResult=null;
- const job={worker:null,timer:null};nbaDeepJob=job;
+ const job={worker:null,timer:null};nbaDeepJob=job;const button=$('nba-deep-run');if(button)button.disabled=true;
  const message=text=>{if(nbaDeepSelected(g)&&$('nba-game-first-feedback'))$('nba-game-first-feedback').textContent=text;};
  const finish=(error,result)=>{
   if(nbaDeepJob!==job)return;
@@ -765,7 +768,7 @@ async function nbaDeepAnalyze(){
   if(!nbaDeepSelected(g))return;
   if(error){message('Deep analysis unavailable: '+error);return;}
   if(!nbaDeepFresh(g)||nbaDeepSignature(g)!==job.signature){message('Sources changed or expired during simulation. Run again.');return;}
-  if(result?.runCount!==100000||!Array.isArray(result.rows)||result.rows.some(r=>String(r.gameId)!==String(g.id)||r.samples?.length!==100000||r.distribution?.sampleCount!==100000)){message('Incomplete deep analysis. Run again.');return;}
+  if(result?.runCount!==100000||!Array.isArray(result.rows)||result.rows.some(r=>String(r.gameId)!==String(g.id)||r.game?.date!==g.date||r.game?.home!==g.home||r.game?.away!==g.away||r.game?.status!==g.status||!CookNBAPropLines.recommendationAllowed(r.market,r.side)||r.eligible!==true||r.reviewRequired||!CookNBAPropLines.qualifiesScore(r.matchupRating?.score,r.market,r.side)||!Array.isArray(r.samples)||r.samples.length!==100000||r.distribution?.sampleCount!==100000||['games','rosters','injuries'].some(k=>r.inputTimes?.[k]!==job.stamps[k]))){message('Incomplete deep analysis. Run again.');return;}
   nbaDeepResult={signature:job.signature,at:Date.now(),result};renderNBAGameFirst(g);
   message('100,000 shared player-prop simulations completed. Exact offered prices are still required for value review.');
  };
@@ -774,7 +777,7 @@ async function nbaDeepAnalyze(){
   const inputs=await nbaSelectionController.refreshInputs();
   if(nbaDeepJob!==job)return;
   if(!nbaDeepSelected(g)||!inputs?.ready||!nbaDeepFresh(g))return finish('Current pregame evidence could not be verified.');
-  job.signature=nbaDeepSignature(g);
+  job.signature=nbaDeepSignature(g);job.stamps={games:inputs.feed.generated_at,rosters:inputs.rosters.generated_at,injuries:inputs.injuries.generated_at};
   const worker=new Worker('./nba_parlay_worker.js?v=nba-rebuild-deep-v1');job.worker=worker;
   job.timer=setTimeout(()=>finish('Worker timed out. No partial result used.'),120000);
   worker.onerror=()=>finish('Browser worker failed.');
@@ -791,7 +794,7 @@ async function nbaDeepAnalyze(){
 }
 function nbaGameFirstResearch(g){
  const now=Date.now(),tip=Date.parse(g.date);
- if(nbaDeepResult&&nbaDeepResult.signature===nbaDeepSignature(g)&&now-nbaDeepResult.at<=5*60000&&nbaDeepFresh(g,now))return nbaDeepResult.result;
+ if(nbaDeepResult&&nbaDeepResult.signature===nbaDeepSignature(g)&&now>=nbaDeepResult.at&&now-nbaDeepResult.at<=5*60000&&nbaDeepFresh(g,now))return nbaDeepResult.result;
  const analyze=()=>CookNBAGameFirst.analyze(g,{games:historicalGames,generated_at:generatedAt},injuryData,rosterData,nbaGameContext,now,{recommendationRowsOnly:true});
  // Never return a pregame cached result after tipoff or a fixture status change.
  if(g.status!=='STATUS_SCHEDULED'||!Number.isFinite(tip)||now>=tip)return analyze();
@@ -811,7 +814,7 @@ function nbaGameFirstResearch(g){
  return result;
 }
 function nbaGameFirstPick(key){
- const shown=nbaGameFirstResult?.qualifying.find(p=>p.key===key);if(!nbaOverRecommendation(shown)||!nbaQualifiedScore(shown.score,shown.market,shown.side))return;
+ if(nbaDeepJob)return;const shown=nbaGameFirstResult?.qualifying.find(p=>p.key===key);if(!nbaOverRecommendation(shown)||!nbaQualifiedScore(shown.score,shown.market,shown.side))return;
  if(shown.distribution?.sampleCount===100000&&nbaGameFirstResearch(shown.game).runCount!==100000){$('nba-game-first-feedback').textContent='Deep simulation expired. Run it again before adding this prop.';return;}
  const r=CookNBAGameFirst.build(nbaGameFirstResearch(shown.game).rows,{lines:nbaGameFirstLines,excludedMarkets:nbaGameFirstExcluded}).qualifying.find(p=>p.key===key);if(!nbaOverRecommendation(r)||!nbaQualifiedScore(r.score,r.market,r.side))return;
  if(Date.parse(r.game.date)<=Date.now()){$('nba-game-first-feedback').textContent='Game started; pregame ticket closed.';return}
@@ -880,7 +883,7 @@ function renderNBAGameFirst(g){
  };
  const researchCard=r=>'<article class="player"><strong>'+esc(summary(r))+'</strong><p>Matchup quality '+r.matchupQuality+'/100 · Simulated selection frequency '+r.lineConfidence+'% (uncalibrated)</p><p>Projection '+r.forecast.toFixed(1)+' · '+r.minutes.toFixed(1)+' MIN · '+(100*r.probability).toFixed(1)+'% experimental frequency</p>'+projectionDetails(r)+nbaRoleDetails(r)+'<p class="muted">Default research alternate follows the shared balanced-line policy. Book availability is unverified; enter an actual offered line to evaluate it.</p>'+evidenceCard(r)+'<p class="muted">'+esc(r.reason)+'</p><label>Alternate line <input type="number" min="0.5" step="0.5" value="'+r.line+'" onchange="nbaGameFirstSetLine('+esc(JSON.stringify(r.key))+',this.value)"></label><button onclick="nbaGameFirstPick('+esc(JSON.stringify(r.key))+')">Add to Quick Slip</button>'+(nbaBookComparison?.render?.(r,{context:'nba-ticket',expanded:true})||'')+'</article>';
  let section=$('nba-game-first');if(!section){section=document.createElement('section');section.id='nba-game-first';section.className='panel';target.append(section)}
- section.innerHTML='<h2>Game Analyzer · NBA props</h2><p class="muted">Automatic player roles, injuries, rotations, possessions and opponent defense. OVER 80+ player props. Odds are optional.</p><p><a href="#nba-parlay-builder">Open NBA Parlay Generator</a></p><div class="nba-market-grid">'+CookNBAGameFirst.markets.filter(m=>CookNBAPropLines.recommendationAllowed(m,'over')).map(m=>'<button aria-pressed="'+nbaGameFirstExcluded.includes(m)+'" onclick="nbaGameFirstExcluded=nbaGameFirstExcluded.includes('+esc(JSON.stringify(m))+')?nbaGameFirstExcluded.filter(x=>x!=='+esc(JSON.stringify(m))+'):[...nbaGameFirstExcluded,'+esc(JSON.stringify(m))+'];nbaGameFirstRebuild()">'+(nbaGameFirstExcluded.includes(m)?'Include ':'Exclude ')+nbaMarketLabel(m)+'</button>').join('')+'</div><div class="nba-ticket-actions"><button onclick="nbaGameFirstLines={};nbaGameFirstRebuild()">Reset lines</button></div><button onclick="nbaGameFirstRefresh()">Refresh injuries &amp; lineups now</button><button onclick="nbaDeepAnalyze()">Simulate 100,000 player-prop outcomes</button><p class="muted">'+(research.runCount===100000?'Deep analysis · 100,000 draws':'Initial research preview · use Simulate for full depth')+'</p><p id="nba-game-first-feedback" role="status"></p>'+
+ section.innerHTML='<h2>Game Analyzer · NBA props</h2><p class="muted">Automatic player roles, injuries, rotations, possessions and opponent defense. OVER 80+ player props. Odds are optional.</p><p><a href="#nba-parlay-builder">Open NBA Parlay Generator</a></p><div class="nba-market-grid">'+CookNBAGameFirst.markets.filter(m=>CookNBAPropLines.recommendationAllowed(m,'over')).map(m=>'<button aria-pressed="'+nbaGameFirstExcluded.includes(m)+'" onclick="nbaGameFirstExcluded=nbaGameFirstExcluded.includes('+esc(JSON.stringify(m))+')?nbaGameFirstExcluded.filter(x=>x!=='+esc(JSON.stringify(m))+'):[...nbaGameFirstExcluded,'+esc(JSON.stringify(m))+'];nbaGameFirstRebuild()">'+(nbaGameFirstExcluded.includes(m)?'Include ':'Exclude ')+nbaMarketLabel(m)+'</button>').join('')+'</div><div class="nba-ticket-actions"><button onclick="nbaGameFirstLines={};nbaGameFirstRebuild()">Reset lines</button></div><button onclick="nbaGameFirstRefresh()">Refresh injuries &amp; lineups now</button><button id="nba-deep-run" '+(nbaDeepJob?'disabled ':'')+'onclick="nbaDeepAnalyze()">Simulate 100,000 player-prop outcomes</button><p class="muted">'+(research.runCount===100000?'Deep analysis · 100,000 draws':'Initial research preview · use Simulate for full depth')+'</p><p id="nba-game-first-feedback" role="status"></p>'+
  '<h3>Best single recommendation</h3><p>'+esc(result.bestSingle?summary(result.bestSingle):'No candidate meets OVER 80/100')+'</p>'+(result.bestSingle?(nbaBookComparison?.render?.(result.bestSingle,{context:'nba-best-single',expanded:true})||''):'')+'<h3>Top three players</h3>'+result.topThree.map(r=>'<p>'+esc(summary(r))+'</p>'+(nbaBookComparison?.render?.(r,{context:'nba-top-three',expanded:true})||'')).join('')+
  (result.qualifying.length?'<h3>All '+result.qualifying.length+' qualifying props</h3>'+result.qualifying.map(researchCard).join(''):'<p class="warn">PASS · '+esc(research.reason||'No supported OVER 80+ opportunities with these exclusions and lines.')+'</p>')+
  '<p class="warn">'+(research.reviewedMarkets?research.reviewedMarkets+' player markets withheld: minutes or production exceed support from the limited prior sample.':'')+'</p><p class="muted">'+esc((research.warnings||[]).join(' · '))+'</p><p class="warn">'+esc(result.disclaimer)+'</p>';
