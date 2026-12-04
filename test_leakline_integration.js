@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const pipeline=require('./leakline_nba_pipeline'),combo=require('./leakline_nba_combo'),player=require('./leakline_nba_player_data');
+const rows=[];for(let t=0;t<30;t++)for(let g=0;g<15;g++)rows.push({verified:true,market:'REB',position:'C',profile:'glass',team:'T'+t,gameId:'G'+g,date:new Date(Date.UTC(2026,10,g+1)).toISOString(),allowed:t===29?18:12,possessions:100});
+const p={id:'P',name:'Fixture player',team:'T0',opponent:'T29',market:'REB',position:'C',profile:'glass',verified:true,source:'synthetic fixture',quoteSource:'synthetic fixture',minutes:34,per36:15,line:10.5,odds:-110,archetypeVerified:true,profileMatch:true,big:true,rebPct:18,fit:1,stability:1,spread:4,recentValues:[11,10,16,16,18],context:{verified:true,changes:[]}};
+const s={verified:true,asOf:'2026-12-01T00:00:00Z',defenseRows:rows,candidates:[p]};
+const r=pipeline.run(s);assert.equal(r.plays.length,1);assert.ok(r.bestSingle);assert.match(r.plays[0].html,/Mean 14.2 · Median 16.0/);
+assert.equal(pipeline.run({...s,candidates:[{...p,profileMatch:false}]}).plays.length,0);
+assert.equal(pipeline.run({...s,defenseRows:rows.filter(x=>x.team!=='T0')}).plays.length,0);
+assert.equal(pipeline.run({...s,candidates:[{...p,opponent:'T1'}]}).bestSingle,null);
+const legs=[{id:'a',gameId:'g',odds:-110,result:r.bestSingle.result,scriptVerified:true,script:{pace:'fast'}},{id:'b',gameId:'g',odds:-110,result:r.bestSingle.result,scriptVerified:true,script:{pace:'slow'}}];assert.equal(combo.check(legs).allowed,false);
+const logs=Array.from({length:5},(_,i)=>({playerId:'P',season:'2026',verified:true,source:'fixture',gameId:String(i),date:new Date(Date.UTC(2026,10,i+1)).toISOString(),minutes:30,REB:10}));
+assert.equal(player.derive(logs,{playerId:'P',market:'REB',asOf:s.asOf,season:'2026',projectedMinutes:30}).per36,12);
+console.log('LeakLine synthetic integration fixtures passed');
