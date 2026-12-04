@@ -10,7 +10,28 @@
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const validLine=raw=>typeof raw==='string'&&raw.trim()!==''&&Number.isFinite(Number(raw))&&Number(raw)>=.5&&Number(raw)<=400&&Number.isInteger(Number(raw)*2);
  const pct=n=>(n*100).toFixed(1)+'%';
- function compare({line='',odds='',oppositeOdds='',samples=[],projection=null,recommendedLine=null,side='over'}={}){
+ // A sportsbook card needs marginal settlement counts, not the ordered
+ // joint outcome arrays used by the parlay engine. Keep exact frequencies
+ // without retaining 100k draws for every previously rendered card.
+ function summarizeSamples(samples){
+  if(!Array.isArray(samples)||samples.length<100)return null;
+  const counts=new Map();
+  for(const x of samples){if(typeof x!=='number'||!Number.isFinite(x)||x<0)return null;counts.set(x,(counts.get(x)||0)+1);}
+  return {count:samples.length,entries:[...counts.entries()]};
+ }
+ function settleSummary(summary,line,direction){
+  if(!summary||!Number.isSafeInteger(summary.count)||summary.count<100||!Array.isArray(summary.entries))return null;
+  let wins=0,pushes=0,count=0;const seen=new Set();
+  for(const entry of summary.entries){
+   if(!Array.isArray(entry)||entry.length!==2)return null;
+   const [value,n]=entry;
+   if(!Number.isFinite(value)||value<0||!Number.isSafeInteger(n)||n<=0||seen.has(value))return null;
+   seen.add(value);count+=n;if(direction==='UNDER'?value<line:value>line)wins+=n;else if(value===line)pushes+=n;
+  }
+  if(count!==summary.count)return null;
+  return {wins,pushes,count};
+ }
+ function compare({line='',odds='',oppositeOdds='',samples=[],outcomeSummary=null,projection=null,recommendedLine=null,side='over'}={}){
   const offered=String(line??'').trim(),entered=String(odds??'').trim(),direction=side==='under'?'UNDER':'OVER';
   const oppositeEntered=String(oppositeOdds??'').trim(),opposite=pricing?.quote?.(oppositeEntered);
   if(!offered&&!entered&&!oppositeEntered)return {status:'awaiting',text:'Enter the sportsbook\'s '+direction+' line and American odds to compare the price. Both are optional for researching a play.'};
@@ -19,14 +40,14 @@
   if(entered&&!quote)return {status:'invalid',text:'American odds must be -100 or lower, or +100 or higher, for example -110 or +150.'};
   if(oppositeEntered&&!opposite)return {status:'invalid',text:'Opposite-side American odds must be valid, or leave that field empty.'};
   const knownProjection=typeof projection==='number'&&Number.isFinite(projection)&&projection>=0;
-  const validSamples=Array.isArray(samples)&&samples.length>=100&&samples.every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0);
+  const settlement=settleSummary(outcomeSummary??summarizeSamples(samples),number,direction);
   const parts=['Book '+direction+' '+number+'.'];
   if(knownProjection){const gap=projection-number;parts.push('Model projection '+projection.toFixed(1)+' ('+(gap>=0?'+':'')+gap.toFixed(1)+' versus the book line).');}
   let win=null,push=null,loss=null;
-  if(validSamples){
-   const wins=samples.filter(x=>direction==='UNDER'?x<number:x>number).length,pushes=samples.filter(x=>x===number).length;
-   win=wins/samples.length;push=pushes/samples.length;loss=1-win-push;
-   parts.push(pct(win)+' simulated '+direction+' clears, '+pct(push)+' pushes, '+pct(loss)+' losses ('+samples.length+' model draws).');
+  if(settlement){
+   const {wins,pushes,count}=settlement;
+   win=wins/count;push=pushes/count;loss=1-win-push;
+   parts.push(pct(win)+' simulated '+direction+' clears, '+pct(push)+' pushes, '+pct(loss)+' losses ('+count+' model draws).');
   }else parts.push('A supported simulated outcome distribution is unavailable for this card. Projection-to-line comparison only.');
   if(quote){
    parts.push('Book '+(quote.american>0?'+':'')+quote.american+' requires '+pct(quote.implied)+' wins at zero pushes.');
@@ -82,10 +103,13 @@
   }catch(_){return fail('Local price history could not be saved; existing data left unchanged.');}
  }
  function create({document,storage,now=Date.now}={}){
-  const records=new Map();let seq=0;
+  const records=new Map(),summaries=new WeakMap();let seq=0;
   function render(row,{context='nba',expanded=false}={}){
    const id='nba-book-'+(++seq),recommendedLine=typeof row?.line==='number'?row.line:null;
-   records.set(id,{samples:row?.samples||[],projection:Number.isFinite(row?.forecast)?row.forecast:null,recommendedLine,side:row?.side||'over',key:row?.key,game:row?.game});
+   const samples=row?.samples;
+   let outcomeSummary=null;
+   if(Array.isArray(samples)){if(!summaries.has(samples))summaries.set(samples,summarizeSamples(samples));outcomeSummary=summaries.get(samples);}
+   records.set(id,{outcomeSummary,projection:Number.isFinite(row?.forecast)?row.forecast:null,recommendedLine,side:row?.side||'over',key:row?.key,game:row?.game});
    // Old cards are no longer displayed after refresh; bound memory for long-lived tabs.
    if(records.size>1200)records.delete(records.keys().next().value);
    const label=row?.market||'player prop',direction=row?.side==='under'?'UNDER':'OVER';
@@ -123,5 +147,5 @@
   });
   return {render,update,compare};
  }
- return {compare,create,saveQuote,HISTORY_KEY};
+ return {compare,create,saveQuote,HISTORY_KEY,summarizeSamples};
 });
