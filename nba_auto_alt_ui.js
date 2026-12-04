@@ -14,7 +14,15 @@
   return {hits:totals.filter(n=>n>line).length,games:totals.length,totals};
  }
  function selectionText(c,line){return 'OVER '+line+' '+label(policy.canonical(c.market)||c.market);}
- function recentText(c,line){const r=recentClears(c,line);return r?'Recent clears '+r.hits+'/'+r.games+' at OVER '+line+' · actual results '+r.totals.join(', '):'Recent exact-line results unavailable';}
+ function recentText(c,line){
+  const r=recentClears(c,line);
+  if(!r)return 'Recent exact-line results unavailable';
+  const sorted=[...r.totals].sort((a,b)=>a-b);
+  const mean=r.totals.reduce((sum,n)=>sum+n,0)/r.games;
+  const median=(sorted[Math.floor((r.games-1)/2)]+sorted[Math.floor(r.games/2)])/2;
+  return 'Recent clears '+r.hits+'/'+r.games+' at OVER '+line+' · actual results '+r.totals.join(', ')+
+   ' · Recent mean '+mean.toFixed(1)+' · Recent median '+median.toFixed(1);
+ }
  function workloadText(c){
   const role=c.roleEvidence||{},v=c.volumeEvidence||{},m=policy.canonical(c.market),parts=[];
   const minutes=c.minutes??role.projectedMinutes;
@@ -32,7 +40,7 @@
   const e=(c.matchupEvidence||[]).find(x=>policy.canonical(x.market)===policy.canonical(c.market)&&finite(x.allowed)&&finite(x.leagueAverage));
   const pos=c.position||e?.position||'Position unavailable',score=finite(c.score)?Math.max(0,Math.min(100,c.score)):0;
   const opposing=e?e.opponent+' allows '+e.allowed.toFixed(1)+' '+label(policy.canonical(c.market)||c.market)+' per game vs '+e.position+' position group (league '+e.leagueAverage.toFixed(1)+')':'Opponent position allowance unavailable';
-  const projection=[finite(c.forecast)?'Mean '+c.forecast.toFixed(1):null,finite(c.median)?'Median '+c.median.toFixed(1):null].filter(Boolean).join(' · ');
+  const projection=[finite(c.forecast)?'Simulated mean '+c.forecast.toFixed(1):null,finite(c.median)?'Simulated median '+c.median.toFixed(1):null].filter(Boolean).join(' · ');
   return '<div class="row"><span class="pill">'+esc(alternateOnly?'ALTERNATE ONLY':badge)+'</span><strong class="score mono">'+score+'<small>/100</small></strong></div>'+
    '<h3>'+esc(c.name)+' <span class="pill">'+esc((c.team||'')+' · '+pos)+'</span></h3>'+
    '<p class="statsline">'+esc((c.game?.away||'')+' @ '+(c.game?.home||''))+'</p>'+
