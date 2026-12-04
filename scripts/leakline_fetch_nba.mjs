@@ -172,6 +172,19 @@ console.log('Player archetype screens: '+roleScreens.filter(x=>x.eligible).lengt
 await writeFile('leakline-ingest/role-screens.json',JSON.stringify({season,asOf:now.toISOString(),roleScreens,recommendationReady:false},null,2));
 console.log('Season player profiles: '+profiles.length+' with minimum five games');
 await writeFile('leakline-ingest/player-profiles.json',JSON.stringify({season,asOf:now.toISOString(),profiles,coverageComplete:false},null,2));
+const positionGaps=coreRows.filter(r=>!r.position);
+const missingByDate=new Map(),missingByPlayer=new Map(),methods=new Map();
+for(const r of coreRows){
+ const method=r.positionMethod??'unassigned';methods.set(method,(methods.get(method)||0)+1);
+ if(r.position)continue;
+ const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.date));
+ missingByDate.set(date,(missingByDate.get(date)||0)+1);
+ const key=r.playerId+' '+r.name+' '+r.team;missingByPlayer.set(key,(missingByPlayer.get(key)||0)+1);
+}
+const ranked=m=>[...m].sort((a,b)=>b[1]-a[1]);
+const gapAudit={unassigned:positionGaps.length,byDate:ranked(missingByDate),byPlayer:ranked(missingByPlayer),methods:ranked(methods),missing:positionGaps.map(r=>({gameId:r.gameId,playerId:r.playerId,name:r.name,team:r.team,date:r.date}))};
+console.log('Position gaps: '+positionGaps.length+' player-games; by date '+JSON.stringify(gapAudit.byDate.slice(0,15))+'; top players '+JSON.stringify(gapAudit.byPlayer.slice(0,15)));
+await writeFile('leakline-ingest/position-gap-audit.json',JSON.stringify(gapAudit,null,2));
 const normalized=defenseData.build(defensiveGames,{season,asOf:now.toISOString()});
 const scheduleCoverage=coverageData.analyze({games,defensiveGames,season,asOf:now.toISOString()});
 console.log('Defensive schedule coverage: '+scheduleCoverage.coveredTeamGames+'/'+scheduleCoverage.expectedTeamGames+' team-games; '+scheduleCoverage.readyTeams+'/30 teams complete');
