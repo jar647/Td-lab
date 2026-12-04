@@ -80,7 +80,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
     const shooting=(1-player.tpa/Math.max(.001,player.fga))*def.twoDefense+player.tpa/Math.max(.001,player.fga)*def.threeDefense;
     const reboundBoost=(model.league.orb-def.orb)*.25,assistBoost=shooting;
     const boosts={points:shooting*2,rebounds:reboundBoost,assists:assistBoost,threes:def.threeDefense*2,steals:(def.turnover-.13)*.25,blocks:0};
-    const marketOutcomes=new Map();
+    const marketOutcomes=new Map(),marketDistributions=new Map();
     for(const market of markets)for(const side of ['over','under']){
      const ks=fields(market);if(!projected||!samples||!ks.every(k=>Number.isFinite(projected[k])&&Array.isArray(samples[k])&&samples[k].length>0&&samples[k].length===samples[ks[0]].length&&samples[k].every(Number.isFinite)))continue;const forecast=ks.reduce((s,k)=>s+projected[k],0),defense=mean(ks.map(k=>boosts[k]));
      const boost=(side==='under'?-defense:defense)+.35*paceBoost+.35*clamp(minuteBoost,-.2,.2);
@@ -91,6 +91,13 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
      // combination per market; a direction never changes a simulated result.
      if(!marketOutcomes.has(market))marketOutcomes.set(market,ks.length===1?samples[ks[0]]:samples[ks[0]].map((_,i)=>ks.reduce((s,k)=>s+samples[k][i],0)));
      const values=marketOutcomes.get(market);
+     // Cache empirical quantiles per market; both directions use the same draws.
+     if(!marketDistributions.has(market)){
+      const sorted=values.slice().sort((a,b)=>a-b);
+      const quantile=q=>{const i=(sorted.length-1)*q,lo=Math.floor(i),hi=Math.ceil(i);return sorted[lo]+(sorted[hi]-sorted[lo])*(i-lo);};
+      marketDistributions.set(market,{median:quantile(.5),p10:quantile(.1),p90:quantile(.9),sampleCount:sorted.length});
+     }
+     const distribution=marketDistributions.get(market);
      const reason='Prior sample average '+baseline.toFixed(1)+' '+market+' ('+recorded.length+' games); simulated '+forecast.toFixed(1)+'. '+player.name+' vs '+opponent+': '+projected.minutes.toFixed(1)+' simulated minutes on average ('+player.baseline.toFixed(1)+' recent baseline), '+(100*shotShare).toFixed(1)+'% of projected team field-goal attempts. '+
       ks.map(k=>k==='threes'?'Three-point opportunity: '+(player.tpa*36).toFixed(1)+' attempts per 36 observed minutes; opponent three-point defense delta '+(100*def.threeDefense).toFixed(1)+' percentage points. ':k==='rebounds'?'Rebound role: '+(player.orb*36).toFixed(1)+' offensive / '+(player.drb*36).toFixed(1)+' defensive boards per 36 observed minutes; opponent offensive-rebound rate '+(100*def.orb).toFixed(1)+'%. ':k==='steals'?'Steal activity: '+(Number(player.stl)*36).toFixed(1)+' recorded steals per 36 minutes when available; opponent turnover context is descriptive. ':k==='blocks'?'Block activity: '+(Number(player.blk)*36).toFixed(1)+' recorded blocks per 36 minutes when available; player shots contested are not verified. ':k==='assists'?'Creation role: '+(player.ast*36).toFixed(1)+' assists per 36 observed minutes; teammate shooting and opponent defense share the same simulation. ':'Player shooting mix: '+(100*(1-player.tpa/Math.max(.001,player.fga))).toFixed(0)+'% two-point attempts; opponent two-point defense delta '+(100*def.twoDefense).toFixed(1)+' percentage points. ').join('')+
       'Pace '+model.pace.toFixed(1)+' vs '+model.league.pace.toFixed(1)+' league sample possessions; '+player.sample+' player games / '+def.games+' opponent games.'+(own.absent.length?' Rotation redistributed with '+own.absent.join(', ')+' absent.':'')+' '+(100*simulation.blowoutRate).toFixed(1)+'% simulated blowouts; late-game minutes adjust in those outcomes.';
@@ -120,7 +127,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
      rows.push({side,matchupRating,matchupEvidence,weakness:limiting?.weakness,roleEvidence,selectedLineEvidence,linePolicy:selectedLineEvidence?.policy,
       inputTimes:{...model.inputTimes},outcomeSetId:[simulation.model,game.id,now,options.count||1000,6472026,JSON.stringify(model.inputTimes),context?.generated_at||''].join('|'),
       availabilitySensitivity:model.uncertain?.length?{type:'equal_weight_in_out',players:model.uncertain.slice(),probabilityValidated:false}:null,
-      position:supported?limiting.position:null,key:[game.id,player.id,market,...(side==='under'?['under']:[])].join('|'),gameId:String(game.id),game,playerId:player.id,name:player.name,team,opponent,market,forecast,baseline,observedMax,reviewRequired:reviewReasons.length>0,reviewReasons,minutes:projected.minutes,matchupGames:def.games,matchupBoost:boost,samples:values,reason:reason+' '+(model.context?.tracking==='fresh'&&Object.keys(player.defenderExposure||{}).length?'Fresh defender tracking incorporated; historical exposure '+Number(player.matchupSample||0).toFixed(0)+' possessions, not a confirmed assignment.':'Individual defender tracking unavailable or stale; that adjustment is omitted.'),eligible:supported});
+      position:supported?limiting.position:null,key:[game.id,player.id,market,...(side==='under'?['under']:[])].join('|'),gameId:String(game.id),game,playerId:player.id,name:player.name,team,opponent,market,forecast,median:distribution.median,distribution,baseline,observedMax,reviewRequired:reviewReasons.length>0,reviewReasons,minutes:projected.minutes,matchupGames:def.games,matchupBoost:boost,samples:values,reason:reason+' '+(model.context?.tracking==='fresh'&&Object.keys(player.defenderExposure||{}).length?'Fresh defender tracking incorporated; historical exposure '+Number(player.matchupSample||0).toFixed(0)+' possessions, not a confirmed assignment.':'Individual defender tracking unavailable or stale; that adjustment is omitted.'),eligible:supported});
     }
    }
   }
