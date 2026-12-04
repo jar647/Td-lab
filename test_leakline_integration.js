@@ -35,3 +35,19 @@ assert.equal(ranking.rank(rankRows,{...rankOptions,regimes:{T29:{...regime,verif
 assert.equal(ranking.rank(rankRows,{...rankOptions,regimes:{T29:{...regime,effectiveAt:'2026-11-14T00:00:00Z'}}}),null);
 assert.equal(ranking.rank([...rankRows,{...rankRows[0],season:'2025'}],rankOptions).length,30);
 console.log('LeakLine defensive regime fixtures passed');
+
+const quotes=require('./leakline_nba_quotes');
+const candidate={...p,gameId:'G-next',playerId:'P',tipoff:'2026-12-01T02:00:00Z'};
+const quoteSnapshot={...s,candidates:[candidate]};
+const q=quotes.manual(candidate,{line:12.5,odds:-115,now:s.asOf});
+const quoted=quotes.apply(quoteSnapshot,[q],{now:s.asOf});
+assert.equal(quoted.candidates[0].line,12.5);assert.equal(quoted.candidates[0].quoteManual,true);
+assert.equal(quoteSnapshot.candidates[0].line,10.5);
+const first=pipeline.run(quoteSnapshot).plays[0],second=pipeline.run(quoted).plays[0];
+assert.equal(first.result.projection,second.result.projection);
+assert.ok(second.result.edge<first.result.edge);
+assert.equal(quotes.apply(quoteSnapshot,[q],{now:'2026-12-01T00:16:00Z'}).candidates[0].line,10.5);
+assert.equal(quotes.apply(quoteSnapshot,[{...q,market:'AST'}],{now:s.asOf}).candidates[0].line,10.5);
+assert.throws(()=>quotes.manual(candidate,{line:12.5,odds:-90,now:s.asOf}),/American odds/);
+assert.throws(()=>quotes.manual(candidate,{line:12.5,odds:-110,now:candidate.tipoff}),/upcoming/);
+console.log('LeakLine manual sportsbook quote fixtures passed');
