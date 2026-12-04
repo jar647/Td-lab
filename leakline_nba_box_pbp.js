@@ -20,7 +20,7 @@ function build({game,actions,boxSource,pbpSource,date,season,positionMap={}}){
  else {const zone=a.shotDistance<=4?'rim':a.shotDistance<=14?'paintNonRim':'midrange';p[zone]++;p[zone+'Made']+=Number(a.shotResult==='Made');}
  shots.set(k,p);
  }
- const playerRows=[],defensiveGames=[],zoneRows=[],issues=[];
+ const playerRows=[],defensiveGames=[],boundedGames=[],zoneRows=[],issues=[];
  for(let i=0;i<2;i++){
  const team=teams[i],opp=teams[1-i],ts=team.statistics,os=opp.statistics;
  const played=team.players.filter(p=>['1',1,true].includes(p.played)&&minutes(p.statistics?.minutes)>0);
@@ -30,6 +30,7 @@ function build({game,actions,boxSource,pbpSource,date,season,positionMap={}}){
  if(!finite(poss)||poss<=0)throw Error('Invalid estimated possessions');
  const buckets=positions.map(position=>({position,profile:'all',PTS:0,REB:0,AST:0,'3PM':0,verified:true,source:boxSource}));
  let coverage=true,listedProxy=false,zoneCoverage=true;
+ const unknown={PTS:0,REB:0,AST:0,'3PM':0};
  const zones=Object.fromEntries(positions.map(p=>[p,{paint:0,midrange:0,perimeter:0}]));
  for(const p of played){
  const s=p.statistics,m=minutes(s.minutes),id=String(p.personId);
@@ -39,7 +40,7 @@ function build({game,actions,boxSource,pbpSource,date,season,positionMap={}}){
  const rebDen=m*(ts.reboundsTotal+os.reboundsTotal),astDen=m/teamMinutes*ts.fieldGoalsMade-s.fieldGoalsMade;
  const listed=positionMap[id];const mapped=listed?.verified===true&&listed.source&&listed.gameId===game.gameId&&positions.includes(listed.position)?listed:null;
  const position=positions.includes(p.position)?p.position:mapped?.position;
- if(!position){coverage=false;issues.push({id,gameId:game.gameId,reason:'No explicit five-position assignment'});}
+ if(!position){coverage=false;unknown.PTS+=s.points;unknown.REB+=s.reboundsTotal;unknown.AST+=s.assists;unknown['3PM']+=s.threePointersMade;issues.push({id,gameId:game.gameId,reason:'No explicit five-position assignment'});}
  else {const b=buckets.find(x=>x.position===position);b.PTS+=s.points;b.REB+=s.reboundsTotal;b.AST+=s.assists;b['3PM']+=s.threePointersMade;if(mapped){b.source=[...new Set([].concat(b.source,mapped.source))];if(!positions.includes(p.position)&&mapped.method){listedProxy=true;b.positionMethod=mapped.method;}}}
  if(!matched||shot.unknown!==0||!position)zoneCoverage=false;
  else {zones[position].paint+=2*(shot.rimMade+shot.paintNonRimMade);zones[position].midrange+=2*shot.midrangeMade;zones[position].perimeter+=3*shot.threeMade;}
@@ -47,8 +48,9 @@ function build({game,actions,boxSource,pbpSource,date,season,positionMap={}}){
  playerRows.push({playerId:id,name:p.name,team:team.teamTricode,gameId:game.gameId,date,season,minutes:m,position:position??null,positionMethod:positions.includes(p.position)?'NBA listed position':mapped?.method||null,PTS:s.points,REB:s.reboundsTotal,AST:s.assists,'3PM':s.threePointersMade,verified:true,source:boxSource,proxy:{method:'box-score estimated opportunity rates, not tracking',fga:s.fieldGoalsAttempted,threeAttempts:s.threePointersAttempted,rebOpportunitiesEstimate:rebDen/teamMinutes,assistOpportunitiesEstimate:astDen>0?astDen:null,fouls:Number.isFinite(s.foulsPersonal)?s.foulsPersonal:null,rebPct:rebDen>0?100*s.reboundsTotal*teamMinutes/rebDen:null,astPct:astDen>0?100*s.assists/astDen:null,threeAttempts36:36*s.threePointersAttempted/m,threeShare:s.fieldGoalsAttempted>0?s.threePointersAttempted/s.fieldGoalsAttempted:null,opponentMissedFG:os.fieldGoalsAttempted-os.fieldGoalsMade,ownMissedFG:ts.fieldGoalsAttempted-ts.fieldGoalsMade,shotMix:matched?shot:null,pbpSource:matched?pbpSource:null}});
  }
  if(coverage&&zoneCoverage)for(const position of positions)for(const [zone,allowed] of Object.entries(zones[position]))zoneRows.push({team:opp.teamTricode,gameId:game.gameId,date,season,position,profile:'shot-zone-'+zone,market:'PTS',allowed,possessions:poss,verified:true,source:[boxSource,pbpSource],positionMethod:'Listed positions',possessionMethod:'Estimated possessions; field-goal points only, no free throws'});
+ boundedGames.push({team:opp.teamTricode,gameId:game.gameId,date,season,verified:true,source:boxSource,possessions:poss,buckets,unknown,positionMethod:'Known listed-position totals plus unassigned-player bounds'});
  if(coverage)defensiveGames.push({team:opp.teamTricode,gameId:game.gameId,date,season,verified:true,source:boxSource,possessions:poss,possessionSource:boxSource,possessionMethod:'estimated FGA + .44 FTA - OREB + TOV',positionMethod:listedProxy?'Listed primary-position proxy; not on-court matchup tracking':'Source-listed positions',buckets});
  }
- return {playerRows,defensiveGames,zoneRows,issues};
+ return {playerRows,defensiveGames,boundedGames,zoneRows,issues};
 }
 module.exports={build,possessionEstimate};
