@@ -140,3 +140,22 @@ assert(!api.compare({line:'30.5',projection:32.4,samples:Array(1000).fill(32)}).
  assert.match(nbaCards.lead(cardRow,29.5,{badge:'BEST SINGLE',alternateOnly:true}),/ALTERNATE ONLY/);
  assert.match(nbaCards.lead({...cardRow,matchupEvidence:[]},29.5),/Opponent position allowance unavailable/);
  console.log('NBA NFL-style visible card: position allowance, workload, exact recent clears, rating and projection PASS');
+
+ // The actual-line input and number must be outside any collapsed details.
+ const visible=widget.render({...request,name:'Visible player',line:29.5,forecast:32.4,samples:originalSamples},{expanded:false});
+ assert.match(visible,/^<section class="nba-book-compare"/);
+ const firstDetails=visible.indexOf('<details');
+ assert(visible.indexOf('data-nba-book-input="line"')<firstDetails);
+ assert(visible.indexOf('data-nba-book-number')<firstDetails);
+ assert(visible.indexOf('data-nba-book-alternate role="status"')<firstDetails);
+ assert(visible.indexOf('data-nba-book-input="odds"')>firstDetails);
+ assert.match(visible,/placeholder="Enter actual line"/);
+ const visibleId=/data-nba-book-card="([^"]+)"/.exec(visible)[1],numberNode={textContent:''},lineNode={value:'30.5'};
+ const visiblePanel={dataset:{nbaBookCard:visibleId},querySelector:selector=>selector.includes('="line"')?lineNode:selector.includes('="odds"')||selector.includes('="oppositeOdds"')?{value:''}:selector==='[data-nba-book-number]'?numberNode:selector==='[data-nba-book-alternate]'?alternativeOutput:comparisonOutput};
+ onInput({target:{dataset:{nbaBookInput:'line'},closest:()=>visiblePanel}});
+ assert.equal(numberNode.textContent,'OVER 29.5');
+ lineNode.value='';onInput({target:{dataset:{nbaBookInput:'line'},closest:()=>visiblePanel}});
+ assert.equal(numberNode.textContent,'—');
+ lineNode.value='39.5';onInput({target:{dataset:{nbaBookInput:'line'},closest:()=>visiblePanel}});
+ assert.equal(numberNode.textContent,'PASS');
+ console.log('NBA visible Hard Rock input and numeric result: original retained, missing input cleared, no close alternative PASS');
