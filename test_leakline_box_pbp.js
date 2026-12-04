@@ -45,3 +45,21 @@ assert.deepEqual(ir.rows.map(x=>x.status),['OUT','DAY_TO_DAY']);assert.equal(ir.
 assert.equal(injuries.normalize({injuries:[]},injuryOpts).completeAvailability,false);
 assert.throws(()=>injuries.normalize({},injuryOpts),/Invalid injury feed/);
 console.log('LeakLine injury evidence fixtures passed');
+
+const archive=require('./leakline_nba_archive_data');
+const aSource='https://basketball-data.billmill.org/nba/test.parquet';
+const ar={season:'2026-27',asOf:'2026-12-04T22:00:00Z',positions:[
+{playerId:'10',teamId:'1',date:'2026-11-30',position:'PG',source:aSource},
+{playerId:'10',teamId:'1',date:'2026-12-01',position:'SG',source:aSource},
+{playerId:'10',teamId:'2',date:'2026-11-30',position:'PF',source:aSource}
+],injuries:[
+{gameId:'226000001',playerId:'10',teamId:'1',reportAt:'2026-12-01T00:00:00Z',status:'QUESTIONABLE',archivedOfficialReport:true,source:aSource},
+{gameId:'226000001',playerId:'10',teamId:'1',reportAt:'2026-12-01T03:00:00Z',status:'OUT',archivedOfficialReport:true,source:aSource}
+]};
+const ai=archive.index(ar,ar.season,ar.asOf);
+assert.equal(ai.positionsFor(game,'2026-12-01T01:00:00Z')['10'].position,'PG');
+assert.deepEqual(ai.positionsFor(game,'2026-12-20T01:00:00Z'),{});
+assert.equal(ai.injuryFor({gameId:'0226000001',playerId:'10',teamId:'1',asOf:'2026-12-01T01:00:00Z',tipoff:'2026-12-01T02:00:00Z'}).status,'QUESTIONABLE');
+assert.equal(ai.injuryFor({gameId:'0226000001',playerId:'10',teamId:'1',asOf:'2026-12-01T01:00:00Z',tipoff:'2026-12-01T02:00:00Z',maxAgeMs:1000}),null);
+assert.equal(ai.injuryFor({gameId:'0226000001',playerId:'10',teamId:'2',asOf:'2026-12-01T01:00:00Z',tipoff:'2026-12-01T02:00:00Z'}),null);
+console.log('LeakLine archived position and injury time-bound fixtures passed');
