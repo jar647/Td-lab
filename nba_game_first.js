@@ -106,20 +106,30 @@ function build(rows,options={}){
  const excluded=options.excludedMarkets||[],max=clamp(Math.trunc(Number(options.maxLegs)||5),1,5);
  const minScore=Number.isFinite(Number(options.minScore))?clamp(Number(options.minScore),80,100):80;
  const ranked=(rows||[]).map(r=>candidate(r,excluded,options.lines||{})).filter(r=>r&&r.score>=minScore).sort((a,b)=>b.score-a.score||b.matchupBoost-a.matchupBoost||a.key.localeCompare(b.key));
- const picks=[],seen=new Set(),correlations=[];let wins=null;
+ const picks=[],seen=new Set(),correlations=[],acceptedMasks=[];let wins=null;
  for(const row of ranked){
   if(seen.has(String(row.playerId)))continue;
   if(picks.length&&row.gameId!==picks[0].gameId)continue;
   if(picks.length&&(row.outcomeSetId||picks[0].outcomeSetId)&&row.outcomeSetId!==picks[0].outcomeSetId)continue;
-  const hit=row.samples.map(x=>hits(row,x,row.line));if(wins&&hit.length!==wins.length)continue;
-  let conflicts=false;
-  for(const prior of picks){const joint=mean(hit.map((v,i)=>Number(v&&hits(prior,prior.samples[i],prior.line)))),ratio=joint/Math.max(.001,row.probability*prior.probability);if(ratio<.8){conflicts=true;break}}
+  // One compact mask per accepted leg, preserving the same draw indices.
+  if(wins&&row.samples.length!==wins.length)continue;
+  const hit=Uint8Array.from(row.samples,x=>Number(hits(row,x,row.line)));
+  let conflicts=false;const pairs=[];
+  for(let j=0;j<picks.length;j++){
+   const prior=picks[j],mask=acceptedMasks[j];let count=0;
+   for(let i=0;i<hit.length;i++)count+=hit[i]&mask[i];
+   const joint=count/hit.length,ratio=joint/Math.max(.001,row.probability*prior.probability);
+   if(ratio<.8){conflicts=true;break}
+   pairs.push({a:prior.key,b:row.key,joint});
+  }
   if(conflicts)continue;
-  for(const prior of picks)correlations.push({a:prior.key,b:row.key,joint:mean(hit.map((v,i)=>Number(v&&hits(prior,prior.samples[i],prior.line))))});
-  wins=wins?wins.map((v,i)=>v&&hit[i]):hit;seen.add(String(row.playerId));picks.push(row);if(picks.length>=max)break;
+  correlations.push(...pairs);
+  if(wins){for(let i=0;i<wins.length;i++)wins[i]&=hit[i];}
+  else wins=hit.slice();
+  acceptedMasks.push(hit);seen.add(String(row.playerId));picks.push(row);if(picks.length>=max)break;
  }
  const unique=new Set(),topThree=ranked.filter(r=>!unique.has(r.playerId)&&unique.add(r.playerId)).slice(0,3);
- return {picks,qualifying:ranked,bestSingle:ranked[0]||null,topThree,minScore,correlations,jointHitRate:wins?mean(wins.map(Number)):null,excludedMarkets:excluded,disclaimer:'Experimental simulation frequencies, not calibrated win probabilities or verified sportsbook edges. Ticket frequency is counted from shared game outcomes, never multiplied from individual percentages. Fewer legs are shown when evidence or compatibility is insufficient.'};
+ return {picks,qualifying:ranked,bestSingle:ranked[0]||null,topThree,minScore,correlations,jointHitRate:wins?mean(wins):null,excludedMarkets:excluded,disclaimer:'Experimental simulation frequencies, not calibrated win probabilities or verified sportsbook edges. Ticket frequency is counted from shared game outcomes, never multiplied from individual percentages. Fewer legs are shown when evidence or compatibility is insufficient.'};
 }
 function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
  try{
