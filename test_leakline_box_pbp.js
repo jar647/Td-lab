@@ -180,3 +180,22 @@ assert.equal(workloadData.build({...workOpts,pregame:{teams:[{...workTeam,roster
 assert.equal(workloadData.build({...workOpts,pregame:{teams:[{...workTeam,reportFresh:false}]}}).estimates.length,0);
 assert.throws(()=>workloadData.build({...workOpts,playerRows:[...workRows,workRows[0]]}),/Duplicate workload game/);
 console.log('LeakLine independent workload baseline fixtures passed');
+
+const effectsData=require('./leakline_nba_effects');
+const effectRows=(prefix,minutes,points)=>Array.from({length:5},(_,i)=>({gameId:prefix+i,minutes,PTS:points,source:'fixture box'}));
+const effect=effectsData.estimate(effectRows('E',30,15),effectRows('C',36,12),'PTS');
+assert.equal(effect.minutesDelta,-6);assert.equal(effect.rateMultiplier,1.5);
+assert.equal(effect.exposedGames,5);assert.equal(effect.controlGames,5);assert.equal(effect.verified,false);
+assert.equal(effectsData.estimate(effectRows('E',30,15).slice(1),effectRows('C',36,12),'PTS'),null);
+assert.equal(effectsData.estimate(effectRows('E',30,15),effectRows('E',36,12),'PTS'),null);
+assert.equal(effectsData.estimate(effectRows('E',30,15),effectRows('C',36,0),'PTS'),null);
+const effGames=Array.from({length:10},(_,i)=>({gameId:String(226000010+i),gameStatus:3,gameDateTimeUTC:new Date(Date.UTC(2026,10,10+i,23)).toISOString(),homeTeam:{teamId:1,teamTricode:'PHI'},awayTeam:{teamId:2,teamTricode:'ATL'}}));
+const effRows=effGames.flatMap((g,i)=>[{gameId:g.gameId,playerId:'300',team:'PHI',season:'2026-27',date:g.gameDateTimeUTC,minutes:i<5?30:36,PTS:i<5?15:12,verified:true,source:'fixture box'},...(i>=5?[{gameId:g.gameId,playerId:'301',team:'PHI',season:'2026-27',date:g.gameDateTimeUTC,minutes:25,PTS:10,verified:true,source:'fixture box'}]:[])]);
+const effReports=effGames.slice(0,5).map(g=>({gameId:g.gameId,playerId:'301',teamId:'1',reportAt:new Date(Date.parse(g.gameDateTimeUTC)-3600000).toISOString(),status:'OUT',archivedOfficialReport:true,source:'fixture archive'}));
+const effTeam={gameId:'UP1',team:'PHI',rosterPlayers:[{playerId:'300'},{playerId:'301'}],statuses:[{playerId:'301',status:'OUT',source:'fixture report'}],reportFresh:true};
+const effOpts={games:effGames,playerRows:effRows,archiveInjuries:effReports,pregame:{teams:[effTeam]},season:'2026-27',asOf:pgNow};
+const eff=effectsData.build(effOpts).effects.find(x=>x.market==='PTS'&&x.type==='teammate-out');
+assert.equal(eff.rateMultiplier,1.5);
+assert.equal(effectsData.build({...effOpts,archiveInjuries:effReports.slice(1)}).effects.length,0);
+assert.equal(effectsData.build({...effOpts,archiveInjuries:effReports.map(r=>({...r,reportAt:'2026-12-01T00:00:00Z'}))}).effects.length,0);
+console.log('LeakLine historical fatigue and teammate absence effect fixtures passed');
