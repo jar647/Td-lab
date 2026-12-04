@@ -1,7 +1,8 @@
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import assert from 'node:assert/strict';
+import boxPbp from '../leakline_nba_box_pbp.js';
 const base='https://cdn.nba.com/static/json/';
 const headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36','Referer':'https://www.nba.com/','Origin':'https://www.nba.com','Accept':'application/json, text/plain, */*'};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -64,7 +65,9 @@ if(!schedule)throw Error('Current-season official schedule unavailable: '+season
 const games=schedule.data.leagueSchedule.gameDates.flatMap(d=>d.games||[]);
 const done=games.filter(g=>g.gameStatus===3&&/^002/.test(g.gameId)&&Number.isFinite(Date.parse(g.gameDateTimeUTC))&&Date.parse(g.gameDateTimeUTC)<now.getTime()).sort((a,b)=>Date.parse(b.gameDateTimeUTC)-Date.parse(a.gameDateTimeUTC));
 const max=Number(process.env.LEAKLINE_GAME_LIMIT||2);if(!Number.isInteger(max)||max<1||max>1500)throw Error('Invalid game limit');
-const logs=[],gameEvidence=[];
+const logs=[],gameEvidence=[],coreRows=[],defensiveGames=[],coreIssues=[];
+let positionMap={};
+if(process.env.LEAKLINE_POSITION_MAP)positionMap=JSON.parse(await readFile(process.env.LEAKLINE_POSITION_MAP,'utf8'));
 for(const g of done.slice(0,max)){
  const b=await get('liveData/boxscore/boxscore_'+g.gameId+'.json');const game=b.data.game;
  if(game?.gameId!==g.gameId||game.gameStatus!==3)throw Error('Unconfirmed completed boxscore: '+g.gameId);
@@ -76,7 +79,11 @@ for(const g of done.slice(0,max)){
  if(!p.personId||!Number.isFinite(min)||min<=0||Object.values(fields).some(v=>!Number.isFinite(v)||v<0))throw Error('Invalid played-player statistics: '+g.gameId);
  logs.push({playerId:String(p.personId),name:p.name,team:team.teamTricode,gameId:g.gameId,date:g.gameDateTimeUTC,season,minutes:min,...fields,verified:true,source:b.url});
  }}
- gameEvidence.push({gameId:g.gameId,source:b.url});
+ const pbp=await get('liveData/playbyplay/playbyplay_'+g.gameId+'.json');
+ if(pbp.data.game?.gameId!==g.gameId)throw Error('Mismatched PBP game');
+ const core=boxPbp.build({game,actions:pbp.data.game.actions,boxSource:b.url,pbpSource:pbp.url,date:g.gameDateTimeUTC,season,positionMap:positionMap[g.gameId]??{}});
+ coreRows.push(...core.playerRows);defensiveGames.push(...core.defensiveGames);coreIssues.push(...core.issues);
+ gameEvidence.push({gameId:g.gameId,source:b.url,pbpSource:pbp.url});
 }
 if(done.length&&!logs.length)throw Error('No completed player records despite completed games');
 if(!done.length)console.log('Valid schedule contains no completed regular-season games yet.');
@@ -84,6 +91,16 @@ await mkdir('leakline-ingest',{recursive:true});
 await writeFile('leakline-ingest/official-boxscores.json',JSON.stringify({asOf:now.toISOString(),season,scheduleSource:schedule.url,games:gameEvidence,playerRows:logs,scoreboardSource:scoreboard.url,slateCount:slateGames.length,coverage:{playerBoxscores:logs.length>0,defensiveProfiles:false,tracking:false,injuryContext:false,bookQuotes:false}},null,2));
 console.log('Official NBA source ingestion: '+gameEvidence.length+' games, '+logs.length+' player records; no recommendation snapshot published.');
 
+let trackingCache=null;
+try{
+ const cache=JSON.parse(await readFile(process.env.LEAKLINE_TRACKING_CACHE||'data/leakline_tracking_cache.json','utf8'));
+ const age=now.getTime()-Date.parse(cache.asOf);
+ const expected=['passing','rebounding','catchShoot','defensiveSpotUp'];
+ if(cache.season!==season||!Number.isFinite(age)||age<0||age>7*86400000||cache.failures?.length!==0||!expected.every(k=>Array.isArray(cache.feeds?.[k]?.rows)&&cache.feeds[k].rows.length&&typeof cache.feeds[k].source==='string'&&cache.feeds[k].source.startsWith('https://stats.nba.com/')))throw Error('Stale or incomplete tracking cache');
+ trackingCache=cache;console.log('Optional local tracking cache loaded');
+}catch(e){console.log('Optional tracking cache unavailable: '+e.message+'; using labeled box-score proxies only');}
+await writeFile('leakline-ingest/core-evidence.json',JSON.stringify({asOf:now.toISOString(),season,playerRows:coreRows,defensiveGames,issues:coreIssues,trackingCache,coverage:{boxPbp:coreRows.length>0,positionGames:defensiveGames.length,tracking:!!trackingCache},recommendationReady:false},null,2));
+console.log('Core evidence: '+coreRows.length+' player rows, '+defensiveGames.length+' fully assigned team-games, '+coreIssues.length+' evidence gaps');
 if(process.argv.includes('--advanced')){
  const evidence={asOf:now.toISOString(),season,feeds:{},failures:[],recommendationReady:false};
  const tracking=(measure)=>({College:'',Conference:'',Country:'',DateFrom:'',DateTo:'',Division:'',DraftPick:'',DraftYear:'',GameScope:'',Height:'',LastNGames:0,LeagueID:'00',Location:'',Month:0,OpponentTeamID:0,Outcome:'',PORound:0,PerMode:'Totals',PlayerExperience:'',PlayerOrTeam:'Player',PlayerPosition:'',PtMeasureType:measure,Season:season,SeasonSegment:'',SeasonType:'Regular Season',StarterBench:'',TeamID:0,VsConference:'',VsDivision:'',Weight:''});
@@ -104,5 +121,7 @@ if(process.argv.includes('--advanced')){
  }
  await writeFile('leakline-ingest/advanced-source-probe.json',JSON.stringify(evidence,null,2));
  if(evidence.failures.length)throw Error('Advanced sources incomplete: '+evidence.failures.map(x=>x.name).join(', '));
- console.log('Advanced source connectivity passed; positional per-100 and lineup regime integration still required.');
+ await mkdir('data',{recursive:true});
+ await writeFile('data/leakline_tracking_cache.json',JSON.stringify(evidence,null,2));
+ console.log('Advanced local tracking cache saved; positional per-100 and lineup regime integration still required.');
 }
