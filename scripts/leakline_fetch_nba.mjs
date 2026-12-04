@@ -197,10 +197,11 @@ const researchSnapshot=snapshotData.build({season,asOf:pregame.asOf,playerRows:c
 console.log('Unified snapshot: '+researchSnapshot.research.length+' research evaluations; '+researchSnapshot.candidates.length+' recommendation-ready; '+researchSnapshot.blocked);
 await writeFile('leakline-ingest/leakline_nba_snapshot.json',JSON.stringify(researchSnapshot,null,2));
 const validationStart=Date.now();
-const backtest=backtestData.build({games,playerRows:coreRows,defenseRows:[...normalized.rows,...zoneRows],season,asOf:now.toISOString()});
+const backtest=backtestData.build({games,playerRows:coreRows,defenseRows:[...normalized.rows,...zoneRows],boundedGames,season,asOf:now.toISOString()});
 console.log('Backtest elapsed ms: '+(Date.now()-validationStart));
 console.log('Walk-forward backtest: '+backtest.predictionCount+' held-out player-market observations, '+backtest.pairedCount+' paired matchup projections');
 console.log('Backtest market errors: '+JSON.stringify(backtest.markets));
+console.log('Conservative leak weight diagnostics: '+JSON.stringify(backtest.boundedDiagnostics));
 await writeFile('leakline-ingest/backtest-evidence.json',JSON.stringify(backtest,null,2));
 const defenseBounds=boundsData.build({games,boundedGames,season,asOf:now.toISOString()});
 console.log('Defensive uncertainty bounds: '+defenseBounds.rows.length+' league-position-market intervals; '+(defenseBounds.blocked||defenseBounds.robustLeaks+' robust leak intervals')+'; diagnostic only');
