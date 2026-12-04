@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 40
     env:
       LEAKLINE_SEASON_CACHE_DIR: .leakline-season-cache
+      LEAKLINE_REPLAY_OFFLINE_POSITIONS: '1'
       LEAKLINE_GAME_LIMIT: ${{ inputs.game_limit || '1' }}
     steps:
       - uses: actions/checkout@v4
