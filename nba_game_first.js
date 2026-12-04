@@ -40,7 +40,8 @@ function candidate(row,excluded=[],lines={}){
  const score=matchupQuality; // Matchup-only research rank: never use odds, value, or chosen line.
  const settlement=override===undefined?null:propLines.evaluateSide(row.samples,line,row.side);if(settlement&&!settlement.available)return null;
  const exact=override===undefined?chosen:{...settlement,market:canonical(row.market),line,milestone:Number.isInteger(line+.5)?line+.5:null,frequency:probability,sampleCount:row.samples.length,sampleKind:'simulation_outcomes',policy:'manual-exact-over-v1',settlement:row.side==='under'?'strict_under':'strict_over',side:row.side,offered:false,calibrated:false};
- const riskEvidence={overFrequency:probability,nonWinFrequency:1-probability,medianMargin:Number.isFinite(row.median)?row.median-line:null,lowerTailMargin:Number.isFinite(row.distribution?.p10)?row.distribution.p10-line:null,minutesCV:row.volumeEvidence?.minutesCV??null,reviewReasons:row.reviewReasons||[],pricingVerified:false};
+ const pushFrequency=row.samples.reduce((n,x)=>n+Number(x===line),0)/row.samples.length;
+ const riskEvidence={overFrequency:probability,pushFrequency,lossFrequency:Math.max(0,1-probability-pushFrequency),nonWinFrequency:1-probability,medianMargin:Number.isFinite(row.median)?row.median-line:null,lowerTailMargin:Number.isFinite(row.distribution?.p10)?row.distribution.p10-line:null,minutesCV:row.volumeEvidence?.minutesCV??null,reviewReasons:row.reviewReasons||[],pricingVerified:false};
  return {...row,riskEvidence,line,side:row.side||'over',probability,researchOnly:true,matchupQuality,lineConfidence,score,linePolicy:exact.policy,selectedLineEvidence:exact,defaultLineEvidence:target};
 }
 function build(rows,options={}){
