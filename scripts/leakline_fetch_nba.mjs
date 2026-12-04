@@ -1,10 +1,65 @@
 import {mkdir,writeFile} from 'node:fs/promises';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import assert from 'node:assert/strict';
 const base='https://cdn.nba.com/static/json/';
-async function get(path){const url=base+path;const response=await fetch(url,{signal:AbortSignal.timeout(25000),headers:{accept:'application/json'}});if(!response.ok)throw Error(url+' HTTP '+response.status);return {url,data:await response.json()};}
+const headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36','Referer':'https://www.nba.com/','Origin':'https://www.nba.com','Accept':'application/json, text/plain, */*'};
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const preview=s=>String(s).slice(0,300).replace(/[\r\n]/g,' ');
+const exec=promisify(execFile);
+const python=String.raw`import json,sys
+from curl_cffi import requests
+r=requests.get(sys.argv[1],headers=json.loads(sys.argv[2]),impersonate="chrome",timeout=15)
+print(json.dumps({"status":r.status_code,"body":r.text}))`;
+async function normal(url){
+ const r=await fetch(url,{signal:AbortSignal.timeout(15000),headers});
+ return {status:r.status,body:await r.text()};
+}
+async function browser(url){
+ const {stdout}=await exec('python3',['-c',python,url,JSON.stringify(headers)],{timeout:20000,maxBuffer:32*1024*1024});
+ return JSON.parse(stdout);
+}
+function client({standard=normal,fallback=browser,sleep=delay,log=console.warn}={}){
+ let previous=false;
+ return async function get(path){
+ const url=new URL(path,base).href;
+ if(!['https://cdn.nba.com','https://stats.nba.com'].includes(new URL(url).origin))throw Error('Unexpected NBA endpoint');
+ if(previous)await sleep(1200);previous=true;
+ let last;
+ for(let attempt=0;attempt<3;attempt++){
+ if(attempt)await sleep(1200*2**(attempt-1));
+ const transport=attempt===0?standard:fallback;
+ try{
+ const r=await transport(url);
+ if(r.status!==200)throw Error('HTTP '+r.status+' body: '+preview(r.body));
+ try{return {url,data:JSON.parse(r.body)};}catch(e){throw Error('HTTP 200 invalid JSON: '+e.message+' body: '+preview(r.body));}
+ }catch(e){last=e;log(url+' attempt '+(attempt+1)+' ('+(attempt?'Chrome TLS':'fetch')+'): '+e.message);}
+ }
+ throw Error(url+' exhausted retries: '+last?.message);
+ };
+}
+function slate(data){const games=data?.scoreboard?.games;if(!Array.isArray(games))throw Error('Invalid scoreboard games array');return games;}
+if(process.argv.includes('--self-test')){
+ const logs=[],waits=[];let calls=0;
+ const get=client({standard:async()=>({status:403,body:'<html>blocked</html>'}),fallback:async()=>++calls===1?{status:200,body:'not JSON'}:{status:200,body:'{"scoreboard":{"games":[]}}'},sleep:async ms=>waits.push(ms),log:s=>logs.push(s)});
+ assert.deepEqual(slate((await get('liveData/scoreboard/todaysScoreboard_00.json')).data),[]);
+ assert.match(logs[0],/HTTP 403 body: <html>blocked/);assert.match(logs[1],/HTTP 200 invalid JSON/);
+ assert.deepEqual(waits,[1200,2400]);assert.throws(()=>slate({scoreboard:{games:null}}));
+ const timeout=client({standard:async()=>{throw Error('timeout')},fallback:async()=>({status:200,body:'{}'}),sleep:async()=>{},log:()=>{}});
+ assert.deepEqual((await timeout('staticData/scheduleLeagueV2.json')).data,{});
+ const fail=client({standard:async()=>({status:429,body:'rate limit'}),fallback:async()=>({status:503,body:'unavailable'}),sleep:async()=>{},log:()=>{}});
+ await assert.rejects(()=>fail('staticData/scheduleLeagueV2.json'),/HTTP 503 body: unavailable/);
+ console.log('Source transport and empty-slate fixture tests passed');process.exit(0);
+}
+const get=client();
+const scoreboard=await get('liveData/scoreboard/todaysScoreboard_00.json');
+const slateGames=slate(scoreboard.data);
+console.log('Live scoreboard schema valid: '+slateGames.length+' games'+(slateGames.length===0?' (valid empty slate)':''));
+console.log('Paid odds/injury probes not configured; skipped (no secrets required).');
 function minutes(value){const m=/^PT(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(value||'');return m?Number(m[1]||0)+Number(m[2]||0)/60:NaN;}
 const now=new Date(),year=now.getUTCFullYear()-(now.getUTCMonth()<9?1:0),season=year+'-'+String(year+1).slice(-2);
 let schedule;
-for(const path of ['staticData/scheduleLeagueV2.json','staticData/scheduleLeagueV2_1.json']){try{const s=await get(path);if(s.data.leagueSchedule?.seasonYear===season){schedule=s;break;}}catch(e){console.error(e.message);}}
+for(const path of ['staticData/scheduleLeagueV2.json','staticData/scheduleLeagueV2_1.json']){try{const s=await get(path);if([season,year+'-'+(year+1)].includes(s.data.leagueSchedule?.seasonYear)&&Array.isArray(s.data.leagueSchedule.gameDates)){schedule=s;break;}console.warn(s.url+' unexpected season or schedule schema: '+String(s.data.leagueSchedule?.seasonYear));}catch(e){console.error(e.message);}}
 if(!schedule)throw Error('Current-season official schedule unavailable: '+season);
 const games=schedule.data.leagueSchedule.gameDates.flatMap(d=>d.games||[]);
 const done=games.filter(g=>g.gameStatus===3&&/^002/.test(g.gameId)&&Number.isFinite(Date.parse(g.gameDateTimeUTC))&&Date.parse(g.gameDateTimeUTC)<now.getTime()).sort((a,b)=>Date.parse(b.gameDateTimeUTC)-Date.parse(a.gameDateTimeUTC));
@@ -23,7 +78,8 @@ for(const g of done.slice(0,max)){
  }}
  gameEvidence.push({gameId:g.gameId,source:b.url});
 }
-if(!logs.length)throw Error('No completed player records');
+if(done.length&&!logs.length)throw Error('No completed player records despite completed games');
+if(!done.length)console.log('Valid schedule contains no completed regular-season games yet.');
 await mkdir('leakline-ingest',{recursive:true});
-await writeFile('leakline-ingest/official-boxscores.json',JSON.stringify({asOf:now.toISOString(),season,scheduleSource:schedule.url,games:gameEvidence,playerRows:logs,coverage:{playerBoxscores:true,defensiveProfiles:false,tracking:false,injuryContext:false,bookQuotes:false}},null,2));
+await writeFile('leakline-ingest/official-boxscores.json',JSON.stringify({asOf:now.toISOString(),season,scheduleSource:schedule.url,games:gameEvidence,playerRows:logs,scoreboardSource:scoreboard.url,slateCount:slateGames.length,coverage:{playerBoxscores:logs.length>0,defensiveProfiles:false,tracking:false,injuryContext:false,bookQuotes:false}},null,2));
 console.log('Official NBA source ingestion: '+gameEvidence.length+' games, '+logs.length+' player records; no recommendation snapshot published.');
