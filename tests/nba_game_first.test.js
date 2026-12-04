@@ -235,3 +235,13 @@ test('manual paired NBA price history is local, exact-line, pregame and timestam
  assert.equal(JSON.parse(map.get(HISTORY_KEY)).length,4);
  map.set(HISTORY_KEY,'invalid');assert.equal(saveQuote(storage,row,{...quote,now:now+180000}).saved,false);assert.equal(map.get(HISTORY_KEY),'invalid');
 });
+
+test('competitive game primary does not promote a conservative history milestone',()=>{
+ const input={...row('example','points'),forecast:23.08,median:26,matchupRating:{score:98,factors:[]},samples:[...Array(580).fill(26),...Array(170).fill(25),...Array(250).fill(15)],selectedLineEvidence:{available:true,side:'over',line:14.5,frequency:.9,sampleKind:'role_adjusted_history',policy:'historical'}};
+ const base=engine.build([input]);assert.equal(base.bestSingle.line,14.5);
+ const result=engine.build([input],{competitivePrimary:true});assert.equal(result.bestSingle.line,25.5);assert.equal(result.bestSingle.score,98);assert.equal(result.bestSingle.probability,.58);assert.equal(result.bestSingle.primaryLineKind,'competitive');assert.equal(result.bestSingle.saferAlternate.line,14.5);assert.equal(result.topThree[0].line,25.5);assert.equal(result.qualifying[0].line,25.5);
+ const noLine={...input,samples:Array(1000).fill(16),forecast:16,median:16};
+ const pass=engine.build([noLine],{competitivePrimary:true});assert.equal(pass.bestSingle,null);assert.equal(pass.topThree.length,0);assert.equal(pass.picks.length,0);assert.equal(pass.qualifying[0].primaryLineKind,'alternate_only');
+ const manual=engine.build([input],{competitivePrimary:true,lines:{[input.key]:19.5}});assert.equal(manual.bestSingle,null);assert.equal(manual.qualifying[0].line,19.5);assert.equal(manual.qualifying[0].primaryLineKind,'manual');
+ assert.equal(engine.build([{...input,matchupRating:{score:79}}],{competitivePrimary:true}).qualifying.length,0);
+});

@@ -70,7 +70,7 @@
   const knownProjection=typeof projection==='number'&&Number.isFinite(projection)&&projection>=0;
   const settlement=settleSummary(outcomeSummary??summarizeSamples(samples),number,direction);
   const parts=['Book '+direction+' '+number+'.'];
-  if(knownProjection){const gap=projection-number;parts.push('Model projection '+projection.toFixed(1)+' ('+(gap>=0?'+':'')+gap.toFixed(1)+' versus the book line).');}
+  if(knownProjection){const gap=projection-number;parts.push('Model projection '+projection.toFixed(1)+' ('+(gap>=0?'+':'')+gap.toFixed(1)+' versus the book line).');if(Math.abs(gap)>Math.min(5,number*.2))parts.push('Large model-to-book discrepancy · review projected minutes, opportunities and availability before relying on this research. Do not lower the book line just to mask the discrepancy.');}
   let win=null,push=null,loss=null;
   if(settlement){
    const {wins,pushes,count}=settlement;

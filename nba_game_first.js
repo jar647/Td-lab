@@ -105,9 +105,22 @@ function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.leng
 function build(rows,options={}){
  const excluded=options.excludedMarkets||[],max=clamp(Math.trunc(Number(options.maxLegs)||5),1,5);
  const minScore=Number.isFinite(Number(options.minScore))?clamp(Number(options.minScore),80,100):80;
- const ranked=(rows||[]).map(r=>candidate(r,excluded,options.lines||{})).filter(r=>r&&r.score>=minScore).sort((a,b)=>b.score-a.score||b.matchupBoost-a.matchupBoost||a.key.localeCompare(b.key));
+ const rank=(a,b)=>b.score-a.score||b.matchupBoost-a.matchupBoost||a.key.localeCompare(b.key);
+ const ranked=(rows||[]).map(raw=>{
+  const original=candidate(raw,excluded,options.lines||{});
+  if(!original||!options.competitivePrimary)return original;
+  if(Object.prototype.hasOwnProperty.call(options.lines||{},raw.key))return {...original,primaryLineKind:'manual'};
+  const competitive=propLines.competitive(original);
+  if(!competitive||competitive.line<propLines.minimum(original.market)-.5)return {...original,primaryLineKind:'alternate_only'};
+  const primary=candidate(raw,excluded,{[raw.key]:competitive.line});
+  if(!primary)return {...original,primaryLineKind:'alternate_only'};
+  return {...primary,primaryLineKind:'competitive',linePolicy:competitive.policy,selectedLineEvidence:{...competitive,available:true,offered:false},saferAlternate:original.line<primary.line&&original.probability>primary.probability?{line:original.line,frequency:original.probability}:null};
+ }).filter(r=>r&&r.score>=minScore).sort(rank);
+ // A conservative milestone is not a competitive primary recommendation.
+ // Keep it visible for explicit research; never silently promote it.
+ const primaryRanked=options.competitivePrimary?ranked.filter(r=>r.primaryLineKind==='competitive'):ranked;
  const picks=[],seen=new Set(),correlations=[],acceptedMasks=[];let wins=null;
- for(const row of ranked){
+ for(const row of primaryRanked){
   if(seen.has(String(row.playerId)))continue;
   if(picks.length&&row.gameId!==picks[0].gameId)continue;
   if(picks.length&&(row.outcomeSetId||picks[0].outcomeSetId)&&row.outcomeSetId!==picks[0].outcomeSetId)continue;
@@ -128,8 +141,8 @@ function build(rows,options={}){
   else wins=hit.slice();
   acceptedMasks.push(hit);seen.add(String(row.playerId));picks.push(row);if(picks.length>=max)break;
  }
- const unique=new Set(),topThree=ranked.filter(r=>!unique.has(r.playerId)&&unique.add(r.playerId)).slice(0,3);
- return {picks,qualifying:ranked,bestSingle:ranked[0]||null,topThree,minScore,correlations,jointHitRate:wins?mean(wins):null,excludedMarkets:excluded,disclaimer:'Experimental simulation frequencies, not calibrated win probabilities or verified sportsbook edges. Ticket frequency is counted from shared game outcomes, never multiplied from individual percentages. Fewer legs are shown when evidence or compatibility is insufficient.'};
+ const unique=new Set(),topThree=primaryRanked.filter(r=>!unique.has(r.playerId)&&unique.add(r.playerId)).slice(0,3);
+ return {picks,qualifying:ranked,bestSingle:primaryRanked[0]||null,topThree,minScore,correlations,jointHitRate:wins?mean(wins):null,excludedMarkets:excluded,disclaimer:'Experimental simulation frequencies, not calibrated win probabilities or verified sportsbook edges. Ticket frequency is counted from shared game outcomes, never multiplied from individual percentages. Fewer legs are shown when evidence or compatibility is insufficient.'};
 }
 function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
  try{
