@@ -11,10 +11,11 @@
   const recent=history.slice(0,5);
   if(!recent.length||recent.some(r=>!r||!keys.every(k=>finite(r[k])&&r[k]>=0)))return null;
   const totals=recent.map(r=>keys.reduce((sum,k)=>sum+r[k],0));
-  return {hits:totals.filter(n=>n>line).length,games:totals.length,totals};
+  const sorted=[...totals].sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);
+  return {hits:totals.filter(n=>n>line).length,games:totals.length,totals,mean:totals.reduce((a,b)=>a+b,0)/totals.length,median:sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2};
  }
  function selectionText(c,line){return 'OVER '+line+' '+label(policy.canonical(c.market)||c.market);}
- function recentText(c,line){const r=recentClears(c,line);return r?'Recent clears '+r.hits+'/'+r.games+' at OVER '+line+' · actual results '+r.totals.join(', '):'Recent exact-line results unavailable';}
+ function recentText(c,line){const r=recentClears(c,line);return r?'Recent clears '+r.hits+'/'+r.games+' at OVER '+line+' · actual results '+r.totals.join(', ')+' · Recent mean '+r.mean.toFixed(1)+' · Recent median '+r.median.toFixed(1):'Recent exact-line results unavailable';}
  function workloadText(c){
   const role=c.roleEvidence||{},v=c.volumeEvidence||{},m=policy.canonical(c.market),parts=[];
   const minutes=c.minutes??role.projectedMinutes;
@@ -32,8 +33,8 @@
   const e=(c.matchupEvidence||[]).find(x=>policy.canonical(x.market)===policy.canonical(c.market)&&finite(x.allowed)&&finite(x.leagueAverage));
   const pos=c.position||e?.position||'Position unavailable',score=finite(c.score)?Math.max(0,Math.min(100,c.score)):0;
   const opposing=e?e.opponent+' allows '+e.allowed.toFixed(1)+' '+label(policy.canonical(c.market)||c.market)+' per game vs '+e.position+' position group (league '+e.leagueAverage.toFixed(1)+')':'Opponent position allowance unavailable';
-  const projection=[finite(c.forecast)?'Mean '+c.forecast.toFixed(1):null,finite(c.median)?'Median '+c.median.toFixed(1):null].filter(Boolean).join(' · ');
-  return '<div class="row"><span class="pill">'+esc(alternateOnly?'ALTERNATE ONLY':badge)+'</span><strong class="score mono">'+score+'<small>/100</small></strong></div>'+
+  const projection=[finite(c.forecast)?'Simulated mean '+c.forecast.toFixed(1):null,finite(c.median)?'Simulated median '+c.median.toFixed(1):null].filter(Boolean).join(' · ');
+  return '<div class="row"><span class="pill">'+esc(alternateOnly?'ALTERNATE ONLY':badge)+'</span><strong class="score mono">'+score+'<small>/100 matchup rank</small></strong></div>'+
    '<h3>'+esc(c.name)+' <span class="pill">'+esc((c.team||'')+' · '+pos)+'</span></h3>'+
    '<p class="statsline">'+esc((c.game?.away||'')+' @ '+(c.game?.home||''))+'</p>'+
    '<p class="nba-top-selection" data-nba-primary-line>'+esc(selectionText(c,line))+'</p><div class="bar"><div style="width:'+score+'%"></div></div>'+
