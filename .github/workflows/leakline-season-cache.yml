@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 40
     env:
       LEAKLINE_SEASON_CACHE_DIR: .leakline-season-cache
-      LEAKLINE_GAME_LIMIT: ${{ inputs.game_limit || '150' }}
+      LEAKLINE_GAME_LIMIT: ${{ inputs.game_limit || '1' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,7 +42,7 @@ jobs:
         run: python scripts/leakline_public_archive.py
       - name: Attempt current official injury report
         run: python scripts/leakline_official_injuries.py || echo 'No fresh complete report; pregame availability remains blocked'
-      - name: Backfill completed games
+      - name: Replay cached season and generate backtest and coverage audit
         run: node scripts/leakline_fetch_nba.mjs
       - name: Persist completed games
         if: always()
