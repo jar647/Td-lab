@@ -134,7 +134,7 @@ function build(rows,options={}){
 function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
  try{
   const model=possessions.build(game,feed,injuries,rosters,now,{context,propRecentRates:true});
-  const simulation=possessions.draws(model,options.count||1000,6472026,{collectPlayerOutcomes:true,playerWorkloadVariation:true});
+  const simulation=possessions.draws(model,options.count||1000,6472026,{collectPlayerOutcomes:true,playerWorkloadVariation:true,onProgress:options.onProgress});
   const positional=matchups.analyze(game,feed,rosters,injuries,now,{model,simulation,context,reuseHistory:true});
   const ratings=new Map(positional.candidates.map(r=>[r.playerId+'|'+r.market+'|'+(r.side||'over'),r]));
   const rows=[],playerReviews=new Map();

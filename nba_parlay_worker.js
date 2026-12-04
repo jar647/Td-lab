@@ -5,7 +5,7 @@ importScripts('./nba_game_context.js?v=nba-sim-availability-1',
  './nba_prop_evidence.js?v=nba-rebuild-evidence-v1',
  './nba_prop_lines.js?v=nba-weighted-parlay-v1',
  './nba_matchup_discovery.js?v=nba-rebuild-evidence-v1',
- './nba_game_first.js?v=nba-rebuild-compact-v1',
+ './nba_game_first.js?v=nba-rebuild-deep-v1',
  './nba_parlay.js?v=nba-rebuild-evidence-v1');
 self.onmessage=function(event){
  const {requestId,feed,rosters,injuries,context,games,now}=event.data||{};
@@ -17,6 +17,20 @@ self.onmessage=function(event){
    return;
   }
   if(!Array.isArray(games)||!Array.isArray(feed?.games)||!Number.isFinite(now))throw Error('Invalid NBA source inputs. Refresh and retry.');
+  if(event.data?.type==='game-analysis'){
+   if(games.length!==1||games[0]?.status!=='STATUS_SCHEDULED'||!Number.isFinite(Date.parse(games[0]?.date))||Date.parse(games[0].date)<=now)throw Error('Select one upcoming NBA matchup.');
+   const game=games[0],count=100000;
+   const result=CookNBAGameFirst.analyze(game,feed,injuries,rosters,context,now,{
+    count,recommendationRowsOnly:true,onProgress:(completed,total)=>{if(completed%5000===0)self.postMessage({type:'draw-progress',requestId,completed,total});}
+   });
+   if(result.reason||!Array.isArray(result.rows)||!result.rows.length)throw Error(result.reason||'No supported game outcome rows.');
+   if(result.rows.some(r=>r.samples?.length!==count||r.distribution?.sampleCount!==count))throw Error('Incomplete deep simulation outcome set.');
+   // Transfer only supported rating-eligible rows; keep manual-line research
+   // possible even if a row has no default alternate. Never alter scores.
+   const rows=result.rows.filter(r=>CookNBAPropLines.recommendationAllowed(r.market,r.side)&&r.eligible===true&&!r.reviewRequired&&Number.isFinite(r.matchupRating?.score)&&r.matchupRating.score>=CookNBAGameFirst.minimumScore(r.market,r.side));
+   self.postMessage({type:'game-analysis',requestId,result:{...result,rows,runCount:count,mode:'deep-props',analyzedRows:result.rows.length}});
+   return;
+  }
   const candidates=[],held=[],diagnostics={gamesAnalyzed:0,modelRows:0,eligibleRows:0,ratedRows:0,qualifiedRows:0,modelUnavailableGames:0};
   const stages={simulated:{},eligible:{},rated:{}};
   const bands={};
