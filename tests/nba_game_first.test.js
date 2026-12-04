@@ -52,6 +52,12 @@ test('actual NBA matchup and game-first engines select the same supported role-b
  for(const r of analysis.rows.filter(r=>r.side==='over')){
   const other=unders.get(r.playerId+'|'+r.market);
   assert(other);assert.equal(r.samples,other.samples,'Both directions must reuse one identical simulation array');
+  assert.equal(r.distribution,other.distribution,'Both directions must share empirical distribution');
+  const sorted=[...r.samples].sort((a,b)=>a-b);
+  const q=p=>{const index=(sorted.length-1)*p;return sorted[Math.floor(index)]+(sorted[Math.ceil(index)]-sorted[Math.floor(index)])*(index%1)};
+  assert.equal(r.median,q(.5));assert.equal(r.distribution.p10,q(.1));assert.equal(r.distribution.p90,q(.9));
+  assert.equal(r.distribution.sampleCount,r.samples.length);
+  assert(r.distribution.p10<=r.median&&r.median<=r.distribution.p90);
  }
 });
 const read=n=>JSON.parse(fs.readFileSync('data/'+n+'.json'));const feed=read('nba_games'),inj=read('nba_injuries'),roster=read('nba_rosters'),context=read('nba_game_context');const now=Math.max(...[feed,inj,roster].map(d=>Date.parse(d.generated_at)))+1000;
