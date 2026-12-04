@@ -159,7 +159,7 @@ function draws(model,count=10000,seed=6472026,options={}){
  const workload=varyWorkload?Object.fromEntries(Object.values(model.teams).flatMap(team=>
   team.players.map(player=>[player.id,workloadFactors(player,team)]))):{};
  const rng=random(seed),defensiveRng=random((seed^0x9E3779B9)>>>0),gauss=()=>Math.sqrt(-2*Math.log(Math.max(1e-12,rng())))*Math.cos(2*Math.PI*rng()),g=model.game,home=[],away=[],players=Object.values(model.teams).flatMap(t=>t.players),sums=Object.fromEntries(players.map(p=>[p.id,{points:0,rebounds:0,assists:0,threes:0,steals:0,blocks:0,stocks:0,minutes:0,played:0}])),legs=(options.legs||[]).slice(0,5),legWins=legs.map(()=>0),pairWins=legs.map(()=>legs.map(()=>0));const playerOutcomes=options.collectPlayerOutcomes?{}:null,collectDefense=!!options.collectPlayerOutcomes||legs.some(l=>(LEG_FIELDS[norm(l.market)]||[]).some(k=>k==='steals'||k==='blocks'));let allWin=0,overtime=0,overtimePeriods=0,blowouts=0;
- const choose=(ps,weight,exclude)=>{const values=ps.map(p=>p.id===exclude?0:Math.max(0,weight(p))),sum=values.reduce((a,b)=>a+b,0);if(!sum)return null;let n=rng()*sum;for(let i=0;i<ps.length;i++){n-=values[i];if(n<=0)return ps[i]}return ps.at(-1)};
+ const prepareChoice=(ps,weight,exclude)=>{const values=ps.map(p=>p.id===exclude?0:Math.max(0,weight(p))),sum=values.reduce((a,b)=>a+b,0);return ()=>{if(!sum)return null;let n=rng()*sum;for(let i=0;i<ps.length;i++){n-=values[i];if(n<=0)return ps[i]}return ps.at(-1)};};
  const legPlayers=legs.map(leg=>{const matches=players.filter(p=>leg.player_id?String(p.id)===String(leg.player_id):norm(p.name)===norm(leg.player));if(matches.length!==1||!LEG_FIELDS[norm(leg.market)]||!['over','under'].includes(String(leg.side).toLowerCase())||!Number.isFinite(Number(leg.line))||leg.line===null||String(leg.line).trim()==='')throw Error('Saved simulator leg has an unsupported player, market, side or line');const candidate=matches[0],fields=LEG_FIELDS[norm(leg.market)];if(fields.some(k=>k==='steals'&&candidate.stl===null||k==='blocks'&&candidate.blk===null))throw Error('Defensive prop requires recorded STL and BLK history');return candidate;});
  // Balanced participation combinations are sensitivity scenarios, not injury probabilities.
  const noise=options.researchNoiseScale??1;
@@ -185,16 +185,17 @@ function draws(model,count=10000,seed=6472026,options={}){
     const weights=Object.fromEntries(s.active.map(p=>[p.id,s.minutes[p.id]*(qIndex>=0&&p.quarterWeights?Math.max(.05,p.quarterWeights[qIndex])/(Math.max(.1,p.quarterWeights.reduce((a,b)=>a+b,0))/4):1)*(large?(s.minutes[p.id]>=28?.8:1.15):1)]));const lower={},upper={};for(const p of s.active){const spent=s.stats[p.id].minutes,remaining=s.minutes[p.id]-spent;lower[p.id]=qIndex>=0&&!large?Math.max(0,remaining-12*(3-qIndex)):0;upper[p.id]=qIndex>=0?Math.max(0,Math.min(12,large?(p.minutesLimit??40)-spent:remaining)):Math.max(0,Math.min(duration,(p.minutesLimit??Infinity)-spent));}s.periodMinutes=boundedMinutes(weights,lower,upper,5*duration);if(!s.periodMinutes)throw Error('Unsupported period rotation');for(const p of s.active)s.stats[p.id].minutes+=s.periodMinutes[p.id];
    }
    for(const team of [g.home,g.away]){const s=states[team],d=states[team===g.home?g.away:g.home];s.matchupDeltas=Object.fromEntries(s.active.map(p=>[p.id,contextAPI?contextAPI.defensiveDelta(p,d.active,d.periodMinutes):null]));}
+   for(const team of [g.home,g.away]){const s=states[team],mins=p=>s.periodMinutes[p.id];s.choices={fg:prepareChoice(s.active,p=>mins(p)*p.fga),ft:prepareChoice(s.active,p=>mins(p)*p.fta),orb:prepareChoice(s.active,p=>mins(p)*p.orb),drb:prepareChoice(s.active,p=>mins(p)*p.drb),ast:Object.fromEntries(s.active.map(p=>[p.id,prepareChoice(s.active,x=>mins(x)*x.ast,p.id)]))};}
    const possessions=research?.distributePace&&qIndex>=0
     ?Math.round(pace*(qIndex+1)/4)-Math.round(pace*qIndex/4)
     :Math.round(pace*duration/48);
    for(let n=0;n<possessions;n++)for(const team of [g.home,g.away]){
     const s=states[team],d=states[team===g.home?g.away:g.home],mins=p=>s.periodMinutes[p.id],restPenalty=s.rest<1.3?(.005+(s.venueChanged?.0025:0)):0,context=clamp(s.venueShift*.25+s.strength+(team===g.home?.004:-.004)-restPenalty,-.025,.025);
     const turn=(s.turnover+d.forceTurnover)/2,ftTrip=(s.ftTrips+d.allowFT)/2;
-    const rebound=()=>{if(rng()>(s.liveRebound+d.allowLiveRebound)/2)return false;const offensive=rng()<s.orb,t=offensive?s:d,p=choose(t.active,p=>t.periodMinutes[p.id]*(offensive?p.orb:p.drb));if(p)t.stats[p.id].rebounds++;return offensive};
+    const rebound=()=>{if(rng()>(s.liveRebound+d.allowLiveRebound)/2)return false;const offensive=rng()<s.orb,t=offensive?s:d,p=(offensive?t.choices.orb:t.choices.drb)();if(p)t.stats[p.id].rebounds++;return offensive};
     const event=rng();if(event<turn){s.turnovers++;continue;}
     if(event<turn+ftTrip){
-     const p=choose(s.active,p=>mins(p)*p.fta);
+     const p=s.choices.ft();
      let retained=false;
      if(p)for(let k=0;k<2;k++){
       if(rng()<p.ft){s.stats[p.id].points++;s.score++}
@@ -203,8 +204,8 @@ function draws(model,count=10000,seed=6472026,options={}){
      if(!research?.continueAfterFTRebound||!retained)continue;
     }
     for(let attempt=0;attempt<5;attempt++){
-     const p=choose(s.active,p=>mins(p)*p.fga);if(!p)break;const three=rng()<p.tpa/Math.max(.001,p.fga),zone=!three&&p.rimShare!==null&&d.rimDefense!==null&&d.midDefense!==null?(rng()<p.rimShare?'rim':'mid'):null,teamDefense=three?d.threeDefense:zone==='rim'?d.rimDefense:zone==='mid'?d.midDefense:d.twoDefense,tracked=s.matchupDeltas[p.id],defense=tracked===null?teamDefense:.8*teamDefense+.2*tracked,shooting=(three?p.three:zone==='rim'?p.rimFG:zone==='mid'?p.midFG:p.two)+defense,chance=clamp(shooting+s.heat+sharedHeat+context+(model.strengthAnchor?.shotOffsets?.[team]||0),.12,.85);
-     if(rng()<chance){const pts=three?3:2;s.stats[p.id].points+=pts;if(three)s.stats[p.id].threes++;s.score+=pts;if(rng()<s.assist){const helper=choose(s.active,x=>mins(x)*x.ast,p.id);if(helper)s.stats[helper.id].assists++}break;}
+     const p=s.choices.fg();if(!p)break;const three=rng()<p.tpa/Math.max(.001,p.fga),zone=!three&&p.rimShare!==null&&d.rimDefense!==null&&d.midDefense!==null?(rng()<p.rimShare?'rim':'mid'):null,teamDefense=three?d.threeDefense:zone==='rim'?d.rimDefense:zone==='mid'?d.midDefense:d.twoDefense,tracked=s.matchupDeltas[p.id],defense=tracked===null?teamDefense:.8*teamDefense+.2*tracked,shooting=(three?p.three:zone==='rim'?p.rimFG:zone==='mid'?p.midFG:p.two)+defense,chance=clamp(shooting+s.heat+sharedHeat+context+(model.strengthAnchor?.shotOffsets?.[team]||0),.12,.85);
+     if(rng()<chance){const pts=three?3:2;s.stats[p.id].points+=pts;if(three)s.stats[p.id].threes++;s.score+=pts;if(rng()<s.assist){const helper=s.choices.ast[p.id]();if(helper)s.stats[helper.id].assists++}break;}
      s.missedFG++;if(!rebound())break;
     }
    }
