@@ -13,6 +13,7 @@ import playerFit from '../leakline_nba_fit.js';
 import matchupData from '../leakline_nba_matchups.js';
 import pregameData from '../leakline_nba_pregame.js';
 import rosterData from '../leakline_nba_roster.js';
+import workloadData from '../leakline_nba_workload.js';
 import {openCache,select} from './leakline_season_cache.mjs';
 const base='https://cdn.nba.com/static/json/';
 const headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36','Referer':'https://www.nba.com/','Origin':'https://www.nba.com','Accept':'application/json, text/plain, */*'};
@@ -148,6 +149,9 @@ for(const g of games.filter(g=>g.gameStatus===1&&Date.parse(g.gameDateTimeUTC)>D
 const pregame=pregameData.build({games,playerRows:coreRows,report:officialInjuries,rosters:rosterEvidence,dailyRosters:archiveEvidence?.rosters??[],asOf:new Date().toISOString()});
 console.log('Pregame context: '+pregame.teams.length+' team-game schedules, '+pregame.matchedStatuses+' matched official injury statuses, '+pregame.unmatchedStatuses+' unmatched, daily roster teams: '+pregame.dailyRosterTeams+', report fresh: '+pregame.reportFresh);
 await writeFile('leakline-ingest/pregame-context.json',JSON.stringify(pregame,null,2));
+const workload=workloadData.build({playerRows:coreRows,pregame,season,asOf:pregame.asOf});
+console.log('Workload baseline: '+workload.estimates.length+' upcoming players; '+workload.blocked.length+' blocked; not adjusted predictions');
+await writeFile('leakline-ingest/workload-evidence.json',JSON.stringify(workload,null,2));
 let trackingCache=null;
 try{
  const cache=JSON.parse(await readFile(process.env.LEAKLINE_TRACKING_CACHE||'data/leakline_tracking_cache.json','utf8'));
@@ -176,7 +180,7 @@ if(archiveIndex)for(const g of games.filter(x=>x.gameStatus===1&&Date.parse(x.ga
  for(const playerId of ids){const r=archiveIndex.injuryFor({gameId:g.gameId,playerId,teamId:team.teamId,asOf:now.toISOString(),tipoff:g.gameDateTimeUTC});if(r)archiveInjuries.push(r);}
  }}
 console.log('Normalized defensive rows: '+normalized.rows.length+'; fresh upcoming archive injury reports: '+archiveInjuries.length);
-await writeFile('leakline-ingest/core-evidence.json',JSON.stringify({asOf:now.toISOString(),season,playerRows:coreRows,playerProfiles:profiles,roleScreens,defensiveGames,defenseRows:normalized.rows,zoneRows,matchups,defenseRejected:normalized.rejected,scheduleCoverage,issues:coreIssues,trackingCache,injuryEvidence,officialInjuries,rosterEvidence,pregame,archiveInjuries,coverage:{injuryReports:!!injuryEvidence?.rows?.length,archivePositionRows:archiveEvidence?.positions?.length??0,freshArchiveInjuries:archiveInjuries.length,boxPbp:coreRows.length>0,positionGames:defensiveGames.length,tracking:!!trackingCache,completedGames:done.length,processedGames:gameEvidence.length,newGames:selected.length},recommendationReady:false},null,2));
+await writeFile('leakline-ingest/core-evidence.json',JSON.stringify({asOf:now.toISOString(),season,playerRows:coreRows,playerProfiles:profiles,roleScreens,defensiveGames,defenseRows:normalized.rows,zoneRows,matchups,defenseRejected:normalized.rejected,scheduleCoverage,issues:coreIssues,trackingCache,injuryEvidence,officialInjuries,rosterEvidence,pregame,workload,archiveInjuries,coverage:{injuryReports:!!injuryEvidence?.rows?.length,archivePositionRows:archiveEvidence?.positions?.length??0,freshArchiveInjuries:archiveInjuries.length,boxPbp:coreRows.length>0,positionGames:defensiveGames.length,tracking:!!trackingCache,completedGames:done.length,processedGames:gameEvidence.length,newGames:selected.length},recommendationReady:false},null,2));
 console.log('Core evidence: '+coreRows.length+' player rows, '+defensiveGames.length+' fully assigned team-games, '+coreIssues.length+' evidence gaps');
 if(process.argv.includes('--advanced')){
  const evidence={asOf:now.toISOString(),season,feeds:{},failures:[],recommendationReady:false};
