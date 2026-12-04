@@ -4,7 +4,8 @@ const defense=require('./leakline_nba_defense');
 const profiles=require('./leakline_nba_player_profiles');
 const fit=require('./leakline_nba_fit');
 const finite=Number.isFinite;
-const day=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
+const day=t=>formatter.format(new Date(t));
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 const actual=(r,m)=>m==='PRA'?['PTS','REB','AST'].every(k=>finite(r[k])&&r[k]>=0)?r.PTS+r.REB+r.AST:NaN:r[m];
 function summarize(rows){
@@ -19,13 +20,15 @@ function build({games,playerRows,defenseRows,season,asOf}){
  const gameIndex=new Map(completed.map(g=>[g.gameId,g]));if(gameIndex.size!==completed.length)throw Error('Duplicate backtest game');
  const eligible=playerRows.filter(r=>r.season===season&&r.verified===true&&r.source&&r.playerId&&gameIndex.has(r.gameId)&&finite(r.minutes)&&r.minutes>0&&finite(Date.parse(r.date))&&Date.parse(r.date)===Date.parse(gameIndex.get(r.gameId).gameDateTimeUTC));
  const ids=new Set();for(const r of eligible){const k=JSON.stringify([r.gameId,r.playerId]);if(ids.has(k))throw Error('Duplicate backtest player game');ids.add(k);}
- const dates=[...new Set(eligible.map(r=>day(r.date)))].sort(),predictions=[];
+ const gameDays=new Map(completed.map(g=>[g.gameId,day(g.gameDateTimeUTC)]));
+ const byDay=new Map(),defenseByDay=new Map();
+ for(const r of eligible){const d=gameDays.get(r.gameId);if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(r);}
+ for(const r of defenseRows){if(!gameIndex.has(r.gameId)||Date.parse(r.date)!==Date.parse(gameIndex.get(r.gameId).gameDateTimeUTC))continue;const d=gameDays.get(r.gameId);if(!defenseByDay.has(d))defenseByDay.set(d,[]);defenseByDay.get(d).push(r);}
+ const dates=[...new Set([...byDay.keys(),...defenseByDay.keys()])].sort(),predictions=[],past=[],priorDefense=[];
  for(const d of dates){
- const past=eligible.filter(r=>day(r.date)<d);
- if(!past.length)continue;
- const targets=eligible.filter(r=>day(r.date)===d);
+ const targets=byDay.get(d)||[],todayDefense=defenseByDay.get(d)||[];
+ if(!past.length||!targets.length){past.push(...targets);priorDefense.push(...todayDefense);continue;}
  const cutoff=new Date(Math.min(...targets.map(r=>Date.parse(r.date)))).toISOString();
- const priorDefense=defenseRows.filter(r=>finite(Date.parse(r.date))&&day(r.date)<d&&gameIndex.has(r.gameId));
  const priorProfiles=profiles.build(past,{season,asOf:cutoff});
  const index=new Map(priorProfiles.map(p=>[JSON.stringify([p.team,String(p.playerId)]),p])),rankCache=new Map();
  const getRank=(p,opp,m,profile)=>{
@@ -48,6 +51,7 @@ function build({games,playerRows,defenseRows,season,asOf}){
  predictions.push({gameId:target.gameId,date:d,playerId:target.playerId,team:target.team,opponent:opp,market,actual:y,baselineProjection:baseline,matchupProjection:match?baseline*(1+dRank.leak):null,historyGames:p.sampleGames,minutesProjection:minutes,actualMinutes:target.minutes});
  }
  }
+ past.push(...targets);priorDefense.push(...todayDefense);
  }
  return {season,asOf,method:'Walk-forward by Eastern calendar date; prior played games only; no target-game stats in predictors; conditional on players who actually played; provisional primary-position proxies; no odds or injury-adjusted predictions',coverageNote:'Diagnostic only: prior defense ranks require 30 teams and 15 observed games each, but may omit missing scheduled games; not a production coverage waiver',markets:Object.fromEntries(engine.markets.map(m=>[m,summarize(predictions.filter(r=>r.market===m))])),predictionCount:predictions.length,pairedCount:predictions.filter(r=>finite(r.matchupProjection)).length,predictions,recommendationReady:false};
 }
