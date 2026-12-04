@@ -23,7 +23,7 @@ context.CookNBAPossessions.draws=(model,count,...rest)=>{draws++;assert.equal(co
  assert(entry.stocks.every((v,i)=>v===entry.steals[i]+entry.blocks[i]),'Stocks must equal steals plus blocks within each same-game draw');
  assert(entry.steals.every(v=>Number.isInteger(v)&&v>=0)&&entry.blocks.every(v=>Number.isInteger(v)&&v>=0));
  checkedDefensiveDraws=true;return simulation};
-context.CookNBAGameFirst.analyze=(game,...rest)=>{analyzed++;assert.equal(game.id,future.id,'Started games must be skipped before engine execution');return actualAnalyze(game,...rest)};
+context.CookNBAGameFirst.analyze=(game,...rest)=>{analyzed++;assert.equal(game.id,future.id,'Started games must be skipped before engine execution');assert.equal(rest.at(-1).recommendationRowsOnly,true,'User-facing slate uses compact recommendation mode');const result=actualAnalyze(game,...rest);assert(result.rows.every(r=>context.CookNBAPropLines.recommendationAllowed(r.market,r.side)));return result};
 context.self.onmessage({data:{requestId:17,feed,rosters,injuries,context:null,games:[future,closed],now:clock}});
 assert.equal(analyzed,1);assert.equal(draws,1,'The worker runs the existing shared-outcome simulation once for the fixture');
 assert(checkedDefensiveDraws,'Defensive stats must be simulated from recorded STL and BLK counts');

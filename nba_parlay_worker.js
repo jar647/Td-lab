@@ -5,7 +5,7 @@ importScripts('./nba_game_context.js?v=nba-sim-availability-1',
  './nba_prop_evidence.js?v=nba-rebuild-evidence-v1',
  './nba_prop_lines.js?v=nba-weighted-parlay-v1',
  './nba_matchup_discovery.js?v=nba-rebuild-evidence-v1',
- './nba_game_first.js?v=nba-rebuild-evidence-v1',
+ './nba_game_first.js?v=nba-rebuild-compact-v1',
  './nba_parlay.js?v=nba-rebuild-evidence-v1');
 self.onmessage=function(event){
  const {requestId,feed,rosters,injuries,context,games,now}=event.data||{};
@@ -24,7 +24,7 @@ self.onmessage=function(event){
   const increment=(stage,market)=>{const key=CookNBAPropLines.canonical(market)||String(market||'unknown').toLowerCase();stages[stage][key]=(stages[stage][key]||0)+1;};
   games.forEach((game,index)=>{
    if(game.status!=='STATUS_SCHEDULED'||Date.parse(game.date)<=now)return;
-   const result=CookNBAGameFirst.analyze(game,feed,injuries,rosters,context,now,{count:CookNBAGameFirst.BOARD_RUNS});
+   const result=CookNBAGameFirst.analyze(game,feed,injuries,rosters,context,now,{count:CookNBAGameFirst.BOARD_RUNS,recommendationRowsOnly:true});
    diagnostics.gamesAnalyzed++;
    const sourceRows=result.rows||[];
    recordBands(result.scoreBands);
@@ -41,7 +41,7 @@ self.onmessage=function(event){
    const rows=sourceRows.map(row=>CookNBAGameFirst.candidate(row)).filter(Boolean);
    diagnostics.qualifiedRows+=rows.length;
    candidates.push(...rows);
-   if(!rows.length)held.push({gameId:String(game.id),reason:result.reason||'No supported OVER or UNDER matchup meets 80/100.'});
+   if(!rows.length)held.push({gameId:String(game.id),reason:result.reason||'No supported OVER matchup meets 80/100.'});
    self.postMessage({type:'progress',requestId,completed:index+1,total:games.length});
   });
   diagnostics.marketStages=stages;
