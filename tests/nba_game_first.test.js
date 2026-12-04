@@ -48,6 +48,11 @@ test('actual NBA matchup and game-first engines select the same supported role-b
  const ticket=engine.build(analysis.rows);assert(ticket.bestSingle);const leading=analysis.rows.find(r=>r.key===ticket.bestSingle.key);assert(leading?.selectedLineEvidence?.available);assert(ticket.bestSingle.line<=leading.selectedLineEvidence.line,'Default line cannot exceed the supported history selection');assert(ticket.bestSingle.probability>=.5,'Default role-supported line must also pass the simulation floor');
  assert.equal(ticket.bestSingle.probability,ticket.bestSingle.samples.filter(x=>ticket.bestSingle.side==='under'?x<ticket.bestSingle.line:x>ticket.bestSingle.line).length/1000);
  assert(analysis.rows.every(r=>r.samples.length===1000&&r.outcomeSetId===analysis.rows[0].outcomeSetId));
+ const unders=new Map(analysis.rows.filter(r=>r.side==='under').map(r=>[r.playerId+'|'+r.market,r]));
+ for(const r of analysis.rows.filter(r=>r.side==='over')){
+  const other=unders.get(r.playerId+'|'+r.market);
+  assert(other);assert.equal(r.samples,other.samples,'Both directions must reuse one identical simulation array');
+ }
 });
 const read=n=>JSON.parse(fs.readFileSync('data/'+n+'.json'));const feed=read('nba_games'),inj=read('nba_injuries'),roster=read('nba_rosters'),context=read('nba_game_context');const now=Math.max(...[feed,inj,roster].map(d=>Date.parse(d.generated_at)))+1000;
 // Published snapshots update independently. Assess the actual timestamps; a
