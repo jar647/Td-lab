@@ -36,7 +36,7 @@ def iso(value):
     return value.isoformat() if hasattr(value, "isoformat") else str(value)
 
 def main():
-    report = {"asOf": NOW.isoformat(), "season": f"{YEAR-1}-{str(YEAR)[-2:]}", "positions": [], "injuries": [], "rosters": [], "failures": [], "recommendationReady": False}
+    report = {"asOf": NOW.isoformat(), "season": f"{YEAR-1}-{str(YEAR)[-2:]}", "positions": [], "injuries": [], "rosters": [], "rosterPositions": [], "failures": [], "recommendationReady": False}
     try:
         url, rows = read_table(f"dunksandthrees/epm_daily/season={YEAR}/data.parquet", ["season","as_of_date","season_type","player_id","team_id","position"])
         seen = set()
@@ -83,6 +83,16 @@ def main():
         names = {str(r["player_id"]): r["name"] for r in name_rows if r["season"] == YEAR and r["player_id"] and r["name"]}
         today = NOW.astimezone(__import__("zoneinfo").ZoneInfo("America/New_York")).date()
         eligible = [r for r in roster_rows if r["season"] == YEAR and r["team_id"] and dt.date.fromisoformat(iso(r["as_of_date"])) <= today]
+        pos_seen = set()
+        for r in eligible:
+            if not r["player_id"] or r["position"] not in POSITIONS:
+                continue
+            key = (str(r["player_id"]), str(r["team_id"]), iso(r["as_of_date"]))
+            if key in pos_seen:
+                raise ValueError("Duplicate daily roster position row")
+            pos_seen.add(key)
+            report["rosterPositions"].append({"playerId":key[0],"teamId":key[1],"date":key[2],"position":r["position"],"source":roster_url,"method":"Archived roster listed position"})
+        print("Exact five-position daily roster records:", len(report["rosterPositions"]))
         dates = sorted({iso(r["as_of_date"]) for r in eligible},reverse=True)
         if not dates:
             raise ValueError("No roster snapshot")
