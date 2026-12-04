@@ -155,3 +155,27 @@ test('price movement separates vig from fair probability and rejects incomparabl
  const symmetric=engine.priceMovement(pick,prior,{...latest,over:-120,under:-120},asOf);
  assert(symmetric);assert.equal(symmetric.noVigOverChange,0);assert(symmetric.overroundChange>0);
 });
+
+test('alternate-line risk flags describe downside and workload without changing matchup score',()=>{
+ const input={...row('trap'),median:10.5,distribution:{p10:4.5,p90:13.3,sampleCount:8},volumeEvidence:{minutesCV:.25}};
+ const standard=engine.candidate(input);
+ const lower=engine.candidate(input,[],{[input.key]:6.5});
+ assert(standard);assert(lower);
+ assert.equal(standard.line,8.5);
+ assert.equal(lower.probability,7/8);
+ assert.equal(lower.score,standard.score);
+ assert.equal(lower.matchupQuality,standard.matchupQuality);
+ assert.equal(lower.trapEvidence.referenceLine,standard.line);
+ assert.equal(lower.trapEvidence.belowReference,true);
+ assert.equal(lower.trapEvidence.pricingStatus,'UNPRICED');
+ assert.equal(lower.trapEvidence.calibrated,false);
+ const flags=lower.trapEvidence.flags.map(x=>x.code);
+ for(const code of ['LOWER_THAN_RESEARCH_LINE','DOWNSIDE_EXPOSURE','VARIABLE_MINUTES','HIGH_FREQUENCY_UNPRICED'])assert(flags.includes(code),code);
+ assert(!standard.trapEvidence.flags.some(x=>x.code==='LOWER_THAN_RESEARCH_LINE'||x.code==='HIGH_FREQUENCY_UNPRICED'));
+ const unknown=engine.candidate(row('unknown'));
+ assert(unknown);assert(!unknown.trapEvidence.flags.some(x=>x.code==='VARIABLE_MINUTES'||x.code==='DOWNSIDE_EXPOSURE'));
+ const stable=engine.candidate({...input,volumeEvidence:{minutesCV:.05}},[],{[input.key]:6.5});
+ assert(stable);assert(!stable.trapEvidence.flags.some(x=>x.code==='VARIABLE_MINUTES'));
+ assert.equal(stable.score,lower.score);
+ assert.equal(engine.candidate({...input,matchupRating:{score:79}},[],{[input.key]:6.5}),null);
+});
