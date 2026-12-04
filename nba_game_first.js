@@ -21,6 +21,23 @@ function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.leng
   const fair=over/(over+under),conditionalWin=win/(win+lossFrequency),profit=quote.over<0?100/-quote.over:quote.over/100;
   return {book:quote.book,observedAt:quote.observedAt,line:quote.line,overOdds:quote.over,underOdds:quote.under,noVigOver:fair,overround:over+under-1,conditionalWin,edge:conditionalWin-fair,expectedReturn:win*profit-lossFrequency};
  }
+ // Compare observed quotes only for the same recommendation, book and line.
+ // A change in the overround is distinct from a change in fair probability.
+ function priceMovement(row,previous,current,asOf){
+  if(!row?.key||!previous||!current||previous.key!==row.key||current.key!==row.key||
+     previous.book!==current.book||!Number.isFinite(asOf))return null;
+  const earlier=Date.parse(previous.observedAt),later=Date.parse(current.observedAt);
+  if(!Number.isFinite(earlier)||!Number.isFinite(later)||earlier>=later||later>asOf)return null;
+  const tip=Date.parse(row.game?.date);
+  if(Number.isFinite(tip)&&later>=tip)return null;
+  const before=marketValue(row,previous),after=marketValue(row,current);
+  if(!before||!after)return null;
+  return {key:row.key,book:after.book,line:row.line,from:before.observedAt,to:after.observedAt,
+   elapsedMinutes:(later-earlier)/60000,overOddsBefore:before.overOdds,overOddsAfter:after.overOdds,
+   underOddsBefore:before.underOdds,underOddsAfter:after.underOdds,
+   overroundChange:after.overround-before.overround,noVigOverChange:after.noVigOver-before.noVigOver,
+   currentQuoteAgeMinutes:(asOf-later)/60000};
+ }
  function candidate(row,excluded=[],lines={}){
  if(row)row={...row,side:String(row.side||'over').toLowerCase()};
  if(row?.matchupRating?.side&&row.matchupRating.side!==row.side)return null;
@@ -191,5 +208,5 @@ function expandedOpportunity(row,line,feed,injuries,rosters,context,now){
  if(!values||values.length!==row.samples.length)throw Error('The expanded simulation is unavailable.');
  return {line,baseline:chance(row,line),expanded:chance({...row,samples:values},line),baselineMean:mean(row.samples),expandedMean:mean(values)};
 }
-return {BOARD_RUNS,minimumScore:propLines.minimumScore,chance,marketValue,candidate,build,analyze,opportunityEvidence,expandedOpportunity,markets};
+return {BOARD_RUNS,minimumScore:propLines.minimumScore,chance,marketValue,priceMovement,candidate,build,analyze,opportunityEvidence,expandedOpportunity,markets};
 });
