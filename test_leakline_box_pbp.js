@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict');
+const {build,possessionEstimate}=require('./leakline_nba_box_pbp');
+const normalize=require('./leakline_nba_defense_data');
+const pos=['PG','SG','SF','PF','C'];
+const stat={fieldGoalsAttempted:10,fieldGoalsMade:5,freeThrowsAttempted:0,reboundsOffensive:1,reboundsTotal:5,turnovers:1,assists:3,threePointersAttempted:2,threePointersMade:1,points:11,minutes:'PT48M00.00S'};
+function team(n){return {teamId:n,teamTricode:'T'+n,statistics:Object.fromEntries(Object.entries(stat).filter(([k])=>k!=='minutes').map(([k,v])=>[k,5*v])),players:pos.map((position,i)=>({personId:10*n+i,name:'Fixture',played:'1',position,statistics:{...stat}}))};}
+const game={gameId:'G1',gameStatus:3,homeTeam:team(1),awayTeam:team(2)};
+let number=0;const actions=[...game.homeTeam.players,...game.awayTeam.players].flatMap(p=>Array.from({length:10},(_,i)=>({actionNumber:++number,personId:p.personId,isFieldGoal:1,actionType:i<2?'3pt':'2pt',shotResult:[0,2,3,4,5].includes(i)?'Made':'Missed',shotDistance:i<2?25:3})));
+const input={game,actions,boxSource:'fixture box',pbpSource:'fixture pbp',date:'2026-11-01T00:00:00Z',season:'2026-27'};
+const r=build(input);
+assert.equal(r.playerRows.length,10);assert.equal(r.defensiveGames.length,2);assert.equal(r.issues.length,0);
+assert.equal(r.playerRows[0].proxy.rebPct,10);assert.equal(r.playerRows[0].proxy.astPct,15);assert.equal(r.playerRows[0].proxy.threeShare,.2);assert.equal(r.playerRows[0].proxy.shotMix.rim,8);
+assert.equal(possessionEstimate(game.homeTeam.statistics),50);
+const d=normalize.build(r.defensiveGames,{season:input.season,asOf:'2026-12-01T00:00:00Z'});
+assert.equal(d.rows.length,50);assert.equal(d.rows.find(x=>x.team==='T2'&&x.position==='PG'&&x.market==='PRA').allowed,19);
+const bad=structuredClone(input);bad.game.homeTeam.players[0].position='G';
+assert.equal(build(bad).defensiveGames.length,1);assert.equal(build({...bad,positionMap:{'10':{verified:true,gameId:'G1',source:'fixture lineup',position:'PG'}}}).defensiveGames.length,2);
+const wrong=build({...input,actions:actions.slice(1)});assert.equal(wrong.playerRows[0].proxy.shotMix,null);
+assert.throws(()=>build({...input,actions:[...actions,actions[0]]}),/duplicate PBP shot/);
+console.log('LeakLine core box-score and play-by-play fixture tests passed');
