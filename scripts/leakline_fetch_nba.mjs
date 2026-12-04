@@ -83,3 +83,26 @@ if(!done.length)console.log('Valid schedule contains no completed regular-season
 await mkdir('leakline-ingest',{recursive:true});
 await writeFile('leakline-ingest/official-boxscores.json',JSON.stringify({asOf:now.toISOString(),season,scheduleSource:schedule.url,games:gameEvidence,playerRows:logs,scoreboardSource:scoreboard.url,slateCount:slateGames.length,coverage:{playerBoxscores:logs.length>0,defensiveProfiles:false,tracking:false,injuryContext:false,bookQuotes:false}},null,2));
 console.log('Official NBA source ingestion: '+gameEvidence.length+' games, '+logs.length+' player records; no recommendation snapshot published.');
+
+if(process.argv.includes('--advanced')){
+ const evidence={asOf:now.toISOString(),season,feeds:{},failures:[],recommendationReady:false};
+ const tracking=(measure)=>({College:'',Conference:'',Country:'',DateFrom:'',DateTo:'',Division:'',DraftPick:'',DraftYear:'',GameScope:'',Height:'',LastNGames:0,LeagueID:'00',Location:'',Month:0,OpponentTeamID:0,Outcome:'',PORound:0,PerMode:'Totals',PlayerExperience:'',PlayerOrTeam:'Player',PlayerPosition:'',PtMeasureType:measure,Season:season,SeasonSegment:'',SeasonType:'Regular Season',StarterBench:'',TeamID:0,VsConference:'',VsDivision:'',Weight:''});
+ const endpoint=(name,params)=>'https://stats.nba.com/stats/'+name+'?'+new URLSearchParams(params);
+ function table(payload,required){const sets=payload?.resultSets??payload?.resultSet;const all=Array.isArray(sets)?sets:[sets];const t=all.find(x=>Array.isArray(x?.headers)&&required.every(k=>x.headers.includes(k)));if(!t||!Array.isArray(t.rowSet)||!t.rowSet.length||new Set(t.headers).size!==t.headers.length||t.rowSet.some(r=>!Array.isArray(r)||r.length!==t.headers.length))throw Error('Missing or malformed table: '+required.join(','));return t.rowSet.map(r=>Object.fromEntries(t.headers.map((k,i)=>[k,r[i]])));}
+ const specs=[
+ ['passing',endpoint('leaguedashptstats',tracking('Passing')),['PLAYER_ID','TEAM_ID','GP','MIN','POTENTIAL_AST']],
+ ['rebounding',endpoint('leaguedashptstats',tracking('Rebounding')),['PLAYER_ID','TEAM_ID','GP','MIN','REB_CHANCES']],
+ ['catchShoot',endpoint('leaguedashptstats',tracking('CatchShoot')),['PLAYER_ID','TEAM_ID','GP','MIN','CATCH_SHOOT_FG3A']],
+ ['defensiveSpotUp',endpoint('synergyplaytypes',{LeagueID:'00',PerMode:'Totals',PlayType:'Spotup',PlayerOrTeam:'T',SeasonType:'Regular Season',SeasonYear:season,TypeGrouping:'defensive'}),['TEAM_ID','GP','POSS','PTS','PPP']]
+ ];
+ for(const [name,url,required] of specs){
+ try{const response=await get(url);const rows=table(response.data,required);
+ if(rows.some(r=>required.some(k=>!Number.isFinite(r[k])||r[k]<0)))throw Error('Invalid required numeric fields');
+ if(name==='defensiveSpotUp'&&new Set(rows.map(r=>r.TEAM_ID)).size!==30)throw Error('Incomplete league coverage');
+ evidence.feeds[name]={source:url,rows};console.log(name+': '+rows.length+' validated source rows');
+ }catch(e){evidence.failures.push({name,source:url,error:e.message});console.warn(name+': '+e.message);}
+ }
+ await writeFile('leakline-ingest/advanced-source-probe.json',JSON.stringify(evidence,null,2));
+ if(evidence.failures.length)throw Error('Advanced sources incomplete: '+evidence.failures.map(x=>x.name).join(', '));
+ console.log('Advanced source connectivity passed; positional per-100 and lineup regime integration still required.');
+}
