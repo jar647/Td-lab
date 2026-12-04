@@ -51,3 +51,13 @@ assert(engine.dualScore({...strong,defense:0}).score>=80);
 assert(engine.dualScore({...strong,defense:-1}).score<engine.dualScore({...strong,defense:0}).score);
 assert(engine.dualScore({defense:0,opportunity:.2,form:.2,stability:.2,coverage:.5}).score<80);
 assert(engine.dualScore({...strong,defense:1.5}).score===100);
+
+// NFL-style candidate: balanced evidence, bounded adjustments, no missing-data fabrication.
+const balanced={production:1.25,opportunity:1.25,allowance:1.25,exposure:1.25,trend:1,minutes:28};
+assert.equal(engine.nflStyleScore(balanced).score,100);
+assert.equal(engine.nflStyleScore({...balanced,production:0,opportunity:0}).score,50);
+assert.equal(engine.nflStyleScore({...balanced,allowance:0,exposure:0}).score,50);
+assert.equal(engine.nflStyleScore({...balanced,allowance:NaN}),null);
+assert(engine.nflStyleScore({...balanced,allowance:1,exposure:1}).score>=80);
+assert(engine.nflStyleScore({...balanced,trend:.5,minutes:20}).score<100);
+assert(r.candidates.every(x=>x.matchupRating.method==='nfl_style_v1'));
