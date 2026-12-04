@@ -42,7 +42,14 @@ function candidate(row,excluded=[],lines={}){
  const exact=override===undefined?chosen:{...settlement,market:canonical(row.market),line,milestone:Number.isInteger(line+.5)?line+.5:null,frequency:probability,sampleCount:row.samples.length,sampleKind:'simulation_outcomes',policy:'manual-exact-over-v1',settlement:row.side==='under'?'strict_under':'strict_over',side:row.side,offered:false,calibrated:false};
  const pushFrequency=row.samples.reduce((n,x)=>n+Number(x===line),0)/row.samples.length;
  const riskEvidence={overFrequency:probability,pushFrequency,lossFrequency:Math.max(0,1-probability-pushFrequency),nonWinFrequency:1-probability,medianMargin:Number.isFinite(row.median)?row.median-line:null,lowerTailMargin:Number.isFinite(row.distribution?.p10)?row.distribution.p10-line:null,minutesCV:row.volumeEvidence?.minutesCV??null,reviewReasons:row.reviewReasons||[],pricingVerified:false};
- return {...row,riskEvidence,line,side:row.side||'over',probability,researchOnly:true,matchupQuality,lineConfidence,score,linePolicy:exact.policy,selectedLineEvidence:exact,defaultLineEvidence:target};
+ const overCase=[row.reason, 'Simulated strict-over frequency: '+(100*probability).toFixed(1)+'%.'].filter(Boolean);
+ const underRisks=['Simulated loss frequency: '+(100*riskEvidence.lossFrequency).toFixed(1)+'%.'];
+ if(pushFrequency>0)underRisks.push('Push frequency: '+(100*pushFrequency).toFixed(1)+'%.');
+ if(riskEvidence.medianMargin!==null&&riskEvidence.medianMargin<=0)underRisks.push('Median outcome does not clear the selected line.');
+ if(riskEvidence.lowerTailMargin!==null&&riskEvidence.lowerTailMargin<=0)underRisks.push('Lower-tail simulated outcome does not clear the selected line.');
+ if(riskEvidence.minutesCV!==null)underRisks.push('Observed minutes coefficient of variation: '+(100*riskEvidence.minutesCV).toFixed(1)+'%.');
+ underRisks.push(...riskEvidence.reviewReasons,'Sportsbook price not verified; matchup rating alone does not establish value.');
+ return {...row,overCase,underRisks,riskEvidence,line,side:row.side||'over',probability,researchOnly:true,matchupQuality,lineConfidence,score,linePolicy:exact.policy,selectedLineEvidence:exact,defaultLineEvidence:target};
 }
 function build(rows,options={}){
  const excluded=options.excludedMarkets||[],max=clamp(Math.trunc(Number(options.maxLegs)||5),1,5);
