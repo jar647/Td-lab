@@ -42,4 +42,23 @@ const grouped=summarize(larger,same);assert.equal(grouped.markets.rebounds.valid
 assert.deepEqual(grouped.markets.rebounds.validation.gameClusterInterval95,report.markets.rebounds.validation.gameClusterInterval95,'Duplicated exposure within games is not an independent game sample');
 const developmentMutation=structuredClone(before);developmentMutation.observations.filter(r=>r.fold==='development').forEach(r=>{r.prediction=999});
 assert.deepEqual(summarize(developmentMutation,same).markets.rebounds.validation,report.markets.rebounds.validation,'Validation statistics remain separate from development observations');
+const diagnostic=fixture();
+for(const row of diagnostic.observations){
+ row.team='Example';
+ if(row.market==='minutes')row.prediction=row.playerId==='p-0'?5:10;
+ if(row.market==='rebounds'){
+  row.prediction=4;
+  row.actual=row.playerId==='p-0'?12:6;
+ }
+}
+diagnostic.observations.push({fold:'validation',active:false,market:'rebounds',prediction:3});
+const breakdown=summarize(diagnostic).reboundDecomposition.validation;
+assert.equal(breakdown.matchedTeamGames,12);
+assert.equal(breakdown.matchedPlayers,24);
+assert.equal(breakdown.modeledReboundsForInactivePlayers,3);
+assert.deepEqual(breakdown.reboundsPerMatchedTeam,{predicted:8,actual:18,bias:-10});
+assert.equal(breakdown.playerMae.modeled,5);
+assert.equal(breakdown.playerMae.actualTeamVolume,3);
+assert.equal(breakdown.playerMae.actualMinutes,5);
+assert.equal(breakdown.playerMae.both,0);
 console.log('NBA rebound audit: strict historical gate, zero-tolerance base regression, market baselines, game-cluster uncertainty and no confidence promotion PASS');

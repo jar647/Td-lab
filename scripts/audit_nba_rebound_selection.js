@@ -20,11 +20,53 @@ function marketSummary(audit,market,fold){
   gameClusterMeanMaeReduction:avg(deltas),gameClusterInterval95:boot.length?[boot[250],boot[9749]]:[null,null],beatsRecentAverage:mae!==null&&mae<baselineMae,
   evidenceStatus:grouped.size<10?'INSUFFICIENT_MATCHED_GAMES':mae<baselineMae?'RETROSPECTIVE_POINT_ESTIMATE_ONLY':'RECENT_AVERAGE_BASELINE_NOT_BEATEN'};
 }
+// Use the same active players for simulated and official totals. These
+// counterfactuals use final box scores to diagnose errors after the fact.
+function reboundDecomposition(audit,fold){
+ const key=r=>JSON.stringify([r.game,r.team,r.playerId||r.player]);
+ const rows=(audit.observations||[]).filter(r=>r.fold===fold&&r.active&&r.team);
+ const inactiveRebounds=(audit.observations||[]).filter(r=>r.fold===fold&&!r.active&&r.market==='rebounds'&&finite(r.prediction));
+ const minutes=new Map(rows.filter(r=>r.market==='minutes').map(r=>[key(r),r]));
+ const teams=new Map();
+ for(const rebound of rows.filter(r=>r.market==='rebounds')){
+  const minute=minutes.get(key(rebound));
+  if(!minute||![rebound.actual,rebound.prediction,minute.actual,minute.prediction].every(x=>finite(x)&&x>=0)||minute.prediction<=0)continue;
+  const id=JSON.stringify([rebound.game,rebound.team]);
+  if(!teams.has(id))teams.set(id,[]);
+  teams.get(id).push({rebound,minute});
+ }
+ const groups=[],errors=[];
+ for(const team of teams.values()){
+  const predicted=team.reduce((sum,{rebound})=>sum+rebound.prediction,0);
+  const actual=team.reduce((sum,{rebound})=>sum+rebound.actual,0);
+  const minuteAdjusted=team.map(({rebound,minute})=>rebound.prediction*minute.actual/minute.prediction);
+  const adjustedTotal=minuteAdjusted.reduce((sum,value)=>sum+value,0);
+  if(predicted<=0||adjustedTotal<=0)continue;
+  groups.push({actual,predicted});
+  team.forEach(({rebound},index)=>{
+   const modeledShare=rebound.prediction/predicted;
+   const adjustedShare=minuteAdjusted[index]/adjustedTotal;
+   errors.push({
+    modeled:Math.abs(rebound.prediction-rebound.actual),
+    actualTeamVolume:Math.abs(actual*modeledShare-rebound.actual),
+    actualMinutes:Math.abs(predicted*adjustedShare-rebound.actual),
+    both:Math.abs(actual*adjustedShare-rebound.actual)
+   });
+  });
+ }
+ return {matchedTeamGames:groups.length,matchedPlayers:errors.length,
+  modeledReboundsForInactivePlayers:inactiveRebounds.reduce((sum,r)=>sum+r.prediction,0),
+  reboundsPerMatchedTeam:{predicted:avg(groups.map(r=>r.predicted)),actual:avg(groups.map(r=>r.actual)),
+   bias:avg(groups.map(r=>r.predicted-r.actual))},
+  playerMae:Object.fromEntries(['modeled','actualTeamVolume','actualMinutes','both'].map(name=>[name,avg(errors.map(row=>row[name]))]))};
+}
 function summarize(current,legacy,options={}){
  const comparison=legacy?compare(legacy,current):null;
  return {status:'UNVALIDATED_NO_CONFIDENCE_PROMOTION',model:current.model,sourceGeneratedAt:current.sourceGeneratedAt,
   splitDate:current.splitDate,runs:current.runs,sourceEvidence:options.sourceEvidence||null,
   markets:Object.fromEntries(markets.map(m=>[m,{development:marketSummary(current,m,'development'),validation:marketSummary(current,m,'validation')}])),
+  reboundDecomposition:{development:reboundDecomposition(current,'development'),validation:reboundDecomposition(current,'validation'),
+   interpretation:'Uses matched active players with positive modeled minutes. Actual team volume and minutes are diagnostic inputs available only after the game. Minutes adjustment preserves the modeled team rebound total and each player’s modeled per-minute rate before normalizing shares.'},
   legacyComparison:comparison?{beforeModel:comparison.beforeModel,afterModel:comparison.afterModel,matchedValidationGames:comparison.matchedValidationGames,
    reboundMaeImproved:comparison.checks.reboundMaeImproved,strictBenchmarkPassed:comparison.passed,metrics:comparison.metrics,gameClusterInterval95:comparison.reboundGameClusterBootstrap.interval95}:null,
   recommendationChangesApproved:false,probabilitiesCalibrated:false,
