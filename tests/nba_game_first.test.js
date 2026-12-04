@@ -136,3 +136,22 @@ test('paired market pricing removes vig, accounts for pushes and leaves matchup 
  assert(alt);assert.equal(alt.score,pick.score);assert.equal(alt.riskEvidence.pushFrequency,0);
  assert.equal(engine.marketValue(alt,quote),null,'A quote at another line cannot price the selected prop');
 });
+
+test('price movement separates vig from fair probability and rejects incomparable or future observations',()=>{
+ const input={...row('movement'),game:{date:'2026-11-04T20:00:00Z'}};
+ const pick=engine.candidate(input,[],{[input.key]:9.5});
+ assert(pick);
+ const prior={key:pick.key,line:9.5,over:-110,under:-110,book:'Test book',observedAt:'2026-11-04T17:00:00Z'};
+ const latest={...prior,over:-130,under:110,observedAt:'2026-11-04T18:00:00Z'};
+ const asOf=Date.parse('2026-11-04T18:05:00Z');
+ const movement=engine.priceMovement(pick,prior,latest,asOf);
+ assert(movement);
+ assert.equal(movement.elapsedMinutes,60);assert.equal(movement.currentQuoteAgeMinutes,5);
+ assert.equal(movement.overOddsBefore,-110);assert.equal(movement.overOddsAfter,-130);
+ assert(Math.abs(movement.noVigOverChange-((130/230)/(130/230+100/210)-.5))<1e-12);
+ assert(Math.abs(movement.overroundChange-(130/230+100/210-220/210))<1e-12);
+ for(const q of [{...latest,key:'different'},{...latest,book:'Other'},{...latest,line:10.5},{...latest,observedAt:prior.observedAt},{...latest,observedAt:'2026-11-04T18:06:00Z'}])assert.equal(engine.priceMovement(pick,prior,q,asOf),null);
+ assert.equal(engine.priceMovement(pick,prior,{...latest,observedAt:'2026-11-04T20:00:00Z'},Date.parse('2026-11-04T21:00:00Z')),null);
+ const symmetric=engine.priceMovement(pick,prior,{...latest,over:-120,under:-120},asOf);
+ assert(symmetric);assert.equal(symmetric.noVigOverChange,0);assert(symmetric.overroundChange>0);
+});
