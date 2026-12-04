@@ -24,6 +24,11 @@ test('flat 80/100 for all seven selectable OVER markets',()=>{
   }
  }
 });
+test('below-threshold ratings are rejected without inspecting large outcomes',()=>{
+ const samples=new Proxy(Array(100000).fill(20),{get(target,key){if(key==='every'||key==='filter'||key==='map'||key===Symbol.iterator)throw Error('Outcome scans must not run for rejected ratings');return Reflect.get(target,key)}});
+ assert.equal(api.candidate({...row('weak','points','over',79),samples}),null);
+ assert.equal(api.candidate({...row('invalid','points','over',NaN),samples}),null);
+});
 test('best single, top three and same-game research ticket all use the 80 minimum',()=>{
  const weak=row('weak','rebounds','over',79.99);
  const valid=[row('a'),row('b'),row('c'),row('d'),row('e')];
