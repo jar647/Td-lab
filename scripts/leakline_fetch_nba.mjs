@@ -111,17 +111,17 @@ for(const g of work){
  if(pbp.data.game?.gameId!==g.gameId)throw Error('Mismatched PBP game');
  const archived=archiveIndex?.positionsFor(game,g.gameDateTimeUTC)??{};
  let mapped=cached?.mapped??{};
- if(game.homeTeam.players.concat(game.awayTeam.players).some(p=>['1',1,true].includes(p.played)&&!['PG','SG','SF','PF','C'].includes(p.position)&&!archived[String(p.personId)]&&!mapped[String(p.personId)]))try{
+ if(!(cached&&process.env.LEAKLINE_REPLAY_OFFLINE_POSITIONS==='1')&&game.homeTeam.players.concat(game.awayTeam.players).some(p=>['1',1,true].includes(p.played)&&!['PG','SG','SF','PF','C'].includes(p.position)&&!archived[String(p.personId)]&&!mapped[String(p.personId)]))try{
  const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(g.gameDateTimeUTC)).replaceAll('-','');
  if(!/^\d{8}$/.test(date))throw Error('Invalid ESPN scoreboard date');
  if(!espnDays.has(date))espnDays.set(date,await get(espnBase+'scoreboard?dates='+date+'&limit=100'));
  const eventId=positionSource.matchEvent(game,espnDays.get(date).data);
  if(!eventId)throw Error('No unique ESPN final score match');
  const summary=await get(espnBase+'summary?event='+encodeURIComponent(eventId));
- mapped=positionSource.mapPositions(game,summary.data,eventId,summary.url);
+ mapped={...mapped,...positionSource.mapPositions(game,summary.data,eventId,summary.url)};
  console.log('ESPN listed position evidence '+g.gameId+': '+Object.keys(mapped).length+' players');
  }catch(e){coreIssues.push({gameId:g.gameId,reason:'ESPN position source unavailable: '+e.message});}
- const core=boxPbp.build({game,actions:pbp.data.game.actions,boxSource:b.url,pbpSource:pbp.url,date:g.gameDateTimeUTC,season,positionMap:{...archived,...mapped,...(positionMap[g.gameId]??{})}});
+ const core=boxPbp.build({game,actions:pbp.data.game.actions,boxSource:b.url,pbpSource:pbp.url,date:g.gameDateTimeUTC,season,positionMap:{...mapped,...archived,...(positionMap[g.gameId]??{})}});
  await cache.save({season,gameId:g.gameId,date:g.gameDateTimeUTC,game,actions:pbp.data.game.actions,boxSource:b.url,pbpSource:pbp.url,mapped},g);
  coreRows.push(...core.playerRows);defensiveGames.push(...core.defensiveGames);boundedGames.push(...core.boundedGames);zoneRows.push(...core.zoneRows);coreIssues.push(...core.issues);
  gameEvidence.push({gameId:g.gameId,source:b.url,pbpSource:pbp.url});
@@ -196,7 +196,9 @@ await writeFile('leakline-ingest/matchup-evidence.json',JSON.stringify({season,a
 const researchSnapshot=snapshotData.build({season,asOf:pregame.asOf,playerRows:coreRows,profiles,pregame,workload,matchups,historicalEffects,scheduleCoverage});
 console.log('Unified snapshot: '+researchSnapshot.research.length+' research evaluations; '+researchSnapshot.candidates.length+' recommendation-ready; '+researchSnapshot.blocked);
 await writeFile('leakline-ingest/leakline_nba_snapshot.json',JSON.stringify(researchSnapshot,null,2));
+const validationStart=Date.now();
 const backtest=backtestData.build({games,playerRows:coreRows,defenseRows:[...normalized.rows,...zoneRows],season,asOf:now.toISOString()});
+console.log('Backtest elapsed ms: '+(Date.now()-validationStart));
 console.log('Walk-forward backtest: '+backtest.predictionCount+' held-out player-market observations, '+backtest.pairedCount+' paired matchup projections');
 console.log('Backtest market errors: '+JSON.stringify(backtest.markets));
 await writeFile('leakline-ingest/backtest-evidence.json',JSON.stringify(backtest,null,2));
