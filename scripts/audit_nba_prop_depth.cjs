@@ -8,7 +8,7 @@ const minutes=p=>{const v=String(p?.stats?.MIN??'').split(':').map(Number);retur
 const stat=(p,k)=>{const v=p?.stats?.[k];return v==null||String(v).trim()===''?NaN:Number(v);};
 function audit(feed,{limit=24,runs=1000}={}){
  const finals=feed.games.filter(g=>g.status==='STATUS_FINAL'&&g.season_type===2&&Number.isFinite(Date.parse(g.date))).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
- const targets=finals.slice(-limit),rows=[],failures=[];let modeled=0,dnp=0;
+ const targets=finals.slice(-limit),rows=[],failures=[],rotations=[],teamTotals=[];let modeled=0,dnp=0;
  for(const actual of targets){
   const now=Date.parse(actual.date)-2*HOUR,stamp=new Date(now).toISOString();
   const earlier=finals.filter(g=>Date.parse(g.date)+4*HOUR<=now);
@@ -20,6 +20,14 @@ function audit(feed,{limit=24,runs=1000}={}){
    const base=engine.draws(engine.build(game,safe,{injuries:[]},{},now,common),runs,6472026);
    const prop=engine.draws(engine.build(game,safe,{injuries:[]},{},now,{...common,propRecentRates:true}),runs,6472026,{collectPlayerOutcomes:true,playerWorkloadVariation:true});
    modeled++;
+   for(const team of [game.home,game.away]){
+    const actualActive=(actual.players||[]).filter(x=>x.team===team&&!x.didNotPlay&&minutes(x)>0),predicted=prop.players.filter(x=>x.team===team);
+    const activeIds=new Set(actualActive.map(x=>String(x.id))),predictedIds=new Set(predicted.map(x=>String(x.id)));
+    rotations.push({inactiveAllocatedMinutes:predicted.filter(x=>!activeIds.has(String(x.id))).reduce((sum,x)=>sum+x.minutes,0),unmodeledActiveMinutes:actualActive.filter(x=>!predictedIds.has(String(x.id))).reduce((sum,x)=>sum+minutes(x),0),modeledMinutes:predicted.reduce((sum,x)=>sum+x.minutes,0),actualMinutes:actualActive.reduce((sum,x)=>sum+minutes(x),0)});
+    for(const [market,key] of [['points','PTS'],['rebounds','REB'],['assists','AST']]){
+     const values=actualActive.map(x=>stat(x,key));if(values.length&&values.every(Number.isFinite))teamTotals.push({market,projection:predicted.reduce((sum,x)=>sum+x[market],0),actual:values.reduce((sum,x)=>sum+x,0)});
+    }
+   }
    const baseline=new Map(base.players.map(p=>[String(p.id),p]));
    for(const p of prop.players){
     const b=baseline.get(String(p.id));if(!b||b.team!==p.team)continue;
@@ -36,16 +44,28 @@ function audit(feed,{limit=24,runs=1000}={}){
      if(!ks.every(k=>Array.isArray(samples?.[k])&&samples[k].length===runs))continue;
      const recent=mean(previous),line=Math.floor(recent)+.5;
      let wins=0;for(let i=0;i<runs;i++)if(ks.reduce((s,k)=>s+samples[k][i],0)>line)wins++;
-     rows.push({market,actual:truth,projection,baseProjection,recent,frequency:wins/runs,hit:Number(truth>line)});
+     // Ex-post error decomposition, never used to build a projection. Holding
+     // the model's production per minute fixed isolates the minute error.
+     const actualMinutes=minutes(observed),projectedMinutes=p.minutes;
+     const minuteEffect=projectedMinutes>0?(projectedMinutes-actualMinutes)*projection/projectedMinutes:null;
+     const rateEffect=minuteEffect===null?null:projection-truth-minuteEffect;
+     rows.push({market,actual:truth,projection,baseProjection,recent,frequency:wins/runs,hit:Number(truth>line),actualMinutes,projectedMinutes,minuteEffect,rateEffect});
     }
    }
   }catch(e){failures.push({gameId:String(game.id),reason:e.message});}
  }
- const metrics={};for(const market of Object.keys(markets)){
+ function summarize(xs){
+  const valid=xs.filter(r=>Number.isFinite(r.minuteEffect)&&Number.isFinite(r.rateEffect));
+  return {observations:xs.length,meanProjectedMinutes:mean(xs.map(r=>r.projectedMinutes)),meanActualMinutes:mean(xs.map(r=>r.actualMinutes)),propBias:mean(xs.map(r=>r.projection-r.actual)),minuteEffect:mean(valid.map(r=>r.minuteEffect)),rateEffect:mean(valid.map(r=>r.rateEffect)),mae:mean(xs.map(r=>Math.abs(r.projection-r.actual))),recentMAE:mean(xs.map(r=>Math.abs(r.recent-r.actual))),meanFrequency:mean(xs.map(r=>r.frequency)),observedClearRate:mean(xs.map(r=>r.hit))};
+ }
+ const metrics={},roleCohorts={};for(const market of Object.keys(markets)){
   const xs=rows.filter(r=>r.market===market);
+  roleCohorts[market]={projectedUnder20:summarize(xs.filter(r=>r.projectedMinutes<20)),projected20to29:summarize(xs.filter(r=>r.projectedMinutes>=20&&r.projectedMinutes<30)),projected30Plus:summarize(xs.filter(r=>r.projectedMinutes>=30))};
   metrics[market]={observations:xs.length,propMAE:mean(xs.map(r=>Math.abs(r.projection-r.actual))),baseMAE:mean(xs.map(r=>Math.abs(r.baseProjection-r.actual))),recentMAE:mean(xs.map(r=>Math.abs(r.recent-r.actual))),propBias:mean(xs.map(r=>r.projection-r.actual)),syntheticLineBrier:mean(xs.map(r=>(r.frequency-r.hit)**2)),meanFrequency:mean(xs.map(r=>r.frequency)),observedClearRate:mean(xs.map(r=>r.hit))};
  }
- return {targetGames:targets.length,modeledGames:modeled,activeMarketObservations:rows.length,ungradedInactivePlayers:dnp,runs,metrics,failures,validatedForBetting:false,limitations:'Retrospective paired diagnostic; historical availability and tracking unavailable. Tests historical role/rate and workload path only; not live selection, price edge, or teammate absence accuracy. Synthetic lines are not book quotes.'};
+ const rotationDiagnostics={teams:rotations.length,meanInactiveAllocatedMinutes:mean(rotations.map(r=>r.inactiveAllocatedMinutes)),meanUnmodeledActiveMinutes:mean(rotations.map(r=>r.unmodeledActiveMinutes)),meanModeledMinutes:mean(rotations.map(r=>r.modeledMinutes)),meanActualMinutes:mean(rotations.map(r=>r.actualMinutes))};
+ const teamDiagnostics=Object.fromEntries(['points','rebounds','assists'].map(market=>{const xs=teamTotals.filter(r=>r.market===market);return [market,{teams:xs.length,projected:mean(xs.map(r=>r.projection)),actual:mean(xs.map(r=>r.actual)),bias:mean(xs.map(r=>r.projection-r.actual))}]}));
+ return {targetGames:targets.length,modeledGames:modeled,activeMarketObservations:rows.length,ungradedInactivePlayers:dnp,runs,metrics,rotationDiagnostics,teamDiagnostics,roleCohorts,failures,validatedForBetting:false,limitations:'Retrospective paired diagnostic; historical availability and tracking unavailable. Tests historical role/rate and workload path only; not live selection, price edge, or teammate absence accuracy. Synthetic lines are not book quotes.'};
 }
 if(require.main===module){
  const feed=JSON.parse(fs.readFileSync(require('node:path').join(__dirname,'../data/nba_games.json'),'utf8')),report=audit(feed);
