@@ -218,3 +218,20 @@ test('NBA price screen keeps fair-market gap separate from offered-price edge an
  assert.equal(compare({...input,samples:[],odds:'-110'}).priceScreen,'HOLD_OUTCOMES');
  assert.equal(compare({...input,samples:Array(1000).fill(8),line:'8',odds:'-110'}).priceScreen,'HOLD_OUTCOMES');
 });
+
+test('manual paired NBA price history is local, exact-line, pregame and timestamped',()=>{
+ const {saveQuote,HISTORY_KEY}=require('../nba_book_compare');
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ const now=Date.parse('2026-11-04T17:00:00Z'),row={key:'game|player|points',side:'over',game:{date:'2026-11-04T20:00:00Z',status:'STATUS_SCHEDULED'}};
+ const quote={book:'Hard Rock',line:'19.5',odds:'-110',oppositeOdds:'-110',now};
+ assert.equal(saveQuote(storage,row,quote).saved,true);
+ assert.equal(saveQuote(storage,row,quote).saved,false);
+ const next=saveQuote(storage,row,{...quote,odds:'-120',oppositeOdds:'-120',now:now+60000});
+ assert(next.saved);assert.equal(next.movement.fairChange,0);assert(next.movement.vigChange>0);
+ assert.equal(saveQuote(storage,row,{...quote,line:'20.5',now:now+120000}).movement,null);
+ assert.equal(saveQuote(storage,row,{...quote,book:'Other',now:now+120000}).movement,null);
+ assert.equal(saveQuote(storage,row,{...quote,oppositeOdds:'',now:now+180000}).saved,false);
+ assert.equal(saveQuote(storage,row,{...quote,now:Date.parse(row.game.date)}).saved,false);
+ assert.equal(JSON.parse(map.get(HISTORY_KEY)).length,4);
+ map.set(HISTORY_KEY,'invalid');assert.equal(saveQuote(storage,row,{...quote,now:now+180000}).saved,false);assert.equal(map.get(HISTORY_KEY),'invalid');
+});

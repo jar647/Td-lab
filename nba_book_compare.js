@@ -59,11 +59,33 @@
   parts.push('These simulations are uncalibrated; this is not proof of positive EV or a verified betting edge. Book availability is not confirmed.');
   return {status:quote?'compared':'unpriced',text:parts.join(' '),win,push,loss,implied:quote?.implied??null,noVig,overround,modelFairGap,expectedReturn,priceEdge,priceScreen,play:false};
  }
- function create({document}={}){
+ // Explicit, local-only paired quote snapshots. No inferred or fetched prices.
+ const HISTORY_KEY='prop-shop-nba-paired-quotes-v1',MAX_HISTORY=500;
+ function saveQuote(storage,row,{book,line,odds,oppositeOdds,now=Date.now()}={}){
+  const name=String(book??'').trim(),key=row?.key,tip=Date.parse(row?.game?.date||''),over=pricing?.quote?.(odds),under=pricing?.quote?.(oppositeOdds);
+  const fail=text=>({saved:false,text});
+  if(row?.side!=='over'||typeof key!=='string'||!key||!Number.isFinite(now)||!Number.isFinite(tip)||now>=tip||row?.game?.status!=='STATUS_SCHEDULED')return fail('Only identified upcoming OVER markets can save a price observation.');
+  if(!name||name.length>80||!validLine(String(line??''))||!over||!under)return fail('Enter the book name, exact line and both prices before saving a snapshot.');
+  if(!storage)return fail('Local price history is unavailable.');
+  try{
+   const raw=storage.getItem(HISTORY_KEY),history=raw===null?[]:JSON.parse(raw);
+   if(!Array.isArray(history))return fail('Existing price history could not be read; nothing overwritten.');
+   const current={key,book:name.toLowerCase(),line:Number(line),over:over.american,under:under.american,observedAt:new Date(now).toISOString(),tip:row.game.date};
+   const prior=history.filter(x=>x&&x.key===key&&x.book===current.book&&x.line===current.line&&x.tip===current.tip&&Number.isFinite(Date.parse(x.observedAt))&&Date.parse(x.observedAt)<now&&pricing.quote(x.over)&&pricing.quote(x.under)).sort((a,b)=>Date.parse(b.observedAt)-Date.parse(a.observedAt))[0];
+   if(history.some(x=>x&&x.key===key&&x.book===current.book&&x.line===current.line&&x.tip===current.tip&&Date.parse(x.observedAt)>=now))return fail('A snapshot at this time or later already exists for this market.');
+   const sum=over.implied+under.implied;
+   let movement=null;
+   if(prior){const p=pricing.quote(prior.over),q=pricing.quote(prior.under),oldSum=p.implied+q.implied;
+    movement={fairChange:over.implied/sum-p.implied/oldSum,vigChange:sum-oldSum,elapsedMinutes:(now-Date.parse(prior.observedAt))/60000};}
+   storage.setItem(HISTORY_KEY,JSON.stringify([...history,current].slice(-MAX_HISTORY)));
+   return {saved:true,movement,text:'Saved manual observation at '+current.observedAt+'. '+(movement?'Since previous same-book, same-line snapshot: fair probability '+(movement.fairChange*100).toFixed(2)+' pp; vig '+(movement.vigChange*100).toFixed(2)+' pp.':'No earlier comparable snapshot.')};
+  }catch(_){return fail('Local price history could not be saved; existing data left unchanged.');}
+ }
+ function create({document,storage,now=Date.now}={}){
   const records=new Map();let seq=0;
   function render(row,{context='nba',expanded=false}={}){
    const id='nba-book-'+(++seq),recommendedLine=typeof row?.line==='number'?row.line:null;
-   records.set(id,{samples:row?.samples||[],projection:Number.isFinite(row?.forecast)?row.forecast:null,recommendedLine,side:row?.side||'over'});
+   records.set(id,{samples:row?.samples||[],projection:Number.isFinite(row?.forecast)?row.forecast:null,recommendedLine,side:row?.side||'over',key:row?.key,game:row?.game});
    // Old cards are no longer displayed after refresh; bound memory for long-lived tabs.
    if(records.size>1200)records.delete(records.keys().next().value);
    const label=row?.market||'player prop',direction=row?.side==='under'?'UNDER':'OVER';
@@ -72,6 +94,7 @@
     '<p class="nba-book-head">Compare your book</p>'+
     '<div class="nba-book-inputs"><label>Book '+direction+' line<input type="number" min="0.5" max="400" step="0.5" inputmode="decimal" data-nba-book-input="line" placeholder="'+esc(recommendedLine??'e.g. 9.5')+'" aria-label="Sportsbook '+direction+' line for '+esc(row?.name||'player')+'"></label>'+
     '<label>American odds<input type="text" inputmode="text" data-nba-book-input="odds" placeholder="-110 or +150" aria-label="Sportsbook '+direction+' American odds for '+esc(row?.name||'player')+'"></label><label>Opposite-side odds (optional)<input type="text" inputmode="text" data-nba-book-input="oppositeOdds" placeholder="Same book, same line" aria-label="Opposite-side American odds"></label></div>'+
+    '<div class="nba-book-inputs"><label>Sportsbook for price history<input type="text" maxlength="80" data-nba-book-input="book" placeholder="Book name"></label><button type="button" data-nba-book-save>Save paired price snapshot</button></div><p class="muted" data-nba-book-history role="status">Optional local history: last 500 manually saved observations on this device.</p>'+
     '<p class="muted" data-nba-book-result role="status">Enter the book\'s '+direction+' line and American odds to compare the price.</p>'+
     '<details class="nba-book-help"><summary>How this comparison works</summary><p class="muted">The book line is measured against the current player projection and, when available, the same simulated stat outcomes that powered this recommendation. American odds give the price\'s break-even rate. Neither field changes matchup scores, issued picks or the Quick Slip. Uncalibrated model frequencies cannot establish a true betting edge.</p></details></details>';
   }
@@ -89,7 +112,16 @@
    if(!event.target?.dataset?.nbaBookInput)return;
    const panel=event.target.closest?.('[data-nba-book-card]');if(panel)update(panel);
   });
+  document?.addEventListener?.('click',event=>{
+   if(!event.target?.closest?.('[data-nba-book-save]'))return;
+   const panel=event.target.closest('[data-nba-book-card]'),item=records.get(panel?.dataset?.nbaBookCard);
+   if(!item)return;
+   const field=name=>panel.querySelector?.('[data-nba-book-input="'+name+'"]')?.value??'';
+   let local=storage;try{if(local===undefined)local=globalThis.localStorage;}catch(_){}
+   const result=saveQuote(local,item,{book:field('book'),line:field('line'),odds:field('odds'),oppositeOdds:field('oppositeOdds'),now:now()});
+   const target=panel.querySelector?.('[data-nba-book-history]');if(target)target.textContent=result.text;
+  });
   return {render,update,compare};
  }
- return {compare,create};
+ return {compare,create,saveQuote,HISTORY_KEY};
 });
