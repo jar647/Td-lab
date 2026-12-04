@@ -87,14 +87,14 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
      // same-draw summed outcomes. Individual components need not separately
      // pass 80 when the combined market itself has supported 80+ evidence.
      const limiting=supported?evidenceRows.reduce((lowest,r)=>r.researchScore<lowest.researchScore?r:lowest):null;
-     const matchupRating=limiting?{side,score:limiting.researchScore,factors:limiting.matchupRating.factors,dual:limiting.matchupRating.dual??null,limitingMarket:limiting.market}:null;
+     const matchupRating=limiting?{side,score:limiting.researchScore,factors:limiting.matchupRating.factors,dual:limiting.matchupRating.dual??null,method:limiting.matchupRating.method,trendAdjustment:limiting.matchupRating.trendAdjustment,roleAdjustment:limiting.matchupRating.roleAdjustment,limitingMarket:limiting.market}:null;
      // Only real observed position allowances and player histories enter the
      // evidence card. Never substitute simulated frequencies for observed hits.
      const matchupEvidence=supported?evidenceRows.map(r=>({
       market:r.market,position:r.position,opponent:r.opponent,componentScore:r.researchScore,
       allowed:r.weakness.allowed,leagueAverage:r.weakness.leagueAverage,
       opponentGames:r.weakness.games,playerAverage:r.playerAverage,
-      peerAverage:r.peerAverage,playerGames:r.history.length,baseline:r.baseline,
+      peerAverage:r.peerAverage,projectedProduction:r.projectedProduction,peerProduction:r.peerProduction,productionBasis:r.productionBasis,playerGames:r.history.length,baseline:r.baseline,
       last5:r.last5,last10:r.last10,normalizedAllowed:r.weakness.normalizedAllowed,normalizedLeagueAverage:r.weakness.normalizedLeagueAverage,
       allowanceBasis:r.weakness.allowanceBasis,shrinkage:r.weakness.shrinkage
      })):[];
