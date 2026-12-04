@@ -32,16 +32,24 @@
   return {wins,pushes,count};
  }
  // Research only: never substitute the primary line's price for an alternate.
- // Select the closest easier half-point line at a 75% planning frequency
- // and at least a 5-point increase in raw simulated clear frequency.
+ // First retain the independent suggestion when it is already a nearby,
+ // easier line meeting the 75% planning target. Only a new alternative
+ // requires an additional five-point improvement in simulated clears.
  // Bound the reduction to 20% or five stat units, whichever is smaller.
- function anchoredAlternate({line='',market,score,side='over',eligible=true,reviewRequired=false,samples=[],outcomeSummary=null}={}){
+ function anchoredAlternate({line='',recommendedLine=null,market,score,side='over',eligible=true,reviewRequired=false,samples=[],outcomeSummary=null}={}){
   const hold=(status,text)=>({status,text,line:null,frequency:null,improvement:null,offered:false,calibrated:false});
   if(!validLine(String(line??'')))return hold('awaiting','Enter Hard Rock’s exact line to find a closer safer alternative.');
   if(!policy?.recommendationAllowed(market,side)||!policy.qualifiesScore(score,market,side)||eligible!==true||reviewRequired)return hold('ineligible','No safer suggestion: the original prop must be an eligible OVER rated at least 80/100.');
   const offered=Number(line),summary=outcomeSummary??summarizeSamples(samples),base=settleSummary(summary,offered,'OVER');
   if(!base||base.count<1000)return hold('unavailable','At least 1,000 complete simulated outcomes are required for a book-anchored alternative.');
   const baseFrequency=base.wins/base.count,minimum=Math.max(.5,policy.minimum(market)-.5,offered-Math.min(5,offered*.2));
+  // The original suggestion wins when it is already a reasonable safer
+  // line. Do not search lower just to manufacture a larger improvement.
+  const originalValid=typeof recommendedLine==='number'&&validLine(String(recommendedLine))&&recommendedLine<offered&&recommendedLine>=minimum-1e-9;
+  if(originalValid){
+   const result=settleSummary(summary,recommendedLine,'OVER'),frequency=result.wins/result.count,improvement=frequency-baseFrequency;
+   if(frequency>=.75)return {status:'keep_original',line:recommendedLine,frequency,baseFrequency,improvement,offered:false,calibrated:false,text:'Keep the original suggested OVER '+recommendedLine+' · '+pct(frequency)+' simulated clears vs '+pct(baseFrequency)+' at Hard Rock OVER '+offered+'. Already meets the 75% planning target; no need to lower it further. Check that Hard Rock offers this exact alternative and enter its own price before considering value.'};
+  }
   if(baseFrequency>=.75)return {...hold('already_meets','The entered line already meets the 75% simulated planning target. A lower line is not necessary for that target.'),baseFrequency};
   // Whole-number book lines are allowed; hypothetical alternatives are
   // half-point thresholds, avoiding pushes. Only move strictly below the book.

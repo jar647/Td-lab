@@ -103,3 +103,25 @@ console.log('NBA sportsbook comparison: line, odds, pushes, unpriced/malformed i
  onInput({target:{dataset:{nbaBookInput:'line'},closest:()=>panel2}});
  assert.match(alternativeOutput.textContent,/OVER 27.5/);assert.match(comparisonOutput.textContent,/original suggested OVER 29.5 is unchanged/);
  console.log('NBA book-anchored alternatives: exact closest line, reduction bound, eligibility, independent original line and unpriced DOM update PASS');
+
+ // Retain a supported original suggestion before searching for another.
+ const originalSamples=[...Array(700).fill(33),...Array(60).fill(30),...Array(240).fill(21)];
+ const keep=api.anchoredAlternate({...request,recommendedLine:29.5,samples:originalSamples});
+ assert.equal(keep.status,'keep_original');assert.equal(keep.line,29.5);assert.equal(keep.frequency,.76);assert.equal(keep.baseFrequency,.7);
+ assert.match(keep.text,/no need to lower it further/);assert.equal(keep.offered,false);assert.equal(keep.calibrated,false);
+ // A small probability improvement is sufficient for an already-supported original.
+ const smallGain=api.anchoredAlternate({...request,recommendedLine:29.5,samples:[...Array(730).fill(33),...Array(20).fill(30),...Array(250).fill(21)]});
+ assert.equal(smallGain.status,'keep_original');assert.equal(smallGain.line,29.5);assert.ok(smallGain.improvement<.05);
+ // If original doesn't meet target, fall back to the closest qualifying lower line.
+ assert.equal(api.anchoredAlternate({...request,recommendedLine:29.5}).line,27.5);
+ // Never preserve a wildly low original or a harder-than-book original.
+ assert.equal(api.anchoredAlternate({...request,recommendedLine:15.5}).line,27.5);
+ assert.equal(api.anchoredAlternate({...request,recommendedLine:31.5}).line,27.5);
+ assert.equal(api.anchoredAlternate({...request,recommendedLine:30.5}).line,27.5);
+ assert.equal(api.anchoredAlternate({...request,recommendedLine:29.5,score:79,samples:originalSamples}).status,'ineligible');
+ const keptMarkup=widget.render({...request,samples:originalSamples,line:29.5,forecast:32.4});
+ const keptId=/data-nba-book-card="([^"]+)"/.exec(keptMarkup)[1];
+ const keptPanel={...panel2,dataset:{nbaBookCard:keptId}};
+ onInput({target:{dataset:{nbaBookInput:'line'},closest:()=>keptPanel}});
+ assert.match(alternativeOutput.textContent,/Keep the original suggested OVER 29.5/);
+ console.log('NBA original-line priority: keep supported 29.5, avoid needless reductions, preserve bounded fallback and eligibility PASS');
