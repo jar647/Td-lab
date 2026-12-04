@@ -12,6 +12,24 @@ function fixture(){
 }
 const run=(f,options={},now=clock)=>api.analyze(f.game,f.feed,f.roster,f.injuries,now,options);
 const f=fixture(),before=JSON.stringify(f),normal=run(f);
+ // Seeded parity against the pre-optimization possession engine. Restore the
+ // original per-possession selector in an isolated module, not production code.
+ const optimizedSource=fs.readFileSync(require.resolve('../nba_possession_engine'),'utf8');
+ const cachedSelector="const prepareChoice=(ps,weight,exclude)=>{";
+ assert(optimizedSource.includes(cachedSelector),'Expected cached selector');
+ const legacySource=optimizedSource.replace(cachedSelector,"const prepareChoice=(ps,weight,exclude)=>()=>{")
+  .replace("return ()=>{if(!sum)return null;","if(!sum)return null;")
+  .replace("return ps.at(-1)};};","return ps.at(-1)};");
+ assert.notEqual(legacySource,optimizedSource);
+ const legacyModule={exports:{}};
+ vm.runInNewContext(legacySource,{module:legacyModule,require:require('node:module').createRequire(require.resolve('../nba_possession_engine'))});
+ for(const workload of [false,true]){
+  const options={collectPlayerOutcomes:true,collectPlayerMinutes:true,playerWorkloadVariation:workload};
+  const actual=boxes.draws(normal.model,1000,647,options);
+  const expected=legacyModule.exports.draws(normal.model,1000,647,options);
+  assert.equal(JSON.stringify(actual),JSON.stringify(expected),'Cached selection must preserve seeded outcomes');
+ }
+
 assert(normal.ready,normal.reason);assert.equal(Object.keys(normal.players).length,16);assert.equal(JSON.stringify(f),before);
 for(const team of ['A','B']){
  const rows=Object.values(normal.players).filter(p=>p.team===team);
@@ -26,6 +44,79 @@ for(const team of ['A','B']){
   assert.match(p.opportunityBasis,/proxy, not official usage or tracking/);
  }
 }
+// Recent opportunity changes influence the prop-only model without modifying the default team model.
+const rising=fixture();
+for(const g of rising.feed.games.slice(0,5)){
+ const p=g.players.find(p=>p.id==='A0');
+ Object.assign(p.stats,{FG:'7-16',PTS:'17',AST:'5',OREB:'2',DREB:'6',REB:'8'});
+}
+const risingProps=run(rising);assert(risingProps.ready,risingProps.reason);
+const longOnly=boxes.build(rising.game,rising.feed,rising.injuries,rising.roster,clock);
+const defaultPlayer=longOnly.teams.A.players.find(p=>p.id==='A0');
+const propPlayer=risingProps.model.teams.A.players.find(p=>p.id==='A0');
+const expected=(older,recent)=>.7*((7*older+5*recent)/12)+.3*recent;
+assert(Math.abs(defaultPlayer.fga*30-(7*10+5*16)/12)<1e-10);
+assert(Math.abs(propPlayer.fga*30-expected(10,16))<1e-10);
+assert(Math.abs(propPlayer.ast*30-expected(3,5))<1e-10);
+assert(Math.abs((propPlayer.orb+propPlayer.drb)*30-expected(5,8))<1e-10);
+assert(Math.abs(risingProps.players.A0.attempts.fga-expected(10,16))<1e-10);
+assert.equal(risingProps.players.A0.projectedMinutes,30);
+assert.deepEqual(propPlayer.statHistory,defaultPlayer.statHistory,'Weighting cannot rewrite recorded appearances');
+// A recent starter promotion changes opportunity rates without rewriting history.
+const promotedRates=fixture();
+for(let i=0;i<12;i++){
+ const p=promotedRates.feed.games[i].players.find(p=>p.id==='A0');
+ p.starter=i<5;
+ Object.assign(p.stats,{FG:i<5?'7-16':'4-10',PTS:i<5?'17':'11'});
+}
+const promotedRatesResult=run(promotedRates);
+assert(promotedRatesResult.ready,promotedRatesResult.reason);
+const promotedRate=promotedRatesResult.model.teams.A.players.find(p=>p.id==='A0').fga;
+const roleBlend=5/11;
+assert(Math.abs(promotedRate*30-(expected(10,16)*(1-roleBlend)+16*roleBlend))<1e-10);
+const promotedDefault=boxes.build(promotedRates.game,promotedRates.feed,promotedRates.injuries,promotedRates.roster,clock);
+assert(Math.abs(promotedDefault.teams.A.players.find(p=>p.id==='A0').fga*30-(70+80)/12)<1e-10);
+// Explicit teammate DNP/return evidence is role-matched and shrunk, never inferred
+// from an omitted player row. Preserve the complete 240-minute historical boxes.
+const splitFixture=fixture();
+for(const g of splitFixture.feed.games.slice(0,4)){
+ const absent=g.players.find(p=>p.id==='A0');absent.didNotPlay=true;
+ for(const id of ['A6','A7'])g.players.find(p=>p.id===id).stats.MIN='45';
+ Object.assign(g.players.find(p=>p.id==='A1').stats,{FG:'7-16',PTS:'17'});
+}
+const splitBuild=(f,propRecentRates=true)=>boxes.build(f.game,f.feed,f.injuries,f.roster,clock,{propRecentRates});
+const splitPlayer=model=>model.teams.A.players.find(p=>p.id==='A1');
+const neutralSplit=splitPlayer(splitBuild(splitFixture));
+assert.equal(neutralSplit.teammateSplit,undefined);
+const confirmedOut=structuredClone(splitFixture);
+confirmedOut.injuries.injuries=[{player_id:'A0',status:'OUT'}];
+const outSplit=splitPlayer(splitBuild(confirmedOut));
+assert.equal(outSplit.teammateSplit.state,'absent');
+assert.equal(outSplit.teammateSplit.presentGames,8);
+assert.equal(outSplit.teammateSplit.absentGames,4);
+assert(Math.abs(outSplit.fga-(neutralSplit.fga*.75+16/30*.25))<1e-10);
+const confirmedReturn=structuredClone(splitFixture);
+confirmedReturn.injuries.injuries=[{player_id:'A0',status:'AVAILABLE'}];
+const returnSplit=splitPlayer(splitBuild(confirmedReturn));
+assert.equal(returnSplit.teammateSplit.state,'present');
+assert(Math.abs(returnSplit.fga-(neutralSplit.fga*.6+10/30*.4))<1e-10);
+const omitted=structuredClone(confirmedOut);
+for(const g of omitted.feed.games.slice(0,4))g.players=g.players.filter(p=>p.id!=='A0');
+assert.equal(splitPlayer(splitBuild(omitted)).teammateSplit,undefined);
+const uncertainSplit=structuredClone(splitFixture);
+uncertainSplit.injuries.injuries=[{player_id:'A0',status:'QUESTIONABLE'}];
+assert.equal(splitPlayer(splitBuild(uncertainSplit)).teammateSplit,undefined);
+const defaultSplit=splitPlayer(splitBuild(confirmedOut,false));
+assert.equal(defaultSplit.teammateSplit,undefined);
+assert(Math.abs(defaultSplit.fga*30-12)<1e-10);
+assert.deepEqual(outSplit.statHistory,neutralSplit.statHistory);
+const declining=fixture();
+for(const g of declining.feed.games.slice(0,5)){
+ const p=g.players.find(p=>p.id==='A0');Object.assign(p.stats,{FG:'2-6',PTS:'7',AST:'1'});
+}
+const falling=run(declining);assert(falling.ready,falling.reason);
+assert(Math.abs(falling.players.A0.attempts.fga-expected(10,6))<1e-10);
+assert(falling.model.teams.A.players.find(p=>p.id==='A0').ast*30<3);
 // Reuse precomputed models/outcomes without duplicating either build or draws.
 const originalBuild=boxes.build,originalDraws=boxes.draws,simulation={playerOutcomes:{verified:'already computed'}};
 try{boxes.build=()=>{throw Error('should not rebuild')};boxes.draws=()=>{throw Error('should not redraw')};const reused=run(f,{model:normal.model,simulation});assert(reused.ready,reused.reason);assert.equal(reused.model,normal.model);assert.equal(reused.simulation,simulation);assert.deepEqual(reused.players,normal.players)}finally{boxes.build=originalBuild;boxes.draws=originalDraws}

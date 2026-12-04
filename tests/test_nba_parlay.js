@@ -196,6 +196,15 @@ assert.match(disclosed.limits.join(' '),/not estimated real-world participation 
 const before=JSON.stringify(ranked),again=generate([...ranked].reverse());
 assert.equal(JSON.stringify(ranked),before);assert.deepEqual(again,balanced,'Input ordering cannot change the draft');
 assert.deepEqual(generate([...ranked,...ranked]),balanced,'Identical source duplicates cannot increase support');
+// Large outcome batches use exact duplicate checks without serializing every array.
+const large=candidate('large','large',{samples:Array.from({length:100000},(_,i)=>i<75000?20:5)});
+const largePeer=candidate('large-peer','large-peer',{samples:large.samples.slice()});
+const largeResult=generate([large,largePeer],{count:2});
+assert(largeResult.available,largeResult.reason);near(largeResult.jointFrequency,.75**2);
+assert.deepEqual(generate([large,structuredClone(large),largePeer],{count:2}),largeResult);
+const largeConflict=structuredClone(large);
+[largeConflict.samples[0],largeConflict.samples[99999]]=[largeConflict.samples[99999],largeConflict.samples[0]];
+mustPass(generate([large,largeConflict,largePeer],{count:2}),'Same frequency but different aligned draws must still be rejected');
 const withOdds=ranked.map(p=>({...p,odds:-10000,impliedWinProbability:.99,expectedValue:999}));
 const priced=generate(withOdds);
 assert.deepEqual(priced.legs.map(p=>p.key),balanced.legs.map(p=>p.key));near(priced.objective.score,balanced.objective.score);

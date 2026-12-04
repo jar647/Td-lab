@@ -123,5 +123,25 @@ const old={key:'late|player|rebounds',game:late,gameId:'late',playerId:'player',
  assert.deepEqual(plain(evaluate('({games:generatedAt,rosters:rosterData.generated_at,injuries:injuryData.generated_at,context:nbaGameContext.generated_at})')),{games:stamp,rosters:stamp,injuries:stamp,context:stamp},'Late init responses must not replace newer scan source timestamps');
  assert.equal(evaluate('injuryData.injuries[0]?.status'),'OUT','A newer verified OUT designation survives a late older initial report');
  assert.deepEqual(plain(evaluate('games.map(g=>g.id)')),['late'],'A late older game feed cannot restore a previous slate');
+ // Actual page deep-simulation lifecycle with an instrumented browser worker.
+ const deepWorkers=[];
+ context.Worker=class{constructor(url){this.url=url;deepWorkers.push(this)}postMessage(message){this.message=message}terminate(){this.terminated=true}};
+ context.deepInputs={ready:true,feed:{generated_at:stamp,games:[late,early]},rosters:{generated_at:stamp,teams:{Home:['player']}},injuries:{generated_at:stamp,status:'ok',injuries:[]},context:null};
+ evaluate('games=[late,early];historicalGames=deepInputs.feed.games;generatedAt=deepInputs.feed.generated_at;rosterData=deepInputs.rosters;injuryData=deepInputs.injuries;nbaGameContext=null;nbaSelectionController={refreshInputs:async()=>deepInputs};');
+ element('games').value='0';
+ let rendered=0;context.recordDeepRender=()=>{rendered++};
+ evaluate('renderNBAGameFirst=g=>recordDeepRender(g)');
+ const deepRow={...old,eligible:true,reviewRequired:false,matchupRating:{score:90},samples:Array(100000).fill(12),distribution:{sampleCount:100000},inputTimes:{games:stamp,rosters:stamp,injuries:stamp}};
+ const complete={type:'game-analysis',requestId:1,result:{runCount:100000,rows:[deepRow],players:[]}};
+ await evaluate('nbaDeepAnalyze()');const deepWorker=deepWorkers.at(-1);assert.equal(deepWorker.message.type,'game-analysis');assert.equal(deepWorker.message.games[0].id,'late');assert.equal(element('nba-deep-run').disabled,true);
+ deepWorker.onmessage({data:{type:'draw-progress',requestId:1,completed:5000,total:100000}});assert.match(element('nba-game-first-feedback').textContent,/5,000/);
+ deepWorker.onmessage({data:complete});assert.equal(rendered,1);assert.equal(deepWorker.terminated,true);assert.equal(element('nba-deep-run').disabled,false);assert.equal(evaluate('nbaGameFirstResearch(late).runCount'),100000);
+ await evaluate('nbaDeepAnalyze()');const staleWorker=deepWorkers.at(-1);evaluate('injuryData={...injuryData,injuries:[{id:"player",status:"OUT"}]}');staleWorker.onmessage({data:complete});assert.equal(rendered,1);assert.match(element('nba-game-first-feedback').textContent,/Sources changed/);
+ evaluate('injuryData=deepInputs.injuries');
+ await evaluate('nbaDeepAnalyze()');const wrongWorker=deepWorkers.at(-1);wrongWorker.onmessage({data:{...complete,result:{...complete.result,rows:[{...deepRow,side:'under'}]}}});assert.equal(rendered,1);assert.match(element('nba-game-first-feedback').textContent,/Incomplete deep analysis/);
+ await evaluate('nbaDeepAnalyze()');const switchedWorker=deepWorkers.at(-1);element('games').value='1';switchedWorker.onmessage({data:complete});assert.equal(rendered,1);assert.equal(switchedWorker.terminated,true);
+ element('games').value='0';await evaluate('nbaDeepAnalyze()');const cancelled=deepWorkers.at(-1);evaluate('nbaDeepCancel()');cancelled.onmessage({data:complete});assert.equal(cancelled.terminated,true);assert.equal(rendered,1);
+ evaluate('injuryData={...injuryData,generated_at:"2026-11-18T16:00:00Z"}');const count=deepWorkers.length;await evaluate('nbaDeepAnalyze()');assert.equal(deepWorkers.length,count);assert.match(element('nba-game-first-feedback').textContent,/could not be verified/);
+ console.log('NBA deep interface: progress, complete result, source change, prohibited row, switch, cancellation and stale injury guards PASS');
  console.log('NBA selection page: monotonic startup sources, failed-refresh and in-flight-source holds, fresh Quick Slip evidence, Eastern identity preservation, retained matchup data and removed historical panel/parlay UI PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});

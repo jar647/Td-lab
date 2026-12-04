@@ -23,7 +23,7 @@ context.CookNBAPossessions.draws=(model,count,...rest)=>{draws++;assert.equal(co
  assert(entry.stocks.every((v,i)=>v===entry.steals[i]+entry.blocks[i]),'Stocks must equal steals plus blocks within each same-game draw');
  assert(entry.steals.every(v=>Number.isInteger(v)&&v>=0)&&entry.blocks.every(v=>Number.isInteger(v)&&v>=0));
  checkedDefensiveDraws=true;return simulation};
-context.CookNBAGameFirst.analyze=(game,...rest)=>{analyzed++;assert.equal(game.id,future.id,'Started games must be skipped before engine execution');return actualAnalyze(game,...rest)};
+context.CookNBAGameFirst.analyze=(game,...rest)=>{analyzed++;assert.equal(game.id,future.id,'Started games must be skipped before engine execution');assert.equal(rest.at(-1).recommendationRowsOnly,true,'User-facing slate uses compact recommendation mode');const result=actualAnalyze(game,...rest);assert(result.rows.every(r=>context.CookNBAPropLines.recommendationAllowed(r.market,r.side)));return result};
 context.self.onmessage({data:{requestId:17,feed,rosters,injuries,context:null,games:[future,closed],now:clock}});
 assert.equal(analyzed,1);assert.equal(draws,1,'The worker runs the existing shared-outcome simulation once for the fixture');
 assert(checkedDefensiveDraws,'Defensive stats must be simulated from recorded STL and BLK counts');
@@ -42,3 +42,24 @@ assert.equal(messages.at(-1).result.requested,10);
 assert.equal(messages.at(-1).result.legs.length,0);
 assert.equal(draws,1,'Ticket search reuses outcomes instead of running another simulation');
 console.log('NBA parlay worker: real dependency imports, existing aligned 2,000-outcome engine, started-game exclusion, PASS/progress and request-scoped errors PASS');
+
+ // Deep request uses one shared 100k run, never the synchronous main thread.
+ // Stub the heavy engine here; the separate CI benchmark runs real 100k draws.
+ const deepSamples=Array(100000).fill(12),deepRow={key:'upcoming|A0|points',market:'points',side:'over',eligible:true,reviewRequired:false,matchupRating:{score:90},samples:deepSamples,distribution:{sampleCount:100000}};
+ let deepCalls=0;
+ context.CookNBAGameFirst.analyze=(game,feed,injuries,rosters,ctx,now,opts)=>{
+  deepCalls++;assert.equal(game.id,future.id);assert.equal(opts.count,100000);assert.equal(opts.recommendationRowsOnly,true);
+  opts.onProgress(5000,100000);opts.onProgress(5500,100000);
+  return {reason:null,rows:[deepRow,{...deepRow,key:'low',matchupRating:{score:79}},{...deepRow,key:'hold',reviewRequired:true},{...deepRow,key:'excluded',side:'under'}],players:[]};
+ };
+ context.self.onmessage({data:{type:'game-analysis',requestId:20,feed,rosters,injuries,games:[future],now:clock}});
+ assert.equal(deepCalls,1);
+ assert(messages.some(m=>m.type==='draw-progress'&&m.requestId===20&&m.completed===5000));
+ assert(!messages.some(m=>m.type==='draw-progress'&&m.completed===5500));
+ const deep=messages.at(-1);assert.equal(deep.type,'game-analysis');assert.equal(deep.requestId,20);
+ assert.equal(deep.result.runCount,100000);assert.equal(deep.result.analyzedRows,4);assert.equal(deep.result.rows.length,1);
+ assert.equal(deep.result.rows[0].key,deepRow.key);assert.equal(deep.result.rows[0].samples.length,100000);
+ context.self.onmessage({data:{type:'game-analysis',requestId:21,feed,rosters,injuries,games:[closed],now:clock}});
+ assert.equal(messages.at(-1).type,'error');assert.equal(deepCalls,1);
+ console.log('NBA deep prop worker: exact depth, progress, eligibility and pregame cutoff PASS');
+ 

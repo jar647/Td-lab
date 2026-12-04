@@ -57,3 +57,21 @@ assert(nba.includes('bookComparison:nbaBookComparison'),'automatic Best Props mu
 assert(auto.includes("context:'nba-auto'"),'automatic NBA Best Props must show book comparison');
 assert(!nba.includes("First basket scorer</h3>'+nbaBookComparison"),'First Basket is not a stat OVER market');
 console.log('NBA sportsbook comparison: line, odds, pushes, unpriced/malformed input, safe DOM updates, and all recommendation surfaces PASS');
+
+ // Price comparison retains only the marginal distribution. Exact settlement
+ // must agree with direct counts at every tested line, including pushes.
+ const deep=Array.from({length:100000},(_,i)=>(i*17%61)/2);
+ const summary=api.summarizeSamples(deep);
+ assert.equal(summary.count,100000);assert.equal(summary.entries.length,61);
+ for(const side of ['over','under'])for(const line of ['0.5','8','8.5','15','30','31']){
+  const input={line,odds:'-110',oppositeOdds:'-120',side};
+  const fromArray=api.compare({...input,samples:deep}),compressed=api.compare({...input,outcomeSummary:summary});
+  assert.deepEqual(compressed,fromArray);
+  assert.equal(compressed.win,deep.filter(x=>side==='over'?x>Number(line):x<Number(line)).length/deep.length);
+  assert.equal(compressed.push,deep.filter(x=>x===Number(line)).length/deep.length);
+ }
+ assert.equal(api.summarizeSamples(Array(100).fill(NaN)),null);
+ assert.equal(api.summarizeSamples(new Array(100)),null);
+ assert.equal(api.compare({line:'8',odds:'-110',outcomeSummary:{count:100,entries:[[8,99]]}}).win,null);
+ assert.equal(api.compare({line:'8',odds:'-110',outcomeSummary:{count:100,entries:[[8,50],[8,50]]}}).win,null);
+ console.log('NBA compact price-card outcome summaries: 100k exact settlement parity and invalid data safeguards PASS');

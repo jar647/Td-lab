@@ -51,7 +51,7 @@
   try{
    if(!boxes||typeof boxes.build!=='function'||typeof boxes.allocate!=='function')throw Error('Existing rotation engine unavailable');
    const activeInjuries=availability(game,injuries,now,options.context);
-   const model=options.model||boxes.build(game,feed,injuries,rosters,now,{context:options.context});
+   const model=options.model||boxes.build(game,feed,injuries,rosters,now,{context:options.context,propRecentRates:true});
    verify(game,feed,rosters,activeInjuries,now,model,options.context);
    const players={},teamScenarios={};
    for(const team of [game.home,game.away]){
