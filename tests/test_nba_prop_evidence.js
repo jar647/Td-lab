@@ -26,6 +26,31 @@ for(const team of ['A','B']){
   assert.match(p.opportunityBasis,/proxy, not official usage or tracking/);
  }
 }
+// Recent opportunity changes influence the prop-only model without modifying the default team model.
+const rising=fixture();
+for(const g of rising.feed.games.slice(0,5)){
+ const p=g.players.find(p=>p.id==='A0');
+ Object.assign(p.stats,{FG:'7-16',PTS:'17',AST:'5',OREB:'2',DREB:'6',REB:'8'});
+}
+const risingProps=run(rising);assert(risingProps.ready,risingProps.reason);
+const longOnly=boxes.build(rising.game,rising.feed,rising.injuries,rising.roster,clock);
+const defaultPlayer=longOnly.teams.A.players.find(p=>p.id==='A0');
+const propPlayer=risingProps.model.teams.A.players.find(p=>p.id==='A0');
+const expected=(older,recent)=>.7*((7*older+5*recent)/12)+.3*recent;
+assert(Math.abs(defaultPlayer.fga*30-(7*10+5*16)/12)<1e-10);
+assert(Math.abs(propPlayer.fga*30-expected(10,16))<1e-10);
+assert(Math.abs(propPlayer.ast*30-expected(3,5))<1e-10);
+assert(Math.abs((propPlayer.orb+propPlayer.drb)*30-expected(5,8))<1e-10);
+assert(Math.abs(risingProps.players.A0.attempts.fga-expected(10,16))<1e-10);
+assert.equal(risingProps.players.A0.projectedMinutes,30);
+assert.deepEqual(propPlayer.statHistory,defaultPlayer.statHistory,'Weighting cannot rewrite recorded appearances');
+const declining=fixture();
+for(const g of declining.feed.games.slice(0,5)){
+ const p=g.players.find(p=>p.id==='A0');Object.assign(p.stats,{FG:'2-6',PTS:'7',AST:'1'});
+}
+const falling=run(declining);assert(falling.ready,falling.reason);
+assert(Math.abs(falling.players.A0.attempts.fga-expected(10,6))<1e-10);
+assert(falling.model.teams.A.players.find(p=>p.id==='A0').ast*30<3);
 // Reuse precomputed models/outcomes without duplicating either build or draws.
 const originalBuild=boxes.build,originalDraws=boxes.draws,simulation={playerOutcomes:{verified:'already computed'}};
 try{boxes.build=()=>{throw Error('should not rebuild')};boxes.draws=()=>{throw Error('should not redraw')};const reused=run(f,{model:normal.model,simulation});assert(reused.ready,reused.reason);assert.equal(reused.model,normal.model);assert.equal(reused.simulation,simulation);assert.deepEqual(reused.players,normal.players)}finally{boxes.build=originalBuild;boxes.draws=originalDraws}
