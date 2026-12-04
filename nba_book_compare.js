@@ -10,12 +10,14 @@
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const validLine=raw=>typeof raw==='string'&&raw.trim()!==''&&Number.isFinite(Number(raw))&&Number(raw)>=.5&&Number(raw)<=400&&Number.isInteger(Number(raw)*2);
  const pct=n=>(n*100).toFixed(1)+'%';
- function compare({line='',odds='',samples=[],projection=null,recommendedLine=null,side='over'}={}){
+ function compare({line='',odds='',oppositeOdds='',samples=[],projection=null,recommendedLine=null,side='over'}={}){
   const offered=String(line??'').trim(),entered=String(odds??'').trim(),direction=side==='under'?'UNDER':'OVER';
-  if(!offered&&!entered)return {status:'awaiting',text:'Enter the sportsbook\'s '+direction+' line and American odds to compare the price. Both are optional for researching a play.'};
+  const oppositeEntered=String(oppositeOdds??'').trim(),opposite=pricing?.quote?.(oppositeEntered);
+  if(!offered&&!entered&&!oppositeEntered)return {status:'awaiting',text:'Enter the sportsbook\'s '+direction+' line and American odds to compare the price. Both are optional for researching a play.'};
   if(!validLine(offered))return {status:'invalid',text:'Enter the exact sportsbook '+direction+' line in 0.5 increments (at least 0.5).'};
   const number=Number(offered),quote=pricing?.quote?.(entered);
   if(entered&&!quote)return {status:'invalid',text:'American odds must be -100 or lower, or +100 or higher, for example -110 or +150.'};
+  if(oppositeEntered&&!opposite)return {status:'invalid',text:'Opposite-side American odds must be valid, or leave that field empty.'};
   const knownProjection=typeof projection==='number'&&Number.isFinite(projection)&&projection>=0;
   const validSamples=Array.isArray(samples)&&samples.length>=100&&samples.every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0);
   const parts=['Book '+direction+' '+number+'.'];
@@ -30,9 +32,16 @@
    parts.push('Book '+(quote.american>0?'+':'')+quote.american+' requires '+pct(quote.implied)+' wins at zero pushes.');
    if(win!==null&&1-push>0)parts.push('Simulated wins among non-push outcomes: '+pct(win/(1-push))+'.');
   }else parts.push('Enter actual American odds to see the book break-even price.');
+  let noVig=null,overround=null,modelFairGap=null,expectedReturn=null;
+  if(quote&&opposite){
+   const sum=quote.implied+opposite.implied;
+   noVig=quote.implied/sum;overround=sum-1;
+   parts.push('Paired no-vig '+direction+' probability '+pct(noVig)+'; total book overround '+pct(overround)+'.');
+   if(win!==null&&1-push>0){modelFairGap=win/(1-push)-noVig;expectedReturn=win*(quote.decimal-1)-loss;parts.push('Experimental model-to-fair gap '+(modelFairGap*100).toFixed(1)+' percentage points; simulated net return per unit '+pct(expectedReturn)+'. Not a validated edge.');}
+  }else if(quote)parts.push('Opposite-side price is optional; no-vig probability requires both prices for the same book and exact line.');
   if(typeof recommendedLine==='number'&&Number.isFinite(recommendedLine)&&recommendedLine!==number)parts.push('The original suggested '+direction+' '+recommendedLine+' is unchanged.');
   parts.push('These simulations are uncalibrated; this is not proof of positive EV or a verified betting edge. Book availability is not confirmed.');
-  return {status:quote?'compared':'unpriced',text:parts.join(' '),win,push,loss,implied:quote?.implied??null};
+  return {status:quote?'compared':'unpriced',text:parts.join(' '),win,push,loss,implied:quote?.implied??null,noVig,overround,modelFairGap,expectedReturn};
  }
  function create({document}={}){
   const records=new Map();let seq=0;
@@ -46,7 +55,7 @@
     '<summary>▾ Optional sportsbook comparison · '+esc(label)+'</summary>'+
     '<p class="nba-book-head">Compare your book</p>'+
     '<div class="nba-book-inputs"><label>Book '+direction+' line<input type="number" min="0.5" max="400" step="0.5" inputmode="decimal" data-nba-book-input="line" placeholder="'+esc(recommendedLine??'e.g. 9.5')+'" aria-label="Sportsbook '+direction+' line for '+esc(row?.name||'player')+'"></label>'+
-    '<label>American odds<input type="text" inputmode="text" data-nba-book-input="odds" placeholder="-110 or +150" aria-label="Sportsbook '+direction+' American odds for '+esc(row?.name||'player')+'"></label></div>'+
+    '<label>American odds<input type="text" inputmode="text" data-nba-book-input="odds" placeholder="-110 or +150" aria-label="Sportsbook '+direction+' American odds for '+esc(row?.name||'player')+'"></label><label>Opposite-side odds (optional)<input type="text" inputmode="text" data-nba-book-input="oppositeOdds" placeholder="Same book, same line" aria-label="Opposite-side American odds"></label></div>'+
     '<p class="muted" data-nba-book-result role="status">Enter the book\'s '+direction+' line and American odds to compare the price.</p>'+
     '<details class="nba-book-help"><summary>How this comparison works</summary><p class="muted">The book line is measured against the current player projection and, when available, the same simulated stat outcomes that powered this recommendation. American odds give the price\'s break-even rate. Neither field changes matchup scores, issued picks or the Quick Slip. Uncalibrated model frequencies cannot establish a true betting edge.</p></details></details>';
   }
@@ -55,7 +64,8 @@
    const item=records.get(panel.dataset.nbaBookCard);if(!item)return null;
    const line=panel.querySelector?.('[data-nba-book-input="line"]')?.value??'';
    const odds=panel.querySelector?.('[data-nba-book-input="odds"]')?.value??'';
-   const result=compare({...item,line,odds});
+   const oppositeOdds=panel.querySelector?.('[data-nba-book-input="oppositeOdds"]')?.value??'';
+   const result=compare({...item,line,odds,oppositeOdds});
    const target=panel.querySelector?.('[data-nba-book-result]');if(target)target.textContent=result.text;
    return result;
   }
