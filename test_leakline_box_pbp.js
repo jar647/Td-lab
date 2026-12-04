@@ -101,3 +101,22 @@ assert.equal(fit.screen({...fitBase,threeShare:.6,shotMix:{rim:.1}},'REB').eligi
 assert.equal(fit.screen({...fitBase,position:'SG',threeShare:.55,threeAttempts36:8},'3PM').profile,'volume-three-shooter');
 assert.equal(fit.screen({...fitBase,position:'SG',threeShare:.55,threeAttempts36:8},'3PM').proxyOnly,true);
 console.log('LeakLine player archetype screening fixtures passed');
+
+const matchup=require('./leakline_nba_matchups');
+assert.equal(r.zoneRows.length,30);
+assert.equal(r.zoneRows.find(x=>x.team==='T2'&&x.position==='PG'&&x.profile==='shot-zone-paint').allowed,8);
+assert.equal(r.zoneRows.find(x=>x.team==='T2'&&x.position==='PG'&&x.profile==='shot-zone-perimeter').allowed,3);
+assert.equal(wrong.zoneRows.length,15);
+const matchAsOf='2026-12-01T00:00:00Z',matchSeason='2026-27';
+const matchTeams=['T1','T2',...Array.from({length:28},(_,i)=>'X'+i)];
+const matchRows=matchTeams.flatMap(team=>Array.from({length:15},(_,i)=>['PTS','REB','AST','3PM','PRA'].flatMap(market=>[{team,gameId:team+i,date:new Date(Date.UTC(2026,10,i+1)).toISOString(),season:matchSeason,position:'C',market,profile:'all',allowed:team==='T2'?30:15,possessions:100,verified:true},...(market==='PTS'?[{team,gameId:team+i,date:new Date(Date.UTC(2026,10,i+1)).toISOString(),season:matchSeason,position:'C',market,profile:'shot-zone-paint',allowed:team==='T2'?20:10,possessions:100,verified:true}]:[])]))).flat();
+const matchOpts={profiles:[{...fitBase,playerId:'P',team:'T1',season:matchSeason}],defenseRows:matchRows,games:[{gameId:'UP',gameStatus:1,gameDateTimeUTC:'2026-12-01T02:00:00Z',homeTeam:{teamTricode:'T1'},awayTeam:{teamTricode:'T2'}}],scheduleCoverage:{leagueReady:true,season:matchSeason,asOf:matchAsOf},season:matchSeason,asOf:matchAsOf};
+const mr=matchup.build(matchOpts);
+assert.ok(mr.matches.some(x=>x.market==='PTS'&&x.shotZoneDefense.rank===30));
+assert.ok(mr.matches.some(x=>x.market==='REB'));
+assert.ok(mr.matches.some(x=>x.market==='PRA'&&x.componentLeaks.length>=2));
+assert.ok(!mr.matches.some(x=>x.market==='3PM'));
+assert.ok(mr.matches.every(x=>x.recommendationReady===false));
+assert.ok(!matchup.build({...matchOpts,defenseRows:matchRows.filter(x=>x.profile==='all')}).matches.some(x=>x.market==='PTS'));
+assert.equal(matchup.build({...matchOpts,scheduleCoverage:{leagueReady:false}}).matches.length,0);
+console.log('LeakLine opponent matchup and shot-zone fixtures passed');
