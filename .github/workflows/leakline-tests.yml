@@ -18,4 +18,5 @@ jobs:
         with:
           node-version: '22'
       - run: node test_leakline_nba_engine.js
+      - run: node test_leakline_integration.js
       - run: for f in leakline_nba_*.js; do node --check "$f"; done
