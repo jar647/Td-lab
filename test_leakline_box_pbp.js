@@ -154,3 +154,14 @@ assert.equal(newPg.teams.find(x=>x.team==='PHI').rosterListed,true);
 assert.equal(newPg.teams.find(x=>x.team==='PHI').availabilityComplete,false);
 assert.equal(pregame.build({...pgOpts,rosters:rosterResult.map(x=>({...x,retrievedAt:'2026-12-04T22:00:00Z'}))}).matchedStatuses,1);
 console.log('LeakLine official game roster and starter-evidence fixtures passed');
+
+const archivedRoster={teamId:'2',date:'2026-12-04',source:'https://basketball-data.billmill.org/nba/stats/rosters_daily/season=2027/data.parquet',players:[{playerId:'300',name:'José Test'},{playerId:'301',name:'Player Unknown'},...Array.from({length:11},(_,i)=>({playerId:String(400+i),name:'Player '+i}))]};
+const archivePgOpts={...pgOpts,games:[rosterSchedule,...pgGames.slice(1)],dailyRosters:[archivedRoster]};
+const archivePg=pregame.build(archivePgOpts);
+assert.equal(archivePg.matchedStatuses,2);
+assert.equal(archivePg.dailyRosterTeams,1);
+assert.equal(archivePg.teams.find(t=>t.team==='PHI').statuses[0].playerId,'300');
+assert.equal(archivePg.teams.find(t=>t.team==='PHI').lineupConfirmed,false);
+assert.equal(pregame.build({...archivePgOpts,dailyRosters:[{...archivedRoster,date:'2026-12-01'}]}).matchedStatuses,1);
+assert.equal(pregame.build({...archivePgOpts,rosters:rosterResult}).teams.find(t=>t.team==='PHI').statuses[0].playerId,'200');
+console.log('LeakLine daily NBA roster fallback fixtures passed');
