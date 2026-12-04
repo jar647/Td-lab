@@ -11,3 +11,15 @@ const legs=[{id:'a',gameId:'g',odds:-110,result:r.bestSingle.result,scriptVerifi
 const logs=Array.from({length:5},(_,i)=>({playerId:'P',season:'2026',verified:true,source:'fixture',gameId:String(i),date:new Date(Date.UTC(2026,10,i+1)).toISOString(),minutes:30,REB:10}));
 assert.equal(player.derive(logs,{playerId:'P',market:'REB',asOf:s.asOf,season:'2026',projectedMinutes:30}).per36,12);
 console.log('LeakLine synthetic integration fixtures passed');
+
+const defenseData=require('./leakline_nba_defense_data');
+const buckets=['PG','SG','SF','PF','C'].map(position=>({position,profile:'all',verified:true,source:'fixture positional assignment',PTS:10,REB:4,AST:3,'3PM':1}));
+const game={team:'T0',gameId:'D1',season:'2026',date:'2026-11-01T00:00:00Z',verified:true,source:'fixture game',possessionSource:'fixture possession count',possessions:80,buckets};
+const opts={season:'2026',asOf:s.asOf};
+const normalized=defenseData.build([game],opts);assert.equal(normalized.rows.length,25);assert.equal(normalized.rows.find(r=>r.position==='C'&&r.market==='PRA').allowed,17);assert.equal(normalized.rows[0].possessions,80);
+assert.equal(defenseData.build([{...game,buckets:buckets.slice(1)}],opts).rows.length,0);
+assert.equal(defenseData.build([{...game,season:'2025'}],opts).rows.length,0);
+assert.equal(defenseData.build([{...game,possessions:0}],opts).rows.length,0);
+assert.throws(()=>defenseData.build([game,game],opts),/Duplicate defensive game/);
+assert.equal(defenseData.build([{...game,buckets:buckets.map(b=>({...b,PTS:0,REB:0,AST:0,'3PM':0}))}],opts).rows.length,25);
+console.log('LeakLine positional evidence normalization fixtures passed');
