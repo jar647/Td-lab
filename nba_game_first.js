@@ -19,13 +19,24 @@ function candidate(row,excluded=[],lines={}){
  const lineSamples=row.roleEvidence?.selectionSamples?.[canonical(row.market)]||row.selectionSamples||row.samples;
  const target=row.selectedLineEvidence||propLines?.select?.({market:canonical(row.market),samples:lineSamples,sampleKind:row.roleEvidence?.sampleKind||'simulation_outcomes',side:row.side});
  const override=lines[row.key];if(target?.side&&target.side!==row.side)return null;if(override===undefined&&target?.available!==true)return null;
- const line=override===undefined?target.line:override;
+ // A history-selected default must also survive the independent game simulation.
+ // Do not lower the conventional floor or manufacture a higher matchup score.
+ let chosen=target;
+ if(override===undefined&&row.roleEvidence&&chance(row,target.line)<.5){
+  const historical=propLines.ladder({market:canonical(row.market),samples:lineSamples,sampleKind:row.roleEvidence.sampleKind,side:row.side});
+  const supported=historical.filter(x=>x.line<=target.line&&x.frequency>=.5).map(x=>({history:x,sim:propLines.evaluateSide(row.samples,x.line,row.side)})).filter(x=>x.sim.available&&x.sim.winFrequency>=.5);
+  supported.sort((a,b)=>Math.abs(a.sim.winFrequency-propLines.TARGET)-Math.abs(b.sim.winFrequency-propLines.TARGET)||b.history.line-a.history.line);
+  if(!supported.length)return null;
+  const best=supported[0];
+  chosen={...best.history,reason:'Conventional alternate supported by both role history and independent simulated outcomes; book availability unverified.',simulationFrequency:best.sim.winFrequency,simulationSampleCount:best.sim.count,originalHistoryLine:target.line};
+ }
+ const line=override===undefined?chosen.line:override;
  const probability=chance(row,line);if(probability===null||probability===0)return null;
  const matchupQuality=row.matchupRating?.score;if(!Number.isFinite(matchupQuality)||matchupQuality<propLines.minimumScore(row.market,row.side)||matchupQuality>100)return null;
  const lineConfidence=Math.round(clamp(probability*100,0,100));
  const score=matchupQuality; // Matchup-only research rank: never use odds, value, or chosen line.
  const settlement=override===undefined?null:propLines.evaluateSide(row.samples,line,row.side);if(settlement&&!settlement.available)return null;
- const exact=override===undefined?target:{...settlement,market:canonical(row.market),line,milestone:Number.isInteger(line+.5)?line+.5:null,frequency:probability,sampleCount:row.samples.length,sampleKind:'simulation_outcomes',policy:'manual-exact-over-v1',settlement:row.side==='under'?'strict_under':'strict_over',side:row.side,offered:false,calibrated:false};
+ const exact=override===undefined?chosen:{...settlement,market:canonical(row.market),line,milestone:Number.isInteger(line+.5)?line+.5:null,frequency:probability,sampleCount:row.samples.length,sampleKind:'simulation_outcomes',policy:'manual-exact-over-v1',settlement:row.side==='under'?'strict_under':'strict_over',side:row.side,offered:false,calibrated:false};
  return {...row,line,side:row.side||'over',probability,researchOnly:true,matchupQuality,lineConfidence,score,linePolicy:exact.policy,selectedLineEvidence:exact,defaultLineEvidence:target};
 }
 function build(rows,options={}){
