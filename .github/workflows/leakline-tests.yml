@@ -6,7 +6,7 @@ on:
     paths:
       - 'leakline*'
       - 'test_leakline*'
-      - 'scripts/leakline_fetch_nba.mjs'
+      - 'scripts/leakline*.mjs'
       - '.github/workflows/leakline-tests.yml'
 permissions:
   contents: read
@@ -21,6 +21,7 @@ jobs:
       - run: node test_leakline_nba_engine.js
       - run: node test_leakline_integration.js
       - run: node test_leakline_box_pbp.js
+      - run: node test_leakline_season_cache.mjs
       - run: for f in leakline_nba_*.js; do node --check "$f"; done
 
   source-probe:
