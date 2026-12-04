@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),L=require('./leakline_nba_engine');
+const base={verified:true,market:'REB',position:'C',allowed:15,league:12,rank:29,minutes:34,per36:15,line:10.5,odds:-110,archetypeVerified:true,profileMatch:true,big:true,rebPct:18,fit:1,stability:1,contextVerified:true,spread:4,recentValues:[11,10,16,16,18]};
+const good=L.evaluate(base);assert.equal(good.tier,'BEST SINGLE');assert.equal(good.recent.mean,14.2);assert.equal(good.recent.median,16);
+assert.equal(L.evaluate({...base,recentValues:[0,0,0,0,0]}).score,good.score);
+assert.equal(L.evaluate({...base,allowed:10,rank:3}).eligible,false);
+assert.equal(L.evaluate({...base,profileMatch:false}).eligible,false);
+assert.equal(L.evaluate({...base,allowed:12.3,rank:22}).eligible,false);
+assert.equal(L.evaluate({...base,minutes:23}).eligible,false);
+assert.equal(L.evaluate({...base,perimeterOnly:true}).eligible,false);
+assert.equal(L.evaluate({...base,verified:false}).eligible,false);
+assert.equal(L.evaluate({...base,line:30}).eligible,false);
+assert.ok(L.evaluate({...base,spread:14}).score<good.score);
+assert.equal(L.per100([{allowed:12,possessions:120}]),10);
+assert.equal(L.blend([{allowed:12,possessions:100}],[{allowed:10,possessions:100}]),11.2);
+console.log('LeakLine NBA kernel fixtures passed');
