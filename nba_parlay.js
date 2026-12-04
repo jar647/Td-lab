@@ -190,10 +190,16 @@
    if(p)prepared.push(p);
   }
   const bad=ambiguousGames(prepared),unique=new Map(),keys=new Map(),ambiguousKeys=new Set();
+  // Only compare simulation arrays when a key actually repeats. Exact
+  // element comparisons preserve ambiguity detection without serializing
+  // large outcome arrays for every unique candidate.
+  const signature=p=>JSON.stringify([p.playerId,p.gameId,p.raw.team,p.market,p.raw.side,p.raw.line,p.raw.score,p.fixture,p.source,p.set,
+    p.raw.roleEvidence.projectedMinutes,p.raw.roleEvidence.minutesLow,p.raw.roleEvidence.minutesHigh,p.raw.roleEvidence.historyGames,p.components]);
+  const sameSamples=(a,b)=>a===b||a.length===b.length&&a.every((x,i)=>x===b[i]);
   for(const p of prepared){
-   const signature=JSON.stringify([p.playerId,p.gameId,p.raw.team,p.market,p.raw.line,p.raw.score,p.fixture,p.source,p.set,
-    p.raw.roleEvidence.projectedMinutes,p.raw.roleEvidence.minutesLow,p.raw.roleEvidence.minutesHigh,p.raw.roleEvidence.historyGames,p.components,p.raw.samples]);
-   if(keys.has(p.key)&&keys.get(p.key)!==signature)ambiguousKeys.add(p.key);else keys.set(p.key,signature);
+   const prior=keys.get(p.key);
+   if(!prior){keys.set(p.key,p);continue;}
+   if(signature(prior)!==signature(p)||!sameSamples(prior.raw.samples,p.raw.samples))ambiguousKeys.add(p.key);
   }
   for(const p of prepared){
    if(bad.has(p.gameId)||ambiguousKeys.has(p.key)){exclude(p.raw,'Conflicting fixture or candidate records.');continue;}
