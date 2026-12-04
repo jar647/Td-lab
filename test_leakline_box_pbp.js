@@ -251,3 +251,25 @@ assert.equal(backtestData.build({...btOpts,asOf:btGames[5].gameDateTimeUTC}).pre
 const pairedMetric=backtestData.summarize([{actual:10,baselineProjection:8,matchupProjection:9},{actual:10,baselineProjection:14,matchupProjection:null}]);
 assert.equal(pairedMetric.baselineMAE,3);assert.equal(pairedMetric.pairedBaselineMAE,2);assert.equal(pairedMetric.matchupMAE,1);
 console.log('LeakLine chronological backtest and paired error fixtures passed');
+
+const boundsData=require('./leakline_nba_defense_bounds');
+const boundBad=build(bad);
+assert.equal(boundBad.boundedGames.length,2);
+assert.equal(boundBad.boundedGames.find(x=>x.team==='T2').unknown.PTS,11);
+assert.equal(boundBad.boundedGames.find(x=>x.team==='T2').unknown.REB,5);
+const bTeams='ATL BOS BKN CHA CHI CLE DAL DEN DET GSW HOU IND LAC LAL MEM MIA MIL MIN NOP NYK OKC ORL PHI PHX POR SAC SAS TOR UTA WAS'.split(' ');
+const bGames=[],bRows=[];
+for(let i=0;i<15;i++)for(let j=0;j<15;j++){
+ const home=bTeams[j],away=bTeams[15+(j+i)%15],id='002260'+String(1000+i*15+j),date=new Date(Date.UTC(2026,10,i+1,23)).toISOString();
+ bGames.push({gameId:id,gameStatus:3,gameDateTimeUTC:date,homeTeam:{teamTricode:home},awayTeam:{teamTricode:away}});
+ for(const team of [home,away])bRows.push({team,gameId:id,date,season:'2026-27',verified:true,source:'fixture box',possessions:100,buckets:pos.map(position=>({position,PTS:team==='ATL'?30:10,REB:5,AST:3,'3PM':1})),unknown:{PTS:2,REB:0,AST:0,'3PM':0}});
+}
+const bOpts={games:bGames,boundedGames:bRows,season:'2026-27',asOf:'2026-12-01T00:00:00Z'};
+const bResult=boundsData.build(bOpts),bAtl=bResult.rows.find(r=>r.team==='ATL'&&r.market==='PTS'&&r.position==='PG');
+assert.equal(bResult.rows.length,750);assert.equal(bAtl.lower,30);assert.equal(bAtl.upper,32);
+assert.equal(bAtl.rankLower,30);assert.equal(bAtl.rankUpper,30);assert.equal(bAtl.robustLeak,true);
+assert.equal(bResult.recommendationReady,false);
+assert.equal(boundsData.build({...bOpts,boundedGames:bRows.slice(1)}).rows.length,0);
+const ambiguous=boundsData.build({...bOpts,boundedGames:bRows.map(r=>({...r,unknown:{...r.unknown,PTS:40}}))}).rows.find(r=>r.team==='ATL'&&r.market==='PTS'&&r.position==='PG');
+assert.equal(ambiguous.rankLower,1);assert.equal(ambiguous.robustLeak,false);
+console.log('LeakLine complete-schedule defensive uncertainty fixtures passed');
