@@ -35,6 +35,11 @@ jobs:
             exit 1
           fi
 
+      - name: Walk-forward NBA prop rate and workload diagnostic
+        if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.ref == 'nba-nfl-engine-rebuild'
+        timeout-minutes: 5
+        run: node scripts/audit_nba_prop_depth.cjs
+
       - name: Benchmark complete 100k NBA prop analysis
         if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.ref == 'nba-nfl-engine-rebuild'
         timeout-minutes: 5
