@@ -12,6 +12,9 @@ function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.leng
 function candidate(row,excluded=[],lines={}){
  if(row)row={...row,side:String(row.side||'over').toLowerCase()};
  if(row?.matchupRating?.side&&row.matchupRating.side!==row.side)return null;
+ if(!row)return null;
+ // Reject unsupported scores before touching large outcome arrays.
+ const matchupQuality=row.matchupRating?.score;if(!Number.isFinite(matchupQuality)||matchupQuality<propLines.minimumScore(row.market,row.side)||matchupQuality>100)return null;
  if(row?.roleEvidence&&!supportedRole(row.roleEvidence,row.playerId,row.team))return null;
  if(!row||!propLines.recommendationAllowed(row.market,row.side)||excluded.includes(row.market)||row.reviewRequired||row.eligible!==true||!(Number(row.matchupGames)>=3)||!Number.isFinite(row.forecast)||row.forecast<0||!Array.isArray(row.samples)||!row.samples.length||!row.samples.every(x=>Number.isFinite(x)&&x>=0)||!Number.isFinite(row.matchupBoost))return null;
  // A negative defensive/projection boost is already priced into the forecast; only non-finite boosts are invalid.
@@ -32,7 +35,7 @@ function candidate(row,excluded=[],lines={}){
  }
  const line=override===undefined?chosen.line:override;
  const probability=chance(row,line);if(probability===null||probability===0)return null;
- const matchupQuality=row.matchupRating?.score;if(!Number.isFinite(matchupQuality)||matchupQuality<propLines.minimumScore(row.market,row.side)||matchupQuality>100)return null;
+
  const lineConfidence=Math.round(clamp(probability*100,0,100));
  const score=matchupQuality; // Matchup-only research rank: never use odds, value, or chosen line.
  const settlement=override===undefined?null:propLines.evaluateSide(row.samples,line,row.side);if(settlement&&!settlement.available)return null;
@@ -77,13 +80,17 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
     const shooting=(1-player.tpa/Math.max(.001,player.fga))*def.twoDefense+player.tpa/Math.max(.001,player.fga)*def.threeDefense;
     const reboundBoost=(model.league.orb-def.orb)*.25,assistBoost=shooting;
     const boosts={points:shooting*2,rebounds:reboundBoost,assists:assistBoost,threes:def.threeDefense*2,steals:(def.turnover-.13)*.25,blocks:0};
+    const marketOutcomes=new Map();
     for(const market of markets)for(const side of ['over','under']){
      const ks=fields(market);if(!projected||!samples||!ks.every(k=>Number.isFinite(projected[k])&&Array.isArray(samples[k])&&samples[k].length>0&&samples[k].length===samples[ks[0]].length&&samples[k].every(Number.isFinite)))continue;const forecast=ks.reduce((s,k)=>s+projected[k],0),defense=mean(ks.map(k=>boosts[k]));
      const boost=(side==='under'?-defense:defense)+.35*paceBoost+.35*clamp(minuteBoost,-.2,.2);
      const recorded=historical.filter(x=>ks.every(k=>Number.isFinite(x[k]))).map(x=>ks.reduce((s,k)=>s+x[k],0)),baseline=mean(recorded),observedMax=recorded.length?Math.max(...recorded):null;
      const reviewReasons=[];if(minuteReview)reviewReasons.push('Rotation estimate '+own.minutes[player.id].toFixed(1)+' MIN exceeds the recent workload bound '+minuteUpper.toFixed(1)+' MIN in a limited '+player.sample+'-game sample');if(observedMax!==null&&forecast>observedMax&&player.sample<10)reviewReasons.push('Forecast exceeds every observed '+market+' result in the limited prior sample');
      if(minuteReview)playerReviews.set(player.id,[reviewReasons[0]]);
-     const values=samples[ks[0]].map((_,i)=>ks.reduce((s,k)=>s+samples[k][i],0));
+     // OVER and UNDER research share the identical outcome array. Keep one
+     // combination per market; a direction never changes a simulated result.
+     if(!marketOutcomes.has(market))marketOutcomes.set(market,ks.length===1?samples[ks[0]]:samples[ks[0]].map((_,i)=>ks.reduce((s,k)=>s+samples[k][i],0)));
+     const values=marketOutcomes.get(market);
      const reason='Prior sample average '+baseline.toFixed(1)+' '+market+' ('+recorded.length+' games); simulated '+forecast.toFixed(1)+'. '+player.name+' vs '+opponent+': '+projected.minutes.toFixed(1)+' simulated minutes on average ('+player.baseline.toFixed(1)+' recent baseline), '+(100*shotShare).toFixed(1)+'% of projected team field-goal attempts. '+
       ks.map(k=>k==='threes'?'Three-point opportunity: '+(player.tpa*36).toFixed(1)+' attempts per 36 observed minutes; opponent three-point defense delta '+(100*def.threeDefense).toFixed(1)+' percentage points. ':k==='rebounds'?'Rebound role: '+(player.orb*36).toFixed(1)+' offensive / '+(player.drb*36).toFixed(1)+' defensive boards per 36 observed minutes; opponent offensive-rebound rate '+(100*def.orb).toFixed(1)+'%. ':k==='steals'?'Steal activity: '+(Number(player.stl)*36).toFixed(1)+' recorded steals per 36 minutes when available; opponent turnover context is descriptive. ':k==='blocks'?'Block activity: '+(Number(player.blk)*36).toFixed(1)+' recorded blocks per 36 minutes when available; player shots contested are not verified. ':k==='assists'?'Creation role: '+(player.ast*36).toFixed(1)+' assists per 36 observed minutes; teammate shooting and opponent defense share the same simulation. ':'Player shooting mix: '+(100*(1-player.tpa/Math.max(.001,player.fga))).toFixed(0)+'% two-point attempts; opponent two-point defense delta '+(100*def.twoDefense).toFixed(1)+' percentage points. ').join('')+
       'Pace '+model.pace.toFixed(1)+' vs '+model.league.pace.toFixed(1)+' league sample possessions; '+player.sample+' player games / '+def.games+' opponent games.'+(own.absent.length?' Rotation redistributed with '+own.absent.join(', ')+' absent.':'')+' '+(100*simulation.blowoutRate).toFixed(1)+'% simulated blowouts; late-game minutes adjust in those outcomes.';
