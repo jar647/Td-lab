@@ -202,3 +202,19 @@ test('NBA book comparison accepts optional paired prices without changing the re
  assert(Math.abs(under.noVig+paired.noVig-1)<1e-12);
  assert.equal(under.win,.25);assert.equal(under.push,.25);
 });
+
+test('NBA price screen keeps fair-market gap separate from offered-price edge and never issues PLAY',()=>{
+ const compare=require('../nba_book_compare').compare;
+ const samples=Array.from({length:1000},(_,i)=>i<580?10:5);
+ const input={line:'7.5',samples,side:'over'};
+ const thin=compare({...input,odds:'-130',oppositeOdds:'+130'});
+ assert.equal(thin.priceScreen,'PASS_MARGIN');
+ assert(thin.priceEdge<.05);assert.equal(thin.play,false);
+ const margin=compare({...input,odds:'-110'});
+ assert.equal(margin.priceScreen,'RESEARCH_MARGIN_MET');
+ assert(margin.priceEdge>=.05);assert(margin.expectedReturn>=.04);
+ assert.equal(margin.noVig,null);assert.equal(margin.play,false);
+ assert.equal(compare({...input,odds:'-250'}).priceScreen,'PASS_PRICE');
+ assert.equal(compare({...input,samples:[],odds:'-110'}).priceScreen,'HOLD_OUTCOMES');
+ assert.equal(compare({...input,samples:Array(1000).fill(8),line:'8',odds:'-110'}).priceScreen,'HOLD_OUTCOMES');
+});

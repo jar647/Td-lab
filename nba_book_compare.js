@@ -39,9 +39,25 @@
    parts.push('Paired no-vig '+direction+' probability '+pct(noVig)+'; total book overround '+pct(overround)+'.');
    if(win!==null&&1-push>0){modelFairGap=win/(1-push)-noVig;expectedReturn=win*(quote.decimal-1)-loss;parts.push('Experimental model-to-fair gap '+(modelFairGap*100).toFixed(1)+' percentage points; simulated net return per unit '+pct(expectedReturn)+'. Not a validated edge.');}
   }else if(quote)parts.push('Opposite-side price is optional; no-vig probability requires both prices for the same book and exact line.');
+  // The existing price policy compares against the actual offered break-even,
+  // not the no-vig fair probability. A fair-market gap is diagnostic only.
+  // These draws have no approved holdout or conservative sensitivity result.
+  let priceScreen='UNPRICED',priceEdge=null;
+  if(quote){
+   if(quote.american< -200)priceScreen='PASS_PRICE';
+   else if(win===null||1-push<=0)priceScreen='HOLD_OUTCOMES';
+   else{
+    priceEdge=win/(1-push)-quote.implied;
+    expectedReturn=win*(quote.decimal-1)-loss;
+    priceScreen=priceEdge>=.05&&expectedReturn>=.04?'RESEARCH_MARGIN_MET':'PASS_MARGIN';
+   }
+   const labels={PASS_PRICE:'PASS · price worse than -200.',HOLD_OUTCOMES:'HOLD · supported non-push outcomes unavailable.',PASS_MARGIN:'PASS · estimated price edge or return below the required margin.',RESEARCH_MARGIN_MET:'Research margin met · HOLD for sensitivity and calibration; not a verified PLAY.'};
+   if(priceEdge!==null)parts.push('Estimated edge versus actual offered price: '+(100*priceEdge).toFixed(1)+' percentage points; estimated net return '+pct(expectedReturn)+'.');
+   parts.push(labels[priceScreen]+' Existing price screen: +5 percentage points, +4% estimated return, no price shorter than -200.');
+  }
   if(typeof recommendedLine==='number'&&Number.isFinite(recommendedLine)&&recommendedLine!==number)parts.push('The original suggested '+direction+' '+recommendedLine+' is unchanged.');
   parts.push('These simulations are uncalibrated; this is not proof of positive EV or a verified betting edge. Book availability is not confirmed.');
-  return {status:quote?'compared':'unpriced',text:parts.join(' '),win,push,loss,implied:quote?.implied??null,noVig,overround,modelFairGap,expectedReturn};
+  return {status:quote?'compared':'unpriced',text:parts.join(' '),win,push,loss,implied:quote?.implied??null,noVig,overround,modelFairGap,expectedReturn,priceEdge,priceScreen,play:false};
  }
  function create({document}={}){
   const records=new Map();let seq=0;
