@@ -6,7 +6,30 @@ const fields={PTS:'points',REB:'rebounds',AST:'assists'};
 const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
 const minutes=p=>{const v=String(p?.stats?.MIN??'').split(':').map(Number);return v[0]+(v[1]||0)/60;};
 const stat=(p,k)=>{const v=p?.stats?.[k];return v==null||String(v).trim()===''?NaN:Number(v);};
-function audit(feed,{limit=24,runs=1000}={}){
+// Research-only alternative: use explicit prior participation evidence, not
+// the target game's eventual active roster or missing historical box rows.
+function participationAdjustment(model,earlier){
+ for(const [team,t] of Object.entries(model.teams)){
+  const games=earlier.filter(g=>g.home===team||g.away===team).slice(-8);
+  for(const p of t.players){
+   let played=0,absent=0;
+   for(const g of games){
+    const matches=(g.players||[]).filter(x=>String(x.id)===String(p.id)&&x.team===team);
+    if(matches.length!==1)continue;
+    const x=matches[0];
+    if(x.didNotPlay===true)absent++;
+    else if(minutes(x)>0)played++;
+   }
+   if(played+absent>=5&&absent>=2)p.weight*=(played+3)/(played+absent+3);
+  }
+  const allocated=engine.allocate(Object.fromEntries(t.players.map(p=>[p.id,p.weight])),240,engine.playerLimits(t.players));
+  if(!allocated)throw Error('Research participation adjustment has unsupported rotation');
+  t.minutes=allocated;
+ }
+ return model;
+}
+function audit(feed,{limit=24,runs=1000,variant='current'}={}){
+ assert(['current','priorParticipation','ftReboundContinuation'].includes(variant));
  const finals=feed.games.filter(g=>g.status==='STATUS_FINAL'&&g.season_type===2&&Number.isFinite(Date.parse(g.date))).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
  const targets=finals.slice(-limit),rows=[],failures=[],rotations=[],teamTotals=[];let modeled=0,dnp=0;
  for(const actual of targets){
@@ -18,7 +41,9 @@ function audit(feed,{limit=24,runs=1000}={}){
   try{
    const common={historical:true};
    const base=engine.draws(engine.build(game,safe,{injuries:[]},{},now,common),runs,6472026);
-   const prop=engine.draws(engine.build(game,safe,{injuries:[]},{},now,{...common,propRecentRates:true}),runs,6472026,{collectPlayerOutcomes:true,playerWorkloadVariation:true});
+   let propModel=engine.build(game,safe,{injuries:[]},{},now,{...common,propRecentRates:true});
+   if(variant==='priorParticipation')propModel=participationAdjustment(propModel,earlier);
+   const prop=engine.draws(propModel,runs,6472026,{collectPlayerOutcomes:true,playerWorkloadVariation:true,...(variant==='ftReboundContinuation'?{researchDistribution:{continueAfterFTRebound:true}}:{})});
    modeled++;
    for(const team of [game.home,game.away]){
     const actualActive=(actual.players||[]).filter(x=>x.team===team&&!x.didNotPlay&&minutes(x)>0),predicted=prop.players.filter(x=>x.team===team);
@@ -65,11 +90,17 @@ function audit(feed,{limit=24,runs=1000}={}){
  }
  const rotationDiagnostics={teams:rotations.length,meanInactiveAllocatedMinutes:mean(rotations.map(r=>r.inactiveAllocatedMinutes)),meanUnmodeledActiveMinutes:mean(rotations.map(r=>r.unmodeledActiveMinutes)),meanModeledMinutes:mean(rotations.map(r=>r.modeledMinutes)),meanActualMinutes:mean(rotations.map(r=>r.actualMinutes))};
  const teamDiagnostics=Object.fromEntries(['points','rebounds','assists'].map(market=>{const xs=teamTotals.filter(r=>r.market===market);return [market,{teams:xs.length,projected:mean(xs.map(r=>r.projection)),actual:mean(xs.map(r=>r.actual)),bias:mean(xs.map(r=>r.projection-r.actual))}]}));
- return {targetGames:targets.length,modeledGames:modeled,activeMarketObservations:rows.length,ungradedInactivePlayers:dnp,runs,metrics,rotationDiagnostics,teamDiagnostics,roleCohorts,failures,validatedForBetting:false,limitations:'Retrospective paired diagnostic; historical availability and tracking unavailable. Tests historical role/rate and workload path only; not live selection, price edge, or teammate absence accuracy. Synthetic lines are not book quotes.'};
+ return {variant,targetGames:targets.length,modeledGames:modeled,activeMarketObservations:rows.length,ungradedInactivePlayers:dnp,runs,metrics,rotationDiagnostics,teamDiagnostics,roleCohorts,failures,validatedForBetting:false,limitations:'Retrospective paired diagnostic; historical availability and tracking unavailable. Tests historical role/rate and workload path only; not live selection, price edge, or teammate absence accuracy. Synthetic lines are not book quotes.'};
 }
 if(require.main===module){
  const feed=JSON.parse(fs.readFileSync(require('node:path').join(__dirname,'../data/nba_games.json'),'utf8')),report=audit(feed);
  console.log(JSON.stringify(report,null,2));
  assert(report.modeledGames>0&&report.activeMarketObservations>0,'No usable prior-only prop observations; audit cannot certify coverage.');
+ // Fixed hypotheses, not a parameter sweep. Compare on the identical target
+ // cohort and retain the current production model until later validation.
+ for(const variant of ['priorParticipation','ftReboundContinuation']){
+  const candidate=audit(feed,{variant});
+  console.log('PROP_RESEARCH_VARIANT '+JSON.stringify({variant,comparable:candidate.modeledGames===report.modeledGames&&candidate.activeMarketObservations===report.activeMarketObservations&&candidate.failures.length===0,rotation:candidate.rotationDiagnostics,teams:candidate.teamDiagnostics,markets:candidate.metrics,limitations:candidate.limitations}));
+ }
 }
-module.exports={audit};
+module.exports={audit,participationAdjustment};
