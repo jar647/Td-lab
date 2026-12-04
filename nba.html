@@ -738,12 +738,26 @@ function injuryFor(p){
 }
 let nbaGameFirstExcluded=[],nbaGameFirstLines={},nbaGameFirstResult=null;
 const nbaGameFirstCache=new Map();
+let nbaGameFirstCacheEpoch=null;
 function nbaGameFirstResearch(g){
- const stamp=JSON.stringify([g.id,generatedAt,injuryData,rosterData,nbaGameContext]);
- // Results expire with the near-tipoff availability window, even without a feed change.
- const key=stamp+'|'+Math.floor(Date.now()/60000);
- if(!nbaGameFirstCache.has(key)){nbaGameFirstCache.clear();nbaGameFirstCache.set(key,CookNBAGameFirst.analyze(g,{games:historicalGames,generated_at:generatedAt},injuryData,rosterData,nbaGameContext));}
- return nbaGameFirstCache.get(key);
+ const now=Date.now(),tip=Date.parse(g.date);
+ const analyze=()=>CookNBAGameFirst.analyze(g,{games:historicalGames,generated_at:generatedAt},injuryData,rosterData,nbaGameContext,now);
+ // Never return a pregame cached result after tipoff or a fixture status change.
+ if(g.status!=='STATUS_SCHEDULED'||!Number.isFinite(tip)||now>=tip)return analyze();
+ const epoch=JSON.stringify([generatedAt,injuryData,rosterData,nbaGameContext,Math.floor(now/60000)]);
+ // Invalidate all entries on any input change or minute boundary.
+ if(epoch!==nbaGameFirstCacheEpoch){nbaGameFirstCache.clear();nbaGameFirstCacheEpoch=epoch;}
+ // Near-tipoff availability has a tighter freshness requirement. Recheck
+ // boundary cases rather than extending the underlying model's allowed age.
+ const injuryAge=now-Date.parse(injuryData?.generated_at);
+ if(tip-now<=91*60000||injuryAge>=12*3600000-60000||now-Date.parse(generatedAt)>=12*3600000-60000||now-Date.parse(rosterData?.generated_at)>=72*3600000-60000)return analyze();
+ const key=JSON.stringify([g.id,g.date,g.home,g.away,g.status]);
+ if(nbaGameFirstCache.has(key)){const result=nbaGameFirstCache.get(key);nbaGameFirstCache.delete(key);nbaGameFirstCache.set(key,result);return result;}
+ const result=analyze();nbaGameFirstCache.set(key,result);
+ // Small LRU cache permits switching between games without re-simulating
+ // them in the same freshness window, while bounding retained outcome arrays.
+ while(nbaGameFirstCache.size>3)nbaGameFirstCache.delete(nbaGameFirstCache.keys().next().value);
+ return result;
 }
 function nbaGameFirstPick(key){
  const shown=nbaGameFirstResult?.qualifying.find(p=>p.key===key);if(!nbaOverRecommendation(shown)||!nbaQualifiedScore(shown.score,shown.market,shown.side))return;
