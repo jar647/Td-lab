@@ -83,7 +83,7 @@
      '<label>Alternate line<select data-auto-line="'+esc(c.key)+'">'+data.lines.map(r=>'<option value="'+r.line+'"'+(r.line===line?' selected':'')+'>'+esc(selectionText(c,r.line))+' · '+(100*r.probability).toFixed(1)+'% simulated</option>').join('')+'</select></label>'+
      '<p class="statsline" data-auto-probability="'+esc(c.key)+'">'+(100*exact.probability).toFixed(1)+'% simulated at OVER '+line+'</p>'+
      cards.html(data,{line,historyGames:role.historyGames,caveats:c.availabilitySensitivity?.players?.length?['Uncertain teammate participation: '+c.availabilitySensitivity.players.join(', ')+'.']:[]})+
-     (bookComparison?.render?.({...c,line:primary},{context:'nba-auto',expanded:false})||'')+
+     (bookComparison?.render?.({...c,line:primary},{context:'nba-auto',expanded:false})||'<details><summary>Optional sportsbook odds for this line</summary><input data-auto-odds="'+esc(c.key)+'" aria-label="Optional American odds for '+esc(c.name)+'" placeholder="-110 or +150"><p data-auto-price="'+esc(c.key)+'">Unpriced research only. No EV or priced PLAY.</p></details>')+
      '<button class="primary" data-auto-add="'+esc(c.key)+'">Add to Quick Slip</button>'+
      '<details><summary>Why this play?</summary><p>'+factors+'</p>'+evidence.map(e=>'<p>'+esc(e.opponent)+' allows '+Number(e.allowed).toFixed(1)+' '+esc(e.market)+' vs '+Number(e.leagueAverage).toFixed(1)+' league position average; '+e.opponentGames+' opponent games.</p>').join('')+'<p>'+esc(c.reason)+'</p><p>Sources: '+esc(JSON.stringify(c.inputTimes))+'</p></details>'+opportunity+'</article>';
     (data.competitive?competitive:alternates).push(card);
