@@ -146,7 +146,7 @@ function build(rows,options={}){
 }
 function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
  try{
-  const model=possessions.build(game,feed,injuries,rosters,now,{context,propRecentRates:true});
+  const model=possessions.build(game,feed,injuries,rosters,now,{context,propRecentRates:true,propLongRunRates:true,propRecentWorkloadWithAbsences:true});
   const simulation=possessions.draws(model,options.count||1000,6472026,{collectPlayerOutcomes:true,playerWorkloadVariation:true,onProgress:options.onProgress});
   const positional=matchups.analyze(game,feed,rosters,injuries,now,{model,simulation,context,reuseHistory:true});
   const ratings=new Map(positional.candidates.map(r=>[r.playerId+'|'+r.market+'|'+(r.side||'over'),r]));
@@ -250,7 +250,7 @@ function opportunityEvidence(row){
 function expandedOpportunity(row,line,feed,injuries,rosters,context,now){
  const evidence=opportunityEvidence(row);
  if(!evidence||!Number.isFinite(line)||line<.5||line>400)throw Error('This prop does not support an expanded-opportunity scenario.');
- const model=possessions.build(row.game,feed,injuries,rosters,now,{context,propRecentRates:true});
+ const model=possessions.build(row.game,feed,injuries,rosters,now,{context,propRecentRates:true,propLongRunRates:true,propRecentWorkloadWithAbsences:true});
  if(Object.keys(model.inputTimes).some(key=>model.inputTimes[key]!==row.inputTimes?.[key]))throw Error('NBA inputs changed. Refresh the slate.');
  const player=model.teams[row.team]?.players.find(p=>String(p.id)===String(row.playerId));
  if(!player||player.pending)throw Error('The player’s active rotation is unavailable.');
