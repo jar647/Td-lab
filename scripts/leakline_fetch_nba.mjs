@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import boxPbp from '../leakline_nba_box_pbp.js';
 import positionSource from '../leakline_nba_position_source.js';
 import injuryData from '../leakline_nba_injury_data.js';
+import archiveData from '../leakline_nba_archive_data.js';
+import defenseData from '../leakline_nba_defense_data.js';
 import {openCache,select} from './leakline_season_cache.mjs';
 const base='https://cdn.nba.com/static/json/';
 const headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36','Referer':'https://www.nba.com/','Origin':'https://www.nba.com','Accept':'application/json, text/plain, */*'};
@@ -70,6 +72,12 @@ const done=games.filter(g=>g.gameStatus===3&&/^002/.test(g.gameId)&&Number.isFin
 const max=Number(process.env.LEAKLINE_GAME_LIMIT||2);if(!Number.isInteger(max)||max<1||max>1500)throw Error('Invalid game limit');
 const logs=[],gameEvidence=[],coreRows=[],defensiveGames=[],coreIssues=[];
 const espnDays=new Map(),espnBase='https://site.api.espn.com/apis/site/v2/sports/basketball/nba/';
+let archiveIndex=null,archiveEvidence=null;
+try{
+ archiveEvidence=JSON.parse(await readFile(process.env.LEAKLINE_PUBLIC_ARCHIVE||'leakline-ingest/public-archive.json','utf8'));
+ archiveIndex=archiveData.index(archiveEvidence,season,new Date().toISOString());
+ console.log('Public archive loaded: '+archiveEvidence.positions.length+' position rows, '+archiveEvidence.injuries.length+' injury rows');
+}catch(e){console.warn('Public archive unavailable: '+e.message);archiveEvidence=null;}
 let positionMap={};
 if(process.env.LEAKLINE_POSITION_MAP)positionMap=JSON.parse(await readFile(process.env.LEAKLINE_POSITION_MAP,'utf8'));
 const cache=await openCache(process.env.LEAKLINE_SEASON_CACHE_DIR,season,done);
@@ -90,8 +98,9 @@ for(const g of work){
  }}
  const pbp=cached?{url:cached.pbpSource,data:{game:{gameId:g.gameId,actions:cached.actions}}}:await get('liveData/playbyplay/playbyplay_'+g.gameId+'.json');
  if(pbp.data.game?.gameId!==g.gameId)throw Error('Mismatched PBP game');
+ const archived=archiveIndex?.positionsFor(game,g.gameDateTimeUTC)??{};
  let mapped=cached?.mapped??{};
- if(!cached||!Object.keys(mapped).length)try{
+ if(game.homeTeam.players.concat(game.awayTeam.players).some(p=>['1',1,true].includes(p.played)&&!['PG','SG','SF','PF','C'].includes(p.position)&&!archived[String(p.personId)]&&!mapped[String(p.personId)]))try{
  const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(g.gameDateTimeUTC)).replaceAll('-','');
  if(!/^\d{8}$/.test(date))throw Error('Invalid ESPN scoreboard date');
  if(!espnDays.has(date))espnDays.set(date,await get(espnBase+'scoreboard?dates='+date+'&limit=100'));
@@ -101,7 +110,7 @@ for(const g of work){
  mapped=positionSource.mapPositions(game,summary.data,eventId,summary.url);
  console.log('ESPN listed position evidence '+g.gameId+': '+Object.keys(mapped).length+' players');
  }catch(e){coreIssues.push({gameId:g.gameId,reason:'ESPN position source unavailable: '+e.message});}
- const core=boxPbp.build({game,actions:pbp.data.game.actions,boxSource:b.url,pbpSource:pbp.url,date:g.gameDateTimeUTC,season,positionMap:{...mapped,...(positionMap[g.gameId]??{})}});
+ const core=boxPbp.build({game,actions:pbp.data.game.actions,boxSource:b.url,pbpSource:pbp.url,date:g.gameDateTimeUTC,season,positionMap:{...archived,...mapped,...(positionMap[g.gameId]??{})}});
  await cache.save({season,gameId:g.gameId,date:g.gameDateTimeUTC,game,actions:pbp.data.game.actions,boxSource:b.url,pbpSource:pbp.url,mapped},g);
  coreRows.push(...core.playerRows);defensiveGames.push(...core.defensiveGames);coreIssues.push(...core.issues);
  gameEvidence.push({gameId:g.gameId,source:b.url,pbpSource:pbp.url});
@@ -127,7 +136,15 @@ try{
  if(cache.season!==season||!Number.isFinite(age)||age<0||age>7*86400000||cache.failures?.length!==0||!expected.every(k=>Array.isArray(cache.feeds?.[k]?.rows)&&cache.feeds[k].rows.length&&typeof cache.feeds[k].source==='string'&&cache.feeds[k].source.startsWith('https://stats.nba.com/')))throw Error('Stale or incomplete tracking cache');
  trackingCache=cache;console.log('Optional local tracking cache loaded');
 }catch(e){console.log('Optional tracking cache unavailable: '+e.message+'; using labeled box-score proxies only');}
-await writeFile('leakline-ingest/core-evidence.json',JSON.stringify({asOf:now.toISOString(),season,playerRows:coreRows,defensiveGames,issues:coreIssues,trackingCache,injuryEvidence,coverage:{injuryReports:!!injuryEvidence,boxPbp:coreRows.length>0,positionGames:defensiveGames.length,tracking:!!trackingCache,completedGames:done.length,processedGames:gameEvidence.length,newGames:selected.length},recommendationReady:false},null,2));
+const normalized=defenseData.build(defensiveGames,{season,asOf:now.toISOString()});
+const archiveInjuries=[];
+if(archiveIndex)for(const g of games.filter(x=>x.gameStatus===1&&Date.parse(x.gameDateTimeUTC)>now.getTime())){
+ for(const team of [g.homeTeam,g.awayTeam]){
+ const ids=new Set(coreRows.filter(p=>p.team===team.teamTricode).map(p=>p.playerId));
+ for(const playerId of ids){const r=archiveIndex.injuryFor({gameId:g.gameId,playerId,teamId:team.teamId,asOf:now.toISOString(),tipoff:g.gameDateTimeUTC});if(r)archiveInjuries.push(r);}
+ }}
+console.log('Normalized defensive rows: '+normalized.rows.length+'; fresh upcoming archive injury reports: '+archiveInjuries.length);
+await writeFile('leakline-ingest/core-evidence.json',JSON.stringify({asOf:now.toISOString(),season,playerRows:coreRows,defensiveGames,defenseRows:normalized.rows,defenseRejected:normalized.rejected,issues:coreIssues,trackingCache,injuryEvidence,archiveInjuries,coverage:{injuryReports:!!injuryEvidence?.rows?.length,archivePositionRows:archiveEvidence?.positions?.length??0,freshArchiveInjuries:archiveInjuries.length,boxPbp:coreRows.length>0,positionGames:defensiveGames.length,tracking:!!trackingCache,completedGames:done.length,processedGames:gameEvidence.length,newGames:selected.length},recommendationReady:false},null,2));
 console.log('Core evidence: '+coreRows.length+' player rows, '+defensiveGames.length+' fully assigned team-games, '+coreIssues.length+' evidence gaps');
 if(process.argv.includes('--advanced')){
  const evidence={asOf:now.toISOString(),season,feeds:{},failures:[],recommendationReady:false};
