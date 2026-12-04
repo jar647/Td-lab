@@ -15,6 +15,7 @@ import pregameData from '../leakline_nba_pregame.js';
 import rosterData from '../leakline_nba_roster.js';
 import workloadData from '../leakline_nba_workload.js';
 import effectsData from '../leakline_nba_effects.js';
+import snapshotData from '../leakline_nba_snapshot.js';
 import {openCache,select} from './leakline_season_cache.mjs';
 const base='https://cdn.nba.com/static/json/';
 const headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36','Referer':'https://www.nba.com/','Origin':'https://www.nba.com','Accept':'application/json, text/plain, */*'};
@@ -177,6 +178,9 @@ await writeFile('leakline-ingest/defensive-coverage.json',JSON.stringify(schedul
 const matchups=matchupData.build({profiles,defenseRows:[...normalized.rows,...zoneRows],games,scheduleCoverage,season,asOf:now.toISOString()});
 console.log('Matchup evidence: '+matchups.matches.length+' provisional matches; '+(matchups.blocked||matchups.passes.length+' passed evaluations'));
 await writeFile('leakline-ingest/matchup-evidence.json',JSON.stringify({season,asOf:now.toISOString(),...matchups},null,2));
+const researchSnapshot=snapshotData.build({season,asOf:pregame.asOf,playerRows:coreRows,profiles,pregame,workload,matchups,historicalEffects,scheduleCoverage});
+console.log('Unified snapshot: '+researchSnapshot.research.length+' research evaluations; '+researchSnapshot.candidates.length+' recommendation-ready; '+researchSnapshot.blocked);
+await writeFile('leakline-ingest/leakline_nba_snapshot.json',JSON.stringify(researchSnapshot,null,2));
 const archiveInjuries=[];
 if(archiveIndex)for(const g of games.filter(x=>x.gameStatus===1&&Date.parse(x.gameDateTimeUTC)>now.getTime())){
  for(const team of [g.homeTeam,g.awayTeam]){
