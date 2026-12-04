@@ -36,7 +36,7 @@ def iso(value):
     return value.isoformat() if hasattr(value, "isoformat") else str(value)
 
 def main():
-    report = {"asOf": NOW.isoformat(), "season": f"{YEAR-1}-{str(YEAR)[-2:]}", "positions": [], "injuries": [], "failures": [], "recommendationReady": False}
+    report = {"asOf": NOW.isoformat(), "season": f"{YEAR-1}-{str(YEAR)[-2:]}", "positions": [], "injuries": [], "rosters": [], "failures": [], "recommendationReady": False}
     try:
         url, rows = read_table(f"dunksandthrees/epm_daily/season={YEAR}/data.parquet", ["season","as_of_date","season_type","player_id","team_id","position"])
         seen = set()
@@ -77,6 +77,35 @@ def main():
         report["injuries"] = []
         report["failures"].append({"feed":"injuries","error":str(exc)})
         print("Injury archive unavailable:",exc)
+    try:
+        roster_url, roster_rows = read_table(f"stats/rosters_daily/season={YEAR}/data.parquet", ["season","as_of_date","team_id","player_id","position","two_way"])
+        name_url, name_rows = read_table(f"stats/player_seasons/season={YEAR}/data.parquet", ["season","player_id","name"])
+        names = {str(r["player_id"]): r["name"] for r in name_rows if r["season"] == YEAR and r["player_id"] and r["name"]}
+        today = NOW.astimezone(__import__("zoneinfo").ZoneInfo("America/New_York")).date()
+        eligible = [r for r in roster_rows if r["season"] == YEAR and r["team_id"] and dt.date.fromisoformat(iso(r["as_of_date"])) <= today]
+        dates = sorted({iso(r["as_of_date"]) for r in eligible},reverse=True)
+        if not dates:
+            raise ValueError("No roster snapshot")
+        latest = dates[0]
+        groups = {}
+        for r in eligible:
+            if iso(r["as_of_date"]) != latest:
+                continue
+            team_id, player_id = str(r["team_id"]), str(r["player_id"])
+            if not r["player_id"] or player_id not in names:
+                raise ValueError("Roster identity missing")
+            groups.setdefault(team_id,[]).append({"playerId":player_id,"name":names[player_id],"position":r["position"],"twoWay":r["two_way"]})
+        if len(groups) != 30 or any(not 13 <= len(ps) <= 21 or len({p["playerId"] for p in ps}) != len(ps) for ps in groups.values()):
+            raise ValueError("Incomplete or duplicate roster snapshot")
+        all_ids = [p["playerId"] for ps in groups.values() for p in ps]
+        if len(set(all_ids)) != len(all_ids):
+            raise ValueError("Player assigned to multiple teams")
+        report["rosters"] = [{"teamId":team,"date":latest,"players":ps,"source":roster_url,"nameSource":name_url} for team,ps in groups.items()]
+        print("Archived daily roster:",latest,"teams:",len(groups),"players:",len(all_ids))
+    except Exception as exc:
+        report["rosters"] = []
+        report["rosterFailure"] = str(exc)
+        print("Daily roster archive unavailable:",exc)
     OUT.parent.mkdir(parents=True,exist_ok=True)
     OUT.write_text(json.dumps(report,separators=(",",":")))
     if report["failures"]:
