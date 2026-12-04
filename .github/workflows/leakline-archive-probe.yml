@@ -1,0 +1,27 @@
+name: LeakLine public archive probe
+on:
+  push:
+    branches: [leakline-nba-clean-rebuild]
+    paths:
+      - 'scripts/leakline_public_archive.py'
+      - '.github/workflows/leakline-archive-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pyarrow==22.0.0
+      - run: python scripts/leakline_public_archive.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leakline-public-archive
+          path: leakline-ingest/public-archive.json
+          if-no-files-found: warn
