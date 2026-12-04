@@ -5,7 +5,7 @@ const norm=s=>String(s??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase(
 const teamCodes=new Map(names.map((n,i)=>[norm(n),codes[i]]));teamCodes.set(norm('Los Angeles Clippers'),'LAC');
 const dateET=s=>{const t=Date.parse(s);return Number.isFinite(t)?new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t)):null;};
 const pair=g=>g.awayTeam?.teamTricode+'@'+g.homeTeam?.teamTricode;
-function build({games,playerRows,report,asOf}){
+function build({games,playerRows,report,rosters=[],asOf}){
  const now=Date.parse(asOf);if(!Array.isArray(games)||!Array.isArray(playerRows)||!Number.isFinite(now))throw Error('Invalid pregame inputs');
  const stamp=Date.parse(report?.reportAt),retrieved=Date.parse(report?.retrievedAt);
  const fresh=Number.isFinite(stamp)&&Number.isFinite(retrieved)&&stamp<=retrieved&&retrieved<=now&&now-stamp<=3*3600000&&Array.isArray(report?.rows)&&Array.isArray(report?.notSubmitted)&&Array.isArray(report?.issues)&&report.issues.length===0&&/^https:\/\/(ak-static\.cms\.nba\.com|official\.nba\.com)\/referee\/injury\//.test(report.source||'');
@@ -19,20 +19,22 @@ function build({games,playerRows,report,asOf}){
  for(const p of playerRows.filter(p=>p.team===team&&p.verified===true&&p.playerId&&p.name&&Date.parse(p.date)<now).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))){
  if(!historical.has(p.playerId))historical.set(p.playerId,p);
  }
+ const roster=rosters.find(r=>r.gameId===g.gameId&&r.team===team&&r.rosterListed===true&&Array.isArray(r.players)&&r.players.length&&r.source==='https://cdn.nba.com/static/json/liveData/boxscore/boxscore_'+g.gameId+'.json'&&Date.parse(r.retrievedAt)<=now&&now-Date.parse(r.retrievedAt)<=15*60000);
+ const identity=roster?new Map(roster.players.map(p=>[p.playerId,p])):historical;
  const rows=fresh?report.rows.filter(r=>r.gameDate===date&&r.matchup===matchup&&teamCodes.get(norm(r.team))===team):[];
  const notSubmitted=fresh&&report.notSubmitted.some(r=>r.gameDate===date&&r.matchup===matchup&&teamCodes.get(norm(r.team))===team);
  const statuses=[],unmatched=[];
  for(const r of rows){
  const parts=String(r.name).split(',');const playerName=parts.length===2?norm(parts[1]+' '+parts[0]):norm(r.name);
- const hits=[...historical.values()].filter(p=>norm(p.name)===playerName);
+ const hits=[...identity.values()].filter(p=>norm(p.name)===playerName);
  if(hits.length!==1){unmatched.push({name:r.name,status:r.status});continue;}
- statuses.push({playerId:hits[0].playerId,name:hits[0].name,status:r.status,source:report.source,reportAt:report.reportAt,identityMethod:'Historical team/player name match; current roster not confirmed'});
+ statuses.push({playerId:hits[0].playerId,name:hits[0].name,status:r.status,source:report.source,reportAt:report.reportAt,identityMethod:roster?'Official game roster name match':'Historical team/player name match; current roster not confirmed'});
  }
  const previous=games.filter(x=>x.gameId!==g.gameId&&x.gameStatus===3&&Date.parse(x.gameDateTimeUTC)<tip&&[x.homeTeam?.teamTricode,x.awayTeam?.teamTricode].includes(team)).sort((a,b)=>Date.parse(b.gameDateTimeUTC)-Date.parse(a.gameDateTimeUTC));
  const d=dateET(g.gameDateTimeUTC),dayMs=86400000,dayN=Date.parse(d);
  const priorDays=previous.map(x=>(dayN-Date.parse(dateET(x.gameDateTimeUTC)))/dayMs);
  const backToBack=priorDays.includes(1),threeInFour=priorDays.filter(x=>x>=0&&x<=3).length>=2;
- result.push({gameId:g.gameId,team,matchup,tipoff:g.gameDateTimeUTC,reportFresh:fresh,notSubmitted,statuses,unmatched,rosterConfirmed:false,lineupConfirmed:false,availabilityComplete:false,backToBack,roadBackToBack:backToBack&&side==='awayTeam',threeInFour,restDays:priorDays.length?Math.max(0,priorDays[0]-1):null,scheduleEvidence:true,contextVerified:false});
+ result.push({gameId:g.gameId,team,matchup,tipoff:g.gameDateTimeUTC,reportFresh:fresh,notSubmitted,statuses,unmatched,rosterConfirmed:false,rosterListed:!!roster,rosterSource:roster?.source??null,rosterRetrievedAt:roster?.retrievedAt??null,starterIds:roster?.starterIds??[],fiveStartersListed:roster?.fiveStartersListed===true,lineupConfirmed:false,availabilityComplete:false,backToBack,roadBackToBack:backToBack&&side==='awayTeam',threeInFour,restDays:priorDays.length?Math.max(0,priorDays[0]-1):null,scheduleEvidence:true,contextVerified:false});
  }}
  return {asOf,reportFresh:fresh,teams:result,matchedStatuses:result.reduce((s,r)=>s+r.statuses.length,0),unmatchedStatuses:result.reduce((s,r)=>s+r.unmatched.length,0),recommendationReady:false};
 }
