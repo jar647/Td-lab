@@ -145,8 +145,8 @@ for(const g of games.filter(g=>g.gameStatus===1&&Date.parse(g.gameDateTimeUTC)>D
  console.log('Official pregame roster '+g.gameId+': '+evidence.reduce((s,t)=>s+t.players.length,0)+' listed players; '+evidence.filter(t=>t.fiveStartersListed).length+' five-starter lists');
  }catch(e){console.warn('Official pregame roster unavailable for '+g.gameId+': '+e.message);}
 }
-const pregame=pregameData.build({games,playerRows:coreRows,report:officialInjuries,rosters:rosterEvidence,asOf:new Date().toISOString()});
-console.log('Pregame context: '+pregame.teams.length+' team-game schedules, '+pregame.matchedStatuses+' matched official injury statuses, '+pregame.unmatchedStatuses+' unmatched, report fresh: '+pregame.reportFresh);
+const pregame=pregameData.build({games,playerRows:coreRows,report:officialInjuries,rosters:rosterEvidence,dailyRosters:archiveEvidence?.rosters??[],asOf:new Date().toISOString()});
+console.log('Pregame context: '+pregame.teams.length+' team-game schedules, '+pregame.matchedStatuses+' matched official injury statuses, '+pregame.unmatchedStatuses+' unmatched, daily roster teams: '+pregame.dailyRosterTeams+', report fresh: '+pregame.reportFresh);
 await writeFile('leakline-ingest/pregame-context.json',JSON.stringify(pregame,null,2));
 let trackingCache=null;
 try{
