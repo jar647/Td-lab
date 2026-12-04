@@ -4,6 +4,7 @@ import {promisify} from 'node:util';
 import assert from 'node:assert/strict';
 import boxPbp from '../leakline_nba_box_pbp.js';
 import positionSource from '../leakline_nba_position_source.js';
+import injuryData from '../leakline_nba_injury_data.js';
 import {openCache,select} from './leakline_season_cache.mjs';
 const base='https://cdn.nba.com/static/json/';
 const headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36','Referer':'https://www.nba.com/','Origin':'https://www.nba.com','Accept':'application/json, text/plain, */*'};
@@ -58,7 +59,7 @@ const get=client();
 const scoreboard=await get('liveData/scoreboard/todaysScoreboard_00.json');
 const slateGames=slate(scoreboard.data);
 console.log('Live scoreboard schema valid: '+slateGames.length+' games'+(slateGames.length===0?' (valid empty slate)':''));
-console.log('Paid odds/injury probes not configured; skipped (no secrets required).');
+console.log('Paid odds feed not configured; skipped (no secrets required).');
 function minutes(value){const m=/^PT(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(value||'');return m?Number(m[1]||0)+Number(m[2]||0)/60:NaN;}
 const now=new Date(),year=now.getUTCFullYear()-(now.getUTCMonth()<9?1:0),season=year+'-'+String(year+1).slice(-2);
 let schedule;
@@ -111,6 +112,13 @@ await mkdir('leakline-ingest',{recursive:true});
 await writeFile('leakline-ingest/official-boxscores.json',JSON.stringify({asOf:now.toISOString(),season,scheduleSource:schedule.url,games:gameEvidence,playerRows:logs,scoreboardSource:scoreboard.url,slateCount:slateGames.length,coverage:{playerBoxscores:logs.length>0,defensiveProfiles:false,tracking:false,injuryContext:false,bookQuotes:false}},null,2));
 console.log('Official NBA source ingestion: '+gameEvidence.length+' games, '+logs.length+' player records; no recommendation snapshot published.');
 
+let injuryEvidence=null;
+try{
+ const response=await get(espnBase+'injuries');
+ injuryEvidence=injuryData.normalize(response.data,{source:response.url,asOf:new Date().toISOString()});
+ await writeFile('leakline-ingest/injury-evidence.json',JSON.stringify(injuryEvidence,null,2));
+ console.log('ESPN injury feed: '+injuryEvidence.rows.length+' timestamped reports; '+injuryEvidence.unresolved.length+' unresolved; not official lineup confirmation');
+}catch(e){console.warn('Injury feed unavailable: '+e.message);}
 let trackingCache=null;
 try{
  const cache=JSON.parse(await readFile(process.env.LEAKLINE_TRACKING_CACHE||'data/leakline_tracking_cache.json','utf8'));
@@ -119,7 +127,7 @@ try{
  if(cache.season!==season||!Number.isFinite(age)||age<0||age>7*86400000||cache.failures?.length!==0||!expected.every(k=>Array.isArray(cache.feeds?.[k]?.rows)&&cache.feeds[k].rows.length&&typeof cache.feeds[k].source==='string'&&cache.feeds[k].source.startsWith('https://stats.nba.com/')))throw Error('Stale or incomplete tracking cache');
  trackingCache=cache;console.log('Optional local tracking cache loaded');
 }catch(e){console.log('Optional tracking cache unavailable: '+e.message+'; using labeled box-score proxies only');}
-await writeFile('leakline-ingest/core-evidence.json',JSON.stringify({asOf:now.toISOString(),season,playerRows:coreRows,defensiveGames,issues:coreIssues,trackingCache,coverage:{boxPbp:coreRows.length>0,positionGames:defensiveGames.length,tracking:!!trackingCache,completedGames:done.length,processedGames:gameEvidence.length,newGames:selected.length},recommendationReady:false},null,2));
+await writeFile('leakline-ingest/core-evidence.json',JSON.stringify({asOf:now.toISOString(),season,playerRows:coreRows,defensiveGames,issues:coreIssues,trackingCache,injuryEvidence,coverage:{injuryReports:!!injuryEvidence,boxPbp:coreRows.length>0,positionGames:defensiveGames.length,tracking:!!trackingCache,completedGames:done.length,processedGames:gameEvidence.length,newGames:selected.length},recommendationReady:false},null,2));
 console.log('Core evidence: '+coreRows.length+' player rows, '+defensiveGames.length+' fully assigned team-games, '+coreIssues.length+' evidence gaps');
 if(process.argv.includes('--advanced')){
  const evidence={asOf:now.toISOString(),season,feeds:{},failures:[],recommendationReady:false};
