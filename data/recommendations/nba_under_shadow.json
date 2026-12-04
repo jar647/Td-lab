@@ -2110,12 +2110,74 @@
       "frozen": true,
       "actual": 0,
       "gradedAt": "2026-12-04T08:31:36.065Z"
+    },
+    {
+      "key": "401909451|5104157|threes|under-shadow",
+      "gameId": "401909451",
+      "game": {
+        "id": "401909451",
+        "date": "2026-12-05T02:30Z",
+        "status": "STATUS_SCHEDULED",
+        "season_type": 2,
+        "home": "Dallas Mavericks",
+        "away": "San Antonio Spurs",
+        "players": []
+      },
+      "startsAt": "2026-12-05T02:30Z",
+      "playerId": "5104157",
+      "player": "Victor Wembanyama",
+      "team": "San Antonio Spurs",
+      "opponent": "Dallas Mavericks",
+      "position": "C",
+      "market": "threes",
+      "side": "under",
+      "score": 91,
+      "line": 2.5,
+      "projection": 1.929,
+      "recordedBaseline": 2.3,
+      "simulatedFrequency": 0.705,
+      "simulatedRuns": 1000,
+      "sourceTimestamps": {
+        "games": "2026-12-04T08:23:20.226899+00:00",
+        "injuries": "2026-12-04T09:09:55.072815+00:00",
+        "rosters": "2026-12-04T08:23:23.517536+00:00"
+      },
+      "sampleDepth": 10,
+      "factors": [
+        {
+          "label": "Opponent suppression by position (shrunk and schedule-adjusted)",
+          "points": 38,
+          "max": 40
+        },
+        {
+          "label": "Supported and stable minutes",
+          "points": 25,
+          "max": 25
+        },
+        {
+          "label": "Simulated projection below recorded player baseline",
+          "points": 13,
+          "max": 20
+        },
+        {
+          "label": "Verified player and opponent samples",
+          "points": 15,
+          "max": 15
+        }
+      ],
+      "studyOnly": true,
+      "priceVerified": false,
+      "probabilityCalibrated": false,
+      "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
+      "capturedAt": "2026-12-04T09:15:18.748Z",
+      "result": "pending",
+      "frozen": true
     }
   ],
   "summary": {
-    "captured": 33,
+    "captured": 34,
     "graded": 31,
-    "pending": 0,
+    "pending": 1,
     "void": 2,
     "probabilitiesCalibrated": false,
     "betReady": false,
