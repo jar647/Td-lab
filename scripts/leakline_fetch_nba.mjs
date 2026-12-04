@@ -17,6 +17,7 @@ import workloadData from '../leakline_nba_workload.js';
 import effectsData from '../leakline_nba_effects.js';
 import snapshotData from '../leakline_nba_snapshot.js';
 import backtestData from '../leakline_nba_backtest.js';
+import boundsData from '../leakline_nba_defense_bounds.js';
 import {openCache,select} from './leakline_season_cache.mjs';
 const base='https://cdn.nba.com/static/json/';
 const headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36','Referer':'https://www.nba.com/','Origin':'https://www.nba.com','Accept':'application/json, text/plain, */*'};
@@ -80,7 +81,7 @@ if(!schedule)throw Error('Current-season official schedule unavailable: '+season
 const games=schedule.data.leagueSchedule.gameDates.flatMap(d=>d.games||[]);
 const done=games.filter(g=>g.gameStatus===3&&/^002/.test(g.gameId)&&Number.isFinite(Date.parse(g.gameDateTimeUTC))&&Date.parse(g.gameDateTimeUTC)<now.getTime()).sort((a,b)=>Date.parse(b.gameDateTimeUTC)-Date.parse(a.gameDateTimeUTC));
 const max=Number(process.env.LEAKLINE_GAME_LIMIT||2);if(!Number.isInteger(max)||max<1||max>1500)throw Error('Invalid game limit');
-const logs=[],gameEvidence=[],coreRows=[],defensiveGames=[],zoneRows=[],coreIssues=[];
+const logs=[],gameEvidence=[],coreRows=[],defensiveGames=[],boundedGames=[],zoneRows=[],coreIssues=[];
 const espnDays=new Map(),espnBase='https://site.api.espn.com/apis/site/v2/sports/basketball/nba/';
 let archiveIndex=null,archiveEvidence=null;
 try{
@@ -122,7 +123,7 @@ for(const g of work){
  }catch(e){coreIssues.push({gameId:g.gameId,reason:'ESPN position source unavailable: '+e.message});}
  const core=boxPbp.build({game,actions:pbp.data.game.actions,boxSource:b.url,pbpSource:pbp.url,date:g.gameDateTimeUTC,season,positionMap:{...archived,...mapped,...(positionMap[g.gameId]??{})}});
  await cache.save({season,gameId:g.gameId,date:g.gameDateTimeUTC,game,actions:pbp.data.game.actions,boxSource:b.url,pbpSource:pbp.url,mapped},g);
- coreRows.push(...core.playerRows);defensiveGames.push(...core.defensiveGames);zoneRows.push(...core.zoneRows);coreIssues.push(...core.issues);
+ coreRows.push(...core.playerRows);defensiveGames.push(...core.defensiveGames);boundedGames.push(...core.boundedGames);zoneRows.push(...core.zoneRows);coreIssues.push(...core.issues);
  gameEvidence.push({gameId:g.gameId,source:b.url,pbpSource:pbp.url});
 }
 if(done.length&&!logs.length)throw Error('No completed player records despite completed games');
@@ -199,6 +200,9 @@ const backtest=backtestData.build({games,playerRows:coreRows,defenseRows:[...nor
 console.log('Walk-forward backtest: '+backtest.predictionCount+' held-out player-market observations, '+backtest.pairedCount+' paired matchup projections');
 console.log('Backtest market errors: '+JSON.stringify(backtest.markets));
 await writeFile('leakline-ingest/backtest-evidence.json',JSON.stringify(backtest,null,2));
+const defenseBounds=boundsData.build({games,boundedGames,season,asOf:now.toISOString()});
+console.log('Defensive uncertainty bounds: '+defenseBounds.rows.length+' league-position-market intervals; '+(defenseBounds.blocked||defenseBounds.robustLeaks+' robust leak intervals')+'; diagnostic only');
+await writeFile('leakline-ingest/defensive-uncertainty.json',JSON.stringify(defenseBounds,null,2));
 const archiveInjuries=[];
 if(archiveIndex)for(const g of games.filter(x=>x.gameStatus===1&&Date.parse(x.gameDateTimeUTC)>now.getTime())){
  for(const team of [g.homeTeam,g.awayTeam]){
