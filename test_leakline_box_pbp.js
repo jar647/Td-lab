@@ -31,3 +31,17 @@ assert.deepEqual(espn.mapPositions(pg,summary,'E2','fixture ESPN'),{});
 summary.boxscore.players[0].statistics[0].athletes[0].athlete.position.abbreviation='G';
 assert.deepEqual(espn.mapPositions(pg,summary,'E1','fixture ESPN'),{});
 console.log('LeakLine cross-source position mapping fixtures passed');
+
+const injuries=require('./leakline_nba_injury_data');
+const injuryOpts={source:'fixture ESPN',asOf:'2026-12-04T22:00:00Z'};
+const rawInjuries={injuries:[{id:'1',displayName:'Fixture team',injuries:[
+{athlete:{id:'123',displayName:'Test player'},status:'Out',date:'2026-12-04T19:00:00Z'},
+{athlete:{id:'124',displayName:'Other player'},status:'Day-To-Day',date:'2026-12-04T18:00:00Z'},
+{athlete:{id:'125',displayName:'Unknown player'},status:'Unknown',date:'2026-12-04T19:00:00Z'},
+{athlete:{id:'126',displayName:'Future report'},status:'Out',date:'2026-12-05T19:00:00Z'}
+]}]};
+const ir=injuries.normalize(rawInjuries,injuryOpts);
+assert.deepEqual(ir.rows.map(x=>x.status),['OUT','DAY_TO_DAY']);assert.equal(ir.unresolved.length,2);assert.equal(ir.completeAvailability,false);assert.equal(ir.official,false);
+assert.equal(injuries.normalize({injuries:[]},injuryOpts).completeAvailability,false);
+assert.throws(()=>injuries.normalize({},injuryOpts),/Invalid injury feed/);
+console.log('LeakLine injury evidence fixtures passed');
