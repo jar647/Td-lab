@@ -20,3 +20,17 @@ jobs:
       - run: node test_leakline_nba_engine.js
       - run: node test_leakline_integration.js
       - run: for f in leakline_nba_*.js; do node --check "$f"; done
+
+  source-probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/leakline_fetch_nba.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leakline-official-source-probe
+          path: leakline-ingest/official-boxscores.json
+          if-no-files-found: error
