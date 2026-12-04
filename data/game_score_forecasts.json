@@ -1,14 +1,14 @@
 {
   "status": "PROSPECTIVE_RESEARCH_NOT_CALIBRATED",
-  "updated_at": "2026-12-03T23:41:31.479Z",
+  "updated_at": "2026-12-04T09:49:46.978Z",
   "method": "First baseline and supported lineup-scenario forecasts per game/model frozen before verified scheduled kickoff. Existing predictions are never replaced. Results graded next calendar day from schedule finals; no historical backfill.",
   "summary": {
     "frozen": 145,
-    "graded": 119,
-    "non_tie_winner_games": 119,
-    "margin_mae": 10.076470588235296,
-    "total_mae": 11.46302521008403,
-    "brier": 0.21559480710647522,
+    "graded": 121,
+    "non_tie_winner_games": 121,
+    "margin_mae": 10.050413223140497,
+    "total_mae": 11.536363636363633,
+    "brier": 0.21640381834965572,
     "calibration": [
       {
         "range": [
@@ -33,9 +33,9 @@
           0.4,
           0.6
         ],
-        "games": 60,
-        "mean_forecast": 0.5187586797464611,
-        "actual_home_win_rate": 0.5166666666666667
+        "games": 62,
+        "mean_forecast": 0.5185924357625782,
+        "actual_home_win_rate": 0.5
       },
       {
         "range": [
@@ -108,17 +108,17 @@
       },
       "7683281b3b85df88c0e1e51efb34c1b3ff35fb4f247f83a32995f624d456008b": {
         "frozen": 14,
-        "graded": 0,
-        "margin_mae": null,
-        "total_mae": null,
-        "brier": null
+        "graded": 1,
+        "margin_mae": 7.9,
+        "total_mae": 15.5,
+        "brier": 0.23641295498343842
       },
       "7683281b3b85df88c0e1e51efb34c1b3ff35fb4f247f83a32995f624d456008b|nfl-qb-lineup-scenario-v2": {
         "frozen": 12,
-        "graded": 0,
-        "margin_mae": null,
-        "total_mae": null,
-        "brier": null
+        "graded": 1,
+        "margin_mae": 9.1,
+        "total_mae": 16.299999999999997,
+        "brier": 0.29266701965434877
       }
     },
     "scope": "Aggregate research scorecard; compare per-signature groups when model code changes."
@@ -12140,7 +12140,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-12-04T09:49:46.978Z",
+        "home": 10,
+        "away": 17,
+        "margin_error": 7.9,
+        "total_error": 15.5,
+        "brier": 0.23641295498343842,
+        "home_won": false
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_13_DET_ATL",
@@ -12742,7 +12750,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-12-04T09:49:46.978Z",
+        "home": 10,
+        "away": 17,
+        "margin_error": 9.1,
+        "total_error": 16.299999999999997,
+        "brier": 0.29266701965434877,
+        "home_won": false
+      }
     },
     {
       "key": "nfl-qb-lineup-scenario-v2|2026_13_DET_ATL",
