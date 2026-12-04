@@ -28,10 +28,10 @@ function participationAdjustment(model,earlier){
  }
  return model;
 }
-function audit(feed,{limit=24,runs=1000,variant='current'}={}){
+function audit(feed,{limit=24,runs=1000,variant='current',endOffset=0}={}){
  assert(['current','priorParticipation','ftReboundContinuation'].includes(variant));
  const finals=feed.games.filter(g=>g.status==='STATUS_FINAL'&&g.season_type===2&&Number.isFinite(Date.parse(g.date))).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
- const targets=finals.slice(-limit),rows=[],failures=[],rotations=[],teamTotals=[];let modeled=0,dnp=0;
+ const end=Math.max(0,finals.length-endOffset),targets=finals.slice(Math.max(0,end-limit),end),rows=[],failures=[],rotations=[],teamTotals=[];let modeled=0,dnp=0;
  for(const actual of targets){
   const now=Date.parse(actual.date)-2*HOUR,stamp=new Date(now).toISOString();
   const earlier=finals.filter(g=>Date.parse(g.date)+4*HOUR<=now);
@@ -74,7 +74,7 @@ function audit(feed,{limit=24,runs=1000,variant='current'}={}){
      const actualMinutes=minutes(observed),projectedMinutes=p.minutes;
      const minuteEffect=projectedMinutes>0?(projectedMinutes-actualMinutes)*projection/projectedMinutes:null;
      const rateEffect=minuteEffect===null?null:projection-truth-minuteEffect;
-     rows.push({market,actual:truth,projection,baseProjection,recent,frequency:wins/runs,hit:Number(truth>line),actualMinutes,projectedMinutes,minuteEffect,rateEffect});
+     rows.push({market,gameId:String(game.id),playerId:String(p.id),actual:truth,projection,baseProjection,recent,frequency:wins/runs,hit:Number(truth>line),actualMinutes,projectedMinutes,minuteEffect,rateEffect});
     }
    }
   }catch(e){failures.push({gameId:String(game.id),reason:e.message});}
@@ -90,17 +90,28 @@ function audit(feed,{limit=24,runs=1000,variant='current'}={}){
  }
  const rotationDiagnostics={teams:rotations.length,meanInactiveAllocatedMinutes:mean(rotations.map(r=>r.inactiveAllocatedMinutes)),meanUnmodeledActiveMinutes:mean(rotations.map(r=>r.unmodeledActiveMinutes)),meanModeledMinutes:mean(rotations.map(r=>r.modeledMinutes)),meanActualMinutes:mean(rotations.map(r=>r.actualMinutes))};
  const teamDiagnostics=Object.fromEntries(['points','rebounds','assists'].map(market=>{const xs=teamTotals.filter(r=>r.market===market);return [market,{teams:xs.length,projected:mean(xs.map(r=>r.projection)),actual:mean(xs.map(r=>r.actual)),bias:mean(xs.map(r=>r.projection-r.actual))}]}));
- return {variant,targetGames:targets.length,modeledGames:modeled,activeMarketObservations:rows.length,ungradedInactivePlayers:dnp,runs,metrics,rotationDiagnostics,teamDiagnostics,roleCohorts,failures,validatedForBetting:false,limitations:'Retrospective paired diagnostic; historical availability and tracking unavailable. Tests historical role/rate and workload path only; not live selection, price edge, or teammate absence accuracy. Synthetic lines are not book quotes.'};
+ const cohortHash=require('node:crypto').createHash('sha256').update(JSON.stringify(rows.map(r=>[r.gameId,r.playerId,r.market,r.actual,r.recent]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))))).digest('hex');
+ return {variant,endOffset,cohortHash,targetGameIds:targets.map(g=>String(g.id)),targetGames:targets.length,modeledGames:modeled,activeMarketObservations:rows.length,ungradedInactivePlayers:dnp,runs,metrics,rotationDiagnostics,teamDiagnostics,roleCohorts,failures,validatedForBetting:false,limitations:'Retrospective paired diagnostic; historical availability and tracking unavailable. Tests historical role/rate and workload path only; not live selection, price edge, or teammate absence accuracy. Synthetic lines are not book quotes.'};
 }
 if(require.main===module){
  const feed=JSON.parse(fs.readFileSync(require('node:path').join(__dirname,'../data/nba_games.json'),'utf8')),report=audit(feed);
  console.log(JSON.stringify(report,null,2));
  assert(report.modeledGames>0&&report.activeMarketObservations>0,'No usable prior-only prop observations; audit cannot certify coverage.');
- // Fixed hypotheses, not a parameter sweep. Compare on the identical target
- // cohort and retain the current production model until later validation.
+ // Two disjoint chronological blocks. The earlier block is a secondary
+ // retrospective robustness check, NOT an independent future holdout.
+ const earlier=audit(feed,{endOffset:24});
+ assert(earlier.targetGames===24&&earlier.modeledGames>0&&earlier.activeMarketObservations>0,'Secondary historical cohort unavailable');
+ assert(!earlier.targetGameIds.some(id=>report.targetGameIds.includes(id)),'Historical cohorts must be disjoint');
+ const compare=(base,candidate)=>{
+  const comparable=base.cohortHash===candidate.cohortHash&&base.modeledGames===candidate.modeledGames&&base.failures.length===0&&candidate.failures.length===0;
+  const markets=Object.fromEntries(Object.keys(base.metrics).map(k=>{const b=base.metrics[k],c=candidate.metrics[k];return [k,{observations:b.observations,maeDelta:c.propMAE-b.propMAE,absoluteBiasDelta:Math.abs(c.propBias)-Math.abs(b.propBias),brierDelta:c.syntheticLineBrier-b.syntheticLineBrier}]}));
+  return {comparable,markets,rotation:candidate.rotationDiagnostics,teams:candidate.teamDiagnostics};
+ };
  for(const variant of ['priorParticipation','ftReboundContinuation']){
-  const candidate=audit(feed,{variant});
-  console.log('PROP_RESEARCH_VARIANT '+JSON.stringify({variant,comparable:candidate.modeledGames===report.modeledGames&&candidate.activeMarketObservations===report.activeMarketObservations&&candidate.failures.length===0,rotation:candidate.rotationDiagnostics,teams:candidate.teamDiagnostics,markets:candidate.metrics,limitations:candidate.limitations}));
+  const recent=audit(feed,{variant}),secondary=audit(feed,{variant,endOffset:24});
+  const blocks={recent:compare(report,recent),earlier:compare(earlier,secondary)};
+  const nonRegression=Object.values(blocks).every(b=>b.comparable&&Object.values(b.markets).every(m=>m.observations>0&&m.maeDelta<=0&&m.brierDelta<=0));
+  console.log('PROP_RESEARCH_VARIANT '+JSON.stringify({variant,comparable:blocks.recent.comparable&&blocks.earlier.comparable,rotation:recent.rotationDiagnostics,teams:recent.teamDiagnostics,markets:recent.metrics,blocks,nonRegression,productionApproved:false,limitations:'Two retrospective blocks; no historical availability or executable odds. No production promotion without separate prospective validation.'}));
  }
 }
 module.exports={audit,participationAdjustment};
