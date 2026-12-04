@@ -12,6 +12,24 @@ function fixture(){
 }
 const run=(f,options={},now=clock)=>api.analyze(f.game,f.feed,f.roster,f.injuries,now,options);
 const f=fixture(),before=JSON.stringify(f),normal=run(f);
+ // Seeded parity against the pre-optimization possession engine. Restore the
+ // original per-possession selector in an isolated module, not production code.
+ const optimizedSource=fs.readFileSync(require.resolve('../nba_possession_engine'),'utf8');
+ const cachedSelector="const prepareChoice=(ps,weight,exclude)=>{";
+ assert(optimizedSource.includes(cachedSelector),'Expected cached selector');
+ const legacySource=optimizedSource.replace(cachedSelector,"const prepareChoice=(ps,weight,exclude)=>()=>{")
+  .replace("return ()=>{if(!sum)return null;","if(!sum)return null;")
+  .replace("return ps.at(-1)};};","return ps.at(-1)};");
+ assert.notEqual(legacySource,optimizedSource);
+ const legacyModule={exports:{}};
+ vm.runInNewContext(legacySource,{module:legacyModule,require:require('node:module').createRequire(require.resolve('../nba_possession_engine'))});
+ for(const workload of [false,true]){
+  const options={collectPlayerOutcomes:true,collectPlayerMinutes:true,playerWorkloadVariation:workload};
+  const actual=boxes.draws(normal.model,1000,647,options);
+  const expected=legacyModule.exports.draws(normal.model,1000,647,options);
+  assert.equal(JSON.stringify(actual),JSON.stringify(expected),'Cached selection must preserve seeded outcomes');
+ }
+
 assert(normal.ready,normal.reason);assert.equal(Object.keys(normal.players).length,16);assert.equal(JSON.stringify(f),before);
 for(const team of ['A','B']){
  const rows=Object.values(normal.players).filter(p=>p.team===team);
