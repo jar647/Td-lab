@@ -71,6 +71,15 @@ function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.leng
  const exact=override===undefined?chosen:{...settlement,market:canonical(row.market),line,milestone:Number.isInteger(line+.5)?line+.5:null,frequency:probability,sampleCount:row.samples.length,sampleKind:'simulation_outcomes',policy:'manual-exact-over-v1',settlement:row.side==='under'?'strict_under':'strict_over',side:row.side,offered:false,calibrated:false};
  const pushFrequency=row.samples.reduce((n,x)=>n+Number(x===line),0)/row.samples.length;
  const riskEvidence={overFrequency:probability,pushFrequency,lossFrequency:Math.max(0,1-probability-pushFrequency),nonWinFrequency:1-probability,medianMargin:Number.isFinite(row.median)?row.median-line:null,lowerTailMargin:Number.isFinite(row.distribution?.p10)?row.distribution.p10-line:null,minutesCV:row.volumeEvidence?.minutesCV??null,reviewReasons:row.reviewReasons||[],pricingVerified:false};
+ // Descriptive risk flags are not calibrated trap predictions or rating bonuses.
+ const trapFlags=[];
+ const belowReference=Number.isFinite(target?.line)&&line<target.line;
+ if(belowReference)trapFlags.push({code:'LOWER_THAN_RESEARCH_LINE',detail:'Selected line is below the independently selected research line; higher frequency alone does not establish value.'});
+ if(Number.isFinite(riskEvidence.lowerTailMargin)&&riskEvidence.lowerTailMargin<=0)trapFlags.push({code:'DOWNSIDE_EXPOSURE',detail:'The simulated 10th percentile does not clear this line.'});
+ if(Number.isFinite(riskEvidence.minutesCV)&&riskEvidence.minutesCV>=.20)trapFlags.push({code:'VARIABLE_MINUTES',detail:'Recent minutes standard deviation is at least 20% of the mean.'});
+ if(row.roleEvidence&&Number.isFinite(row.roleEvidence.minutesHigh)&&Number.isFinite(row.roleEvidence.minutesLow)&&row.roleEvidence.minutesHigh-row.roleEvidence.minutesLow>=4)trapFlags.push({code:'ROLE_RANGE',detail:'Supported rotation scenarios span at least four minutes.'});
+ if(belowReference&&probability>=.8)trapFlags.push({code:'HIGH_FREQUENCY_UNPRICED',detail:'Lower alternate has high simulated frequency, but its actual price and edge remain unknown.'});
+ const trapEvidence={flags:trapFlags,referenceLine:Number.isFinite(target?.line)?target.line:null,belowReference,pricingStatus:'UNPRICED',calibrated:false};
  const overCase=[row.reason, 'Simulated strict-over frequency: '+(100*probability).toFixed(1)+'%.'].filter(Boolean);
  const split=row.teammateSplit;
  if(split)overCase.push('Projection conditions opportunity rates on '+split.name+' being '+split.state+' ('+split.presentGames+' observed present / '+split.absentGames+' absent games in comparable roles); historical split is blended with the baseline, not assumed to be causal.');
@@ -81,7 +90,7 @@ function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.leng
  if(riskEvidence.minutesCV!==null)underRisks.push('Observed minutes coefficient of variation: '+(100*riskEvidence.minutesCV).toFixed(1)+'%.');
  if(split)underRisks.push('Teammate-specific split has limited observations and may reflect other lineup or opponent changes.');
  underRisks.push(...riskEvidence.reviewReasons,'Sportsbook price not verified; matchup rating alone does not establish value.');
- return {...row,overCase,underRisks,riskEvidence,line,side:row.side||'over',probability,researchOnly:true,matchupQuality,lineConfidence,score,linePolicy:exact.policy,selectedLineEvidence:exact,defaultLineEvidence:target};
+ return {...row,overCase,underRisks,riskEvidence,trapEvidence,line,side:row.side||'over',probability,researchOnly:true,matchupQuality,lineConfidence,score,linePolicy:exact.policy,selectedLineEvidence:exact,defaultLineEvidence:target};
 }
 function build(rows,options={}){
  const excluded=options.excludedMarkets||[],max=clamp(Math.trunc(Number(options.maxLegs)||5),1,5);
