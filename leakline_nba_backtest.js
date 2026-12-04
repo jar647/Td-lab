@@ -1,0 +1,54 @@
+'use strict';
+const engine=require('./leakline_nba_engine');
+const defense=require('./leakline_nba_defense');
+const profiles=require('./leakline_nba_player_profiles');
+const fit=require('./leakline_nba_fit');
+const finite=Number.isFinite;
+const day=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const actual=(r,m)=>m==='PRA'?['PTS','REB','AST'].every(k=>finite(r[k])&&r[k]>=0)?r.PTS+r.REB+r.AST:NaN:r[m];
+function summarize(rows){
+ if(!rows.length)return {n:0,baselineMAE:null,baselineBias:null,matchupMAE:null,matchupBias:null};
+ const paired=rows.filter(r=>finite(r.matchupProjection));
+ const metric=(a,k,abs)=>a.length?mean(a.map(r=>abs?Math.abs(r[k]-r.actual):r[k]-r.actual)):null;
+ return {n:rows.length,baselineMAE:metric(rows,'baselineProjection',true),baselineBias:metric(rows,'baselineProjection',false),pairedN:paired.length,pairedBaselineMAE:metric(paired,'baselineProjection',true),matchupMAE:metric(paired,'matchupProjection',true),matchupBias:metric(paired,'matchupProjection',false)};
+}
+function build({games,playerRows,defenseRows,season,asOf}){
+ const now=Date.parse(asOf);if(!season||!finite(now)||![games,playerRows,defenseRows].every(Array.isArray))throw Error('Invalid backtest inputs');
+ const completed=games.filter(g=>g.gameStatus===3&&/^002/.test(g.gameId)&&finite(Date.parse(g.gameDateTimeUTC))&&Date.parse(g.gameDateTimeUTC)<now);
+ const gameIndex=new Map(completed.map(g=>[g.gameId,g]));if(gameIndex.size!==completed.length)throw Error('Duplicate backtest game');
+ const eligible=playerRows.filter(r=>r.season===season&&r.verified===true&&r.source&&r.playerId&&gameIndex.has(r.gameId)&&finite(r.minutes)&&r.minutes>0&&finite(Date.parse(r.date))&&Date.parse(r.date)===Date.parse(gameIndex.get(r.gameId).gameDateTimeUTC));
+ const ids=new Set();for(const r of eligible){const k=JSON.stringify([r.gameId,r.playerId]);if(ids.has(k))throw Error('Duplicate backtest player game');ids.add(k);}
+ const dates=[...new Set(eligible.map(r=>day(r.date)))].sort(),predictions=[];
+ for(const d of dates){
+ const past=eligible.filter(r=>day(r.date)<d);
+ if(!past.length)continue;
+ const targets=eligible.filter(r=>day(r.date)===d);
+ const cutoff=new Date(Math.min(...targets.map(r=>Date.parse(r.date)))).toISOString();
+ const priorDefense=defenseRows.filter(r=>finite(Date.parse(r.date))&&day(r.date)<d&&gameIndex.has(r.gameId));
+ const priorProfiles=profiles.build(past,{season,asOf:cutoff});
+ const index=new Map(priorProfiles.map(p=>[JSON.stringify([p.team,String(p.playerId)]),p])),rankCache=new Map();
+ const getRank=(p,opp,m,profile)=>{
+ const k=JSON.stringify([m,p.position,profile]);if(!rankCache.has(k))rankCache.set(k,defense.rank(priorDefense,{market:m,position:p.position,profile,season,asOf:cutoff}));
+ return rankCache.get(k)?.find(r=>r.team===opp)||null;
+ };
+ const leakOK=r=>r&&r.leak>=.04&&(r.rank>=21||r.leak>=.06);
+ for(const target of targets){
+ const p=index.get(JSON.stringify([target.team,String(target.playerId)]));if(!p)continue;
+ const g=gameIndex.get(target.gameId),home=g.homeTeam?.teamTricode,away=g.awayTeam?.teamTricode,opp=target.team===home?away:target.team===away?home:null;
+ if(!opp)continue;
+ const minutes=Math.min(48,.7*p.last5Minutes+.3*p.seasonMinutes);
+ for(const market of engine.markets){
+ const role=fit.screen(p,market),y=actual(target,market),rate=p.per36[market];
+ if(!role.eligible||!finite(y)||y<0||!finite(rate)||rate<0)continue;
+ const baseline=minutes*rate/36,dRank=getRank(p,opp,market,'all');
+ let match=leakOK(dRank);
+ if(match&&market==='PTS'){const zones={'paint-scorer':'paint','midrange-scorer':'midrange','perimeter-scorer':'perimeter'};match=leakOK(getRank(p,opp,'PTS','shot-zone-'+zones[role.profile]));}
+ if(match&&market==='PRA')match=role.components.filter(c=>leakOK(getRank(p,opp,c.market,'all'))).length>=2;
+ predictions.push({gameId:target.gameId,date:d,playerId:target.playerId,team:target.team,opponent:opp,market,actual:y,baselineProjection:baseline,matchupProjection:match?baseline*(1+dRank.leak):null,historyGames:p.sampleGames,minutesProjection:minutes,actualMinutes:target.minutes});
+ }
+ }
+ }
+ return {season,asOf,method:'Walk-forward by Eastern calendar date; prior played games only; no target-game stats in predictors; conditional on players who actually played; provisional primary-position proxies; no odds or injury-adjusted predictions',coverageNote:'Diagnostic only: prior defense ranks require 30 teams and 15 observed games each, but may omit missing scheduled games; not a production coverage waiver',markets:Object.fromEntries(engine.markets.map(m=>[m,summarize(predictions.filter(r=>r.market===m))])),predictionCount:predictions.length,pairedCount:predictions.filter(r=>finite(r.matchupProjection)).length,predictions,recommendationReady:false};
+}
+module.exports={build,summarize};
