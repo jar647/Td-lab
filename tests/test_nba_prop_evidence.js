@@ -62,6 +62,20 @@ assert(Math.abs((propPlayer.orb+propPlayer.drb)*30-expected(5,8))<1e-10);
 assert(Math.abs(risingProps.players.A0.attempts.fga-expected(10,16))<1e-10);
 assert.equal(risingProps.players.A0.projectedMinutes,30);
 assert.deepEqual(propPlayer.statHistory,defaultPlayer.statHistory,'Weighting cannot rewrite recorded appearances');
+// A recent starter promotion changes opportunity rates without rewriting history.
+const promotedRates=fixture();
+for(let i=0;i<12;i++){
+ const p=promotedRates.feed.games[i].players.find(p=>p.id==='A0');
+ p.starter=i<5;
+ Object.assign(p.stats,{FG:i<5?'7-16':'4-10',PTS:i<5?'17':'11'});
+}
+const promotedRatesResult=run(promotedRates);
+assert(promotedRatesResult.ready,promotedRatesResult.reason);
+const promotedRate=promotedRatesResult.model.teams.A.players.find(p=>p.id==='A0').fga;
+const roleBlend=5/11;
+assert(Math.abs(promotedRate*30-(expected(10,16)*(1-roleBlend)+16*roleBlend))<1e-10);
+const promotedDefault=boxes.build(promotedRates.game,promotedRates.feed,promotedRates.injuries,promotedRates.roster,clock);
+assert(Math.abs(promotedDefault.teams.A.players.find(p=>p.id==='A0').fga*30-(70+80)/12)<1e-10);
 const declining=fixture();
 for(const g of declining.feed.games.slice(0,5)){
  const p=g.players.find(p=>p.id==='A0');Object.assign(p.stats,{FG:'2-6',PTS:'7',AST:'1'});
