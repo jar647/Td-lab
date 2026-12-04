@@ -221,3 +221,17 @@ assert.equal(snapshotData.build({...snapshotOpts,scheduleCoverage:{leagueReady:f
 assert.equal(snapshotData.build({...snapshotOpts,workload:{estimates:[]}}).research.length,0);
 assert.equal(snapshotData.build({...snapshotOpts,matchups:{matches:[]}}).research.find(x=>x.market==='REB').matchupProjection,null);
 console.log('LeakLine unified research snapshot fixtures passed');
+
+const researchCards=require('./leakline_nba_research_cards');
+const rc=researchCards.compare(sr,{line:12.5,odds:-110});
+assert.ok(Math.abs(rc.projection-13.68)<1e-9);
+assert.ok(Math.abs(rc.difference-1.18)<1e-9);
+assert.equal(rc.recommendationReady,false);
+assert.equal(rc.breakEven,110/210);
+assert.equal(researchCards.compare({...sr,matchupProjection:null},{line:12.5,odds:120}).projectionType,'Minutes-only baseline');
+assert.throws(()=>researchCards.compare(sr,{line:12.3,odds:-110}),/valid research/);
+const renderedResearch=researchCards.render({...sr,name:'<img src=x onerror=alert(1)>'},{line:12.5,odds:-110});
+assert.match(renderedResearch,/RESEARCH ONLY \/ NOT A PLAY/);
+assert.ok(!renderedResearch.includes('<img'));
+assert.match(renderedResearch,/No rating, probability estimate or Quick Slip eligibility/);
+console.log('LeakLine research-only cards and sportsbook comparison fixtures passed');
