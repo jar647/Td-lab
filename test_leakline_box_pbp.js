@@ -165,3 +165,18 @@ assert.equal(archivePg.teams.find(t=>t.team==='PHI').lineupConfirmed,false);
 assert.equal(pregame.build({...archivePgOpts,dailyRosters:[{...archivedRoster,date:'2026-12-01'}]}).matchedStatuses,1);
 assert.equal(pregame.build({...archivePgOpts,rosters:rosterResult}).teams.find(t=>t.team==='PHI').statuses[0].playerId,'200');
 console.log('LeakLine daily NBA roster fallback fixtures passed');
+
+const workloadData=require('./leakline_nba_workload');
+const workRows=[20,20,20,20,20,30,30,30,30,30].map((minutes,i)=>({gameId:'W'+i,playerId:'300',name:'Jose Test',team:'PHI',season:'2026-27',date:new Date(Date.UTC(2026,10,20+i)).toISOString(),minutes,verified:true,source:'fixture box'}));
+const workTeam={gameId:'UP1',team:'PHI',tipoff:pgTip,rosterPlayers:[{playerId:'300'}],reportFresh:true,statuses:[],unmatched:[],lineupConfirmed:false};
+const workOpts={playerRows:workRows,pregame:{teams:[workTeam]},season:'2026-27',asOf:pgNow};
+const work=workloadData.build(workOpts);
+assert.equal(work.estimates.length,1);
+assert.equal(work.estimates[0].baselineMinutes,28.5);
+assert.equal(work.estimates[0].recommendationReady,false);
+assert.equal(work.estimates[0].contextVerified,false);
+assert.equal(workloadData.build({...workOpts,pregame:{teams:[{...workTeam,statuses:[{playerId:'300',status:'OUT'}]}]}}).blocked[0].reason,'Official status: OUT');
+assert.equal(workloadData.build({...workOpts,pregame:{teams:[{...workTeam,rosterPlayers:[]}]}}).estimates.length,0);
+assert.equal(workloadData.build({...workOpts,pregame:{teams:[{...workTeam,reportFresh:false}]}}).estimates.length,0);
+assert.throws(()=>workloadData.build({...workOpts,playerRows:[...workRows,workRows[0]]}),/Duplicate workload game/);
+console.log('LeakLine independent workload baseline fixtures passed');
