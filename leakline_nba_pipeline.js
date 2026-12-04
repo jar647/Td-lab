@@ -4,7 +4,7 @@ function run(snapshot){if(!snapshot||snapshot.verified!==true||!Array.isArray(sn
 const cache=new Map(),plays=[],passes=[];
 for(const p of snapshot.candidates){
 const key=JSON.stringify([p.market,p.position,p.profile]);
-if(!cache.has(key))cache.set(key,defense.rank(snapshot.defenseRows,{market:p.market,position:p.position,profile:p.profile,asOf:snapshot.asOf}));
+if(!cache.has(key))cache.set(key,defense.rank(snapshot.defenseRows,{market:p.market,position:p.position,profile:p.profile,asOf:snapshot.asOf,season:snapshot.season,regimes:snapshot.defensiveRegimes??{}}));
 const d=cache.get(key)?.find(r=>r.team===p.opponent);
 if(!d||p.verified!==true||!p.source||!p.quoteSource){passes.push({id:p.id,reason:'Missing verified defensive, player or quote evidence'});continue;}
 const input=context.adjust({...p,...d,team:p.team},p.context);
