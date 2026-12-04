@@ -26,7 +26,7 @@ assert.match(api.compare({line:'10.5',odds:'+150',projection:11}).text,/40.0%/);
 const under=api.compare({line:'9.5',odds:'-110',samples:example.samples,projection:example.forecast,recommendedLine:example.line,side:'under'});
 assert.equal(under.status,'compared');assert.equal(under.win,.2);assert.equal(under.push,.1);
 assert.match(under.text,/Book UNDER 9.5/);assert.match(under.text,/20.0% simulated UNDER clears/);
-const underWidget=api.create();assert.match(underWidget.render({...example,side:'under'}),/Book UNDER line/);
+const underWidget=api.create();assert.match(underWidget.render({...example,side:'under'}),/Hard Rock UNDER line/);
 const unverified=api.compare({line:'9.5',odds:'-110',samples:[4,10,11],projection:10});
 assert.match(unverified.text,/distribution is unavailable/);
 assert(!/simulated OVER clears/.test(unverified.text),'small samples must not produce claimed simulations');
