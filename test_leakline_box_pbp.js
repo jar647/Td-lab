@@ -63,3 +63,14 @@ assert.equal(ai.injuryFor({gameId:'0226000001',playerId:'10',teamId:'1',asOf:'20
 assert.equal(ai.injuryFor({gameId:'0226000001',playerId:'10',teamId:'1',asOf:'2026-12-01T01:00:00Z',tipoff:'2026-12-01T02:00:00Z',maxAgeMs:1000}),null);
 assert.equal(ai.injuryFor({gameId:'0226000001',playerId:'10',teamId:'2',asOf:'2026-12-01T01:00:00Z',tipoff:'2026-12-01T02:00:00Z'}),null);
 console.log('LeakLine archived position and injury time-bound fixtures passed');
+
+const coverage=require('./leakline_nba_coverage');
+const coverageGame={gameId:'0022600001',gameStatus:3,gameDateTimeUTC:'2026-12-01T00:00:00Z',homeTeam:{teamTricode:'ATL'},awayTeam:{teamTricode:'BOS'}};
+const coverageOpts={games:[coverageGame],season:'2026-27',asOf:'2026-12-02T00:00:00Z'};
+const oneCovered={team:'ATL',gameId:coverageGame.gameId,season:coverageOpts.season,verified:true};
+const cov=coverage.analyze({...coverageOpts,defensiveGames:[oneCovered]});
+assert.equal(cov.expectedTeamGames,2);assert.equal(cov.coveredTeamGames,1);assert.equal(cov.leagueReady,false);
+assert.deepEqual(cov.teams.find(t=>t.team==='BOS').recentMissing,[coverageGame.gameId]);
+assert.throws(()=>coverage.analyze({...coverageOpts,defensiveGames:[oneCovered,oneCovered]}),/Duplicate team-game/);
+assert.throws(()=>coverage.analyze({...coverageOpts,defensiveGames:[{...oneCovered,gameId:'bad'}]}),/not in completed schedule/);
+console.log('LeakLine defensive schedule coverage fixtures passed');
