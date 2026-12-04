@@ -18,7 +18,7 @@ function empiricalDistribution(values){
  const quantile=q=>{const i=(values.length-1)*q,lo=Math.floor(i),hi=Math.ceil(i),lower=at(lo);return lower+(at(hi)-lower)*(i-lo);};
  return {median:quantile(.5),p10:quantile(.1),p90:quantile(.9),sampleCount:values.length};
 }
-function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.length)return null;return row.samples.filter(x=>hits(row,x,line)).length/row.samples.length;}
+function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.length)return null;let wins=0;for(let i=0;i<row.samples.length;i++)if(i in row.samples&&hits(row,row.samples[i],line))wins++;return wins/row.samples.length;}
 // Optional paired quotes for the identical line, book and observation.
  // Fair probability is conditional on settlement (pushes excluded).
  function marketValue(row,quote){
@@ -157,8 +157,14 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
     const volumeEvidence={games:workload.length,meanMinutes:workloadMean,minutesSD:workloadSD,minutesCV:workloadSD!==null&&workloadMean>0?workloadSD/workloadMean:null,projectedMinutes:projected?.minutes??null,fieldGoalAttemptsPer36:player.fga*36,freeThrowAttemptsPer36:player.fta*36,assistsPer36:player.ast*36,offensiveReboundsPer36:player.orb*36,defensiveReboundsPer36:player.drb*36};
     const efficiencyEvidence={twoPointRate:player.two,threePointRate:player.three,freeThrowRate:player.ft,basis:'Historical shooting efficiency with league shrinkage; not a projected hit rate'};
     const marketOutcomes=new Map(),marketDistributions=new Map();
+    // Each component is immutable within this analysis. Validate it once,
+    // rather than re-scanning 100k draws for every combination and direction.
+    const validComponents=new Set();
+    if(projected&&samples)for(const k of new Set(markets.flatMap(fields))){
+     if(Number.isFinite(projected[k])&&Array.isArray(samples[k])&&samples[k].length>0&&samples[k].every(Number.isFinite))validComponents.add(k);
+    }
     for(const market of markets)for(const side of ['over','under']){
-     const ks=fields(market);if(!projected||!samples||!ks.every(k=>Number.isFinite(projected[k])&&Array.isArray(samples[k])&&samples[k].length>0&&samples[k].length===samples[ks[0]].length&&samples[k].every(Number.isFinite)))continue;const forecast=ks.reduce((s,k)=>s+projected[k],0),defense=mean(ks.map(k=>boosts[k]));
+     const ks=fields(market);if(!ks.every(k=>validComponents.has(k)&&samples[k].length===samples[ks[0]].length))continue;const forecast=ks.reduce((s,k)=>s+projected[k],0),defense=mean(ks.map(k=>boosts[k]));
      const boost=(side==='under'?-defense:defense)+.35*paceBoost+.35*clamp(minuteBoost,-.2,.2);
      const recorded=historical.filter(x=>ks.every(k=>Number.isFinite(x[k]))).map(x=>ks.reduce((s,k)=>s+x[k],0)),baseline=mean(recorded),observedMax=recorded.length?Math.max(...recorded):null;
      const reviewReasons=[];if(minuteReview)reviewReasons.push('Rotation estimate '+own.minutes[player.id].toFixed(1)+' MIN exceeds the recent workload bound '+minuteUpper.toFixed(1)+' MIN in a limited '+player.sample+'-game sample');if(observedMax!==null&&forecast>observedMax&&player.sample<10)reviewReasons.push('Forecast exceeds every observed '+market+' result in the limited prior sample');
