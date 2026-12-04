@@ -136,3 +136,21 @@ assert.equal(pgPhi.contextVerified,false);assert.equal(pgPhi.availabilityComplet
 assert.equal(pregame.build({...pgOpts,report:{...pgReport,reportAt:'2026-12-04T18:00:00Z'}}).matchedStatuses,0);
 assert.equal(pregame.build({...pgOpts,report:{...pgReport,issues:['bad parse']}}).reportFresh,false);
 console.log('LeakLine pregame schedule and official injury identity fixtures passed');
+
+const rosterData=require('./leakline_nba_roster');
+const rosterSchedule={...pgGames[0],homeTeam:{teamTricode:'ATL',teamId:1},awayTeam:{teamTricode:'PHI',teamId:2}};
+const rosterPayload={game:{gameId:'UP1',gameStatus:1,homeTeam:{teamId:1,teamTricode:'ATL',players:Array.from({length:5},(_,i)=>({personId:100+i,name:'H '+i,starter:'1'}))},awayTeam:{teamId:2,teamTricode:'PHI',players:[{personId:200,name:'José Test',starter:'0'},{personId:201,name:'Player Unknown',starter:'0'}]}}};
+const rosterSource='https://cdn.nba.com/static/json/liveData/boxscore/boxscore_UP1.json';
+const rosterOpts={scheduled:rosterSchedule,source:rosterSource,retrievedAt:'2026-12-04T23:08:00Z'};
+const rosterResult=rosterData.normalize(rosterPayload,rosterOpts);
+assert.equal(rosterResult[0].fiveStartersListed,true);
+assert.equal(rosterResult[0].lineupConfirmed,false);
+assert.equal(rosterResult[1].fiveStartersListed,false);
+assert.throws(()=>rosterData.normalize(rosterPayload,{...rosterOpts,retrievedAt:pgTip}),/upcoming-game/);
+const newPg=pregame.build({...pgOpts,rosters:rosterResult});
+assert.equal(newPg.matchedStatuses,2);
+assert.equal(newPg.teams.find(x=>x.team==='PHI').statuses[0].playerId,'200');
+assert.equal(newPg.teams.find(x=>x.team==='PHI').rosterListed,true);
+assert.equal(newPg.teams.find(x=>x.team==='PHI').availabilityComplete,false);
+assert.equal(pregame.build({...pgOpts,rosters:rosterResult.map(x=>({...x,retrievedAt:'2026-12-04T22:00:00Z'}))}).matchedStatuses,1);
+console.log('LeakLine official game roster and starter-evidence fixtures passed');
