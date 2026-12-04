@@ -164,6 +164,10 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
      if(Number.isFinite(projected[k])&&Array.isArray(samples[k])&&samples[k].length>0&&samples[k].every(Number.isFinite))validComponents.add(k);
     }
     for(const market of markets)for(const side of ['over','under']){
+     // Deep user-facing prop scans may omit non-recommendable rows. The
+     // default remains the full diagnostic view, including both directions.
+     // Simulation and matchup discovery above are identical in either mode.
+     if(options.recommendationRowsOnly===true&&!propLines.recommendationAllowed(market,side))continue;
      const ks=fields(market);if(!ks.every(k=>validComponents.has(k)&&samples[k].length===samples[ks[0]].length))continue;const forecast=ks.reduce((s,k)=>s+projected[k],0),defense=mean(ks.map(k=>boosts[k]));
      const boost=(side==='under'?-defense:defense)+.35*paceBoost+.35*clamp(minuteBoost,-.2,.2);
      const recorded=historical.filter(x=>ks.every(k=>Number.isFinite(x[k]))).map(x=>ks.reduce((s,k)=>s+x[k],0)),baseline=mean(recorded),observedMax=recorded.length?Math.max(...recorded):null;

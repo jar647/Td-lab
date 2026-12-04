@@ -13,10 +13,10 @@ const player=(team,i)=>({id:team+i,name:team+' Player '+i,team,position:position
 const feed={generated_at:stamp,games:Array.from({length:12},(_,i)=>({id:'g'+i,date:new Date(now-(i+1)*86400000).toISOString(),home:'A',away:'B',status:'STATUS_FINAL',season_type:2,players:teams.flatMap(t=>positions.map((_,j)=>player(t,j)))}))};
 const game={id:'benchmark',home:'A',away:'B',date:new Date(now+6*3600000).toISOString(),status:'STATUS_SCHEDULED',season_type:2};
 const injuries={generated_at:stamp,status:'ok',injuries:[]};
-function benchmark(count){
+function benchmark(count,recommendationRowsOnly=false){
  if(global.gc)global.gc();
  const before=process.memoryUsage(),start=performance.now();
- const result=engine.analyze(game,feed,injuries,rosters,null,now,{count});
+ const result=engine.analyze(game,feed,injuries,rosters,null,now,{count,recommendationRowsOnly});
  const elapsed=performance.now()-start,after=process.memoryUsage();
  assert.equal(result.reason,null);assert(result.rows.length>0,'Expected modeled player rows');
  for(const r of result.rows){
@@ -26,7 +26,16 @@ function benchmark(count){
  }
  const unique=new Set(result.rows.map(r=>r.samples));
  const ticketStart=performance.now(),ticket=engine.build(result.rows),ticketMs=performance.now()-ticketStart;
- return {count,elapsedMs:Math.round(elapsed),drawsPerSecond:Math.round(count*1000/elapsed),rows:result.rows.length,uniqueOutcomeArrays:unique.size,retainedSampleValues:[...unique].reduce((n,a)=>n+a.length,0),heapDeltaBytes:after.heapUsed-before.heapUsed,rssDeltaBytes:after.rss-before.rss,ticketMs:Math.round(ticketMs),qualified:ticket.qualifying.length,fixture:'synthetic balanced 16-player rotation; not a historical accuracy or mobile performance test'};
+ return {count,recommendationRowsOnly,elapsedMs:Math.round(elapsed),drawsPerSecond:Math.round(count*1000/elapsed),rows:result.rows.length,uniqueOutcomeArrays:unique.size,retainedSampleValues:[...unique].reduce((n,a)=>n+a.length,0),heapDeltaBytes:after.heapUsed-before.heapUsed,rssDeltaBytes:after.rss-before.rss,ticketMs:Math.round(ticketMs),qualified:ticket.qualifying.length,fixture:'synthetic balanced 16-player rotation; not a historical accuracy or mobile performance test'};
 }
-const reports=[benchmark(1000),benchmark(100000)];
+// Ensure the compact view retains exactly the same allowed rows, draws,
+ // scores and evidence. No recommendation eligibility rule is relaxed.
+const full=engine.analyze(game,feed,injuries,rosters,null,now,{count:1000});
+const compact=engine.analyze(game,feed,injuries,rosters,null,now,{count:1000,recommendationRowsOnly:true});
+const lines=require('../nba_prop_lines');
+assert.equal(full.reason,null);assert.equal(compact.reason,null);
+assert.deepStrictEqual(compact.rows,full.rows.filter(r=>lines.recommendationAllowed(r.market,r.side)));
+assert.deepStrictEqual(engine.build(compact.rows),engine.build(full.rows));
+assert.deepStrictEqual(compact.scoreBands,full.scoreBands);
+const reports=[benchmark(1000),benchmark(100000),benchmark(100000,true)];
 console.log(JSON.stringify({benchmark:'nba-prop-full-path-v1',node:process.version,reports},null,2));
