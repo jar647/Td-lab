@@ -75,3 +75,31 @@ console.log('NBA sportsbook comparison: line, odds, pushes, unpriced/malformed i
  assert.equal(api.compare({line:'8',odds:'-110',outcomeSummary:{count:100,entries:[[8,99]]}}).win,null);
  assert.equal(api.compare({line:'8',odds:'-110',outcomeSummary:{count:100,entries:[[8,50],[8,50]]}}).win,null);
  console.log('NBA compact price-card outcome summaries: 100k exact settlement parity and invalid data safeguards PASS');
+
+ // Exact book-anchored alternatives, not the unanchored conventional ladder.
+ const bookSamples=[...Array(500).fill(33),...Array(260).fill(28),...Array(240).fill(21)];
+ const request={market:'pa',score:86,eligible:true,side:'over',line:'30.5',samples:bookSamples};
+ const alt=api.anchoredAlternate(request);
+ assert.equal(alt.status,'alternative');assert.equal(alt.line,27.5);assert.equal(alt.frequency,.76);assert.equal(alt.baseFrequency,.5);
+ assert.equal(alt.offered,false);assert.equal(alt.calibrated,false);assert.match(alt.text,/own price/);
+ assert.deepEqual(api.anchoredAlternate({...request,samples:[],outcomeSummary:api.summarizeSamples(bookSamples)}),alt);
+ assert.equal(api.anchoredAlternate({...request,line:'30'}).line,27.5);
+ assert.equal(api.anchoredAlternate({...request,line:'27.5'}).status,'already_meets');
+ assert.equal(api.anchoredAlternate({...request,samples:Array(1000).fill(16)}).status,'no_close_alternative');
+ assert.equal(api.anchoredAlternate({...request,score:79}).status,'ineligible');
+ assert.equal(api.anchoredAlternate({...request,eligible:false}).status,'ineligible');
+ assert.equal(api.anchoredAlternate({...request,reviewRequired:true}).status,'ineligible');
+ assert.equal(api.anchoredAlternate({...request,market:'threes'}).status,'ineligible');
+ assert.equal(api.anchoredAlternate({...request,side:'under'}).status,'ineligible');
+ assert.equal(api.anchoredAlternate({...request,samples:Array(999).fill(30)}).status,'unavailable');
+ assert.equal(api.anchoredAlternate({...request,line:'30.25'}).status,'awaiting');
+ const tight=api.anchoredAlternate({...request,market:'assists',line:'5.5',samples:[...Array(500).fill(7),...Array(260).fill(4),...Array(240).fill(2)]});
+ assert.equal(tight.status,'no_close_alternative','Must not drop from 5.5 to 3.5 beyond the relative limit');
+ const markup2=widget.render({...request,name:'Sample Player',line:29.5,forecast:31});
+ assert.match(markup2,/Hard Rock OVER line/);assert.match(markup2,/data-nba-book-alternate/);
+ const id2=/data-nba-book-card="([^"]+)"/.exec(markup2)[1];
+ const alternativeOutput={textContent:''},comparisonOutput={textContent:''};
+ const panel2={dataset:{nbaBookCard:id2},querySelector:selector=>selector.includes('="line"')?{value:'30.5'}:selector.includes('="odds"')||selector.includes('="oppositeOdds"')?{value:''}:selector==='[data-nba-book-alternate]'?alternativeOutput:comparisonOutput};
+ onInput({target:{dataset:{nbaBookInput:'line'},closest:()=>panel2}});
+ assert.match(alternativeOutput.textContent,/OVER 27.5/);assert.match(comparisonOutput.textContent,/original suggested OVER 29.5 is unchanged/);
+ console.log('NBA book-anchored alternatives: exact closest line, reduction bound, eligibility, independent original line and unpriced DOM update PASS');
