@@ -161,7 +161,8 @@ test('alternate-line risk flags describe downside and workload without changing 
  const standard=engine.candidate(input);
  const lower=engine.candidate(input,[],{[input.key]:6.5});
  assert(standard);assert(lower);
- assert.equal(standard.line,8.5);
+ // The conventional rebound grid omits 8.5; 7.5 and 9.5 tie around 75%, so the higher line wins.
+ assert.equal(standard.line,9.5);
  assert.equal(lower.probability,7/8);
  assert.equal(lower.score,standard.score);
  assert.equal(lower.matchupQuality,standard.matchupQuality);
