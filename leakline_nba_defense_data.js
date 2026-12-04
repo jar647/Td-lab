@@ -25,7 +25,7 @@ function build(games,{season,asOf,profiles=['all']}={}){
  if(group.some(b=>!b||b.verified!==true||!b.source||!['PTS','REB','AST','3PM'].every(m=>finite(b[m])&&b[m]>=0))){rejected.push({key,profile,reason:'Incomplete verified position/profile coverage'});continue;}
  for(const b of group){
  const values={PTS:b.PTS,REB:b.REB,AST:b.AST,'3PM':b['3PM'],PRA:b.PTS+b.REB+b.AST};
- for(const market of markets)rows.push({team:g.team,gameId:g.gameId,date:g.date,season,position:b.position,profile,market,allowed:values[market],possessions:g.possessions,verified:true,source:[g.source,g.possessionSource,b.source]});
+ for(const market of markets)rows.push({team:g.team,gameId:g.gameId,date:g.date,season,position:b.position,profile,market,allowed:values[market],possessions:g.possessions,positionMethod:g.positionMethod??null,possessionMethod:g.possessionMethod??null,verified:true,source:[g.source,g.possessionSource,b.source]});
  }
  }
  }
