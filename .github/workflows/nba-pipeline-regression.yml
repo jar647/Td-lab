@@ -35,6 +35,11 @@ jobs:
             exit 1
           fi
 
+      - name: Benchmark complete 100k NBA prop analysis
+        if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.ref == 'nba-nfl-engine-rebuild'
+        timeout-minutes: 5
+        run: node --expose-gc scripts/benchmark_nba_props.cjs
+
   live-input-check:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
