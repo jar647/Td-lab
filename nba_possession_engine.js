@@ -101,8 +101,17 @@ function build(game,feed,injuries,rosters,now=Date.now(),options={}){
    const valid=appearances.filter(p=>recentPlayers.has(p)).filter(p=>pair(p.stats?.FG)&&pair(p.stats?.['3PT'])&&pair(p.stats?.FT)&&finite(p.stats?.AST)!==null&&finite(p.stats?.OREB)!==null&&finite(p.stats?.DREB)!==null);
    if(valid.length<3)continue;const mins=valid.reduce((s,p)=>s+min(p),0),v=k=>valid.reduce((s,p)=>s+(finite(p.stats[k])||0),0),ps=k=>valid.reduce((s,p)=>{const q=pair(p.stats[k]);return [s[0]+q[0],s[1]+q[1]]},[0,0]),fg=ps('FG'),tp=ps('3PT'),ft=ps('FT');
    const stealsRows=valid.filter(x=>recordedCount(x.stats?.STL)!==null),blocksRows=valid.filter(x=>recordedCount(x.stats?.BLK)!==null);
-   const rate=count=>options.propRecentRates===true?propRate(valid,count):valid.reduce((sum,x)=>sum+count(x),0)/mins;
-   const defensiveRate=(rows,key)=>rows.length>=3?(options.propRecentRates===true?propRate(rows,x=>recordedCount(x.stats[key])):rows.reduce((sum,x)=>sum+recordedCount(x.stats[key]),0)/Math.max(1,rows.reduce((sum,x)=>sum+min(x),0))):null;
+   // Condition prop opportunity rates on the recent observed role, with
+   // shrinkage toward the full sample to avoid overreacting to promotions.
+   const currentRole=recent.slice(0,3).filter(x=>x.starter===true).length>=2;
+   const roleRate=(rows,count)=>{
+    const baseline=propRate(rows,count),matching=rows.filter(x=>x.starter===currentRole);
+    if(matching.length<3)return baseline;
+    const share=matching.length/(matching.length+6);
+    return baseline*(1-share)+propRate(matching,count)*share;
+   };
+   const rate=count=>options.propRecentRates===true?roleRate(valid,count):valid.reduce((sum,x)=>sum+count(x),0)/mins;
+   const defensiveRate=(rows,key)=>rows.length>=3?(options.propRecentRates===true?roleRate(rows,x=>recordedCount(x.stats[key])):rows.reduce((sum,x)=>sum+recordedCount(x.stats[key]),0)/Math.max(1,rows.reduce((sum,x)=>sum+min(x),0))):null;
    const rotationRows=hs.filter(g=>g.rotation_profile?.available).map(g=>g.rotation_profile.players?.[id]).filter(Boolean);const quarterWeights=rotationRows.length>=3?[0,1,2,3].map(q=>mean(rotationRows.map(r=>r.quarters[q]))):null;
    const zones=hs.filter(g=>g.shot_profile?.available).map(g=>g.shot_profile.players?.[id]).filter(Boolean),za=(z,k)=>zones.reduce((sum,x)=>sum+(x[z]?.[k]||0),0),zoneN=za('rim','attempts')+za('two_other','attempts');
    const starterRows=appearances.filter(p=>p.starter===true),benchRows=appearances.filter(p=>p.starter===false);
