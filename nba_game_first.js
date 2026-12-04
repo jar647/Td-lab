@@ -72,11 +72,14 @@ function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.leng
  const pushFrequency=row.samples.reduce((n,x)=>n+Number(x===line),0)/row.samples.length;
  const riskEvidence={overFrequency:probability,pushFrequency,lossFrequency:Math.max(0,1-probability-pushFrequency),nonWinFrequency:1-probability,medianMargin:Number.isFinite(row.median)?row.median-line:null,lowerTailMargin:Number.isFinite(row.distribution?.p10)?row.distribution.p10-line:null,minutesCV:row.volumeEvidence?.minutesCV??null,reviewReasons:row.reviewReasons||[],pricingVerified:false};
  const overCase=[row.reason, 'Simulated strict-over frequency: '+(100*probability).toFixed(1)+'%.'].filter(Boolean);
+ const split=row.teammateSplit;
+ if(split)overCase.push('Projection conditions opportunity rates on '+split.name+' being '+split.state+' ('+split.presentGames+' observed present / '+split.absentGames+' absent games in comparable roles); historical split is blended with the baseline, not assumed to be causal.');
  const underRisks=['Simulated loss frequency: '+(100*riskEvidence.lossFrequency).toFixed(1)+'%.'];
  if(pushFrequency>0)underRisks.push('Push frequency: '+(100*pushFrequency).toFixed(1)+'%.');
  if(riskEvidence.medianMargin!==null&&riskEvidence.medianMargin<=0)underRisks.push('Median outcome does not clear the selected line.');
  if(riskEvidence.lowerTailMargin!==null&&riskEvidence.lowerTailMargin<=0)underRisks.push('Lower-tail simulated outcome does not clear the selected line.');
  if(riskEvidence.minutesCV!==null)underRisks.push('Observed minutes coefficient of variation: '+(100*riskEvidence.minutesCV).toFixed(1)+'%.');
+ if(split)underRisks.push('Teammate-specific split has limited observations and may reflect other lineup or opponent changes.');
  underRisks.push(...riskEvidence.reviewReasons,'Sportsbook price not verified; matchup rating alone does not establish value.');
  return {...row,overCase,underRisks,riskEvidence,line,side:row.side||'over',probability,researchOnly:true,matchupQuality,lineConfidence,score,linePolicy:exact.policy,selectedLineEvidence:exact,defaultLineEvidence:target};
 }
@@ -171,7 +174,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
      rows.push({side,matchupRating,matchupEvidence,weakness:limiting?.weakness,roleEvidence,selectedLineEvidence,linePolicy:selectedLineEvidence?.policy,
       inputTimes:{...model.inputTimes},outcomeSetId:[simulation.model,game.id,now,options.count||1000,6472026,JSON.stringify(model.inputTimes),context?.generated_at||''].join('|'),
       availabilitySensitivity:model.uncertain?.length?{type:'equal_weight_in_out',players:model.uncertain.slice(),probabilityValidated:false}:null,
-      position:supported?limiting.position:null,key:[game.id,player.id,market,...(side==='under'?['under']:[])].join('|'),gameId:String(game.id),game,playerId:player.id,name:player.name,team,opponent,market,forecast,median:distribution.median,distribution,volumeEvidence,efficiencyEvidence,baseline,observedMax,reviewRequired:reviewReasons.length>0,reviewReasons,minutes:projected.minutes,matchupGames:def.games,matchupBoost:boost,samples:values,reason:reason+' '+(model.context?.tracking==='fresh'&&Object.keys(player.defenderExposure||{}).length?'Fresh defender tracking incorporated; historical exposure '+Number(player.matchupSample||0).toFixed(0)+' possessions, not a confirmed assignment.':'Individual defender tracking unavailable or stale; that adjustment is omitted.'),eligible:supported});
+      position:supported?limiting.position:null,key:[game.id,player.id,market,...(side==='under'?['under']:[])].join('|'),gameId:String(game.id),game,playerId:player.id,name:player.name,team,opponent,market,forecast,median:distribution.median,distribution,volumeEvidence,efficiencyEvidence,teammateSplit:player.teammateSplit??null,baseline,observedMax,reviewRequired:reviewReasons.length>0,reviewReasons,minutes:projected.minutes,matchupGames:def.games,matchupBoost:boost,samples:values,reason:reason+' '+(model.context?.tracking==='fresh'&&Object.keys(player.defenderExposure||{}).length?'Fresh defender tracking incorporated; historical exposure '+Number(player.matchupSample||0).toFixed(0)+' possessions, not a confirmed assignment.':'Individual defender tracking unavailable or stale; that adjustment is omitted.'),eligible:supported});
     }
    }
   }
