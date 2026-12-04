@@ -8,6 +8,16 @@ const canonical=m=>({'Points + Rebounds':'pr','Points + Assists':'pa','Rebounds 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mean=a=>a.reduce((s,x)=>s+x,0)/Math.max(1,a.length);
 const hits=(row,x,line)=>row.side==='under'?x<line:x>line;
 function supportedRole(role,playerId,team){return !!role&&role.eligible===true&&role.roleStatus==='SUPPORTED'&&['NOT LISTED','ACTIVE','AVAILABLE','PROBABLE'].includes(String(role.status||'').toUpperCase())&&String(role.playerId)===String(playerId)&&role.team===team&&Number.isInteger(role.historyGames)&&role.historyGames>=5&&Number.isFinite(role.projectedMinutes)&&Number.isFinite(role.minutesLow)&&Number.isFinite(role.minutesHigh)&&role.minutesLow>=20&&role.minutesHigh<=48&&role.minutesHigh>=role.minutesLow&&role.minutesHigh-role.minutesLow<=6&&role.projectedMinutes>=role.minutesLow-.01&&role.projectedMinutes<=role.minutesHigh+.01&&Array.isArray(role.holdReasons)&&!role.holdReasons.length;}
+// Exact order statistics from frequencies, preserving sample order for SGP
+// correlations. NBA count outcomes have few unique values even at 100k draws.
+function empiricalDistribution(values){
+ const counts=new Map();
+ for(const value of values)counts.set(value,(counts.get(value)||0)+1);
+ const ordered=[...counts.keys()].sort((a,b)=>a-b);
+ const at=rank=>{let cumulative=0;for(const value of ordered){cumulative+=counts.get(value);if(rank<cumulative)return value;}return ordered[ordered.length-1];};
+ const quantile=q=>{const i=(values.length-1)*q,lo=Math.floor(i),hi=Math.ceil(i),lower=at(lo);return lower+(at(hi)-lower)*(i-lo);};
+ return {median:quantile(.5),p10:quantile(.1),p90:quantile(.9),sampleCount:values.length};
+}
 function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.length)return null;return row.samples.filter(x=>hits(row,x,line)).length/row.samples.length;}
 // Optional paired quotes for the identical line, book and observation.
  // Fair probability is conditional on settlement (pushes excluded).
@@ -149,9 +159,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
      const values=marketOutcomes.get(market);
      // Cache empirical quantiles per market; both directions use the same draws.
      if(!marketDistributions.has(market)){
-      const sorted=values.slice().sort((a,b)=>a-b);
-      const quantile=q=>{const i=(sorted.length-1)*q,lo=Math.floor(i),hi=Math.ceil(i);return sorted[lo]+(sorted[hi]-sorted[lo])*(i-lo);};
-      marketDistributions.set(market,{median:quantile(.5),p10:quantile(.1),p90:quantile(.9),sampleCount:sorted.length});
+      marketDistributions.set(market,empiricalDistribution(values));
      }
      const distribution=marketDistributions.get(market);
      const reason='Prior sample average '+baseline.toFixed(1)+' '+market+' ('+recorded.length+' games); simulated '+forecast.toFixed(1)+'. '+player.name+' vs '+opponent+': '+projected.minutes.toFixed(1)+' simulated minutes on average ('+player.baseline.toFixed(1)+' recent baseline), '+(100*shotShare).toFixed(1)+'% of projected team field-goal attempts. '+
