@@ -1,5 +1,8 @@
 name: LeakLine NBA season backfill
 on:
+  push:
+    branches: [leakline-nba-clean-rebuild]
+    paths: ['.github/workflows/leakline-season-cache.yml']
   workflow_dispatch:
     inputs:
       game_limit:
@@ -18,7 +21,7 @@ jobs:
     timeout-minutes: 40
     env:
       LEAKLINE_SEASON_CACHE_DIR: .leakline-season-cache
-      LEAKLINE_GAME_LIMIT: ${{ inputs.game_limit }}
+      LEAKLINE_GAME_LIMIT: ${{ inputs.game_limit || '10' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
