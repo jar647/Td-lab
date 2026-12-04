@@ -3,6 +3,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import assert from 'node:assert/strict';
 import boxPbp from '../leakline_nba_box_pbp.js';
+import positionSource from '../leakline_nba_position_source.js';
 const base='https://cdn.nba.com/static/json/';
 const headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36','Referer':'https://www.nba.com/','Origin':'https://www.nba.com','Accept':'application/json, text/plain, */*'};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -24,7 +25,7 @@ function client({standard=normal,fallback=browser,sleep=delay,log=console.warn}=
  let previous=false;
  return async function get(path){
  const url=new URL(path,base).href;
- if(!['https://cdn.nba.com','https://stats.nba.com'].includes(new URL(url).origin))throw Error('Unexpected NBA endpoint');
+ if(!['https://cdn.nba.com','https://stats.nba.com','https://site.api.espn.com'].includes(new URL(url).origin))throw Error('Unexpected NBA endpoint');
  if(previous)await sleep(1200);previous=true;
  let last;
  for(let attempt=0;attempt<3;attempt++){
@@ -66,6 +67,7 @@ const games=schedule.data.leagueSchedule.gameDates.flatMap(d=>d.games||[]);
 const done=games.filter(g=>g.gameStatus===3&&/^002/.test(g.gameId)&&Number.isFinite(Date.parse(g.gameDateTimeUTC))&&Date.parse(g.gameDateTimeUTC)<now.getTime()).sort((a,b)=>Date.parse(b.gameDateTimeUTC)-Date.parse(a.gameDateTimeUTC));
 const max=Number(process.env.LEAKLINE_GAME_LIMIT||2);if(!Number.isInteger(max)||max<1||max>1500)throw Error('Invalid game limit');
 const logs=[],gameEvidence=[],coreRows=[],defensiveGames=[],coreIssues=[];
+const espnDays=new Map(),espnBase='https://site.api.espn.com/apis/site/v2/sports/basketball/nba/';
 let positionMap={};
 if(process.env.LEAKLINE_POSITION_MAP)positionMap=JSON.parse(await readFile(process.env.LEAKLINE_POSITION_MAP,'utf8'));
 for(const g of done.slice(0,max)){
@@ -81,7 +83,18 @@ for(const g of done.slice(0,max)){
  }}
  const pbp=await get('liveData/playbyplay/playbyplay_'+g.gameId+'.json');
  if(pbp.data.game?.gameId!==g.gameId)throw Error('Mismatched PBP game');
- const core=boxPbp.build({game,actions:pbp.data.game.actions,boxSource:b.url,pbpSource:pbp.url,date:g.gameDateTimeUTC,season,positionMap:positionMap[g.gameId]??{}});
+ let mapped={};
+ try{
+ const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(g.gameDateTimeUTC)).replaceAll('-','');
+ if(!/^\d{8}$/.test(date))throw Error('Invalid ESPN scoreboard date');
+ if(!espnDays.has(date))espnDays.set(date,await get(espnBase+'scoreboard?dates='+date+'&limit=100'));
+ const eventId=positionSource.matchEvent(game,espnDays.get(date).data);
+ if(!eventId)throw Error('No unique ESPN final score match');
+ const summary=await get(espnBase+'summary?event='+encodeURIComponent(eventId));
+ mapped=positionSource.mapPositions(game,summary.data,eventId,summary.url);
+ console.log('ESPN listed position evidence '+g.gameId+': '+Object.keys(mapped).length+' players');
+ }catch(e){coreIssues.push({gameId:g.gameId,reason:'ESPN position source unavailable: '+e.message});}
+ const core=boxPbp.build({game,actions:pbp.data.game.actions,boxSource:b.url,pbpSource:pbp.url,date:g.gameDateTimeUTC,season,positionMap:{...mapped,...(positionMap[g.gameId]??{})}});
  coreRows.push(...core.playerRows);defensiveGames.push(...core.defensiveGames);coreIssues.push(...core.issues);
  gameEvidence.push({gameId:g.gameId,source:b.url,pbpSource:pbp.url});
 }
