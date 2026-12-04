@@ -273,3 +273,16 @@ assert.equal(boundsData.build({...bOpts,boundedGames:bRows.slice(1)}).rows.lengt
 const ambiguous=boundsData.build({...bOpts,boundedGames:bRows.map(r=>({...r,unknown:{...r.unknown,PTS:40}}))}).rows.find(r=>r.team==='ATL'&&r.market==='PTS'&&r.position==='PG');
 assert.equal(ambiguous.rankLower,1);assert.equal(ambiguous.robustLeak,false);
 console.log('LeakLine complete-schedule defensive uncertainty fixtures passed');
+
+const weights=backtestData.summarizeBounds([{baselineProjection:10,actual:12,conservativeLeak:.2},{baselineProjection:10,actual:100,conservativeLeak:null}]);
+assert.equal(weights.n,1);
+assert.ok(weights.maeByLeakWeight.every((x,i)=>Math.abs(x.mae-[2,1.5,1,.5,0][i])<1e-9));
+assert.equal(backtestData.summarizeBounds([{baselineProjection:10,actual:12,conservativeLeak:.03}]).n,0);
+const btTarget={gameId:'0022699999',gameStatus:3,gameDateTimeUTC:'2026-11-16T23:00:00Z',homeTeam:{teamTricode:'BKN'},awayTeam:{teamTricode:'ATL'}};
+const btHistory=bGames.filter(g=>g.homeTeam.teamTricode==='BKN').map(g=>({...baseProfile,playerId:'BTEST',team:'BKN',gameId:g.gameId,date:g.gameDateTimeUTC,position:'PG',minutes:36,PTS:20,proxy:{...baseProfile.proxy}}));
+const btBoundOpts={games:[...bGames,btTarget],playerRows:[...btHistory,{...btHistory[0],gameId:btTarget.gameId,date:btTarget.gameDateTimeUTC,PTS:24}],defenseRows:[],boundedGames:bRows,season:'2026-27',asOf:'2026-12-01T00:00:00Z'};
+const btBound=backtestData.build(btBoundOpts);
+assert.equal(btBound.boundedDiagnostics.PTS.n,1);
+assert.ok(btBound.predictions.find(r=>r.gameId===btTarget.gameId&&r.market==='PTS').conservativeLeak>=.04);
+assert.equal(backtestData.build({...btBoundOpts,boundedGames:bRows.slice(1)}).boundedDiagnostics.PTS.n,0);
+console.log('LeakLine conservative leak walk-forward fixtures passed');
