@@ -74,3 +74,17 @@ assert.deepEqual(cov.teams.find(t=>t.team==='BOS').recentMissing,[coverageGame.g
 assert.throws(()=>coverage.analyze({...coverageOpts,defensiveGames:[oneCovered,oneCovered]}),/Duplicate team-game/);
 assert.throws(()=>coverage.analyze({...coverageOpts,defensiveGames:[{...oneCovered,gameId:'bad'}]}),/not in completed schedule/);
 console.log('LeakLine defensive schedule coverage fixtures passed');
+
+const playerProfiles=require('./leakline_nba_player_profiles');
+const baseProfile=r.playerRows[0];
+const profileRows=Array.from({length:5},(_,i)=>({...baseProfile,gameId:'profile-'+i,date:new Date(Date.UTC(2026,10,i+1)).toISOString()}));
+const profileOpts={season:input.season,asOf:'2026-12-01T00:00:00Z'};
+const prof=playerProfiles.build(profileRows,profileOpts)[0];
+assert.equal(prof.rebPct,10);assert.equal(prof.astPct,15);assert.equal(prof.threeShare,.2);assert.equal(prof.threeAttempts36,1.5);assert.equal(prof.shotMix.rim,.8);assert.equal(prof.trackingVerified,false);
+assert.equal(playerProfiles.build(profileRows.slice(0,4),profileOpts).length,0);
+const uneven=structuredClone(profileRows);uneven[0].proxy.fga=30;uneven[0].proxy.threeAttempts=10;
+assert.equal(playerProfiles.build(uneven,profileOpts)[0].threeShare,18/70);
+assert.throws(()=>playerProfiles.build([...profileRows,profileRows[0]],profileOpts),/Duplicate profile game/);
+const missing=structuredClone(profileRows);missing[0].proxy.shotMix=null;
+assert.equal(playerProfiles.build(missing,profileOpts)[0].shotMix,null);
+console.log('LeakLine season-weighted player profile fixtures passed');
