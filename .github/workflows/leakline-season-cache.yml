@@ -43,7 +43,7 @@ jobs:
         run: python scripts/leakline_public_archive.py
       - name: Attempt current official injury report
         run: python scripts/leakline_official_injuries.py || echo 'No fresh complete report; pregame availability remains blocked'
-      - name: Replay cached season and generate backtest and coverage audit
+      - name: Replay cached season and compare conservative leak weights
         run: node scripts/leakline_fetch_nba.mjs
       - name: Persist completed games
         if: always()
