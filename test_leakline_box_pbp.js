@@ -18,3 +18,16 @@ assert.equal(build(bad).defensiveGames.length,1);assert.equal(build({...bad,posi
 const wrong=build({...input,actions:actions.slice(1)});assert.equal(wrong.playerRows[0].proxy.shotMix,null);
 assert.throws(()=>build({...input,actions:[...actions,actions[0]]}),/duplicate PBP shot/);
 console.log('LeakLine core box-score and play-by-play fixture tests passed');
+
+const espn=require('./leakline_nba_position_source');
+const pg=structuredClone(game);pg.homeTeam.score=55;pg.awayTeam.score=55;pg.homeTeam.players[0].name='José Test';
+const event={id:'E1',competitions:[{status:{type:{completed:true}},competitors:[{homeAway:'home',team:{abbreviation:'T1'},score:'55'},{homeAway:'away',team:{abbreviation:'T2'},score:'55'}]}]};
+assert.equal(espn.matchEvent(pg,{events:[event]}),'E1');
+assert.equal(espn.matchEvent(pg,{events:[event,event]}),null);
+const summary={header:{id:'E1'},boxscore:{players:[{team:{abbreviation:'T1'},statistics:[{athletes:[{athlete:{displayName:'Jose Test',position:{abbreviation:'PG'}}}]}]}]}};
+const mapped=espn.mapPositions(pg,summary,'E1','fixture ESPN');
+assert.equal(mapped['10'].position,'PG');assert.match(mapped['10'].method,/proxy/);
+assert.deepEqual(espn.mapPositions(pg,summary,'E2','fixture ESPN'),{});
+summary.boxscore.players[0].statistics[0].athletes[0].athlete.position.abbreviation='G';
+assert.deepEqual(espn.mapPositions(pg,summary,'E1','fixture ESPN'),{});
+console.log('LeakLine cross-source position mapping fixtures passed');
