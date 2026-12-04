@@ -88,3 +88,16 @@ assert.throws(()=>playerProfiles.build([...profileRows,profileRows[0]],profileOp
 const missing=structuredClone(profileRows);missing[0].proxy.shotMix=null;
 assert.equal(playerProfiles.build(missing,profileOpts)[0].shotMix,null);
 console.log('LeakLine season-weighted player profile fixtures passed');
+
+const fit=require('./leakline_nba_fit');
+const fitBase={...prof,position:'C',last5Minutes:32,rebPct:15,per36:{PTS:24,REB:12,AST:6,'3PM':1,PRA:42},astPct:25,threeShare:.1,threeAttempts36:2,shotMix:{rim:.6,paintNonRim:.15,midrange:.15,three:.1}};
+assert.equal(fit.screen(fitBase,'REB').profile,'interior-rebounder');
+assert.equal(fit.screen(fitBase,'AST').profile,'creator');
+assert.equal(fit.screen(fitBase,'PTS').profile,'paint-scorer');
+assert.equal(fit.screen(fitBase,'PRA').eligible,true);
+assert.equal(fit.screen(fitBase,'3PM').eligible,false);
+assert.equal(fit.screen({...fitBase,last5Minutes:23},'REB').eligible,false);
+assert.equal(fit.screen({...fitBase,threeShare:.6,shotMix:{rim:.1}},'REB').eligible,false);
+assert.equal(fit.screen({...fitBase,position:'SG',threeShare:.55,threeAttempts36:8},'3PM').profile,'volume-three-shooter');
+assert.equal(fit.screen({...fitBase,position:'SG',threeShare:.55,threeAttempts36:8},'3PM').proxyOnly,true);
+console.log('LeakLine player archetype screening fixtures passed');
