@@ -67,8 +67,7 @@
     for(const p of all){
      const id=String(p.id),history=validHistory(p),recent=history.slice(0,5),baseline=mean(recent.map(r=>r.minutes));
      const low=Math.min(included[id]??0,excluded[id]??0),high=Math.max(included[id]??0,excluded[id]??0),holdReasons=[];
-     const starterHistory=history.filter(r=>r.starter===true);
-     const starterMinutesEvidence={last5:mean(starterHistory.slice(0,5).map(r=>r.minutes)),last10:mean(starterHistory.slice(0,10).map(r=>r.minutes)),availableHistory:mean(starterHistory.map(r=>r.minutes)),games:starterHistory.length,confirmedCap:p.minutesLimit??null};
+     const starterMinutesEvidence={...boxes.starterMinuteEvidence(p.starterMinuteHistory||history),confirmedCap:p.minutesLimit??null};
      const starterGames=Number.isInteger(p.roleMinutes?.starterGames)&&p.roleMinutes.starterGames>=0?p.roleMinutes.starterGames:0;
      const starterMinutes=finite(p.roleMinutes?.starter)?p.roleMinutes.starter:null;
      const starterSupport=starterGames>=3&&starterMinutes!==null&&low<=Math.min(40,starterMinutes+2);
