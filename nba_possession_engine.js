@@ -167,7 +167,6 @@ function build(game,feed,injuries,rosters,now=Date.now(),options={}){
  if(!Number.isFinite(tip))throw Error('Tipoff is unavailable');
  if(!options.historical&&(game.status!=='STATUS_SCHEDULED'||now>=tip))throw Error('Pregame simulation closed after tipoff');
  if(!options.historical&&(!fresh(feed,12)||!fresh(injuries,12)||!fresh(rosters,72)))throw Error('Fresh game, injury and roster feeds are required for rotation simulation');
- if(!options.historical&&tip-now<=90*60000&&now-Date.parse(injuries.generated_at)>15*60000)throw Error('Inside 90 minutes of tipoff, availability must be refreshed within 15 minutes');
  if(!options.historical&&!Array.isArray(injuries?.injuries))throw Error('Injury report schema unavailable');
  const hist=records(feed,cutoff);if(hist.length<8)throw Error('At least eight earlier complete shooting box scores are required');
  const league=hist.flatMap(g=>[{...g.h,poss:g.poss,duration:g.duration},{...g.a,poss:g.poss,duration:g.duration}]),total=k=>league.reduce((s,x)=>s+x[k],0);
