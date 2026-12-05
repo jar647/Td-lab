@@ -36,7 +36,7 @@ for(const team of ['A','B']){
  assert(Math.abs(rows.reduce((s,p)=>s+p.projectedMinutes,0)-240)<1e-7);
  assert(Math.abs(rows.reduce((s,p)=>s+p.opportunityShare,0)-1)<1e-10);
  for(const p of rows){
-  assert(p.eligible);assert.equal(p.roleStatus,'SUPPORTED');assert.equal(p.status,'NOT LISTED');assert.equal(p.minutesLow,30);assert.equal(p.minutesHigh,30);
+  assert.equal(p.eligible,false,'Unsourced starting lineup must not authorize props');assert.equal(p.roleStatus,'HELD');assert.match(p.holdReasons.join(' '),/Starter-only prop policy/);assert.equal(p.status,'NOT LISTED');assert.equal(p.minutesLow,30);assert.equal(p.minutesHigh,30);
   assert(Math.abs(p.attempts.fga-10)<1e-10);assert(Math.abs(p.attempts.threeAttempts-3)<1e-10);assert(Math.abs(p.attempts.freeThrows-2)<1e-10);
   assert.equal(p.historyGames,12);assert.equal(p.selectionSamples.points.length,12);assert(p.selectionSamples.points.every(v=>v===11));
   assert(p.selectionSamples.pr.every(v=>v===16));assert(p.selectionSamples.pra.every(v=>v===19));
@@ -44,6 +44,22 @@ for(const team of ['A','B']){
   assert.match(p.opportunityBasis,/proxy, not official usage or tracking/);
  }
 }
+// Positive path: a current sourced projected five authorizes starters, never bench props.
+const projectedContext={generated_at:stamp,sources:{lineups:{retrieved_at:stamp}},games:{[f.game.id]:{tipoff:f.game.date,observed_at:stamp,teams:Object.fromEntries(['A','B'].map(team=>[team,{status:'PROJECTED',starters:Array.from({length:5},(_,i)=>({name:team+' Player '+i}))}]))}}};
+const projected=run(f,{context:projectedContext});
+assert(projected.ready,projected.reason);
+for(const team of ['A','B']){
+ const rows=Object.values(projected.players).filter(p=>p.team===team);
+ assert.equal(rows.filter(p=>p.expectedStarter).length,5);
+ assert.equal(rows.filter(p=>p.eligible).length,5);
+ assert(Math.abs(rows.reduce((sum,p)=>sum+p.projectedMinutes,0)-240)<1e-7);
+ for(const p of rows){
+  if(p.expectedStarter){assert(p.eligible,p.holdReasons.join(';'));assert.equal(p.roleStatus,'SUPPORTED');assert.equal(p.projectedMinutes,30);assert.equal(p.minutesLow,30);assert.equal(p.minutesHigh,30);}
+  else{assert.equal(p.eligible,false);assert.match(p.holdReasons.join(' '),/Starter-only prop policy/);}
+ }
+}
+const staleLineup=structuredClone(projectedContext);staleLineup.sources.lineups.retrieved_at=new Date(clock-16*60000).toISOString();
+assert(Object.values(run(f,{context:staleLineup}).players).every(p=>!p.eligible),'Stale lineup cannot authorize starter props');
 // Recent opportunity changes influence the prop-only model without modifying the default team model.
 const rising=fixture();
 for(const g of rising.feed.games.slice(0,5)){
@@ -121,7 +137,7 @@ assert(falling.model.teams.A.players.find(p=>p.id==='A0').ast*30<3);
 const originalBuild=boxes.build,originalDraws=boxes.draws,simulation={playerOutcomes:{verified:'already computed'}};
 try{boxes.build=()=>{throw Error('should not rebuild')};boxes.draws=()=>{throw Error('should not redraw')};const reused=run(f,{model:normal.model,simulation});assert(reused.ready,reused.reason);assert.equal(reused.model,normal.model);assert.equal(reused.simulation,simulation);assert.deepEqual(reused.players,normal.players)}finally{boxes.build=originalBuild;boxes.draws=originalDraws}
 // Known OUT changes minutes through the actual engine and never remains eligible.
-const out=fixture();out.injuries.injuries=[{player_id:'A0',player:'A Player 0',status:'OUT'}];const excluded=run(out);assert(excluded.ready,excluded.reason);assert(!excluded.players.A0);assert(excluded.players.A1.absentTeammates.includes('A Player 0'));assert(excluded.players.A1.projectedMinutes>30);assert(excluded.players.A1.eligible);assert(excluded.players.A1.selectionSamples.points[0]>11);assert.equal(excluded.players.A1.observedHistory[0].points,11,'Constructed role samples must not rewrite recorded history');
+const out=fixture();out.injuries.injuries=[{player_id:'A0',player:'A Player 0',status:'OUT'}];const excluded=run(out);assert(excluded.ready,excluded.reason);assert(!excluded.players.A0);assert(excluded.players.A1.absentTeammates.includes('A Player 0'));assert(excluded.players.A1.projectedMinutes>30);assert.equal(excluded.players.A1.eligible,false,'Absence alone does not establish the new starting five');assert(excluded.players.A1.selectionSamples.points[0]>11);assert.equal(excluded.players.A1.observedHistory[0].points,11,'Constructed role samples must not rewrite recorded history');
 // No guessed questionable participation probability; use conservative supported bounds.
 const uncertain=fixture();uncertain.injuries.injuries=[{player_id:'A0',player:'A Player 0',status:'QUESTIONABLE'}];const q=run(uncertain);assert(q.ready,q.reason);assert.equal(q.players.A0.eligible,false);assert.equal(q.players.A0.roleStatus,'HELD');assert.equal(q.players.A1.projectedMinutes,30);assert(q.players.A1.minutesHigh>34);assert.match(q.players.A0.holdReasons.join(' '),/uncertain/);assert(Math.abs(q.players.A1.opportunityShare-.125)<1e-12);
 const sparse=fixture();sparse.injuries.injuries=['A0','A1','A2'].map(player_id=>({player_id,status:'QUESTIONABLE'}));const noRotation=run(sparse);assert.equal(noRotation.ready,false);assert.match(noRotation.reason,/fewer than six/);assert.deepEqual(noRotation.players,{});
@@ -132,7 +148,7 @@ for(let i=0;i<promoted.feed.games.length;i++){
  const g=promoted.feed.games[i],p=g.players.find(p=>p.id==='A2'),other=g.players.find(p=>p.id==='A3');p.starter=i>=5&&i<8;
  if(p.starter){p.stats.MIN='38';other.stats.MIN='22'}
 }
-const supported=run(promoted);assert(supported.ready,supported.reason);assert.equal(supported.players.A2.starterGames,3);assert.equal(supported.players.A2.projectedMinutes,40);assert(supported.players.A2.eligible,supported.players.A2.holdReasons.join(';'));
+const supported=run(promoted);assert(supported.ready,supported.reason);assert.equal(supported.players.A2.starterGames,3);assert.equal(supported.players.A2.projectedMinutes,40);assert.equal(supported.players.A2.eligible,false,'Historical starts alone do not verify tonight’s lineup');assert(!supported.players.A2.holdReasons.some(x=>/workload jump/.test(x)),'Three supporting starts still clear the historical workload-jump check');
 // Existing source/tipoff restrictions also apply to reused models.
 for(const key of ['feed','roster','injuries']){const stale=fixture();stale[key].generated_at='2000-01-01T00:00:00Z';const result=run(stale,{model:normal.model});assert.equal(result.ready,false);assert.match(result.reason,/Fresh/)}
 const after=run(f,{model:normal.model},Date.parse(f.game.date)+1);assert.equal(after.ready,false);assert.match(after.reason,/after tipoff/);
