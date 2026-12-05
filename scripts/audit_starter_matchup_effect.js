@@ -53,6 +53,23 @@ function residualProjection(base,opponent,position,market,history,records,cache)
  const raw=observed/expected,shrunk=1+(raw-1)*samples.length/(samples.length+8);
  return {...matchup.matchupProjection(base,shrunk,1),samples:samples.length,rawRatio:raw};
 }
+// Opportunity volume is measured from completed team boxes, not invented
+// tracking chances. Use the same minutes baseline across all comparisons.
+function eventSupply(g,team,market){
+ const own=g.home===team?g.h:g.a,opp=g.home===team?g.a:g.h;
+ if(!own||!opp||!(g.duration>0))return null;
+ const missed=b=>b.fga-b.fgm+.5*(b.fta-b.ftm);
+ const volume=market==='points'?g.poss*g.duration/48:market==='assists'?own.fgm:missed(own)+missed(opp);
+ return Number.isFinite(volume)&&volume>0?volume*48/g.duration:null;
+}
+function supplyProjection(base,history,team,opponent,market){
+ const home=history.filter(g=>[g.home,g.away].includes(team)).slice(0,10).map(g=>eventSupply(g,team,market)).filter(Number.isFinite);
+ const allowed=history.filter(g=>[g.home,g.away].includes(opponent)).slice(0,10).map(g=>eventSupply(g,g.home===opponent?g.away:g.home,market)).filter(Number.isFinite);
+ if(home.length<5||allowed.length<5)return null;
+ const own=mean(home),against=mean(allowed);
+ const weight=.5*allowed.length/(allowed.length+8),ratio=1+weight*(against/own-1);
+ return {projected:base*Math.max(.9,Math.min(1.1,ratio)),own,against,ratio,ownGames:home.length,opponentGames:allowed.length};
+}
 function metrics(rows,field){const a=rows.map(r=>r[field]-r.actual);return {n:a.length,bias:mean(a),mae:mean(a.map(Math.abs)),rmse:a.length?Math.sqrt(mean(a.map(v=>v*v))):null};}
 function compare(feed){
  const records=engine.records(feed,Date.parse(feed.generated_at)),targets=records.slice(0,64),rows=[],cache=new Map(),excluded={missingActual:0,history:0,position:0,defense:0,residualDefense:0};
@@ -75,7 +92,8 @@ function compare(feed){
     const estimate=matchup.matchupProjection(base.v,shrunk,reference);
     const residual=residualProjection(base.v,opponent,base.position,market,history,records,cache);
     if(!residual)excluded.residualDefense++;
-    rows.push({residual:residual?.projected??null,residualRatio:residual?.ratio??null,residualGames:residual?.samples??0,game:g.id,player:p.player_id,position:base.position,market,actual:value,baseline:base.v,adjusted:estimate.projected,allowanceRatio:shrunk/reference,rawAllowance:allowed,reference,minutes:p.projected_minutes,historyBasis:base.basis});
+    const supply=supplyProjection(base.v,history,p.team,opponent,market);
+    rows.push({supply:supply?.projected??null,supplyRatio:supply?.ratio??null,supplyOwn:supply?.own??null,supplyAllowed:supply?.against??null,residual:residual?.projected??null,residualRatio:residual?.ratio??null,residualGames:residual?.samples??0,game:g.id,player:p.player_id,position:base.position,market,actual:value,baseline:base.v,adjusted:estimate.projected,allowanceRatio:shrunk/reference,rawAllowance:allowed,reference,minutes:p.projected_minutes,historyBasis:base.basis});
    }
   }
  }
@@ -84,7 +102,8 @@ function compare(feed){
   const r=rows.filter(x=>x.market===market);
   const measure=rs=>({baseline:metrics(rs,'baseline'),adjusted:metrics(rs,'adjusted')});
   const residualRows=r.filter(x=>Number.isFinite(x.residual));
-  summary[market]={residualPaired:{baseline:metrics(residualRows,'baseline'),raw:metrics(residualRows,'adjusted'),residual:metrics(residualRows,'residual'),favorable:{baseline:metrics(residualRows.filter(x=>x.residualRatio>1),'baseline'),residual:metrics(residualRows.filter(x=>x.residualRatio>1),'residual')}},all:measure(r),favorable:measure(r.filter(x=>x.allowanceRatio>1)),unfavorable:measure(r.filter(x=>x.allowanceRatio<1)),byPosition:Object.fromEntries(['G','F','C'].map(p=>[p,measure(r.filter(x=>x.position===p))]))};
+  const supplyRows=r.filter(x=>Number.isFinite(x.supply));
+  summary[market]={supplyPaired:{baseline:metrics(supplyRows,'baseline'),supply:metrics(supplyRows,'supply'),favorable:{baseline:metrics(supplyRows.filter(x=>x.supplyRatio>1),'baseline'),supply:metrics(supplyRows.filter(x=>x.supplyRatio>1),'supply')}},residualPaired:{baseline:metrics(residualRows,'baseline'),raw:metrics(residualRows,'adjusted'),residual:metrics(residualRows,'residual'),favorable:{baseline:metrics(residualRows.filter(x=>x.residualRatio>1),'baseline'),residual:metrics(residualRows.filter(x=>x.residualRatio>1),'residual')}},all:measure(r),favorable:measure(r.filter(x=>x.allowanceRatio>1)),unfavorable:measure(r.filter(x=>x.allowanceRatio<1)),byPosition:Object.fromEntries(['G','F','C'].map(p=>[p,measure(r.filter(x=>x.position===p))]))};
  }
  return {status:'DEVELOPMENT_ONLY',games:targets.length,scope:'pregame projected starters, observed positive minutes; G/F/C only',excluded,summary,rows};
 }
@@ -95,7 +114,11 @@ function selfTest(){
  assert.equal(matchup.matchupProjection(8,10,8).projected,8.5);
  assert.equal(matchup.matchupProjection(8,6,8).projected,7.5);
  assert.equal(minutes({stats:{MIN:'34:30'}}),34.5);
- console.log('5 matchup isolation fixtures passed');
+ const fixture={home:'A',away:'B',duration:48,poss:100,h:{fgm:40,fga:90,ftm:15,fta:20},a:{fgm:35,fga:85,ftm:10,fta:12}};
+ assert.equal(eventSupply(fixture,'A','assists'),40);
+ assert.equal(eventSupply(fixture,'B','rebounds'),103.5);
+ assert.equal(eventSupply(fixture,'A','points'),100);
+ console.log('8 matchup isolation fixtures passed');
 }
 if(require.main===module){selfTest();if(process.argv.includes('--self-test'))process.exit(0);const bytes=fs.readFileSync(process.argv[2]);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),'2b6a277ababe7418f3c5e93b345619a6aa85c5b8cce925b8f8d1b3d5a61af338');const {rows,...summary}=compare(JSON.parse(bytes));assert(rows.length>0);fs.writeFileSync(process.argv[3],JSON.stringify({rows,...summary},null,2));console.log(JSON.stringify(summary,null,2));}
 module.exports={compare,baseline,allowanceSample};
