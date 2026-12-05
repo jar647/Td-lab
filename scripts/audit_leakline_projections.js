@@ -13,7 +13,7 @@ const minutes=row=>{
  const n=Number(raw);return Number.isFinite(n)?n:null;
 };
 const summary=rows=>({n:rows.length,bias:avg(rows),mae:avg(rows.map(Math.abs)),rmse:rows.length?Math.sqrt(avg(rows.map(x=>x*x))):null});
-function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026}={},api=engine){
+function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistribution={}}={},api=engine){
  if(!Number.isInteger(games)||games<1||!Number.isInteger(offset)||offset<0)throw Error('Invalid game window');
  const cutoff=Date.parse(feed.generated_at);
  if(!Number.isFinite(cutoff))throw Error('Feed timestamp missing');
@@ -22,7 +22,7 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026}={},api=engine
  for(const game of selected){
   try{
    const model=api.build(game,feed,{injuries:[]},{},Date.parse(game.date)-1,{historical:true,propRecentRates:true,rotationAbsenceSensitivity:false});
-   const result=api.draws(model,draws,seed,{playerWorkloadVariation:true,collectReboundAudit:true});
+   const result=api.draws(model,draws,seed,{playerWorkloadVariation:true,collectReboundAudit:true,researchDistribution});
    const projected=new Map(result.players.map(p=>[String(p.id),p]));
    const source=new Map(Object.values(model.teams).flatMap(t=>t.players).map(p=>[String(p.id),p]));
    for(const row of game.players||[]){
@@ -60,7 +60,7 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026}={},api=engine
    oracleMinutesRebounds:summary(covered.map(r=>r.oracleMinutesReboundError).filter(Number.isFinite)),
    directRateBaseline:summary(covered.map(r=>r.baselineRateForecastError).filter(Number.isFinite))};
  };
- return {status:'RESEARCH_ONLY',version:api.VERSION,sourceGeneratedAt:feed.generated_at,requestedGames:games,gameIds:selected.map(g=>String(g.id)),draws,offset,failures,
+ return {status:'RESEARCH_ONLY',version:api.VERSION,sourceGeneratedAt:feed.generated_at,researchDistribution,requestedGames:games,gameIds:selected.map(g=>String(g.id)),draws,offset,failures,
   limitations:['No archived injury or roster snapshots','Conditional on observed appearances; not an availability forecast','Oracle-minute metrics are postgame diagnostics only','No sportsbook inputs or line probability validation'],
   all:segment(observations),starters:segment(observations.filter(r=>r.starter)),bench:segment(observations.filter(r=>!r.starter)),highMinutes:segment(observations.filter(r=>r.actualMinutes>=20)),
   teams:{rebounds:summary(teamRows.map(r=>r.rebounds)),misses:summary(teamRows.map(r=>r.misses).filter(Number.isFinite)),maxMinuteBudgetError:teamRows.length?Math.max(...teamRows.map(r=>Math.abs(r.minuteBudgetError))):null}};
@@ -69,7 +69,17 @@ module.exports={evaluate};
 if(require.main===module){
  const file=process.argv[2]||path.join(__dirname,'../data/nba_games.json');
  const feed=JSON.parse(fs.readFileSync(file,'utf8'));
- const result=evaluate(feed,{games:Number(process.argv[3]||32),draws:Number(process.argv[4]||1000),offset:Number(process.argv[5]||0)});
+ const config={games:Number(process.argv[3]||32),draws:Number(process.argv[4]||1000),offset:Number(process.argv[5]||0)};
+ const variants={baseline:{},matchedRotation:{matchedRotation:true},noBlowout:{noBlowoutRotation:true},combined:{matchedRotation:true,noBlowoutRotation:true}};
+ const mode=process.argv[6]||'baseline';
+ if(mode==='compare'){
+  const results=Object.fromEntries(Object.entries(variants).map(([name,researchDistribution])=>[name,evaluate(feed,{...config,researchDistribution})]));
+  console.log(JSON.stringify(results,null,2));
+  if(Object.values(results).some(r=>r.failures.length||r.teams.maxMinuteBudgetError===null||r.teams.maxMinuteBudgetError>1e-6))process.exitCode=1;
+  return;
+ }
+ if(!Object.hasOwn(variants,mode))throw Error('Unknown rotation experiment');
+ const result=evaluate(feed,{...config,researchDistribution:variants[mode]});
  console.log(JSON.stringify(result,null,2));
  if(result.failures.length||result.teams.maxMinuteBudgetError===null||result.teams.maxMinuteBudgetError>1e-6)process.exitCode=1;
 }
