@@ -27,13 +27,18 @@ for(const game of slate.slice(0,3)){
   assert(r.samples.every(x=>Number.isFinite(x)&&x>=0));
   assert(Number.isFinite(r.minutes)&&Number.isFinite(r.forecast));
   assert(r.volumeEvidence?.starterMinutesEvidence);
+  const v=r.volumeEvidence;
+  assert(Number.isFinite(v.regulationMinutes)&&Number.isFinite(v.overtimeMinutes));
+  assert(v.overtimeMinutes>=-1e-8);
+  assert(Math.abs(r.minutes-v.regulationMinutes-v.overtimeMinutes)<1e-7,'Full-game minutes must reconcile to regulation and overtime');
+  assert(Math.abs(v.regulationMinutes-v.plannedMinutes)<3,'Regulation simulation deviates from planned workload');
  }
  const board=gameFirst.build(result.rows,{competitivePrimary:true,minScore:80});
  for(const r of board.qualifying){assert(r.score>=80);assert(names.has(norm(r.name)));}
  entry.status='SIMULATED';entry.marketRows=result.rows.length;
  entry.supportedRows=result.rows.filter(r=>r.eligible&&!r.reviewRequired).length;
  entry.qualifying=board.qualifying.length;
- entry.starters=[...new Map(result.rows.map(r=>[String(r.playerId),{name:r.name,minutes:r.minutes,planned:r.volumeEvidence.plannedMinutes}])).values()];
+ entry.starters=[...new Map(result.rows.map(r=>[String(r.playerId),{name:r.name,minutes:r.minutes,planned:r.volumeEvidence.plannedMinutes,regulation:r.volumeEvidence.regulationMinutes,overtime:r.volumeEvidence.overtimeMinutes,historicalAverage:r.volumeEvidence.starterMinutesEvidence.observedReferenceMinutes,historicalRegulation:r.volumeEvidence.starterMinutesEvidence.referenceMinutes}])).values()];
  entry.topThree=board.topThree.map(r=>({name:r.name,market:r.market,forecast:r.forecast,line:r.line,score:r.score,probability:r.probability}));
 }
 report.status=!slate.length?'NO_UPCOMING_SLATE':report.games.some(g=>g.status==='SIMULATED')?'LIVE_INPUT_SMOKE_PASSED':'LIVE_INPUT_BLOCKED';
