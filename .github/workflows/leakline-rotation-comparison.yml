@@ -17,12 +17,14 @@ jobs:
       fail-fast: false
       matrix:
         offset: [0, 32]
-        variant: [baseline, matchedRotation, noBlowout, combined]
+        variant: [starterAbsenceProxyControl, starterAbsenceProxy]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validate starter-absence fixtures
+        run: node scripts/audit_leakline_projections.js --self-test-starter-absence
       - name: Run chronological replay
         run: |
           node scripts/audit_leakline_projections.js data/nba_games.json 32 1000 ${{ matrix.offset }} ${{ matrix.variant }} > result.json
