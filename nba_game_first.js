@@ -205,6 +205,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
      const evidenceRows=ks.length>1?(direct?[direct]:[]):positionRows;
      const supported=evidenceRows.length>0&&evidenceRows.every(Boolean)&&roleSupported;
      if(!roleSupported)reviewReasons.push(...(roleEvidence?.holdReasons?.length?roleEvidence.holdReasons:['Supported rotation and opportunity evidence is unavailable for this player.']));
+     if(!evidenceRows.length||!evidenceRows.every(Boolean))reviewReasons.push('No supported positional matchup candidate for this market; check position coverage, peer history and role-adjusted line availability.');
      // Combined props use their independently scored combined-market matchup and
      // same-draw summed outcomes. Individual components need not separately
      // pass 80 when the combined market itself has supported 80+ evidence.
