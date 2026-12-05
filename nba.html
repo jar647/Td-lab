@@ -226,7 +226,7 @@ async function scanNBAMatchups(){
   const gameFilter=$('nba-prop-game-filter');
   gameFilter.innerHTML='<option value="all">All games</option>'+gamesOptions;
   gameFilter.value=upcoming.some(g=>String(g.id)===priorGame)?priorGame:'all';
-  $('nba-board-availability').textContent='Injury check: '+(injuryData?.generated_at?new Date(injuryData.generated_at).toLocaleString('en-US',{timeZone:'America/New_York'})+' ET':'unavailable');
+  $('nba-board-availability').textContent='Injury check: '+(injuryData?.generated_at?new Date(injuryData.generated_at).toLocaleString('en-US',{timeZone:'America/New_York'})+' ET'+(Date.now()-Date.parse(injuryData.generated_at)>15*60000?' · verify latest status before betting':''):'unavailable');
   $('nba-board-audit').innerHTML='<p>'+high+' qualifying 90+ prop markets'+(highest===null?'':' · highest '+highest+'/100')+'</p>'+summary+marketDetail+bandDetail+detail;
   $('slate-results').innerHTML=verdict+'<div id="nba-prop-board"></div>';
   if(top.length)renderNBAPropBoard();
@@ -809,7 +809,7 @@ function nbaDeepSelected(g){
 function nbaDeepFresh(g,now=Date.now()){
  const age=(value)=>now-Date.parse(value);
  const valid=(value,max)=>Number.isFinite(age(value))&&age(value)>=0&&age(value)<=max;
- return g.status==='STATUS_SCHEDULED'&&Date.parse(g.date)>now&&valid(generatedAt,12*3600000)&&valid(rosterData?.generated_at,72*3600000)&&injuryData?.status==='ok'&&valid(injuryData.generated_at,15*60000);
+ return g.status==='STATUS_SCHEDULED'&&Date.parse(g.date)>now&&valid(generatedAt,12*3600000)&&valid(rosterData?.generated_at,72*3600000)&&injuryData?.status==='ok'&&valid(injuryData.generated_at,12*3600000);
 }
 function nbaDeepCancel(){
  if(nbaDeepJob){const job=nbaDeepJob;nbaDeepJob=null;clearTimeout(job.timer);job.worker?.terminate();}const button=$('nba-deep-run');if(button)button.disabled=false;
@@ -891,7 +891,7 @@ async function nbaGameFirstRefresh(){
   try{
    if(typeof CookNBALiveContext==='undefined')throw Error('Live availability provider unavailable');
    const latest=await CookNBALiveContext.latest();
-   if(!latest?.injuries||!Number.isFinite(Date.parse(latest.injuries.generated_at))||Date.now()-Date.parse(latest.injuries.generated_at)>15*60000)throw Error('Fresh injury data unavailable');
+   if(!latest?.injuries||!Number.isFinite(Date.parse(latest.injuries.generated_at))||Date.now()-Date.parse(latest.injuries.generated_at)>12*3600000)throw Error('Fresh injury data unavailable');
    injuryData=latest.injuries;
    if(latest.context)nbaGameContext=latest.context;
    nbaGameFirstCache.clear();
