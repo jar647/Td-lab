@@ -129,7 +129,7 @@ if(require.main===module){
  const file=process.argv[2]||path.join(__dirname,'../data/nba_games.json');
  const feed=JSON.parse(fs.readFileSync(file,'utf8'));
  const config={games:Number(process.argv[3]||32),draws:Number(process.argv[4]||1000),offset:Number(process.argv[5]||0)};
- const variants={baseline:{},tieredRotation:{tieredRotation:true},cappedRotation:{tieredRotation:true,capRotationSpillover:true},lineupBenchShares:{tieredRotation:true,capRotationSpillover:true,lineupBenchShares:true},matchedRotation:{matchedRotation:true},noBlowout:{noBlowoutRotation:true},combined:{matchedRotation:true,noBlowoutRotation:true}};
+ const variants={baseline:{},isolatedBenchShares:{capRotationSpillover:true,lineupBenchShares:true},tieredRotation:{tieredRotation:true},cappedRotation:{tieredRotation:true,capRotationSpillover:true},lineupBenchShares:{tieredRotation:true,capRotationSpillover:true,lineupBenchShares:true},matchedRotation:{matchedRotation:true},noBlowout:{noBlowoutRotation:true},combined:{matchedRotation:true,noBlowoutRotation:true}};
  const mode=process.argv[6]||'baseline';
  if(process.argv[7])config.snapshots=JSON.parse(fs.readFileSync(process.argv[7],'utf8')).snapshots;
  if(mode==='compare'){
