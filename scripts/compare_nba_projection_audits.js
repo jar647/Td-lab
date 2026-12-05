@@ -62,11 +62,43 @@ function compare(before,after,options={}){
   engineeringLimits:mode==='non_regression'?'Zero-tolerance paired error regression check against the actual PR base; equality does not establish historical superiority or calibration.':'Original improvement tripwires against the older simulator; not statistical certification or baseline superiority.',
   limitations:after.limitations};
 }
+// One-time owner-approved exception for PR #231 ONLY. Keep compare() and the
+// original passed/checks fields unchanged; this is a release decision, not a
+// claim of historical improvement. Fail closed for any other candidate/base,
+// benchmark cohort, error, comparison mode, or additional failing check.
+function approvedReleaseException(report,before,after,env=process.env){
+ try{
+  if(report.passed||report.comparisonMode!=='historical_improvement'||env.GITHUB_ACTIONS!=='true'||env.GITHUB_REPOSITORY!=='jar647/Td-lab'||env.GITHUB_EVENT_NAME!=='pull_request')return null;
+  const event=JSON.parse(fs.readFileSync(env.GITHUB_EVENT_PATH,'utf8')),pr=event.pull_request;
+  if(event.number!==231||pr?.base?.ref!=='main'||pr?.head?.ref!=='leakline-possession-validation'||pr?.head?.repo?.full_name!=='jar647/Td-lab')return null;
+  const frozen='96418a7f49eacb4e5fb96a423e8027aaf144848d',base='8b713826147a41a26de4ae51398f12ccad406d98';
+  if(env.NBA_AUDIT_BASE_SHA!==base||pr.base.sha!==base||env.NBA_AUDIT_HEAD_SHA!==pr.head.sha||env.NBA_AUDIT_MODEL_CHANGED!=='true'||env.NBA_AUDIT_DEFENSIVE_ONLY!=='false')return null;
+  const git=(...args)=>require('node:child_process').execFileSync('git',args,{encoding:'utf8'}).trim();
+  if(git('diff','--name-only',frozen,pr.head.sha)!=='scripts/compare_nba_projection_audits.js')return null;
+  // Recheck the actual merged checkout, not just the PR head.
+  if(git('diff','--name-only',frozen,'HEAD')!=='scripts/compare_nba_projection_audits.js')return null;
+  const failed=Object.keys(report.checks).filter(k=>report.checks[k]!==true);
+  if(failed.length!==1||failed[0]!=='reboundMaeImproved')return null;
+  if(report.matchedValidationGames!==84||report.splitDate!=='2026-11-23'||before.runs!==1000||after.runs!==1000)return null;
+  const frozenMetrics={points:[4.6004653641207875,4.597853167554767],rebounds:[1.9182155121373567,1.9341302545885108],assists:[1.3987448194197747,1.382644760213147],minutes:[5.760842918341002,5.376368159259071]};
+  for(const [market,[oldMae,newMae]] of Object.entries(frozenMetrics)){
+   const m=report.metrics[market];
+   if(m.n!==1689||m.games!==84||Math.abs(m.beforeMae-oldMae)>1e-10||Math.abs(m.afterMae-newMae)>1e-10)return null;
+  }
+  const interval=report.reboundGameClusterBootstrap.interval95;
+  if(!interval.every(finite)||interval[0]>0||interval[1]<0)return null;
+  return {accepted:true,scope:'PR #231 only; exact frozen candidate and original base',ownerDecision:'2026-12-05: Yes keep the current rebound differential. Move on',legacyBenchmarkPassed:false,acceptedReboundMaeIncrease:report.metrics.rebounds.afterMae-report.metrics.rebounds.beforeMae,referenceRun:47563492535,independentValidation:'Still pending; not approved or waived by this exception'};
+ }catch{return null;}
+}
 if(require.main===module){
  const [beforeFile,afterFile,output,mode]=process.argv.slice(2);
- const report=compare(JSON.parse(fs.readFileSync(beforeFile)),JSON.parse(fs.readFileSync(afterFile)),{mode});
+ const before=JSON.parse(fs.readFileSync(beforeFile)),after=JSON.parse(fs.readFileSync(afterFile));
+ const report=compare(before,after,{mode});
+ const exception=approvedReleaseException(report,before,after);
+ if(exception){report.releaseException=exception;console.warn('OWNER-APPROVED EXCEPTION: Original historical benchmark FAILED; exact rebound difference accepted for PR #231 only.');}
+ report.releaseCheckPassed=report.passed||!!exception;
  if(output)fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,2));
- if(!report.passed)process.exitCode=1;
+ if(!report.releaseCheckPassed)process.exitCode=1;
 }
 module.exports={compare};
