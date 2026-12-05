@@ -13,15 +13,31 @@ const minutes=row=>{
  const n=Number(raw);return Number.isFinite(n)?n:null;
 };
 const summary=rows=>({n:rows.length,bias:avg(rows),mae:avg(rows.map(Math.abs)),rmse:rows.length?Math.sqrt(avg(rows.map(x=>x*x))):null});
-function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistribution={}}={},api=engine){
+function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistribution={},snapshots=[]}={},api=engine){
  if(!Number.isInteger(games)||games<1||!Number.isInteger(offset)||offset<0)throw Error('Invalid game window');
  const cutoff=Date.parse(feed.generated_at);
  if(!Number.isFinite(cutoff))throw Error('Feed timestamp missing');
- const selected=api.records(feed,cutoff).slice(offset,offset+games);
+ const availability=new Map(snapshots.map(row=>[String(row.game_id),row]));
+ const selected=api.records(feed,cutoff).filter(g=>!snapshots.length||availability.has(String(g.id))).slice(offset,offset+games);
  const observations=[],teamRows=[],failures=[];
  for(const game of selected){
   try{
-   const model=api.build(game,feed,{injuries:[]},{},Date.parse(game.date)-1,{historical:true,propRecentRates:true,rotationAbsenceSensitivity:false});
+   const {id,date,home,away,season_type}=game;
+   const snapshot=availability.get(String(id));
+   const tip=Date.parse(date),locked=Date.parse(snapshot?.locked_at);
+   if(snapshot&&(Date.parse(snapshot.tipoff)!==tip||!Number.isFinite(locked)||locked>=tip||tip-locked>2*3600000))
+    throw Error('Invalid pregame absence snapshot');
+   const now=snapshot?locked:tip-1;
+   // Final scores are labels. Allow four hours after tipoff before admitting a box score.
+   const prior={...feed,games:feed.games.filter(row=>row.status==='STATUS_FINAL'&&Date.parse(row.date)+4*3600000<=now)};
+   const model=api.build({id,date,home,away,season_type,status:'STATUS_SCHEDULED'},prior,{injuries:[]},{},now,
+    {historical:true,propRecentRates:true,rotationAbsenceSensitivity:false});
+   if(snapshot)for(const [name,team] of Object.entries(model.teams)){
+    const absent=new Set(snapshot.team_context?.[name]?.absences||[]);
+    team.players=team.players.filter(player=>!absent.has(player.name));
+    team.minutes=api.allocate(Object.fromEntries(team.players.map(player=>[player.id,player.weight])),240,api.playerLimits(team.players));
+    if(!team.minutes)throw Error('Reported absences leave an unsupported rotation');
+   }
    const result=api.draws(model,draws,seed,{playerWorkloadVariation:true,collectReboundAudit:true,researchDistribution});
    const projected=new Map(result.players.map(p=>[String(p.id),p]));
    const source=new Map(Object.values(model.teams).flatMap(t=>t.players).map(p=>[String(p.id),p]));
@@ -44,7 +60,10 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistri
     const actual=game.home===team?game.h:game.a;
     const simulated=result.players.filter(p=>p.team===team);
     const audit=result.reboundAudit?.[team];
+    const participants=new Set(game.players.filter(p=>p.team===team&&!p.didNotPlay&&minutes(p)>0).map(p=>String(p.id)));
     teamRows.push({team,game:game.id,rebounds:simulated.reduce((s,p)=>s+p.rebounds,0)-(actual.orb+actual.drb),
+     nonparticipantMinutes:simulated.reduce((s,p)=>s+(participants.has(String(p.id))?0:p.minutes),0),
+     assists:simulated.reduce((s,p)=>s+p.assists,0)-actual.ast,
      misses:audit?audit.missFG-(actual.fga-actual.fgm):null,
      minuteBudgetError:simulated.reduce((s,p)=>s+p.minutes,0)-(240+25*result.overtimePeriods)});
    }
@@ -61,9 +80,9 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistri
    directRateBaseline:summary(covered.map(r=>r.baselineRateForecastError).filter(Number.isFinite))};
  };
  return {status:'RESEARCH_ONLY',version:api.VERSION,sourceGeneratedAt:feed.generated_at,researchDistribution,requestedGames:games,gameIds:selected.map(g=>String(g.id)),draws,offset,failures,
-  limitations:['No archived injury or roster snapshots','Conditional on observed appearances; not an availability forecast','Oracle-minute metrics are postgame diagnostics only','No sportsbook inputs or line probability validation'],
+  limitations:[snapshots.length?'Dated absence reports only. Historical rosters, starters and minute caps unavailable':'No archived injury or roster snapshots','Conditional on observed appearances; not an availability forecast','Oracle-minute metrics are postgame diagnostics only','No sportsbook inputs or line probability validation'],
   all:segment(observations),starters:segment(observations.filter(r=>r.starter)),bench:segment(observations.filter(r=>!r.starter)),highMinutes:segment(observations.filter(r=>r.actualMinutes>=20)),
-  teams:{rebounds:summary(teamRows.map(r=>r.rebounds)),misses:summary(teamRows.map(r=>r.misses).filter(Number.isFinite)),maxMinuteBudgetError:teamRows.length?Math.max(...teamRows.map(r=>Math.abs(r.minuteBudgetError))):null}};
+  teams:{meanNonparticipantMinutes:avg(teamRows.map(r=>r.nonparticipantMinutes)),assists:summary(teamRows.map(r=>r.assists)),rebounds:summary(teamRows.map(r=>r.rebounds)),misses:summary(teamRows.map(r=>r.misses).filter(Number.isFinite)),maxMinuteBudgetError:teamRows.length?Math.max(...teamRows.map(r=>Math.abs(r.minuteBudgetError))):null}};
 }
 module.exports={evaluate};
 if(require.main===module){
@@ -72,6 +91,7 @@ if(require.main===module){
  const config={games:Number(process.argv[3]||32),draws:Number(process.argv[4]||1000),offset:Number(process.argv[5]||0)};
  const variants={baseline:{},matchedRotation:{matchedRotation:true},noBlowout:{noBlowoutRotation:true},combined:{matchedRotation:true,noBlowoutRotation:true}};
  const mode=process.argv[6]||'baseline';
+ if(process.argv[7])config.snapshots=JSON.parse(fs.readFileSync(process.argv[7],'utf8')).snapshots;
  if(mode==='compare'){
   const results=Object.fromEntries(Object.entries(variants).map(([name,researchDistribution])=>[name,evaluate(feed,{...config,researchDistribution})]));
   console.log(JSON.stringify(results,null,2));
