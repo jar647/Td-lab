@@ -63,3 +63,15 @@ console.log('NBA parlay worker: real dependency imports, existing aligned 2,000-
  assert.equal(messages.at(-1).type,'error');assert.equal(deepCalls,1);
  console.log('NBA deep prop worker: exact depth, progress, eligibility and pregame cutoff PASS');
  
+{
+ const {exportProjections}=require('./scripts/export_nba_prop_projections');
+ const {analyze,BOARD_RUNS}=require('./nba_game_first');
+ const snapshot={game:future,feed,injuries,rosters,now:clock};
+ const live=analyze(future,feed,injuries,rosters,undefined,clock,{count:BOARD_RUNS});
+ const exported=exportProjections(snapshot);
+ assert(live.players.length>0);
+ assert.deepEqual(exported.players,live.players.map(({id,team,points,rebounds,assists,minutes})=>
+  ({id,team,points,rebounds,assists,minutes})));
+ assert.throws(()=>exportProjections({...snapshot,game:closed}),/pregame simulation closed/i);
+ console.log('NBA shared prop projection export: exact player statistics and pregame cutoff PASS');
+}
