@@ -53,10 +53,12 @@ function compare(predictions,labels,challenger=null){
  const segment=rows=>Object.fromEntries(FIELDS.map(f=>[f,{engine:metrics(rows.map(({p,l})=>p.engine[f]-l.actual[f])),last10:metrics(rows.map(({p,l})=>p.last10[f]-l.actual[f])),...(other&&f==='minutes'?{challenger:metrics(rows.map(({c,l})=>c.projected_minutes-l.actual.minutes))}:{})}]));
  return {pairedCount:paired.length,pairedKeys:paired.map(x=>x.k).sort(),unmatched,all:segment(paired),starters:segment(paired.filter(x=>x.l.actual_starter)),bench:segment(paired.filter(x=>!x.l.actual_starter))};
 }
-function audit(feed,{offset=0,games=64,draws=1000,seed=SEED}={},api=defaultEngine){
+function audit(feed,{offset=0,games=64,draws=1000,seed=SEED,targetIds=null}={},api=defaultEngine){
  const cutoff=Date.parse(feed.generated_at);
  if(!Number.isFinite(cutoff))throw Error('Invalid frozen feed');
- const selected=defaultEngine.records(feed,cutoff).slice(offset,offset+games);
+ const available=defaultEngine.records(feed,cutoff);
+ const selected=targetIds?available.filter(g=>targetIds.has(String(g.id))).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||String(a.id).localeCompare(String(b.id))):available.slice(offset,offset+games);
+ if(targetIds&&selected.length!==targetIds.size)throw Error('Forward target cohort is incomplete');
  const predictions=[],labels=[],teamAudit=[],failures=[];
  for(const g of selected){
   const now=Date.parse(g.date)-1;
