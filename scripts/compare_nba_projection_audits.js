@@ -76,7 +76,14 @@ function approvedReleaseException(report,before,after,env=process.env){
   const git=(...args)=>require('node:child_process').execFileSync('git',args,{encoding:'utf8'}).trim();
   if(git('diff','--name-only',frozen,pr.head.sha)!=='scripts/compare_nba_projection_audits.js')return null;
   // Recheck the actual merged checkout, not just the PR head.
-  if(git('diff','--name-only',frozen,'HEAD')!=='scripts/compare_nba_projection_audits.js')return null;
+  // Main contains 19 independently generated data snapshots absent from
+  // the frozen branch. Only those exact base-side updates may accompany
+  // the comparator change; merged data must match the pinned base.
+  const allowedData=git('diff','--name-only',git('merge-base',frozen,base),base).split('\n').filter(Boolean).sort();
+  if(allowedData.some(p=>!p.startsWith('data/')))return null;
+  const mergedDiff=git('diff','--name-only',frozen,'HEAD').split('\n').filter(Boolean).sort();
+  if(JSON.stringify(mergedDiff)!==JSON.stringify([...allowedData,'scripts/compare_nba_projection_audits.js'].sort()))return null;
+  if(allowedData.length&&git('diff','--name-only',base,'HEAD','--',...allowedData))return null;
   const failed=Object.keys(report.checks).filter(k=>report.checks[k]!==true);
   if(failed.length!==1||failed[0]!=='reboundMaeImproved')return null;
   if(report.matchedValidationGames!==84||report.splitDate!=='2026-11-23'||before.runs!==1000||after.runs!==1000)return null;
