@@ -1,0 +1,47 @@
+name: LeakLine paired possession audit
+on:
+  push:
+    branches: [leakline-possession-validation]
+    paths:
+      - 'scripts/audit_leakline_paired.js'
+      - '.github/workflows/leakline-paired-possession.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [draft, main]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 389b5f295e9c76c7df6decac77bbee366e509d0f
+          path: frozen-development
+      - uses: actions/checkout@v4
+        if: matrix.engine == 'main'
+        with:
+          ref: a959730adcd156ff96cc02a91548538ba698bfd2
+          path: main-reference
+      - name: Validate pairing and availability fixtures
+        run: node scripts/audit_leakline_paired.js --self-test
+      - name: Replay fixed 64-game development window
+        run: |
+          if [ "${{ matrix.engine }}" = "main" ]; then
+            engine=main-reference/nba_possession_engine.js
+          else
+            engine=frozen-development/nba_possession_engine.js
+          fi
+          node scripts/audit_leakline_paired.js frozen-development/data/nba_games.json paired-output "$engine" 1000
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paired-${{ matrix.engine }}
+          path: paired-output/
