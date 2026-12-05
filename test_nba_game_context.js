@@ -7,8 +7,8 @@ const star=model.teams[game.home].players[0];const delta=ctx.defensiveDelta(star
 const roleModel=structuredClone(base),roleStar=roleModel.teams[game.home].players[0];roleStar.recentStarterRate=0;roleStar.roleMinutes={starter:36,starterGames:4,bench:12,benchGames:4};ctx.apply(roleModel,context,now);assert.ok(roleStar.roleAdjusted,'Sourced starting role must use supported observed role minutes');assert.ok(Math.abs(Object.values(roleModel.teams[game.home].minutes).reduce((a,b)=>a+b,0)-240)<1e-6);
 const confirmed=structuredClone(context);confirmed.games[game.id].teams[game.home].status='CONFIRMED';const qInj={...inj,injuries:[...inj.injuries.filter(x=>String(x.player_id)!==star.id&&x.player!==star.name),{player_id:star.id,player:star.name,status:'QUESTIONABLE'}]};const active=p.build(game,feed,qInj,rosters,now,{context:confirmed});assert.equal(active.teams[game.home].players.find(x=>x.id===star.id).pending,false,'A confirmed starting-five player must not retain a 50/50 absence scenario');assert.ok(!active.uncertain.includes(star.name));assert.throws(()=>p.build(game,feed,{...qInj,injuries:[{player:star.name,status:'OUT'}]},rosters,now,{context:confirmed}),/conflicts with an absence/);
 const inactive=structuredClone(context);inactive.games[game.id].teams[game.home].roster=[{name:star.name,availability:'Inactive'}];assert.ok(!p.build(game,feed,inj,rosters,now,{context:inactive}).teams[game.home].players.some(x=>x.id===star.id));
-// Early expected lineups survive ordinary publication delays, but cannot
-// become stale official availability or bypass late-pregame checks.
+// Sourced expected lineups survive ordinary publication delays until tipoff;
+// older confirmed fives cannot become stale official availability.
 {
  const clock=Date.parse('2026-12-05T21:31:00Z'),tip=new Date(clock+3*3600000).toISOString(),observed=new Date(clock-23*60000).toISOString();
  const fixture={id:'lineup-window',home:'A',away:'B',date:tip};
@@ -18,9 +18,12 @@ const inactive=structuredClone(context);inactive.games[game.id].teams[game.home]
  assert.deepEqual(lineup.teams.A.roster,[],'Aged projected lineups cannot override availability');
  const report={generated_at:new Date(clock).toISOString(),injuries:[{player:'A 0',status:'OUT'}]};
  assert.deepEqual(ctx.availability(expected,fixture,report,clock),report);
- assert.equal(ctx.lineup(expected,fixture,clock+90*60000),null,'Late pregame retains 15-minute freshness');
+ assert.ok(ctx.lineup(expected,fixture,clock+90*60000),'Late pregame uses the same lineup freshness window');
+ assert.ok(ctx.lineup(expected,fixture,Date.parse(tip)-1),'Sourced lineup remains usable until tipoff');
+ assert.equal(ctx.lineup(expected,fixture,Date.parse(tip)),null,'Pregame lineup closes at tipoff');
  const confirmed=structuredClone(expected);confirmed.games[fixture.id].teams.A.status='CONFIRMED';
- assert.equal(ctx.lineup(confirmed,fixture,clock),null,'Stale confirmed lineups cannot override injuries');
+ assert.equal(ctx.lineup(confirmed,fixture,clock).teams.A.status,'PROJECTED','Aged confirmed lineups become projected evidence only');
+ assert.deepEqual(ctx.availability(confirmed,fixture,report,clock),report,'Aged confirmed fives cannot override an OUT report');
  const expired=structuredClone(expected);expired.sources.lineups.retrieved_at=expired.games[fixture.id].observed_at=new Date(clock-6*3600000-1).toISOString();
  assert.equal(ctx.lineup(expired,fixture,clock),null);
  const incomplete=structuredClone(expected);incomplete.games[fixture.id].teams.A.starters.pop();
