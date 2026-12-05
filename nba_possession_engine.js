@@ -50,6 +50,25 @@ function allocate(weights,total=240,cap=40){
  }
  return out;
 }
+// Starter-first rotation: lock supported historical starter means before
+// distributing the remaining regulation minutes. Bench is internal only.
+function starterFirstMinutes(players,weights){
+ const starters=players.filter(p=>p.starting===true),bench=players.filter(p=>p.starting!==true);
+ if(starters.length!==5||!bench.length)return null;
+ const fixed={};
+ for(const p of starters){
+  const starts=(p.statHistory||[]).filter(r=>r.starter===true&&Number.isFinite(r.minutes)&&r.minutes>0).slice(0,10);
+  const played=(p.statHistory||[]).filter(r=>Number.isFinite(r.minutes)&&r.minutes>0).slice(0,10);
+  const rows=starts.length>=2?starts:played;
+  if(!rows.length)return null;
+  const cap=p.minutesLimit??40;
+  fixed[p.id]=Math.min(cap,rows.reduce((n,r)=>n+r.minutes,0)/rows.length);
+ }
+ const remaining=240-Object.values(fixed).reduce((n,v)=>n+v,0);
+ if(!(remaining>0))return null;
+ const residual=allocate(Object.fromEntries(bench.map(p=>[p.id,weights[p.id]])),remaining,playerLimits(bench));
+ return residual?{...fixed,...residual}:null;
+}
 function playerLimits(players){return Object.fromEntries(players.filter(p=>p.minutesLimit!==null&&p.minutesLimit!==undefined).map(p=>[p.id,p.minutesLimit]));}
 // Recent absence is a workload sensitivity, never an injury designation.
 function recentAbsenceFactor(player,team,prior,status){
@@ -284,6 +303,8 @@ function build(game,feed,injuries,rosters,now=Date.now(),options={}){
  if(contextAPI&&!options.historical)contextAPI.apply(model,options.context,now);
  for(const team of Object.values(teams)){
   const caps=playerLimits(team.players);
+  const starterPlan=starterFirstMinutes(team.players,Object.fromEntries(team.players.map(p=>[p.id,p.weight])));
+  if(starterPlan){team.starterFirst=true;team.minutes=starterPlan;for(const p of team.players){p.weight=starterPlan[p.id];p.workloadAudit={...p.workloadAudit,allocatedMinutes:p.weight,starterFirst:true};}continue;}
   if(!Object.keys(caps).length)continue;
   team.minutes=allocate(Object.fromEntries(team.players.map(p=>[p.id,p.weight])),240,caps);
   if(!team.minutes)throw Error('Confirmed restrictions leave an unsupported rotation.');
@@ -441,6 +462,6 @@ function injurySensitivity(model,team,playerId,{count=1000,seed=6472026}={}){
  if(Math.abs(totalMinutes-240)>1e-5)throw Error('Replacement rotation minute budget failed');
  return {team,player:target.name,removedMinutes:originalMinutes,baselinePoints:before,withoutPoints:after,teamPointDelta:after-before,opponentPointDelta:oppAfter-oppBefore,replacementMinutes,draws:count,method:'Seed-paired simulated removal with reallocated rotation minutes; not a causal injury estimate or validated betting edge.',historicallyValidated:false};
 }
-return {VERSION,zoneCentered,offensiveReboundProbability,propRate,box,allocate,playerLimits,confirmedLimit,recentAbsenceFactor,records,build,draws,injurySensitivity};
+return {VERSION,zoneCentered,offensiveReboundProbability,propRate,box,allocate,starterFirstMinutes,playerLimits,confirmedLimit,recentAbsenceFactor,records,build,draws,injurySensitivity};
 });
 
