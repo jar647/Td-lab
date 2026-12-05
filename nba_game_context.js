@@ -2,14 +2,29 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.CookNBAGameContext=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function fresh(time,now,hours){const t=Date.parse(time);return Number.isFinite(t)&&t<=now&&now-t<=hours*3600000;}
-function lineup(context,game,now){const g=context?.games?.[String(game.id)];return fresh(context?.sources?.lineups?.retrieved_at,now,.25)&&g&&g.tipoff===game.date&&Date.parse(g.observed_at)<Date.parse(game.date)?g:null;}
+// Expected starting fives are pregame research evidence, not confirmed availability.
+// Keep the 15-minute requirement inside 90 minutes of tipoff, and never use
+// an aged confirmed lineup to override current injury reports.
+function lineup(context,game,now){
+ const g=context?.games?.[String(game.id)],tip=Date.parse(game.date),observed=Date.parse(g?.observed_at),source=context?.sources?.lineups;
+ if(!g||g.tipoff!==game.date||!Number.isFinite(tip)||tip<=now||!Number.isFinite(observed)||observed>now||observed>=tip||(source?.status&&source.status!=='ok'))return null;
+ if(fresh(source?.retrieved_at,now,.25)&&fresh(g.observed_at,now,.25))return g;
+ if(tip-now<=90*60000||!fresh(source?.retrieved_at,now,6)||!fresh(g.observed_at,now,6))return null;
+ const teams={};
+ for(const team of [game.home,game.away]){
+  const t=g.teams?.[team];
+  if(!['EXPECTED','PROJECTED'].includes(t?.status)||!Array.isArray(t.starters)||t.starters.length!==5||t.starters.some(p=>!norm(p?.name))||new Set(t.starters.map(p=>norm(p.name))).size!==5)return null;
+  teams[team]={...t,roster:[]}; // No old inactivity or confirmation overrides.
+ }
+ return {...g,teams};
+}
 function availability(context,game,injuries,now){const report=context?.availability;let result=report&&fresh(report.generated_at,now,.25)&&Date.parse(report.generated_at)>Date.parse(injuries?.generated_at)?report:injuries;const g=lineup(context,game,now);if(!g)return result;
  const confirmed=Object.values(g.teams).filter(t=>t.status==='CONFIRMED'&&t.starters?.length===5).flatMap(t=>t.starters),confirmedNames=new Set(confirmed.map(p=>norm(p.name)));for(const p of result?.injuries||[]){if(confirmedNames.has(norm(p.player||p.name))&&/\b(OUT|DOUBTFUL|INACTIVE|SUSPENDED)\b/i.test(p.status||''))throw Error('Confirmed starting lineup conflicts with an absence report; refresh availability');}if(confirmed.length)result={...result,injuries:[...(result?.injuries||[]).filter(p=>!confirmedNames.has(norm(p.player||p.name))),...confirmed.map(p=>({player:p.name,status:'ACTIVE',source:'NBA.com confirmed starting five'}))]};
  const inactive=Object.values(g.teams).flatMap(t=>t.roster||[]).filter(p=>p.availability==='Inactive');if(!inactive.length)return result;
  const names=new Set(inactive.map(p=>norm(p.name)));return {...result,injuries:[...(result?.injuries||[]).filter(p=>!names.has(norm(p.player||p.name))),...inactive.map(p=>({player:p.name,status:'INACTIVE',source:'NBA.com confirmed roster'}))]};}
 function apply(model,context,now){const g=model.game,l=lineup(context,g,now),seasonStart=new Date(g.date).getUTCFullYear()-(new Date(g.date).getUTCMonth()<9),season=seasonStart+'-'+String(seasonStart+1).slice(-2),tracking=!model.historical&&context?.season===season&&fresh(context?.sources?.tracking?.retrieved_at,now,48)&&context.sources.tracking.status==='ok',def=context?.defenders||{},names=new Map();
  for(const [id,d]of Object.entries(def)){const n=norm(d.name);names.set(n,names.has(n)?null:id)}
- model.context={observedAt:context?.generated_at||null,lineups:l?'fresh':'unavailable or older than 15 minutes',tracking:tracking?'fresh':'unavailable, partial or older than 48 hours',assignments:'Estimated from historical exposure and projected quarter minutes; switches/help coverage are not confirmed.',trackingLocation:context?.sources?.tracking?.location||'Published NBA.com snapshot',trackingWarning:context?.sources?.tracking?.refresh_error||null,coaching:'Historical substitution patterns; future tactical decisions remain unknown.'};
+ model.context={observedAt:context?.generated_at||null,lineups:l?'fresh':'unavailable or outside the pregame freshness window',lineupAgeMinutes:l?(now-Date.parse(l.observed_at))/60000:null,tracking:tracking?'fresh':'unavailable, partial or older than 48 hours',assignments:'Estimated from historical exposure and projected quarter minutes; switches/help coverage are not confirmed.',trackingLocation:context?.sources?.tracking?.location||'Published NBA.com snapshot',trackingWarning:context?.sources?.tracking?.refresh_error||null,coaching:'Historical substitution patterns; future tactical decisions remain unknown.'};
  for(const [team,t]of Object.entries(model.teams)){
   const source=l?.teams?.[team];t.lineupStatus=source?.status||'UNAVAILABLE';t.lineupSource='NBA.com daily lineups';t.starters=(source?.starters||[]).map(p=>p.name);t.rotationProfileGames=t.rotationProfileGames||0;
   const expected=new Set((source?.starters||[]).map(p=>norm(p.name)));for(const p of t.players){p.nbaId=names.get(norm(p.name))||null;p.starting=expected.has(norm(p.name));const role=p.starting?'starter':'bench',r=p.roleMinutes;if(source?.starters?.length===5&&r&&r[role+'Games']>=3&&p.starting!==(p.recentStarterRate>=.6)){p.weight=Math.max(5,Math.min(40,.5*p.weight+.5*r[role]));p.roleAdjusted=true;}p.tracking=tracking&&p.nbaId?def[p.nbaId]:null;}
