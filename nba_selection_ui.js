@@ -83,7 +83,6 @@
     const statuses=['NOT LISTED','ACTIVE','AVAILABLE','PROBABLE'];if(!statuses.includes(String(r.status||'').toUpperCase())||c.status!==undefined&&!statuses.includes(String(c.status).toUpperCase())||![g.home,g.away].includes(c.team)||c.opponent!==undefined&&c.opponent!==(c.team===g.home?g.away:g.home)||!Array.isArray(inputs.rosters.teams[c.team])||!inputs.rosters.teams[c.team].map(String).includes(String(c.playerId)))return [];
     for(const [key,value]of [['games',inputs.feed],['rosters',inputs.rosters],['injuries',inputs.injuries]])if(time(c.inputTimes?.[key])!==stamp(value))return [];
     if(r.inputTimes&&['games','rosters','injuries'].some(key=>time(r.inputTimes[key])!==time(c.inputTimes[key])))return [];
-    if(time(g.date)-at<=90*60000&&at-stamp(inputs.injuries)>15*60000)return [];
     return [c];
    });
   }
