@@ -52,7 +52,7 @@ function allocate(weights,total=240,cap=40){
 }
 // Starter-first rotation: lock supported historical starter means before
 // distributing the remaining regulation minutes. Bench is internal only.
-function starterFirstMinutes(players,weights){
+function starterFirstMinutes(players,weights,drawWeights=false){
  const starters=players.filter(p=>p.starting===true),bench=players.filter(p=>p.starting!==true);
  if(starters.length!==5||!bench.length)return null;
  const fixed={};
@@ -62,7 +62,9 @@ function starterFirstMinutes(players,weights){
   const rows=starts.length>=2?starts:played;
   if(!rows.length)return null;
   const cap=p.minutesLimit??40;
-  fixed[p.id]=Math.min(cap,rows.reduce((n,r)=>n+r.minutes,0)/rows.length);
+  const average=rows.reduce((n,r)=>n+r.minutes,0)/rows.length;
+  fixed[p.id]=Math.min(cap,drawWeights?weights[p.id]:average);
+  if(!Number.isFinite(fixed[p.id])||fixed[p.id]<=0)return null;
  }
  const remaining=240-Object.values(fixed).reduce((n,v)=>n+v,0);
  if(!(remaining>0))return null;
@@ -359,7 +361,7 @@ function draws(model,count=10000,seed=6472026,options={}){
   active=sampledRotation?eligible.filter(p=>sampledRotation[p.id]>0||p.starting||p.pending||p.stableStarter):eligible,weights=Object.fromEntries(active.map(p=>{
    const factors=workload[p.id];
    return [p.id,sampledRotation?.[p.id]>0?.65*sampledRotation[p.id]+.35*p.weight:p.weight*(factors?factors[Math.floor(workloadRng()*factors.length)]:1)];
-  }));const planned=research?.tieredRotation?tieredRotationWeights(active,weights):weights;const minutes=research?.capRotationSpillover?capRotationSpillover(active,weights,planned,research.lineupBenchShares?t.lineupBenchHistory:undefined):allocate(planned,240,playerLimits(active));if(!minutes)throw Error(team+': in/out scenario lacks six supported rotation players');const weighted=key=>active.reduce((sum,p)=>sum+minutes[p.id]*p[key],0);states[team]={...t,turnover:clamp((t.turnover+weighted('to')/t.pace)/2,.05,.25),ftTrips:clamp((t.ftTrips+.5*weighted('fta')/t.pace)/2,.04,.3),orb:clamp(t.orb*weighted('orb')/Math.max(1,t.historicalOrb),.08,.4),assist:clamp(t.assist*weighted('ast')/Math.max(1,t.historicalAst),.2,.85),active,minutes,stats:Object.fromEntries(t.players.map(p=>[p.id,{points:0,rebounds:0,assists:0,threes:0,steals:0,blocks:0,stocks:0,minutes:0}])),turnovers:0,missedFG:0,score:0,heat:gauss()*teamHeat};}
+  }));const planned=research?.tieredRotation?tieredRotationWeights(active,weights):weights;const starterPlan=t.starterFirst?starterFirstMinutes(active,weights,true):null;const minutes=starterPlan||(research?.capRotationSpillover?capRotationSpillover(active,weights,planned,research.lineupBenchShares?t.lineupBenchHistory:undefined):allocate(planned,240,playerLimits(active)));if(!minutes)throw Error(team+': in/out scenario lacks six supported rotation players');const weighted=key=>active.reduce((sum,p)=>sum+minutes[p.id]*p[key],0);states[team]={...t,turnover:clamp((t.turnover+weighted('to')/t.pace)/2,.05,.25),ftTrips:clamp((t.ftTrips+.5*weighted('fta')/t.pace)/2,.04,.3),orb:clamp(t.orb*weighted('orb')/Math.max(1,t.historicalOrb),.08,.4),assist:clamp(t.assist*weighted('ast')/Math.max(1,t.historicalAst),.2,.85),active,minutes,stats:Object.fromEntries(t.players.map(p=>[p.id,{points:0,rebounds:0,assists:0,threes:0,steals:0,blocks:0,stocks:0,minutes:0}])),turnovers:0,missedFG:0,score:0,heat:gauss()*teamHeat};}
   const sampled=model.paceSamples[Math.floor(rng()*model.paceSamples.length)],pace=clamp(model.pace+.65*paceNoise*(sampled-model.league.pace)+gauss()*1.5*paceNoise,70,130),sharedHeat=gauss()*commonHeat;
   const period=(duration,late,qIndex=-1)=>{
    for(const team of [g.home,g.away]){const s=states[team],large=!research?.noBlowoutRotation&&late&&Math.abs(states[g.home].score-states[g.away].score)>=18;
