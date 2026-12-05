@@ -58,8 +58,23 @@ for(const team of ['A','B']){
   else{assert.equal(p.eligible,false);assert.match(p.holdReasons.join(' '),/Starter-only prop policy/);}
  }
 }
-const staleLineup=structuredClone(projectedContext);staleLineup.sources.lineups.retrieved_at=new Date(clock-16*60000).toISOString();
-assert(Object.values(run(f,{context:staleLineup}).players).every(p=>!p.eligible),'Stale lineup cannot authorize starter props');
+const earlyLineup=structuredClone(projectedContext);
+earlyLineup.sources.lineups.retrieved_at=earlyLineup.games[f.game.id].observed_at=new Date(clock-16*60000).toISOString();
+const earlyRole=run(f,{context:earlyLineup});
+assert(earlyRole.ready,earlyRole.reason);
+assert.equal(Object.values(earlyRole.players).filter(p=>p.eligible).length,10,'Early sourced projected fives support only ten starters');
+const nearLineupFixture=structuredClone(f);
+nearLineupFixture.game.date=new Date(clock+60*60000).toISOString();
+const nearLineup=structuredClone(earlyLineup);
+nearLineup.games[f.game.id].tipoff=nearLineupFixture.game.date;
+const nearRole=run(nearLineupFixture,{context:nearLineup});
+assert(nearRole.ready,nearRole.reason);
+assert(Object.values(nearRole.players).every(p=>!p.eligible),'Inside 90 minutes a stale lineup cannot authorize starter props');
+const staleLineup=structuredClone(projectedContext);
+staleLineup.sources.lineups.retrieved_at=staleLineup.games[f.game.id].observed_at=new Date(clock-6*3600000-1).toISOString();
+const staleRole=run(f,{context:staleLineup});
+assert(staleRole.ready,staleRole.reason);
+assert(Object.values(staleRole.players).every(p=>!p.eligible),'Expired early lineup cannot authorize starter props');
 // Recent opportunity changes influence the prop-only model without modifying the default team model.
 const rising=fixture();
 for(const g of rising.feed.games.slice(0,5)){

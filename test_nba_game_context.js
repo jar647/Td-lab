@@ -7,7 +7,26 @@ const star=model.teams[game.home].players[0];const delta=ctx.defensiveDelta(star
 const roleModel=structuredClone(base),roleStar=roleModel.teams[game.home].players[0];roleStar.recentStarterRate=0;roleStar.roleMinutes={starter:36,starterGames:4,bench:12,benchGames:4};ctx.apply(roleModel,context,now);assert.ok(roleStar.roleAdjusted,'Sourced starting role must use supported observed role minutes');assert.ok(Math.abs(Object.values(roleModel.teams[game.home].minutes).reduce((a,b)=>a+b,0)-240)<1e-6);
 const confirmed=structuredClone(context);confirmed.games[game.id].teams[game.home].status='CONFIRMED';const qInj={...inj,injuries:[...inj.injuries.filter(x=>String(x.player_id)!==star.id&&x.player!==star.name),{player_id:star.id,player:star.name,status:'QUESTIONABLE'}]};const active=p.build(game,feed,qInj,rosters,now,{context:confirmed});assert.equal(active.teams[game.home].players.find(x=>x.id===star.id).pending,false,'A confirmed starting-five player must not retain a 50/50 absence scenario');assert.ok(!active.uncertain.includes(star.name));assert.throws(()=>p.build(game,feed,{...qInj,injuries:[{player:star.name,status:'OUT'}]},rosters,now,{context:confirmed}),/conflicts with an absence/);
 const inactive=structuredClone(context);inactive.games[game.id].teams[game.home].roster=[{name:star.name,availability:'Inactive'}];assert.ok(!p.build(game,feed,inj,rosters,now,{context:inactive}).teams[game.home].players.some(x=>x.id===star.id));
-const stale=structuredClone(context);stale.sources.lineups.retrieved_at=new Date(now-16*60000).toISOString();stale.sources.tracking.retrieved_at=new Date(now-49*3600000).toISOString();const fallback=p.build(game,feed,inj,rosters,now,{context:stale});assert.equal(fallback.teams[game.home].lineupStatus,'UNAVAILABLE');assert.notEqual(fallback.context.tracking,'fresh');assert.deepEqual(p.draws(fallback,1000,8).home,p.draws(base,1000,8).home,'Stale context must not steer outcomes');
+// Early expected lineups survive ordinary publication delays, but cannot
+// become stale official availability or bypass late-pregame checks.
+{
+ const clock=Date.parse('2026-12-05T21:31:00Z'),tip=new Date(clock+3*3600000).toISOString(),observed=new Date(clock-23*60000).toISOString();
+ const fixture={id:'lineup-window',home:'A',away:'B',date:tip};
+ const expected={sources:{lineups:{status:'ok',retrieved_at:observed}},games:{[fixture.id]:{tipoff:tip,observed_at:observed,teams:Object.fromEntries(['A','B'].map(team=>[team,{status:'EXPECTED',starters:Array.from({length:5},(_,i)=>({name:team+' '+i})),roster:[{name:team+' 0',availability:'Inactive'}]}]))}}};
+ const lineup=ctx.lineup(expected,fixture,clock);
+ assert.ok(lineup,'23-minute expected lineup remains usable three hours before tip');
+ assert.deepEqual(lineup.teams.A.roster,[],'Aged projected lineups cannot override availability');
+ const report={generated_at:new Date(clock).toISOString(),injuries:[{player:'A 0',status:'OUT'}]};
+ assert.deepEqual(ctx.availability(expected,fixture,report,clock),report);
+ assert.equal(ctx.lineup(expected,fixture,clock+90*60000),null,'Late pregame retains 15-minute freshness');
+ const confirmed=structuredClone(expected);confirmed.games[fixture.id].teams.A.status='CONFIRMED';
+ assert.equal(ctx.lineup(confirmed,fixture,clock),null,'Stale confirmed lineups cannot override injuries');
+ const expired=structuredClone(expected);expired.sources.lineups.retrieved_at=expired.games[fixture.id].observed_at=new Date(clock-6*3600000-1).toISOString();
+ assert.equal(ctx.lineup(expired,fixture,clock),null);
+ const incomplete=structuredClone(expected);incomplete.games[fixture.id].teams.A.starters.pop();
+ assert.equal(ctx.lineup(incomplete,fixture,clock),null);
+}
+const stale=structuredClone(context);stale.sources.lineups.retrieved_at=new Date(now-7*3600000).toISOString();stale.sources.tracking.retrieved_at=new Date(now-49*3600000).toISOString();const fallback=p.build(game,feed,inj,rosters,now,{context:stale});assert.equal(fallback.teams[game.home].lineupStatus,'UNAVAILABLE');assert.notEqual(fallback.context.tracking,'fresh');assert.deepEqual(p.draws(fallback,1000,8).home,p.draws(base,1000,8).home,'Stale context must not steer outcomes');
 const official=structuredClone(context);official.games[game.id].teams[game.home]={status:'CONFIRMED',starters:[...model.teams[game.home].players.slice(0,4).map(x=>({name:x.name})),{name:'Unsupported New Starter'}]};assert.throws(()=>p.build(game,feed,inj,rosters,now,{context:official}),/confirmed starter lacks/);
 const future=structuredClone(context);future.sources.tracking.retrieved_at=new Date(now+60000).toISOString();assert.notEqual(p.build(game,feed,inj,rosters,now,{context:future}).context.tracking,'fresh');
 const history=structuredClone(feed);for(const g of history.games.filter(g=>g.status==='STATUS_FINAL'))g.rotation_profile={available:true,players:Object.fromEntries((g.players||[]).map(x=>[String(x.id),{quarters:[2,10,4,10]}]))};const timed=p.build(game,history,inj,rosters,now);assert.ok(timed.teams[game.home].players.some(x=>x.quarterWeights));const dr=p.draws(timed,1000,7);for(const x of dr.players)assert.ok(x.minutes<=40+5*dr.overtimePeriods+1e-8);for(const team of [game.home,game.away])assert.ok(Math.abs(dr.players.filter(x=>x.team===team).reduce((s,x)=>s+x.minutes,0)-240-25*dr.overtimePeriods)<1e-6);
