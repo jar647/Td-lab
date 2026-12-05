@@ -1,0 +1,44 @@
+name: LeakLine starter engine forward audit
+on:
+  push:
+    branches: [leakline-possession-validation]
+    paths:
+      - 'scripts/audit_starter_engine_forward.js'
+      - '.github/workflows/leakline-starter-engine-forward.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  forward:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          ref: 389b5f295e9c76c7df6decac77bbee366e509d0f
+          path: frozen
+      - uses: actions/checkout@v4
+        with:
+          ref: a959730adcd156ff96cc02a91548538ba698bfd2
+          path: production-reference
+      - name: Refresh actual outcomes without publishing
+        run: |
+          timeout 240 python -u nba_feed.py
+          python -m unittest -v test_nba_contracts.NBAContracts.test_feed
+      - name: Audit first 64 unseen completed games when available
+        run: |
+          node scripts/audit_leakline_paired.js --self-test
+          node scripts/compare_leakline_paired.js --self-test
+          node scripts/audit_starter_engine_forward.js frozen/data/nba_games.json data/nba_games.json production-reference/nba_possession_engine.js forward-engine-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forward-engine-report
+          path: forward-engine-report.json
