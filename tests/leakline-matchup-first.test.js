@@ -15,3 +15,23 @@ test('neutral, weak exploiter and missing evidence are rejected',()=>{
 test('rank independent of alternate line and historical clear rate',()=>{
  assert.deepEqual(score({...base,line:8.5,last5:1}),score({...base,line:12.5,last5:.2}));
 });
+
+test('historical projection replay keeps target results and unfinished games out of build',()=>{
+ const engine=require('../nba_possession_engine');
+ const {evaluate}=require('../scripts/audit_leakline_projections');
+ const feed=require('../data/nba_games.json');
+ let inspected=false;
+ const instrumented={...engine,build(game,source,injuries,rosters,now,options){
+  inspected=true;
+  assert.equal(game.status,'STATUS_SCHEDULED');
+  assert.equal(game.players,undefined);
+  assert.equal(game.h,undefined);
+  assert(!source.games.some(row=>String(row.id)===String(game.id)));
+  assert(source.games.every(row=>Date.parse(row.date)+4*3600000<=now));
+  return engine.build(game,source,injuries,rosters,now,options);
+ }};
+ const result=evaluate(feed,{games:1},instrumented);
+ assert(inspected);
+ assert.deepEqual(result.failures,[]);
+ assert(result.teams.maxMinuteBudgetError<1e-6);
+});
