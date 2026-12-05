@@ -71,8 +71,8 @@ function supplyProjection(base,history,team,opponent,market){
  return {projected:base*Math.max(.9,Math.min(1.1,ratio)),own,against,ratio,ownGames:home.length,opponentGames:allowed.length};
 }
 function metrics(rows,field){const a=rows.map(r=>r[field]-r.actual);return {n:a.length,bias:mean(a),mae:mean(a.map(Math.abs)),rmse:a.length?Math.sqrt(mean(a.map(v=>v*v))):null};}
-function compare(feed){
- const records=engine.records(feed,Date.parse(feed.generated_at)),targets=records.slice(0,64),rows=[],cache=new Map(),excluded={missingActual:0,history:0,position:0,defense:0,residualDefense:0};
+function compare(feed,options={}){
+ const records=engine.records(feed,Date.parse(feed.generated_at)),targets=options.targetIds?records.filter(g=>options.targetIds.has(String(g.id))):records.slice(0,64),rows=[],cache=new Map(),excluded={missingActual:0,history:0,position:0,defense:0,residualDefense:0};
  for(const g of targets){
   const cutoff=Date.parse(g.date)-4*3600000,history=records.filter(x=>Date.parse(x.date)<=cutoff);
   const picks=starter.predictGame(g,feed.games).filter(r=>r.projected_role==='starter');
@@ -98,14 +98,15 @@ function compare(feed){
   }
  }
  const summary={};
+ const exceed=rs=>({n:rs.length,aboveBaseline:rs.length?rs.filter(x=>x.actual>x.baseline).length/rs.length:null,meanResidual:mean(rs.map(x=>x.actual-x.baseline))});
  for(const market of Object.keys(FIELDS)){
   const r=rows.filter(x=>x.market===market);
   const measure=rs=>({baseline:metrics(rs,'baseline'),adjusted:metrics(rs,'adjusted')});
   const residualRows=r.filter(x=>Number.isFinite(x.residual));
   const supplyRows=r.filter(x=>Number.isFinite(x.supply));
-  summary[market]={supplyPaired:{baseline:metrics(supplyRows,'baseline'),supply:metrics(supplyRows,'supply'),favorable:{baseline:metrics(supplyRows.filter(x=>x.supplyRatio>1),'baseline'),supply:metrics(supplyRows.filter(x=>x.supplyRatio>1),'supply')}},residualPaired:{baseline:metrics(residualRows,'baseline'),raw:metrics(residualRows,'adjusted'),residual:metrics(residualRows,'residual'),favorable:{baseline:metrics(residualRows.filter(x=>x.residualRatio>1),'baseline'),residual:metrics(residualRows.filter(x=>x.residualRatio>1),'residual')}},all:measure(r),favorable:measure(r.filter(x=>x.allowanceRatio>1)),unfavorable:measure(r.filter(x=>x.allowanceRatio<1)),byPosition:Object.fromEntries(['G','F','C'].map(p=>[p,measure(r.filter(x=>x.position===p))]))};
+  summary[market]={directionalEvidence:{rawFavorable:exceed(r.filter(x=>x.allowanceRatio>1)),rawUnfavorable:exceed(r.filter(x=>x.allowanceRatio<1)),residualFavorable:exceed(residualRows.filter(x=>x.residualRatio>1)),residualUnfavorable:exceed(residualRows.filter(x=>x.residualRatio<1)),supplyFavorable:exceed(supplyRows.filter(x=>x.supplyRatio>1)),supplyUnfavorable:exceed(supplyRows.filter(x=>x.supplyRatio<1))},supplyPaired:{baseline:metrics(supplyRows,'baseline'),supply:metrics(supplyRows,'supply'),favorable:{baseline:metrics(supplyRows.filter(x=>x.supplyRatio>1),'baseline'),supply:metrics(supplyRows.filter(x=>x.supplyRatio>1),'supply')}},residualPaired:{baseline:metrics(residualRows,'baseline'),raw:metrics(residualRows,'adjusted'),residual:metrics(residualRows,'residual'),favorable:{baseline:metrics(residualRows.filter(x=>x.residualRatio>1),'baseline'),residual:metrics(residualRows.filter(x=>x.residualRatio>1),'residual')}},all:measure(r),favorable:measure(r.filter(x=>x.allowanceRatio>1)),unfavorable:measure(r.filter(x=>x.allowanceRatio<1)),byPosition:Object.fromEntries(['G','F','C'].map(p=>[p,measure(r.filter(x=>x.position===p))]))};
  }
- return {status:'DEVELOPMENT_ONLY',games:targets.length,scope:'pregame projected starters, observed positive minutes; G/F/C only',excluded,summary,rows};
+ return {status:options.targetIds?'FORWARD_REPLAY':'DEVELOPMENT_ONLY',gameIds:targets.map(g=>String(g.id)),games:targets.length,scope:'pregame projected starters, observed positive minutes; G/F/C only',excluded,summary,rows};
 }
 function selfTest(){
  const game={home:'A',away:'B',poss:100,players:[{team:'B',position:'G',starter:true,stats:{MIN:24,AST:4}},{team:'B',position:'G',stats:{MIN:24,AST:6}},{team:'B',position:'C',stats:{MIN:30,AST:2}}]};
