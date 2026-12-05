@@ -22,6 +22,17 @@ for(const [team,audit] of Object.entries(reboundAudit)){
  assert.ok(Math.abs(audit.orb+audit.drb-auditDraw.players.filter(x=>x.team===team).reduce((sum,x)=>sum+x.rebounds,0))<1e-8);
 }
 assert.ok(Math.abs(Object.values(reboundAudit).reduce((s,a)=>s+a.liveRebounds-a.orb-a.drb,0))<1e-8);
+// Partial shot-location splits may change contrast, not aggregate conversion.
+for(const share of [0,.15,.4,.75,1]){
+ const base=.54,rim=.78,mid=.52;
+ const r=p.zoneCentered(base,rim,mid,share,'rim'),m=p.zoneCentered(base,rim,mid,share,'mid');
+ assert.ok(Math.abs(share*r+(1-share)*m-base)<1e-12);
+ assert.ok(Math.abs(r-m-(rim-mid))<1e-12);
+ const d1=p.zoneCentered(-.02,.03,.01,share,'rim'),d2=p.zoneCentered(-.02,.03,.01,share,'mid');
+ assert.ok(Math.abs(share*d1+(1-share)*d2+.02)<1e-12);
+}
+assert.equal(p.zoneCentered(.54,null,.52,.4,'rim'),.54);
+assert.equal(p.zoneCentered(.54,.78,.52,.4,null),.54);
 const d=p.draws(model,1000,77),repeat=p.draws(model,1000,77);assert.deepEqual(d,repeat);assert.ok(d.home.every((x,i)=>Number.isInteger(x)&&x!==d.away[i]));
 const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
 for(const [team,scores]of [[game.home,d.home],[game.away,d.away]]){assert.ok(Math.abs(d.players.filter(x=>x.team===team).reduce((s,x)=>s+x.points,0)-avg(scores))<1e-7);assert.ok(Math.abs(d.players.filter(x=>x.team===team).reduce((s,x)=>s+x.minutes,0)-(240+25*d.overtimePeriods))<1e-6);}
