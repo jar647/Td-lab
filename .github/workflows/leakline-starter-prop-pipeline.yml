@@ -153,4 +153,7 @@ jobs:
         if: always()
         with:
           name: starter-live-input-report
-          path: starter_live_input_report.json
+          path: |
+            starter_live_input_report.json
+            starter_locked_forecasts.json
+          retention-days: 90
