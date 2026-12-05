@@ -83,7 +83,6 @@
     const statuses=['NOT LISTED','ACTIVE','AVAILABLE','PROBABLE'];if(!statuses.includes(String(r.status||'').toUpperCase())||c.status!==undefined&&!statuses.includes(String(c.status).toUpperCase())||![g.home,g.away].includes(c.team)||c.opponent!==undefined&&c.opponent!==(c.team===g.home?g.away:g.home)||!Array.isArray(inputs.rosters.teams[c.team])||!inputs.rosters.teams[c.team].map(String).includes(String(c.playerId)))return [];
     for(const [key,value]of [['games',inputs.feed],['rosters',inputs.rosters],['injuries',inputs.injuries]])if(time(c.inputTimes?.[key])!==stamp(value))return [];
     if(r.inputTimes&&['games','rosters','injuries'].some(key=>time(r.inputTimes[key])!==time(c.inputTimes[key])))return [];
-    if(time(g.date)-at<=90*60000&&at-stamp(inputs.injuries)>15*60000)return [];
     return [c];
    });
   }
@@ -118,7 +117,7 @@
    const modelCandidates=rows.map(row=>gf.candidate(row)).filter(Boolean);const eligible=supported(modelCandidates,inputs);diagnostics.qualifiedRows=eligible.length;diagnostics.marketAudit=marketAudit(modelCandidates,eligible,stages(rows),diagnostics.scoreBands);return {candidates:eligible,held,diagnostics,signature:inputs.signature,ready:true,reason:''};
   }
   function runWorker(inputs,version){
-   const make=options.workerFactory||(typeof root.Worker==='function'?()=>new root.Worker('./nba_parlay_worker.js?v=leakline-lineup-window-v1'):null);
+   const make=options.workerFactory||(typeof root.Worker==='function'?()=>new root.Worker('./nba_parlay_worker.js?v=leakline-until-tipoff-v1'):null);
    if(!make)return fallback(inputs,version);
    return new Promise(resolve=>{
     let worker,timer,finished=false;const requestId=++request;

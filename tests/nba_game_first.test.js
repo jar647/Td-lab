@@ -102,7 +102,7 @@ test('missing, stale and post-tipoff inputs produce visible reasons and no inven
  assert.match(check(emptyFeed).reason,/At least eight earlier complete shooting box scores/,'coherent fresh snapshots pass freshness but do not invent historical evidence');
  assert.match(check({...emptyFeed,generated_at:new Date(clock-12*3600000).toISOString()}).reason,/At least eight earlier/,'the exact 12-hour boundary remains allowed');
  const stale={...emptyFeed,generated_at:new Date(clock-12*3600000-1).toISOString()};assert.throws(()=>possessions.build(synthetic,stale,availability,rosters,clock),/Fresh game, injury and roster/);assert.match(check(stale).reason,/Fresh game, injury and roster/);
- const near={...synthetic,date:new Date(clock+3600000).toISOString()};assert.match(check(emptyFeed,clock+15*60000,near).reason,/At least eight earlier/);assert.match(check(emptyFeed,clock+15*60000+1,near).reason,/availability must be refreshed within 15 minutes/);
+ const near={...synthetic,date:new Date(clock+3600000).toISOString()};assert.match(check(emptyFeed,clock+15*60000,near).reason,/At least eight earlier/);assert.match(check(emptyFeed,clock+15*60000+1,near).reason,/At least eight earlier/,'No special late injury expiry');assert.match(check(emptyFeed,Date.parse(near.date)-1,near).reason,/At least eight earlier/);assert.match(check(emptyFeed,Date.parse(near.date),near).reason,/closed after tipoff/);
 });
 
 test('history-selected alternate must also have simulated support without lowering conventional floors',()=>{

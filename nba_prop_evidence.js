@@ -23,7 +23,6 @@
   if(game.status!=='STATUS_SCHEDULED'||now>=tip)throw Error('Pregame role evidence closes after tipoff');
   if(!fresh(feed,now,12)||!fresh(rosters,now,72)||!fresh(injuries,now,12))throw Error('Fresh game, injury and roster feeds are required for role evidence');
   if(!Array.isArray(injuries.injuries))throw Error('Injury report schema unavailable for role evidence');
-  if(tip-now<=90*60000&&now-Date.parse(injuries.generated_at)>15*60000)throw Error('Inside 90 minutes of tipoff, availability must be refreshed within 15 minutes');
   if(!model||model.historical||String(model.game?.id)!==String(game.id)||model.game?.home!==game.home||model.game?.away!==game.away||model.game?.date!==game.date)throw Error('Rotation model does not match the current fixture');
   if(model.inputTimes?.games!==feed.generated_at||model.inputTimes?.rosters!==rosters.generated_at||model.inputTimes?.injuries!==injuries.generated_at)throw Error('Rotation model sources changed; rebuild current role evidence');
   const currentLineup=!!contextAPI?.lineup?.(context,game,now);

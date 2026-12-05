@@ -61,12 +61,12 @@
   return out;
  }
  function research(c,now){const tip=Date.parse(c.game?.date),times=c.inputTimes||{},valid=(key,hours)=>Number.isFinite(Date.parse(times[key]))&&Date.parse(times[key])<=now+300000&&now-Date.parse(times[key])<=hours*3600000;
-  const stale=!valid('games',12)||!valid('rosters',72)||!valid('injuries',tip-now<=90*60000?.25:12);
+  const stale=!valid('games',12)||!valid('rosters',72)||!valid('injuries',12);
   const competitive=policy.competitive(c);
   const alternate=competitive?policy.select({...c,sampleKind:'simulation_outcomes'}):null;
   const safer=alternate?.frequency>competitive?.frequency?alternate:null;
   const ladder=policy.ladder({market:c.market,samples:c.samples,sampleKind:'simulation_outcomes',side:c.side}),thresholds=ladder.filter(r=>r.frequency>=.12&&r.frequency<=.97||r.line===c.line).map(r=>r.line);if(!thresholds.includes(c.line))thresholds.push(c.line);if(competitive&&!thresholds.includes(competitive.line))thresholds.push(competitive.line);if(safer&&!thresholds.includes(safer.line))thresholds.push(safer.line);
-  return {...cards.nba(c,thresholds,{now,sourceUpdatedAt:times.injuries,startsAt:c.game?.date,maxAgeMs:tip-now<=90*60000?15*60000:12*3600000,stale}),competitive,safer};
+  return {...cards.nba(c,thresholds,{now,sourceUpdatedAt:times.injuries,startsAt:c.game?.date,maxAgeMs:12*3600000,stale}),competitive,safer};
  }
  function create({getCandidates,quickSlip,now=Date.now,document,bookComparison=null,opportunityEvidence,runOpportunity}){
   const rows=new Map(),chosen=new Map();let sourceKey='';

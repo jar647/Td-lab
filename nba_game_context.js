@@ -3,18 +3,18 @@
 'use strict';const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function fresh(time,now,hours){const t=Date.parse(time);return Number.isFinite(t)&&t<=now&&now-t<=hours*3600000;}
 // Expected starting fives are pregame research evidence, not confirmed availability.
-// Keep the 15-minute requirement inside 90 minutes of tipoff, and never use
-// an aged confirmed lineup to override current injury reports.
+// Use the same six-hour lineup window until tipoff. Older confirmed fives
+// become projected role evidence only; never use them to override current injuries.
 function lineup(context,game,now){
  const g=context?.games?.[String(game.id)],tip=Date.parse(game.date),observed=Date.parse(g?.observed_at),source=context?.sources?.lineups;
  if(!g||g.tipoff!==game.date||!Number.isFinite(tip)||tip<=now||!Number.isFinite(observed)||observed>now||observed>=tip||(source?.status&&source.status!=='ok'))return null;
  if(fresh(source?.retrieved_at,now,.25)&&fresh(g.observed_at,now,.25))return g;
- if(tip-now<=90*60000||!fresh(source?.retrieved_at,now,6)||!fresh(g.observed_at,now,6))return null;
+ if(!fresh(source?.retrieved_at,now,6)||!fresh(g.observed_at,now,6))return null;
  const teams={};
  for(const team of [game.home,game.away]){
   const t=g.teams?.[team];
-  if(!['EXPECTED','PROJECTED'].includes(t?.status)||!Array.isArray(t.starters)||t.starters.length!==5||t.starters.some(p=>!norm(p?.name))||new Set(t.starters.map(p=>norm(p.name))).size!==5)return null;
-  teams[team]={...t,roster:[]}; // No old inactivity or confirmation overrides.
+  if(!['EXPECTED','PROJECTED','CONFIRMED'].includes(t?.status)||!Array.isArray(t.starters)||t.starters.length!==5||t.starters.some(p=>!norm(p?.name))||new Set(t.starters.map(p=>norm(p.name))).size!==5)return null;
+  teams[team]={...t,status:t.status==='CONFIRMED'?'PROJECTED':t.status,roster:[]}; // No old inactivity or confirmation overrides.
  }
  return {...g,teams};
 }

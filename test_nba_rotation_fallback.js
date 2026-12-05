@@ -49,7 +49,7 @@ try{
  assert.throws(()=>engine.nbaGame({...game,date:new Date(now-1).toISOString()},feed,optIn),/closed after tipoff/);
  assert.throws(()=>engine.nbaGame(game,feed,{...optIn,injuries:{...injuries,generated_at:new Date(now-13*3600000).toISOString()}}),/Fresh game, injury and roster feeds/);
  const nearTip={...game,date:new Date(now+60*60000).toISOString()},oldAvailability={...injuries,generated_at:new Date(now-16*60000).toISOString()};
- assert.throws(()=>engine.nbaGame(nearTip,feed,{...optIn,injuries:oldAvailability}),/within 15 minutes/);
+ const lateModel=engine.nbaGame(nearTip,feed,{...optIn,injuries:oldAvailability});assert.ok(lateModel.rotationFallback,'Normal-age injury evidence may build a late pregame model, without inventing supported player props');
 
  const confirmed={sources:{lineups:{retrieved_at:stamp}},games:{[game.id]:{tipoff:game.date,observed_at:stamp,teams:{Home:{status:'CONFIRMED',starters:players('Home').slice(0,5)}}}}};
  const conflicting={...injuries,injuries:[...injuries.injuries,{player_id:'Home-0',player:'Home Player 0',status:'OUT'}]};
