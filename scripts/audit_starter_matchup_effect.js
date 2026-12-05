@@ -26,9 +26,36 @@ function baseline(history,id,team,market,projectedMinutes){
  const v=projectedMinutes*(used.length>=6?.7*rate(used)+.3*rate(used.slice(0,5)):rate(used));
  return {v,position:pos(rows[0]||{}),basis:starts.length>=5?'starts':'appearances',n:used.length};
 }
+// Earlier opposing player performance relative to their own pregame rates.
+// Actual minutes are used ONLY for completed historical defensive observations,
+// not for the forecast target. This separates opponent effect from opponent talent.
+function residualSample(g,defender,position,market,records,cache){
+ const key=[g.id,defender,position,market].join('|');
+ if(cache.has(key))return cache.get(key);
+ const attacker=g.home===defender?g.away:g.home,earlier=records.filter(x=>Date.parse(x.date)+4*3600000<=Date.parse(g.date));
+ const active=(g.players||[]).filter(p=>p.team===attacker&&pos(p)===position&&minutes(p)>0);
+ let expected=0,observed=0,covered=0,total=0;
+ for(const p of active){
+  const m=minutes(p),v=count(p,market);total+=m;
+  if(v===null)continue;
+  const e=baseline(earlier,String(p.id),attacker,market,m);
+  if(!e)continue;
+  covered+=m;expected+=e.v;observed+=v;
+ }
+ const sample=total>0&&covered/total>=.70&&expected>0?{observed,expected,covered}:null;
+ cache.set(key,sample);return sample;
+}
+function residualProjection(base,opponent,position,market,history,records,cache){
+ const samples=history.filter(g=>[g.home,g.away].includes(opponent)).slice(0,10).map(g=>residualSample(g,opponent,position,market,records,cache)).filter(Boolean);
+ if(samples.length<5)return null;
+ const observed=samples.reduce((n,x)=>n+x.observed,0),expected=samples.reduce((n,x)=>n+x.expected,0);
+ if(!(expected>0))return null;
+ const raw=observed/expected,shrunk=1+(raw-1)*samples.length/(samples.length+8);
+ return {...matchup.matchupProjection(base,shrunk,1),samples:samples.length,rawRatio:raw};
+}
 function metrics(rows,field){const a=rows.map(r=>r[field]-r.actual);return {n:a.length,bias:mean(a),mae:mean(a.map(Math.abs)),rmse:a.length?Math.sqrt(mean(a.map(v=>v*v))):null};}
 function compare(feed){
- const records=engine.records(feed,Date.parse(feed.generated_at)),targets=records.slice(0,64),rows=[],excluded={missingActual:0,history:0,position:0,defense:0};
+ const records=engine.records(feed,Date.parse(feed.generated_at)),targets=records.slice(0,64),rows=[],cache=new Map(),excluded={missingActual:0,history:0,position:0,defense:0,residualDefense:0};
  for(const g of targets){
   const cutoff=Date.parse(g.date)-4*3600000,history=records.filter(x=>Date.parse(x.date)<=cutoff);
   const picks=starter.predictGame(g,feed.games).filter(r=>r.projected_role==='starter');
@@ -46,7 +73,9 @@ function compare(feed){
     if(samples.length<5||league.length<30||!(reference>0)){excluded.defense++;continue;}
     const shrunk=reference+(allowed-reference)*samples.length/(samples.length+8);
     const estimate=matchup.matchupProjection(base.v,shrunk,reference);
-    rows.push({game:g.id,player:p.player_id,position:base.position,market,actual:value,baseline:base.v,adjusted:estimate.projected,allowanceRatio:shrunk/reference,rawAllowance:allowed,reference,minutes:p.projected_minutes,historyBasis:base.basis});
+    const residual=residualProjection(base.v,opponent,base.position,market,history,records,cache);
+    if(!residual)excluded.residualDefense++;
+    rows.push({residual:residual?.projected??null,residualRatio:residual?.ratio??null,residualGames:residual?.samples??0,game:g.id,player:p.player_id,position:base.position,market,actual:value,baseline:base.v,adjusted:estimate.projected,allowanceRatio:shrunk/reference,rawAllowance:allowed,reference,minutes:p.projected_minutes,historyBasis:base.basis});
    }
   }
  }
@@ -54,7 +83,8 @@ function compare(feed){
  for(const market of Object.keys(FIELDS)){
   const r=rows.filter(x=>x.market===market);
   const measure=rs=>({baseline:metrics(rs,'baseline'),adjusted:metrics(rs,'adjusted')});
-  summary[market]={all:measure(r),favorable:measure(r.filter(x=>x.allowanceRatio>1)),unfavorable:measure(r.filter(x=>x.allowanceRatio<1)),byPosition:Object.fromEntries(['G','F','C'].map(p=>[p,measure(r.filter(x=>x.position===p))]))};
+  const residualRows=r.filter(x=>Number.isFinite(x.residual));
+  summary[market]={residualPaired:{baseline:metrics(residualRows,'baseline'),raw:metrics(residualRows,'adjusted'),residual:metrics(residualRows,'residual'),favorable:{baseline:metrics(residualRows.filter(x=>x.residualRatio>1),'baseline'),residual:metrics(residualRows.filter(x=>x.residualRatio>1),'residual')}},all:measure(r),favorable:measure(r.filter(x=>x.allowanceRatio>1)),unfavorable:measure(r.filter(x=>x.allowanceRatio<1)),byPosition:Object.fromEntries(['G','F','C'].map(p=>[p,measure(r.filter(x=>x.position===p))]))};
  }
  return {status:'DEVELOPMENT_ONLY',games:targets.length,scope:'pregame projected starters, observed positive minutes; G/F/C only',excluded,summary,rows};
 }
