@@ -19,7 +19,7 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistri
  if(!Number.isFinite(cutoff))throw Error('Feed timestamp missing');
  const availability=new Map(snapshots.map(row=>[String(row.game_id),row]));
  const selected=api.records(feed,cutoff).filter(g=>!snapshots.length||availability.has(String(g.id))).slice(offset,offset+games);
- const observations=[],teamRows=[],failures=[];
+ const observations=[],teamRows=[],failures=[],attribution={rebounds:[],assists:[]};
  for(const game of selected){
   try{
    const {id,date,home,away,season_type}=game;
@@ -60,6 +60,21 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistri
     const actual=game.home===team?game.h:game.a;
     const simulated=result.players.filter(p=>p.team===team);
     const audit=result.reboundAudit?.[team];
+    const actualPlayers=game.players.filter(p=>p.team===team&&!p.didNotPlay&&minutes(p)>0);
+    const projectedPlayers=new Map(simulated.map(p=>[String(p.id),p]));
+    const recordedPlayers=new Map(actualPlayers.map(p=>[String(p.id),p]));
+    for(const [market,stat] of [['rebounds','REB'],['assists','AST']]){
+     if(actualPlayers.some(p=>!Number.isFinite(Number(p.stats[stat]))))continue;
+     const predictedTotal=simulated.reduce((sum,p)=>sum+p[market],0);
+     const actualTotal=actualPlayers.reduce((sum,p)=>sum+Number(p.stats[stat]),0);
+     if(predictedTotal<=0||actualTotal<=0)continue;
+     for(const id of new Set([...projectedPlayers.keys(),...recordedPlayers.keys()])){
+      const predicted=projectedPlayers.get(id)?.[market]??0;
+      const observed=Number(recordedPlayers.get(id)?.stats[stat]??0);
+      const fixedVolume=predicted/predictedTotal*actualTotal;
+      attribution[market].push({volume:predicted-fixedVolume,share:fixedVolume-observed,total:predicted-observed});
+     }
+    }
     const participants=new Set(game.players.filter(p=>p.team===team&&!p.didNotPlay&&minutes(p)>0).map(p=>String(p.id)));
     teamRows.push({team,game:game.id,rebounds:simulated.reduce((s,p)=>s+p.rebounds,0)-(actual.orb+actual.drb),
      nonparticipantMinutes:simulated.reduce((s,p)=>s+(participants.has(String(p.id))?0:p.minutes),0),
@@ -82,6 +97,8 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistri
  return {status:'RESEARCH_ONLY',version:api.VERSION,sourceGeneratedAt:feed.generated_at,researchDistribution,requestedGames:games,gameIds:selected.map(g=>String(g.id)),draws,offset,failures,...(includeObservations?{observations}:{}),
   limitations:[snapshots.length?'Dated absence reports only. Historical rosters, starters and minute caps unavailable':'No archived injury or roster snapshots','Conditional on observed appearances; not an availability forecast','Oracle-minute metrics are postgame diagnostics only','No sportsbook inputs or line probability validation'],
   all:segment(observations),starters:segment(observations.filter(r=>r.starter)),bench:segment(observations.filter(r=>!r.starter)),highMinutes:segment(observations.filter(r=>r.actualMinutes>=20)),
+  attribution:Object.fromEntries(Object.entries(attribution).map(([market,rows])=>[market,
+   Object.fromEntries(['volume','share','total'].map(key=>[key,summary(rows.map(row=>row[key]))]))])),
   teams:{meanNonparticipantMinutes:avg(teamRows.map(r=>r.nonparticipantMinutes)),assists:summary(teamRows.map(r=>r.assists)),rebounds:summary(teamRows.map(r=>r.rebounds)),misses:summary(teamRows.map(r=>r.misses).filter(Number.isFinite)),maxMinuteBudgetError:teamRows.length?Math.max(...teamRows.map(r=>Math.abs(r.minuteBudgetError))):null}};
 }
 module.exports={evaluate};
@@ -89,7 +106,7 @@ if(require.main===module){
  const file=process.argv[2]||path.join(__dirname,'../data/nba_games.json');
  const feed=JSON.parse(fs.readFileSync(file,'utf8'));
  const config={games:Number(process.argv[3]||32),draws:Number(process.argv[4]||1000),offset:Number(process.argv[5]||0)};
- const variants={baseline:{},matchedRotation:{matchedRotation:true},noBlowout:{noBlowoutRotation:true},combined:{matchedRotation:true,noBlowoutRotation:true}};
+ const variants={baseline:{},tieredRotation:{tieredRotation:true},matchedRotation:{matchedRotation:true},noBlowout:{noBlowoutRotation:true},combined:{matchedRotation:true,noBlowoutRotation:true}};
  const mode=process.argv[6]||'baseline';
  if(process.argv[7])config.snapshots=JSON.parse(fs.readFileSync(process.argv[7],'utf8')).snapshots;
  if(mode==='compare'){
