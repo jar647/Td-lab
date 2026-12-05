@@ -1,0 +1,54 @@
+name: LeakLine strict release benchmark
+on:
+  push:
+    branches: [leakline-possession-validation]
+    paths:
+      - '.github/workflows/leakline-strict-release-benchmark.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  strict-legacy-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reproduce existing strict legacy gate for candidate (no publish)
+        run: |
+          set -euo pipefail
+          # Use the production audit and comparator byte-for-byte, not modified candidate versions.
+          git show 8b713826147a41a26de4ae51398f12ccad406d98:scripts/audit_nba_projections.js > scripts/strict_release_audit.js
+          git show 8b713826147a41a26de4ae51398f12ccad406d98:scripts/compare_nba_projection_audits.js > scripts/strict_release_compare.js
+          mkdir -p "$RUNNER_TEMP/legacy" "$RUNNER_TEMP/production"
+          for f in nba_possession_engine.js nba_game_context.js; do
+            git show "ded8f5b275353e92f5228298c6e35da6255924dc:$f" > "$RUNNER_TEMP/legacy/$f"
+            git show "8b713826147a41a26de4ae51398f12ccad406d98:$f" > "$RUNNER_TEMP/production/$f"
+          done
+          timeout 240 python -u nba_feed.py
+          python -m unittest -v test_nba_contracts.NBAContracts.test_feed
+          sha256sum data/nba_games.json
+          node scripts/strict_release_audit.js "$RUNNER_TEMP/legacy/nba_possession_engine.js" "$RUNNER_TEMP/legacy.json"
+          node scripts/strict_release_audit.js "$RUNNER_TEMP/production/nba_possession_engine.js" "$RUNNER_TEMP/production.json"
+          node scripts/strict_release_audit.js "$GITHUB_WORKSPACE/nba_possession_engine.js" "$RUNNER_TEMP/candidate.json"
+          node <<'NODE'
+          const fs=require('node:fs'),{compare}=require('./scripts/strict_release_compare');
+          const read=n=>JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/'+n+'.json'));
+          const diagnostic=compare(read('legacy'),read('production'));
+          fs.writeFileSync('production-legacy-diagnostic.json',JSON.stringify(diagnostic,null,2));
+          NODE
+          node scripts/strict_release_compare.js "$RUNNER_TEMP/legacy.json" "$RUNNER_TEMP/candidate.json" candidate-strict-gate.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: strict-release-benchmark
+          path: |
+            candidate-strict-gate.json
+            production-legacy-diagnostic.json
