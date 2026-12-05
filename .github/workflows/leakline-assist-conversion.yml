@@ -1,0 +1,87 @@
+name: LeakLine assist conversion experiment
+on:
+  push:
+    branches: [leakline-possession-validation]
+    paths:
+      - 'scripts/audit_assist_conversion.js'
+      - '.github/workflows/leakline-assist-conversion.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [control, conversion, opponent]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 389b5f295e9c76c7df6decac77bbee366e509d0f
+          path: frozen
+      - name: Apply isolated research-only conversion variant
+        if: matrix.mode != 'control'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('nba_possession_engine.js')
+          s=p.read_text()
+          old="assist:clamp(t.assist*weighted('ast')/Math.max(1,t.historicalAst),.2,.85)"
+          new="assist:clamp(t.assist,.2,.85)"
+          assert s.count(old)==1
+          p.write_text(s.replace(old,new))
+          PY
+      - name: Replay same 64 development games
+        run: node scripts/audit_assist_conversion.js frozen/data/nba_games.json result "${{ matrix.mode }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assist-${{ matrix.mode }}
+          path: result/report.json
+  compare:
+    needs: replay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 389b5f295e9c76c7df6decac77bbee366e509d0f
+          path: frozen
+      - uses: actions/download-artifact@v4
+        with:
+          name: assist-control
+          path: control
+      - uses: actions/download-artifact@v4
+        with:
+          name: assist-conversion
+          path: conversion
+      - uses: actions/download-artifact@v4
+        with:
+          name: assist-opponent
+          path: opponent
+      - name: Compare exact projected starter cohorts
+        run: |
+          node scripts/challenger_starter_average.js frozen/data/nba_games.json starters.json
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),{combine}=require('./scripts/compare_leakline_paired');
+          const key=r=>JSON.stringify([String(r.game_id),String(r.player_id)]);
+          const ids=new Set(require('./starters.json').filter(r=>r.projected_role==='starter').map(key));assert.equal(ids.size,640);
+          const models=['control','conversion','opponent'].map(d=>JSON.parse(fs.readFileSync(d+'/report.json','utf8')));
+          for(const m of models)m.labels=m.labels.filter(l=>ids.has(key(l)));
+          const a=combine(models[0],models[1]),b=combine(models[0],models[2]);assert.deepEqual(a.pairedKeys,b.pairedKeys);assert(a.pairedCount>=500);
+          const metrics=Object.fromEntries(Object.keys(a.all).map(k=>[k,{control:a.all[k].main,conversion:a.all[k].draft,opponent:b.all[k].draft,last10:a.all[k].last10}]));
+          const report={status:'DEVELOPMENT_ONLY',n:a.pairedCount,metrics,limitations:'Previously explored historical cohort; no independent confirmation. The opponent variant is a team assisted-make fraction adjustment, not observed potential assists.'};
+          console.log(JSON.stringify(report,null,2));fs.writeFileSync('assist-comparison.json',JSON.stringify(report,null,2));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assist-comparison
+          path: assist-comparison.json
