@@ -69,6 +69,8 @@
      const starterGames=Number.isInteger(p.roleMinutes?.starterGames)&&p.roleMinutes.starterGames>=0?p.roleMinutes.starterGames:0;
      const starterMinutes=finite(p.roleMinutes?.starter)?p.roleMinutes.starter:null;
      const starterSupport=starterGames>=3&&starterMinutes!==null&&low<=Math.min(40,starterMinutes+2);
+     // Starter-only prop research; all rotation players still contribute to team opportunity.
+     if(p.starting!==true)holdReasons.push('Starter-only prop policy: player is not in the supported projected starting five');
      if(p.pending||!supportedStatus(p.status))holdReasons.push('Current availability is uncertain; no participation probability is assumed');
      if(history.length<MIN_HISTORY)holdReasons.push('At least five supported prior appearances are required for prop role evidence');
      if(!finite(low)||!finite(high)||low<MIN_MINUTES)holdReasons.push('Conservative supported minutes are below 20');
