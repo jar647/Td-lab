@@ -33,6 +33,13 @@ for(const share of [0,.15,.4,.75,1]){
 }
 assert.equal(p.zoneCentered(.54,null,.52,.4,'rim'),.54);
 assert.equal(p.zoneCentered(.54,.78,.52,.4,null),.54);
+// Opponent defensive rebounding must influence the contested glass.
+assert.equal(p.offensiveReboundProbability({orb:.24},{allowOrb:.32}),.28);
+assert.equal(p.offensiveReboundProbability({orb:.24},{allowOrb:null}),.24);
+assert.equal(p.offensiveReboundProbability({orb:.24},{}),.24);
+const retainedFTDefault=p.draws(model,1000,81,{collectReboundAudit:true});
+const retainedFTExplicit=p.draws(model,1000,81,{collectReboundAudit:true,researchDistribution:{continueAfterFTRebound:true}});
+assert.deepEqual(retainedFTDefault,retainedFTExplicit,'Live draws retain possession after a recovered final free throw');
 const d=p.draws(model,1000,77),repeat=p.draws(model,1000,77);assert.deepEqual(d,repeat);assert.ok(d.home.every((x,i)=>Number.isInteger(x)&&x!==d.away[i]));
 const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
 for(const [team,scores]of [[game.home,d.home],[game.away,d.away]]){assert.ok(Math.abs(d.players.filter(x=>x.team===team).reduce((s,x)=>s+x.points,0)-avg(scores))<1e-7);assert.ok(Math.abs(d.players.filter(x=>x.team===team).reduce((s,x)=>s+x.minutes,0)-(240+25*d.overtimePeriods))<1e-6);}
