@@ -1,6 +1,6 @@
 /* Use the existing game-first engine off the UI thread. No separate simulation. */
 'use strict';
-importScripts('./nba_game_context.js?v=nba-sim-availability-1',
+importScripts('./nba_game_context.js?v=leakline-lineup-window-v1',
  './nba_possession_engine.js?v=leakline-release-231-cache-v1',
  './nba_prop_evidence.js?v=leakline-release-231-cache-v1',
  './nba_prop_lines.js?v=nba-weighted-parlay-v1',
