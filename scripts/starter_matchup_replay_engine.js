@@ -29,7 +29,17 @@ function selfTest(){
  assert.equal(matchup.matchupProjection(8,8,8).projected,8);
  assert.equal(matchup.matchupProjection(8,6,8).projected,7.5);
  assert.equal(matchup.matchupProjection(8,12,0),null);
- console.log('8 starter-first and matchup projection fixtures passed');
+ const historical=Array.from({length:12},(_,i)=>({starter:true,minutes:40+i%3}));
+ const evidence=engine.starterMinuteEvidence([{starter:false,minutes:8},...historical]);
+ assert.equal(evidence.games,12);assert.equal(evidence.last5,40.8);assert.equal(evidence.last10,40.9);
+ const long=players.map(p=>p.id==='1'?{...p,starterMinuteHistory:historical}:p);
+ const uncapped=engine.starterFirstMinutes(long,Object.fromEntries(long.map(p=>[p.id,12])));
+ assert.equal(uncapped['1'],40.9);
+ const weights={...uncapped,'1':43};
+ const sampled=engine.starterFirstMinutes(long,weights,true);
+ assert.equal(sampled['1'],43);
+ assert(Math.abs(Object.values(sampled).reduce((s,x)=>s+x,0)-240)<1e-8);
+ console.log('14 starter-first and matchup projection fixtures passed');
 }
 if(require.main===module)selfTest();
 module.exports={...engine,build,selfTest};
