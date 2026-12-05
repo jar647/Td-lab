@@ -20,6 +20,14 @@ function productionProjection(rows,market,projectedMinutes){
  const long=perMinute(known),recent=perMinute(known.slice(0,5));
  return projectedMinutes*(known.length>=6?.7*long+.3*recent:long);
 }
+// Research point estimate only. Apply a single conservative positional
+// allowance adjustment to starter-conditioned production, not to simulation
+// draws which already model the opposing team.
+function matchupProjection(base,allowed,reference){
+ if(!Number.isFinite(base)||base<0||!Number.isFinite(allowed)||allowed<0||!(reference>0))return null;
+ const ratio=allowed/reference,adjustment=Math.max(-.10,Math.min(.10,.25*(ratio-1)));
+ return {baseline:base,projected:base*(1+adjustment),ratio,adjustment,method:'starter_rate_with_shrunk_positional_allowance_v1',validated:false};
+}
 const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const clamp=(value,low=0,high=1)=>Math.max(low,Math.min(high,value));
 // Experimental dual-path score; weights require forward validation.
@@ -146,13 +154,13 @@ function history(feed,cutoff,seasonStart,rosters,reuse){
  return value;
 }
 function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
- const cutoff=Math.min(Date.parse(game.date),now),year=new Date(game.date).getUTCFullYear()-(new Date(game.date).getUTCMonth()<9),seasonStart=Date.UTC(year,9,1);
+ const cutoff=Math.min(Date.parse(game.date),now)-COMPLETION_BUFFER_MS,year=new Date(game.date).getUTCFullYear()-(new Date(game.date).getUTCMonth()<9),seasonStart=Date.UTC(year,9,1);
  const prepared=history(feed,cutoff,seasonStart,rosters,options.reuseHistory===true),recent=prepared.recent,members=rosters?.teams||{},metadata=rosters?.players||{};
  const pos=p=>position(p.position)||position(metadata[String(p.id)]?.position);
  const profiles=new Map(),teamHistory=new Map();
  for(const prior of recent){for(const team of [prior.home,prior.away]){if(!teamHistory.has(team))teamHistory.set(team,[]);teamHistory.get(team).push(prior)}
   for(const p of prior.players||[]){const stats=recorded(p),primary=pos(p);if(!stats||!primary||!Array.isArray(members[p.team])||!members[p.team].map(String).includes(String(p.id)))continue;
-   const id=String(p.id);if(!profiles.has(id))profiles.set(id,{id,name:p.name,team:p.team,position:primary,rows:[]});const row=profiles.get(id);if(row.team!==p.team||row.rows.length>=10)continue;row.rows.push({...stats,date:prior.date,home:p.team===prior.home});}}
+   const id=String(p.id);if(!profiles.has(id))profiles.set(id,{id,name:p.name,team:p.team,position:primary,rows:[]});const row=profiles.get(id);if(row.team!==p.team||row.rows.length>=10)continue;row.rows.push({...stats,starter:p.starter===true,date:prior.date,home:p.team===prior.home});}}
  const {evidence}=prepared,{defense,coverage}=evidence;
  const roleEvidence=roleAPI&&typeof roleAPI.analyze==='function'?roleAPI.analyze(game,feed,rosters,injuries,now,options):{ready:false,reason:'Supported rotation evidence is unavailable.',players:{}};
  const roles=roleEvidence.players||{};
@@ -223,16 +231,20 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
     const earlierAverage=avg(history.slice(5)),recentForm=earlierAverage>0?side==='under'?clamp((earlierAverage/Math.max(.1,playerAverage))/1.2):clamp((playerAverage/earlierAverage)/1.2):.5;
     const exposureAverage=rows=>avg(rows.map(r=>r.positionMinutes[primary]*r.pace/48));
     const leagueExposure=exposureAverage(leagueSample),opponentExposure=exposureAverage(marketSample);
-    const projectedProduction=productionProjection(observedRows,market,role.projectedMinutes);
+    const starterRows=observedRows.filter(r=>r.starter===true);
+    const productionRows=starterRows.length>=5?starterRows:observedRows;
+    const starterBaseline=productionProjection(productionRows,market,role.projectedMinutes);
+    const matchupEstimate=matchupProjection(starterBaseline,shrunk,adjustedReference);
+    const projectedProduction=matchupEstimate?.projected??null;
     if(projectedProduction===null||!(peerProduction>0))continue;
-    const rating=matchupFirstScore({production:projectedProduction/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays});
+    const rating=matchupFirstScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays});
     if(!rating)continue;
     const researchScore=rating.score,matchupRating={side,...rating};
     const selected=lineAPI?.select?.({market,side,samples,sampleKind:role.sampleKind||'role_adjusted_history'});
     if(!selected?.available||!Number.isFinite(selected.milestone)||!Number.isFinite(selected.line))continue;
     const threshold=selected.milestone;
     candidates.push({side,key:[game.id,player.id,market,...(side==='under'?['under']:[])].join('|'),game,playerId:player.id,name:player.name,team:attacking,opponent,position:primary,market,
-     history,playerAverage,peerAverage,projectedProduction,peerProduction,productionBasis:'70% available history per minute + 30% last five per minute, scaled to supported role minutes (at least six games for blend)',peerMinutes,peerPlayers:peers.length,recentMinutes,projectedMinutes:role.projectedMinutes,restDays,backToBack,venueAverage,venueGames:venueRows.length,paceEstimate,
+     history,playerAverage,peerAverage,projectedProduction,starterBaseline,matchupEstimate,starterHistoryGames:starterRows.length,peerProduction,productionBasis:'Starter-conditioned observed production per minute when at least five starts are available; otherwise supported appearance history. One bounded shrunk positional adjustment; unvalidated research estimate.',peerMinutes,peerPlayers:peers.length,recentMinutes,projectedMinutes:role.projectedMinutes,restDays,backToBack,venueAverage,venueGames:venueRows.length,paceEstimate,
      researchScore,matchupRating,status,baseline:threshold,recommendedOverLine:selected.line,linePolicy:selected.policy,selectedLineEvidence:selected,roleEvidence:role,
      opportunityRelativeToPeers:opportunityRatio,opportunityBasis:'Observed shooting attempts; minutes-adjusted recorded assists, rebounds, steals and blocks are role proxies, not official tracking chances.',
      last5:rate(history,threshold,5),last10:rate(history,threshold,10),thresholds:[...new Set([...thresholds(history,market),threshold])].sort((a,b)=>a-b),
@@ -253,5 +265,5 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
   roleSummary:{ready:roleEvidence.ready===true,reason:roleEvidence.reason||null,heldPlayers:Object.values(roles).filter(r=>r.eligible!==true).length},roleEvidence,
   method:'ESPN primary positions with verified box-score possessions and positional minutes. Defensive rates are normalized per 100 possessions and 48 positional minutes, adjusted for supported earlier opponent production and shrunk toward league average. Raw per-game totals remain descriptive. Shared rotation evidence supplies minutes and observed opportunity proxies; unknown official tracking is not invented. Recorded hit rates are historical; role-adjusted line samples are not observed hits or calibrated probabilities.'};
 }
-return {matchupFirstScore,nflStyleScore,productionProjection,dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence};
+return {matchupFirstScore,nflStyleScore,productionProjection,matchupProjection,dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence};
 });
