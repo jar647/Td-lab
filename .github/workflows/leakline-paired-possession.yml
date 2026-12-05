@@ -9,6 +9,8 @@ on:
       - 'scripts/challenger_starter_average.js'
       - 'scripts/audit_leakline_starter_scope.js'
       - 'nba_prop_evidence.js'
+      - 'nba_game_first.js'
+      - 'nba.html'
       - 'nba_possession_engine.js'
       - 'nba_matchup_discovery.js'
       - 'scripts/starter_matchup_replay_engine.js'
@@ -112,6 +114,8 @@ jobs:
       - name: Validate starter-only scope
         run: |
           node --check nba_prop_evidence.js
+          node --check nba_game_first.js
+          node -e 'const fs=require("node:fs"),vm=require("node:vm");for(const m of fs.readFileSync("nba.html","utf8").matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)){if(!/\\bsrc\\s*=/.test(m[1]))new vm.Script(m[2]);}console.log("NBA inline script syntax passed")'
           node scripts/audit_leakline_starter_scope.js starter_predictions.json paired-draft/labels.json paired-main/predictions.json paired-draft/predictions.json challenger_predictions.json starter_scope.json
       - uses: actions/upload-artifact@v4
         with:
