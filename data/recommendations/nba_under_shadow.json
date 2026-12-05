@@ -2172,12 +2172,74 @@
       "capturedAt": "2026-12-04T09:15:18.748Z",
       "result": "pending",
       "frozen": true
+    },
+    {
+      "key": "401909452|4065648|threes|under-shadow",
+      "gameId": "401909452",
+      "game": {
+        "id": "401909452",
+        "date": "2026-12-06T00:30Z",
+        "status": "STATUS_SCHEDULED",
+        "season_type": 2,
+        "home": "Detroit Pistons",
+        "away": "Boston Celtics",
+        "players": []
+      },
+      "startsAt": "2026-12-06T00:30Z",
+      "playerId": "4065648",
+      "player": "Jayson Tatum",
+      "team": "Boston Celtics",
+      "opponent": "Detroit Pistons",
+      "position": "PF",
+      "market": "threes",
+      "side": "under",
+      "score": 82,
+      "line": 3.5,
+      "projection": 2.143,
+      "recordedBaseline": 2.727272727272727,
+      "simulatedFrequency": 0.831,
+      "simulatedRuns": 1000,
+      "sourceTimestamps": {
+        "games": "2026-12-04T21:36:03.974313+00:00",
+        "injuries": "2026-12-05T08:00:26.044831+00:00",
+        "rosters": "2026-12-04T21:36:08.700926+00:00"
+      },
+      "sampleDepth": 7,
+      "factors": [
+        {
+          "label": "Opponent suppression by position (shrunk and schedule-adjusted)",
+          "points": 29,
+          "max": 40
+        },
+        {
+          "label": "Supported and stable minutes",
+          "points": 25,
+          "max": 25
+        },
+        {
+          "label": "Simulated projection below recorded player baseline",
+          "points": 17,
+          "max": 20
+        },
+        {
+          "label": "Verified player and opponent samples",
+          "points": 11,
+          "max": 15
+        }
+      ],
+      "studyOnly": true,
+      "priceVerified": false,
+      "probabilityCalibrated": false,
+      "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
+      "capturedAt": "2026-12-05T08:06:10.062Z",
+      "result": "pending",
+      "frozen": true
     }
   ],
   "summary": {
-    "captured": 34,
+    "captured": 35,
     "graded": 31,
-    "pending": 1,
+    "pending": 2,
     "void": 2,
     "probabilitiesCalibrated": false,
     "betReady": false,
