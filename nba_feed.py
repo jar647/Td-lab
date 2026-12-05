@@ -14,6 +14,7 @@ games=[]
 seen_events=set()
 scoreboards_ok=0
 failed_dates=[]
+invalid_active=[]
 reused=0
 previous={}
 if OUT.exists():
@@ -37,13 +38,20 @@ for delta in range(-35,4):
  scoreboards_ok+=1
  for event in board.get("events",[]):
   if event.get("id") in seen_events:continue
-  seen_events.add(event.get("id"))
   competition=(event.get("competitions") or [{}])[0]
   teams=competition.get("competitors",[])
-  if len(teams)!=2:continue
   status=event.get("status",{}).get("type",{}).get("name","")
+  if len(teams)!=2:
+   print("Skipped event without two competitors",event.get("id"),status)
+   if status in ("STATUS_FINAL","STATUS_IN_PROGRESS"):invalid_active.append(str(event.get("id")))
+   continue
   season_type=(event.get("season") or {}).get("type")
   game={"id":event["id"],"date":event.get("date"),"status":status,"season_type":season_type,"home":next((x["team"]["displayName"] for x in teams if x.get("homeAway")=="home"),""),"away":next((x["team"]["displayName"] for x in teams if x.get("homeAway")=="away"),""),"players":[]}
+  if not game["home"] or not game["away"] or game["home"]==game["away"]:
+   print("Skipped unresolved team pairing",game["id"],status,repr(game["home"]),repr(game["away"]))
+   if status in ("STATUS_FINAL","STATUS_IN_PROGRESS"):invalid_active.append(str(game["id"]))
+   continue
+  seen_events.add(event["id"])
   old=previous.get(str(game["id"]))
   # Completed historical box scores are immutable for ordinary refreshes.
   # Refetch recent finals to capture scorer corrections and newly completed games.
@@ -115,7 +123,7 @@ for old in previous.values():
    unresolved.append(str(old["id"]))
 incomplete=[str(g["id"]) for g in games if g.get("status")=="STATUS_FINAL" and g.get("season_type")==2 and not complete_final(g)]
 print("Reused complete historical finals",reused,"recent scoreboard failures",[x for x in failed_dates if x>=-2],"unresolved overdue games",unresolved,"incomplete finals",incomplete)
-if any(x>=-2 for x in failed_dates) or unresolved or incomplete:
+if any(x>=-2 for x in failed_dates) or unresolved or incomplete or invalid_active:
  print("NBA feed incomplete: retaining last published feed instead of stamping stale or incomplete data as fresh",file=sys.stderr)
  sys.exit(1)
 if scoreboards_ok==0 or not games:
