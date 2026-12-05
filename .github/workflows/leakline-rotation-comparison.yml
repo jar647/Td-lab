@@ -17,17 +17,35 @@ jobs:
       fail-fast: false
       matrix:
         offset: [0, 32]
-        variant: [starterAbsenceProxyControl, starterAbsenceProxy]
+        variant: [mainReference, starterAbsenceProxyControl, starterAbsenceProxy]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check out pinned main reference
+        if: matrix.variant == 'mainReference'
+        uses: actions/checkout@v4
+        with:
+          ref: a959730adcd156ff96cc02a91548538ba698bfd2
+          path: main-reference
       - name: Validate starter-absence fixtures
         run: node scripts/audit_leakline_projections.js --self-test-starter-absence
       - name: Run chronological replay
         run: |
-          node scripts/audit_leakline_projections.js data/nba_games.json 32 1000 ${{ matrix.offset }} ${{ matrix.variant }} > result.json
+          if [ '${{ matrix.variant }}' = 'mainReference' ]; then
+            node - '${{ matrix.offset }}' > result.json <<'NODE'
+          const fs=require('node:fs');
+          const audit=require('./scripts/audit_leakline_projections');
+          const engine=require('./main-reference/nba_possession_engine');
+          const feed=JSON.parse(fs.readFileSync('data/nba_games.json','utf8'));
+          const result=audit.evaluate(feed,{games:32,draws:1000,offset:Number(process.argv[2]),seed:6472026,researchDistribution:{measureStarterAbsenceProxy:true}},engine);
+          console.log(JSON.stringify(result,null,2));
+          if(result.failures.length||result.teams.maxMinuteBudgetError===null||result.teams.maxMinuteBudgetError>1e-6)process.exitCode=1;
+          NODE
+          else
+            node scripts/audit_leakline_projections.js data/nba_games.json 32 1000 ${{ matrix.offset }} ${{ matrix.variant }} > result.json
+          fi
       - name: Print metrics
         if: always()
         run: cat result.json
