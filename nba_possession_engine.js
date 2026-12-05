@@ -3,11 +3,17 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.CookNBAPossessions=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const contextAPI=typeof module==='object'&&module.exports?require('./nba_game_context.js'):globalThis.CookNBAGameContext;
-const VERSION='nba-possession-audit-v9-rotation-share',clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+const VERSION='nba-possession-audit-v10-centered-shot-zones',clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
 const finite=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x))?Number(x):null;
  const recordedCount=x=>{const n=finite(x);return Number.isInteger(n)&&n>=0?n:null;};
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const LEG_FIELDS={points:['points'],rebounds:['rebounds'],assists:['assists'],threes:['threes'],pra:['points','rebounds','assists'],pr:['points','rebounds'],pa:['points','assists'],ra:['rebounds','assists'],pointsrebounds:['points','rebounds'],pointsassists:['points','assists'],reboundsassists:['rebounds','assists'],steals:['steals'],blocks:['blocks'],stocks:['steals','blocks'],stealsblocks:['steals','blocks'],stlblk:['steals','blocks']};
+// Partial shot-location samples inform rim vs other-two contrast,
+// without replacing the independently observed aggregate box-score rate.
+function zoneCentered(base,rim,mid,share,zone){
+ if(zone!=='rim'&&zone!=='mid'||![base,rim,mid,share].every(Number.isFinite)||share<0||share>1)return base;
+ return base+(zone==='rim'?1-share:-share)*(rim-mid);
+}
 function min(p){const x=p.stats?.MIN;if(String(x).includes(':')){const [m,s]=String(x).split(':').map(Number);return m+s/60}return finite(x)}
 // Props use a longer-run baseline plus a recent-appearance rate, not a raw count average.
 function propRate(rows,count,useRecent=true){
@@ -205,7 +211,7 @@ function build(game,feed,injuries,rosters,now=Date.now(),options={}){
   if(players.some(p=>minutes[p.id]>p.baseline*1.4&&minutes[p.id]-p.baseline>6))warnings.push(team+': substantial rotation redistribution');
  }
  const allIds=Object.values(teams).flatMap(t=>t.players.map(p=>p.id));if(new Set(allIds).size!==allIds.length)throw Error('Player appears on both current rosters');
- const model={version:VERSION,game:{id:String(game.id),home:game.home,away:game.away,date:game.date},teams,league:L,pace:clamp((teams[game.home].pace+teams[game.away].pace+L.pace)/3,75,120),paceSamples:hist.map(g=>g.poss),uncertain,warnings,generatedAt:new Date(now).toISOString(),inputTimes:{games:feed.generated_at,injuries:injuries.generated_at,rosters:rosters.generated_at},historical:!!options.historical,limits:'Player rebounds are credited only on the historically estimated live-rebound share of misses; dead-ball/team rebounds are uncredited. Estimated possessions from shooting box scores, not play-by-play counts. Steals and blocks are heuristic credits from recorded player rates and the same modeled opponent turnovers and missed shots, not calibrated tracking outcomes. Shot-distance buckets are used only with verified play-description coverage; otherwise two/three-point splits are used. Tonight’s defensive assignments are not confirmed; historical exposure/defender tracking mixtures apply only with fresh sources. Optical tracking locations are unavailable. Rest, home-court and rotation effects are heuristic. Back-to-back venue-change is a small fatigue proxy; actual travel mileage and flight schedules are unavailable. Questionable participation is an equal-weight sensitivity scenario, not an injury probability. Uncalibrated.'};
+ const model={version:VERSION,game:{id:String(game.id),home:game.home,away:game.away,date:game.date},teams,league:L,pace:clamp((teams[game.home].pace+teams[game.away].pace+L.pace)/3,75,120),paceSamples:hist.map(g=>g.poss),uncertain,warnings,generatedAt:new Date(now).toISOString(),inputTimes:{games:feed.generated_at,injuries:injuries.generated_at,rosters:rosters.generated_at},historical:!!options.historical,limits:'Player rebounds are credited only on the historically estimated live-rebound share of misses; dead-ball/team rebounds are uncredited. Estimated possessions from shooting box scores, not play-by-play counts. Steals and blocks are heuristic credits from recorded player rates and the same modeled opponent turnovers and missed shots, not calibrated tracking outcomes. Shot-distance contrasts are centered on aggregate box-score shooting and defensive rates; otherwise two/three-point splits are used. Tonight’s defensive assignments are not confirmed; historical exposure/defender tracking mixtures apply only with fresh sources. Optical tracking locations are unavailable. Rest, home-court and rotation effects are heuristic. Back-to-back venue-change is a small fatigue proxy; actual travel mileage and flight schedules are unavailable. Questionable participation is an equal-weight sensitivity scenario, not an injury probability. Uncalibrated.'};
  if(uncertain.length)warnings.push('Questionable players: equal-weight in/out sensitivity, not confirmed participation');
  if(contextAPI&&!options.historical)contextAPI.apply(model,options.context,now);
  for(const team of Object.values(teams)){
@@ -286,7 +292,7 @@ function draws(model,count=10000,seed=6472026,options={}){
      if(!research?.continueAfterFTRebound||!retained)continue;
     }
     for(let attempt=0;attempt<5;attempt++){
-     const p=s.choices.fg();if(!p)break;const three=rng()<p.tpa/Math.max(.001,p.fga),zone=!three&&p.rimShare!==null&&d.rimDefense!==null&&d.midDefense!==null?(rng()<p.rimShare?'rim':'mid'):null,teamDefense=three?d.threeDefense:zone==='rim'?d.rimDefense:zone==='mid'?d.midDefense:d.twoDefense,tracked=s.matchupDeltas[p.id],defense=tracked===null?teamDefense:.8*teamDefense+.2*tracked,shooting=(three?p.three:zone==='rim'?p.rimFG:zone==='mid'?p.midFG:p.two)+defense,chance=clamp(shooting+s.heat+sharedHeat+context+(model.strengthAnchor?.shotOffsets?.[team]||0),.12,.85);
+     const p=s.choices.fg();if(!p)break;const three=rng()<p.tpa/Math.max(.001,p.fga),zone=!three&&p.rimShare!==null&&d.rimDefense!==null&&d.midDefense!==null?(rng()<p.rimShare?'rim':'mid'):null,teamDefense=three?d.threeDefense:zoneCentered(d.twoDefense,d.rimDefense,d.midDefense,p.rimShare,zone),tracked=s.matchupDeltas[p.id],defense=tracked===null?teamDefense:.8*teamDefense+.2*tracked,shooting=(three?p.three:zoneCentered(p.two,p.rimFG,p.midFG,p.rimShare,zone))+defense,chance=clamp(shooting+s.heat+sharedHeat+context+(model.strengthAnchor?.shotOffsets?.[team]||0),.12,.85);
      if(reboundAudit)reboundAudit[team].fga++;if(rng()<chance){const pts=three?3:2;s.stats[p.id].points+=pts;if(three)s.stats[p.id].threes++;s.score+=pts;if(rng()<s.assist){const helper=s.choices.ast[p.id]();if(helper)s.stats[helper.id].assists++}break;}
      s.missedFG++;if(reboundAudit)reboundAudit[team].missFG++;if(!rebound())break;
     }
@@ -348,6 +354,6 @@ function injurySensitivity(model,team,playerId,{count=1000,seed=6472026}={}){
  if(Math.abs(totalMinutes-240)>1e-5)throw Error('Replacement rotation minute budget failed');
  return {team,player:target.name,removedMinutes:originalMinutes,baselinePoints:before,withoutPoints:after,teamPointDelta:after-before,opponentPointDelta:oppAfter-oppBefore,replacementMinutes,draws:count,method:'Seed-paired simulated removal with reallocated rotation minutes; not a causal injury estimate or validated betting edge.',historicallyValidated:false};
 }
-return {VERSION,propRate,box,allocate,playerLimits,confirmedLimit,recentAbsenceFactor,records,build,draws,injurySensitivity};
+return {VERSION,zoneCentered,propRate,box,allocate,playerLimits,confirmedLimit,recentAbsenceFactor,records,build,draws,injurySensitivity};
 });
 
