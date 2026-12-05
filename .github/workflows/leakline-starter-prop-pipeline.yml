@@ -7,6 +7,7 @@ on:
       - 'nba_game_first.js'
       - 'nba_matchup_discovery.js'
       - 'data/nba_*.json'
+      - 'nba_feed.py'
       - 'test_nba_*.js'
       - 'tests/*nba*.js'
       - 'tests/leakline-*.js'
@@ -83,3 +84,39 @@ jobs:
           console.log(JSON.stringify({status:ready?'DATA_READY':'DATA_BLOCKED',checkedAt:new Date(now).toISOString(),freshness,overdue,newFinals,forwardHoldoutReady:newFinals>=64},null,2));
           if(!ready)process.exitCode=1;
           NODE
+
+  source-refresh-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate refreshed games in isolated checkout (no publish)
+        run: |
+          cp data/nba_games.json /tmp/nba-before.json
+          python -m py_compile nba_feed.py
+          time timeout 720 python nba_feed.py
+          python -m unittest -v test_nba_contracts.NBAContracts.test_feed
+          python - <<'PY'
+          import json,datetime
+          before=json.load(open('/tmp/nba-before.json'))
+          after=json.load(open('data/nba_games.json'))
+          now=datetime.datetime.now(datetime.timezone.utc)
+          stamp=datetime.datetime.fromisoformat(after['generated_at'])
+          finals=lambda x:{str(g['id']) for g in x['games'] if g['status']=='STATUS_FINAL' and g.get('players')}
+          overdue=[g['id'] for g in after['games'] if g['status']=='STATUS_SCHEDULED' and datetime.datetime.fromisoformat(g['date'].replace('Z','+00:00'))<=now-datetime.timedelta(hours=4)]
+          report={'generated_at':after['generated_at'],'new_completed_games':sorted(finals(after)-finals(before)),'overdue':overdue,'before_games':len(before['games']),'after_games':len(after['games'])}
+          print(json.dumps(report,indent=2))
+          assert 0<=(now-stamp).total_seconds()<300
+          assert not overdue
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nba-refresh-probe-data
+          path: |
+            data/nba_games.json
+            data/nba_season_stats.json
