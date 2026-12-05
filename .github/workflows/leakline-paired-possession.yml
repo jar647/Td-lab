@@ -4,6 +4,7 @@ on:
     branches: [leakline-possession-validation]
     paths:
       - 'scripts/audit_leakline_paired.js'
+      - 'scripts/compare_leakline_paired.js'
       - '.github/workflows/leakline-paired-possession.yml'
   workflow_dispatch:
 permissions:
@@ -45,3 +46,27 @@ jobs:
         with:
           name: paired-${{ matrix.engine }}
           path: paired-output/
+  compare:
+    needs: audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-main
+          path: paired-main
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-draft
+          path: paired-draft
+      - name: Verify exact cohorts and compare
+        run: |
+          node scripts/compare_leakline_paired.js --self-test
+          node scripts/compare_leakline_paired.js paired-main paired-draft comparison.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-comparison
+          path: comparison.json
