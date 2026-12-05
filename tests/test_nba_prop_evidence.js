@@ -69,7 +69,7 @@ const nearLineup=structuredClone(earlyLineup);
 nearLineup.games[f.game.id].tipoff=nearLineupFixture.game.date;
 const nearRole=run(nearLineupFixture,{context:nearLineup});
 assert(nearRole.ready,nearRole.reason);
-assert(Object.values(nearRole.players).every(p=>!p.eligible),'Inside 90 minutes a stale lineup cannot authorize starter props');
+assert.equal(Object.values(nearRole.players).filter(p=>p.eligible).length,10,'Supported projected starters stay eligible until tipoff');
 const staleLineup=structuredClone(projectedContext);
 staleLineup.sources.lineups.retrieved_at=staleLineup.games[f.game.id].observed_at=new Date(clock-6*3600000-1).toISOString();
 const staleRole=run(f,{context:staleLineup});
@@ -167,7 +167,7 @@ const supported=run(promoted);assert(supported.ready,supported.reason);assert.eq
 // Existing source/tipoff restrictions also apply to reused models.
 for(const key of ['feed','roster','injuries']){const stale=fixture();stale[key].generated_at='2000-01-01T00:00:00Z';const result=run(stale,{model:normal.model});assert.equal(result.ready,false);assert.match(result.reason,/Fresh/)}
 const after=run(f,{model:normal.model},Date.parse(f.game.date)+1);assert.equal(after.ready,false);assert.match(after.reason,/after tipoff/);
-const near=fixture();near.game.date=new Date(clock+3600000).toISOString();near.injuries.generated_at=new Date(clock-16*60000).toISOString();const nearResult=run(near);assert.equal(nearResult.ready,false);assert.match(nearResult.reason,/15 minutes/);
+const near=fixture();near.game.date=new Date(clock+3600000).toISOString();near.injuries.generated_at=new Date(clock-16*60000).toISOString();const nearResult=run(near);assert.equal(nearResult.ready,true,nearResult.reason);assert(Object.values(nearResult.players).every(p=>!p.eligible),'Missing starting lineup still cannot authorize starter props');
 const changed=fixture();changed.injuries.injuries=[{player_id:'A0',status:'QUESTIONABLE'}];const oldAvailability=run(changed,{model:normal.model});assert.equal(oldAvailability.ready,false);assert.match(oldAvailability.reason,/availability changed/);
 const wrong=structuredClone(normal.model);wrong.game.id='different';assert.equal(run(f,{model:wrong}).ready,false);
 const wrongSources=structuredClone(normal.model);wrongSources.inputTimes.injuries='2026-11-18T11:59:00Z';assert.equal(run(f,{model:wrongSources}).ready,false);
