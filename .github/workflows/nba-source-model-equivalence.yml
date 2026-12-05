@@ -26,8 +26,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Confirm isolated change and unchanged simulation code
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha || '' }}
         run: |
-          base=3d20c82e950f61371ef5c4f9793ebb6ac7718282
+          base=${PR_BASE:-3d20c82e950f61371ef5c4f9793ebb6ac7718282}
           git diff --name-only "$base" HEAD | tee changed.txt
           python3 - <<'PY'
           allowed={'nba_feed.py','test_nba_book_compare.js','.github/workflows/nba-source-recovery.yml','.github/workflows/nba-source-model-equivalence.yml'}
