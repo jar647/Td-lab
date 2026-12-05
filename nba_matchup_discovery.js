@@ -235,7 +235,9 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
     const productionRows=starterRows.length>=5?starterRows:observedRows;
     const starterBaseline=productionProjection(productionRows,market,role.projectedMinutes);
     const matchupEstimate=matchupProjection(starterBaseline,shrunk,adjustedReference);
-    const projectedProduction=matchupEstimate?.projected??null;
+    // Development tests did not justify applying a positional multiplier to the forecast.
+    // Preserve the starter-rate baseline; retain the adjustment as shadow evidence only.
+    const projectedProduction=starterBaseline;
     if(projectedProduction===null||!(peerProduction>0))continue;
     const rating=matchupFirstScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays});
     if(!rating)continue;
@@ -244,7 +246,7 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
     if(!selected?.available||!Number.isFinite(selected.milestone)||!Number.isFinite(selected.line))continue;
     const threshold=selected.milestone;
     candidates.push({side,key:[game.id,player.id,market,...(side==='under'?['under']:[])].join('|'),game,playerId:player.id,name:player.name,team:attacking,opponent,position:primary,market,
-     history,playerAverage,peerAverage,projectedProduction,starterBaseline,matchupEstimate,starterHistoryGames:starterRows.length,peerProduction,productionBasis:'Starter-conditioned observed production per minute when at least five starts are available; otherwise supported appearance history. One bounded shrunk positional adjustment; unvalidated research estimate.',peerMinutes,peerPlayers:peers.length,recentMinutes,projectedMinutes:role.projectedMinutes,restDays,backToBack,venueAverage,venueGames:venueRows.length,paceEstimate,
+     history,playerAverage,peerAverage,projectedProduction,starterBaseline,matchupEstimate:{...matchupEstimate,applied:false},starterHistoryGames:starterRows.length,peerProduction,productionBasis:'Starter-conditioned observed production per minute when at least five starts are available; otherwise supported appearance history. Opponent allowance is descriptive ranking evidence only; the experimental multiplier is not applied to this production estimate.',peerMinutes,peerPlayers:peers.length,recentMinutes,projectedMinutes:role.projectedMinutes,restDays,backToBack,venueAverage,venueGames:venueRows.length,paceEstimate,
      researchScore,matchupRating,status,baseline:threshold,recommendedOverLine:selected.line,linePolicy:selected.policy,selectedLineEvidence:selected,roleEvidence:role,
      opportunityRelativeToPeers:opportunityRatio,opportunityBasis:'Observed shooting attempts; minutes-adjusted recorded assists, rebounds, steals and blocks are role proxies, not official tracking chances.',
      last5:rate(history,threshold,5),last10:rate(history,threshold,10),thresholds:[...new Set([...thresholds(history,market),threshold])].sort((a,b)=>a-b),
