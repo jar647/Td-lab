@@ -29,3 +29,24 @@ jobs:
         with:
           name: starter-prop-pipeline-report
           path: starter_pipeline_report.json
+
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        test:
+          - test_nba_possessions.js
+          - test_nba_book_compare.js
+          - test_nba_parlay_worker.js
+          - tests/leakline-matchup-first.test.js
+          - tests/test_nba_matchup_discovery.js
+          - tests/test_nba_normalized_matchups.js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run existing regression
+        run: node "${{ matrix.test }}"
