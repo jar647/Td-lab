@@ -6,6 +6,7 @@ on:
       - 'scripts/audit_leakline_paired.js'
       - 'scripts/compare_leakline_paired.js'
       - 'scripts/challenger_workload_adapter.js'
+      - 'scripts/challenger_starter_average.js'
       - '.github/workflows/leakline-paired-possession.yml'
   workflow_dispatch:
 permissions:
@@ -75,9 +76,17 @@ jobs:
         run: |
           node scripts/compare_leakline_paired.js --self-test
           node scripts/compare_leakline_paired.js paired-main paired-draft comparison.json challenger_predictions.json
+      - name: Run starter-first workload comparison
+        run: |
+          node scripts/challenger_starter_average.js --self-test
+          node scripts/challenger_starter_average.js frozen-development/data/nba_games.json starter_predictions.json
+          node scripts/compare_leakline_paired.js paired-main paired-draft starter_comparison.json starter_predictions.json
+          node -e 'const a=require("./comparison.json"),b=require("./starter_comparison.json");require("node:assert/strict").deepEqual(a.pairedKeys,b.pairedKeys);console.log("Exact shared cohort verified")'
       - uses: actions/upload-artifact@v4
         with:
           name: paired-comparison
           path: |
             comparison.json
             challenger_predictions.json
+            starter_comparison.json
+            starter_predictions.json
