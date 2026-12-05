@@ -7,10 +7,13 @@ function players(team,index){return[...positions.map(p=>player(team,p,index)),pl
 for(const team of teams){const rows=players(team,0);roster.teams[team]=rows.map(p=>p.id);for(const p of rows)roster.players[p.id]={name:p.name,team,position:p.position};}
 const historical=[];for(let n=0;n<10;n++)for(let i=0;i<3;i++)historical.push({id:'prior-'+n+'-'+i,date:new Date(now-(11-n)*86400000).toISOString(),season_type:2,status:'STATUS_FINAL',home:teams[i*2],away:teams[i*2+1],players:[...players(teams[i*2],n),...players(teams[i*2+1],n)]});
 const feed={generated_at:new Date(now).toISOString(),games:historical},game={id:'target',home:'A',away:'B',status:'STATUS_SCHEDULED',date:new Date(now+6*3600000).toISOString()};
+// Explicit synthetic projected lineups exercise the starter-only policy.
+const lineupContext={generated_at:new Date(now).toISOString(),sources:{lineups:{retrieved_at:new Date(now).toISOString()}},games:{[game.id]:{tipoff:game.date,observed_at:new Date(now).toISOString(),teams:Object.fromEntries([game.home,game.away].map(team=>[team,{status:'PROJECTED',starters:positions.map(pos=>({name:roster.players[team+pos].name}))}]))}}};
+const analyze=(g,f,r,i,n)=>engine.analyze(g,f,r,i,n,{context:lineupContext});
 const records=boxes.records(feed,now),evidence=engine.defensiveEvidence(records,roster.players);
 assert.equal(records.length,30);assert(records.every(r=>r.poss===120),'Existing FG/FT pair parser supplies real possession estimates without FGA/FTA fields');
 assert(historical.every(g=>g.players.every(p=>!Object.hasOwn(p.stats,'FGA')&&!Object.hasOwn(p.stats,'FTA'))));
-const researched=engine.analyze(game,feed,roster,injuries,now),candidate=researched.candidates.find(r=>r.playerId==='AC'&&r.market==='rebounds');
+const researched=analyze(game,feed,roster,injuries,now),candidate=researched.candidates.find(r=>r.playerId==='AC'&&r.market==='rebounds');
 assert(candidate,'Supported opportunity and strong normalized defense should retain an 85+ candidate');assert.equal(candidate.paceEstimate,120);
 assert.equal(researched.roleEvidence.players[candidate.playerId],candidate.roleEvidence,'Game-first consumers retain the same role evidence even when another market is held');
 assert(candidate.weakness.normalizedAllowed>candidate.weakness.normalizedLeagueAverage);assert(candidate.weakness.shrunkNormalizedAllowed<candidate.weakness.scheduleAdjustedAllowed);
@@ -25,7 +28,7 @@ assert.equal(rating.trendAdjustment,0);assert.equal(rating.roleAdjustment,0);
 assert.equal(candidate.researchScore,Math.round(Math.max(0,Math.min(100,rating.factors.reduce((sum,f)=>sum+f.points,0)+rating.trendAdjustment+rating.roleAdjustment))));assert(candidate.researchScore>=85&&candidate.researchScore<=100);
 assert.equal(candidate.linePolicy,lines.POLICY);assert.equal(candidate.recommendedOverLine,candidate.baseline-.5);assert.deepEqual(candidate.selectedLineEvidence,lines.select({market:'rebounds',samples:candidate.roleEvidence.selectionSamples.rebounds,sampleKind:'role_adjusted_history'}));
 assert.equal(candidate.last5.hits,candidate.history.slice(0,5).filter(x=>x>=candidate.baseline).length,'Recorded hit display must not substitute constructed line-selection samples');
-assert.deepEqual(engine.analyze(game,{...feed,odds:-5000,impliedProbability:.99},roster,injuries,now).candidates,researched.candidates);
+assert.deepEqual(analyze(game,{...feed,odds:-5000,impliedProbability:.99},roster,injuries,now).candidates,researched.candidates);
 
 // Hold the basketball rates constant while changing overtime/positional exposure.
 function normalizedGame(id,date,scale=1,twoCenters=false){
@@ -54,10 +57,10 @@ const withOverlap=engine.defensiveEvidence([...records,overlapping],roster.playe
 assert.deepEqual(withOverlap.opponentStrength.C.rebounds,supported.opponentStrength.C.rebounds,'Earlier tipoff is not completed evidence: overlapping games must stay outside the prior-strength baseline');
 const earliest=evidence.samples.at(-1).opponentStrength.C.rebounds;assert.equal(earliest.available,false);assert.equal(earliest.adjustment,0);assert.equal(earliest.opponentRate,null);
 const future=structuredClone(historical[0]);future.id='not-yet-played';future.date=new Date(now+86400000).toISOString();future.players.forEach(p=>{p.stats.REB='999';p.stats.DREB='997'});
-assert.deepEqual(engine.analyze(game,{...feed,games:[...historical,future]},roster,injuries,now),researched);
+assert.deepEqual(analyze(game,{...feed,games:[...historical,future]},roster,injuries,now),researched);
 
-const held=engine.analyze(game,feed,roster,{...injuries,injuries:[{player_id:'AC',status:'OUT'}]},now);
+const held=analyze(game,feed,roster,{...injuries,injuries:[{player_id:'AC',status:'OUT'}]},now);
 assert.equal(held.ready,false);assert.equal(held.candidates.length,0);assert(held.reason);assert(held.weaknesses.length,'Unsupported rotation remains visible research, never fabricated picks');
-const stale=engine.analyze(game,{...feed,generated_at:'2000-01-01T00:00:00Z'},roster,injuries,now);assert.equal(stale.ready,false);assert.equal(stale.candidates.length,0);
+const stale=analyze(game,{...feed,generated_at:'2000-01-01T00:00:00Z'},roster,injuries,now);assert.equal(stale.ready,false);assert.equal(stale.candidates.length,0);
 assert(researched.candidates.every(row=>row.side==='over'&&engine.qualifies(row)));
 console.log('NBA normalized selection: FG/FT pace, overtime/positional-minute exposure, prior-only schedule strength, shrinkage, shared role/line policy, freshness and 85+ OVER gates PASS');
