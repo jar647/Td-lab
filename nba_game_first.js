@@ -148,13 +148,13 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
  try{
   const model=possessions.build(game,feed,injuries,rosters,now,{context,propRecentRates:true,propLongRunRates:true,propRecentWorkloadWithAbsences:true});
   const simulation=possessions.draws(model,options.count||1000,6472026,{collectPlayerOutcomes:true,playerWorkloadVariation:true,onProgress:options.onProgress});
-  const positional=matchups.analyze(game,feed,rosters,injuries,now,{model,simulation,context,reuseHistory:true});
-  const ratings=new Map(positional.candidates.map(r=>[r.playerId+'|'+r.market+'|'+(r.side||'over'),r]));
+  const positional=matchups.analyze(game,feed,rosters,injuries,now,{model,simulation,context,reuseHistory:true,includeResearchCandidates:true});
+  const ratings=new Map((positional.researchCandidates||positional.candidates).map(r=>[r.playerId+'|'+r.market+'|'+(r.side||'over'),r]));
   const rows=[],playerReviews=new Map();
   for(const team of [game.away,game.home]){
    const own=model.teams[team],opponent=team===game.home?game.away:game.home,def=model.teams[opponent];
    for(const player of own.players){
-    if(player.pending||player.sample<3||own.minutes[player.id]<20)continue;
+    if(player.starting!==true||own.starterFirst!==true||player.pending||player.sample<3||own.minutes[player.id]<20)continue;
     const projected=simulation.players.find(p=>p.id===player.id),samples=simulation.playerOutcomes[player.id];
     const historical=player.statHistory||[],minuteSample=historical.slice(0,5).map(x=>x.minutes).sort((a,b)=>a-b),minuteUpper=minuteSample.length?Math.max(player.baseline+2,minuteSample[Math.floor((minuteSample.length-1)*.9)]+1):player.baseline;
     const minuteReview=own.minutes[player.id]>minuteUpper&&player.sample<10;
@@ -167,7 +167,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
     const workload=historical.slice(0,10).map(x=>x.minutes).filter(x=>Number.isFinite(x)&&x>0);
     const workloadMean=workload.length?mean(workload):null;
     const workloadSD=workload.length>=3?Math.sqrt(mean(workload.map(x=>(x-workloadMean)**2))):null;
-    const volumeEvidence={games:workload.length,meanMinutes:workloadMean,minutesSD:workloadSD,minutesCV:workloadSD!==null&&workloadMean>0?workloadSD/workloadMean:null,projectedMinutes:projected?.minutes??null,fieldGoalAttemptsPer36:player.fga*36,freeThrowAttemptsPer36:player.fta*36,assistsPer36:player.ast*36,offensiveReboundsPer36:player.orb*36,defensiveReboundsPer36:player.drb*36};
+    const volumeEvidence={games:workload.length,meanMinutes:workloadMean,minutesSD:workloadSD,minutesCV:workloadSD!==null&&workloadMean>0?workloadSD/workloadMean:null,starterMinutesEvidence:possessions.starterMinuteEvidence(player.starterMinuteHistory||historical),plannedMinutes:own.minutes[player.id],confirmedMinutesCap:player.minutesLimit??null,projectedMinutes:projected?.minutes??null,regulationMinutes:projected?.regulationMinutes??null,overtimeMinutes:projected?.overtimeMinutes??null,fieldGoalAttemptsPer36:player.fga*36,freeThrowAttemptsPer36:player.fta*36,assistsPer36:player.ast*36,offensiveReboundsPer36:player.orb*36,defensiveReboundsPer36:player.drb*36};
     const efficiencyEvidence={twoPointRate:player.two,threePointRate:player.three,freeThrowRate:player.ft,basis:'Historical shooting efficiency with league shrinkage; not a projected hit rate'};
     const marketOutcomes=new Map(),marketDistributions=new Map();
     // Each component is immutable within this analysis. Validate it once,
@@ -197,7 +197,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
      const distribution=marketDistributions.get(market);
      const reason='Prior sample average '+baseline.toFixed(1)+' '+market+' ('+recorded.length+' games); simulated '+forecast.toFixed(1)+'. '+player.name+' vs '+opponent+': '+projected.minutes.toFixed(1)+' simulated minutes on average ('+player.baseline.toFixed(1)+' recent baseline), '+(100*shotShare).toFixed(1)+'% of projected team field-goal attempts. '+
       ks.map(k=>k==='threes'?'Three-point opportunity: '+(player.tpa*36).toFixed(1)+' attempts per 36 observed minutes; opponent three-point defense delta '+(100*def.threeDefense).toFixed(1)+' percentage points. ':k==='rebounds'?'Rebound role: '+(player.orb*36).toFixed(1)+' offensive / '+(player.drb*36).toFixed(1)+' defensive boards per 36 observed minutes; opponent offensive-rebound rate '+(100*def.orb).toFixed(1)+'%. ':k==='steals'?'Steal activity: '+(Number(player.stl)*36).toFixed(1)+' recorded steals per 36 minutes when available; opponent turnover context is descriptive. ':k==='blocks'?'Block activity: '+(Number(player.blk)*36).toFixed(1)+' recorded blocks per 36 minutes when available; player shots contested are not verified. ':k==='assists'?'Creation role: '+(player.ast*36).toFixed(1)+' assists per 36 observed minutes; teammate shooting and opponent defense share the same simulation. ':'Player shooting mix: '+(100*(1-player.tpa/Math.max(.001,player.fga))).toFixed(0)+'% two-point attempts; opponent two-point defense delta '+(100*def.twoDefense).toFixed(1)+' percentage points. ').join('')+
-      'Pace '+model.pace.toFixed(1)+' vs '+model.league.pace.toFixed(1)+' league sample possessions; '+player.sample+' player games / '+def.games+' opponent games.'+(own.absent.length?' Rotation redistributed with '+own.absent.join(', ')+' absent.':'')+' '+(100*simulation.blowoutRate).toFixed(1)+'% simulated blowouts; late-game minutes adjust in those outcomes.';
+      'Pace '+model.pace.toFixed(1)+' vs '+model.league.pace.toFixed(1)+' league sample possessions; '+player.sample+' player games / '+def.games+' opponent games.'+(own.absent.length?' Rotation redistributed with '+own.absent.join(', ')+' absent.':'')+' '+(100*simulation.blowoutRate).toFixed(1)+'% simulated blowouts; '+(own.starterFirst?'starter-first workload is preserved rather than automatically cut.':'late-game minutes adjust in those outcomes.');
      const positionRows=ks.map(k=>ratings.get(player.id+'|'+k+'|'+side));
      const direct=ratings.get(player.id+'|'+canonical(market)+'|'+side);
      const roleEvidence=positional.roleEvidence?.players?.[String(player.id)]||direct?.roleEvidence||positionRows.find(r=>r?.roleEvidence)?.roleEvidence;
@@ -205,6 +205,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
      const evidenceRows=ks.length>1?(direct?[direct]:[]):positionRows;
      const supported=evidenceRows.length>0&&evidenceRows.every(Boolean)&&roleSupported;
      if(!roleSupported)reviewReasons.push(...(roleEvidence?.holdReasons?.length?roleEvidence.holdReasons:['Supported rotation and opportunity evidence is unavailable for this player.']));
+     if(!evidenceRows.length||!evidenceRows.every(Boolean))reviewReasons.push('No supported positional matchup candidate for this market; check position coverage, peer history and role-adjusted line availability.');
      // Combined props use their independently scored combined-market matchup and
      // same-draw summed outcomes. Individual components need not separately
      // pass 80 when the combined market itself has supported 80+ evidence.
@@ -216,7 +217,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
       market:r.market,position:r.position,opponent:r.opponent,componentScore:r.researchScore,
       allowed:r.weakness.allowed,leagueAverage:r.weakness.leagueAverage,
       opponentGames:r.weakness.games,playerAverage:r.playerAverage,
-      peerAverage:r.peerAverage,projectedProduction:r.projectedProduction,peerProduction:r.peerProduction,productionBasis:r.productionBasis,playerGames:r.history.length,baseline:r.baseline,
+      peerAverage:r.peerAverage,projectedProduction:r.projectedProduction,matchupEstimateApplied:false,peerProduction:r.peerProduction,productionBasis:r.productionBasis,playerGames:r.history.length,baseline:r.baseline,
       last5:r.last5,last10:r.last10,normalizedAllowed:r.weakness.normalizedAllowed,normalizedLeagueAverage:r.weakness.normalizedLeagueAverage,
       allowanceBasis:r.weakness.allowanceBasis,shrinkage:r.weakness.shrinkage
      })):[];

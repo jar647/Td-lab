@@ -1,0 +1,27 @@
+name: LeakLine starter 100k smoke
+on:
+  push:
+    branches: [leakline-possession-validation]
+    paths:
+      - 'scripts/smoke_starter_100k.js'
+      - '.github/workflows/leakline-starter-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 389b5f295e9c76c7df6decac77bbee366e509d0f
+          path: frozen-development
+      - name: Starter minute arithmetic fixtures
+        run: node scripts/starter_matchup_replay_engine.js
+      - name: 100000 draw starter smoke test
+        run: node scripts/smoke_starter_100k.js frozen-development/data/nba_games.json

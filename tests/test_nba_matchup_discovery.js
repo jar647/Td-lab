@@ -5,7 +5,10 @@ const player=(t,pos,i)=>({id:t+pos,name:t+' '+pos,team:t,position:pos,starter:tr
 const teamPlayers=(team,i)=>[...positions.map(pos=>player(team,pos,i)),{...player(team,'C',i),id:team+'Cbench',name:team+' C bench',starter:false,stats:{...player(team,'C',i).stats,REB:'8',OREB:'2',DREB:'6'}}];
 const games=[];for(let i=0;i<10;i++)for(let j=0;j<3;j++)games.push({id:'h'+i+'-'+j,date:new Date(now-(11-i)*86400000).toISOString(),status:'STATUS_FINAL',season_type:2,home:teams[j*2],away:teams[j*2+1],players:[...teamPlayers(teams[j*2],i),...teamPlayers(teams[j*2+1],i)]});
 const feed={generated_at:new Date(now).toISOString(),games},game={id:'next',home:'A',away:'B',date:new Date(now+6*3600000).toISOString(),status:'STATUS_SCHEDULED'};
-const original=p.draws;p.draws=()=>{throw Error('No simulation may run in matchup discovery')};const r=engine.analyze(game,feed,rosters,injuries,now);p.draws=original;
+// Explicit synthetic projected lineups exercise the starter-only policy.
+const lineupContext={generated_at:new Date(now).toISOString(),sources:{lineups:{retrieved_at:new Date(now).toISOString()}},games:{[game.id]:{tipoff:game.date,observed_at:new Date(now).toISOString(),teams:Object.fromEntries([game.home,game.away].map(team=>[team,{status:'PROJECTED',starters:positions.map(pos=>({name:rosters.players[team+pos].name}))}]))}}};
+const analyze=(g,f,r,i,n)=>engine.analyze(g,f,r,i,n,{context:lineupContext});
+const original=p.draws;p.draws=()=>{throw Error('No simulation may run in matchup discovery')};const r=analyze(game,feed,rosters,injuries,now);p.draws=original;
 const center=r.weaknesses.find(x=>x.attacking==='A'&&x.position==='C'&&x.market==='rebounds');assert(center);assert(center.allowed>center.leagueAverage);assert(engine.rate([4,5,6,7,8],5,5).games===5);assert(engine.thresholds([4,5,6,7,8],'rebounds').includes(5));assert(r.topThree.every(x=>engine.markets.includes(x.market)));
 for(const side of ['over','under']){
  assert.equal(engine.minimumScore('points',side),80);
@@ -19,30 +22,30 @@ assert(engine.thresholds([30,31,32],'pra').includes(30.5)===false);
 assert(r.weaknesses.some(x=>x.market==='pr')&&r.weaknesses.some(x=>x.market==='pra'),'combo opponent allowances must be computed');
 assert(r.candidates.length>0,'The fixture must retain supported 80+ NBA recommendations');assert(r.candidates.every(x=>x.researchScore>=engine.minimumScore(x.market)));assert.equal(engine.rate([4,5,5,6,7],5,5).hits,4,'5+ means at least five');assert.equal(engine.rate([4,5,5],5,10).games,3,'Never invent ten observations');
 assert.equal(engine.position('F'),null);assert.equal(engine.position('Power Forward'),'PF');assert.equal(engine.position('C-F'),null);
-const unknown=structuredClone(rosters),unknownFeed=structuredClone(feed);delete unknown.players.AC;for(const h of unknownFeed.games)for(const x of h.players)if(x.id==='AC')x.position='F';assert(!engine.analyze(game,unknownFeed,unknown,injuries,now).candidates.some(x=>x.playerId==='AC'),'Do not invent a center assignment for broad forward data');
-const out={...injuries,injuries:[{player_id:'AC',player:'A C',status:'OUT'}]};assert(!engine.analyze(game,feed,rosters,out,now).candidates.some(x=>x.playerId==='AC'));
-assert.equal(engine.analyze(game,feed,rosters,{...injuries,generated_at:'2000-01-01'},now).candidates.length,0);assert.equal(engine.analyze({...game,date:new Date(now-1).toISOString()},feed,rosters,injuries,now).candidates.length,0);
-const future=structuredClone(games[0]);future.id='future';future.date=new Date(now+86400000).toISOString();future.players[4].stats.REB='999';assert.deepEqual(engine.analyze(game,{...feed,games:[...games,future]},rosters,injuries,now),r,'Later games cannot change current matchup research');
+const unknown=structuredClone(rosters),unknownFeed=structuredClone(feed);delete unknown.players.AC;for(const h of unknownFeed.games)for(const x of h.players)if(x.id==='AC')x.position='F';assert(!analyze(game,unknownFeed,unknown,injuries,now).candidates.some(x=>x.playerId==='AC'),'Do not invent a center assignment for broad forward data');
+const out={...injuries,injuries:[{player_id:'AC',player:'A C',status:'OUT'}]};assert(!analyze(game,feed,rosters,out,now).candidates.some(x=>x.playerId==='AC'));
+assert.equal(analyze(game,feed,rosters,{...injuries,generated_at:'2000-01-01'},now).candidates.length,0);assert.equal(analyze({...game,date:new Date(now-1).toISOString()},feed,rosters,injuries,now).candidates.length,0);
+const future=structuredClone(games[0]);future.id='future';future.date=new Date(now+86400000).toISOString();future.players[4].stats.REB='999';assert.deepEqual(analyze(game,{...feed,games:[...games,future]},rosters,injuries,now),r,'Later games cannot change current matchup research');
 console.log('NBA position matchups: sourced positions, opponent/peer comparisons, baselines, exact hit rates, no simulation, injuries and cutoff PASS');
 // Low-production players facing strong position defenses have separate UNDER evidence.
 const suppressed=structuredClone(feed);for(const g of suppressed.games)for(const x of g.players)if(x.id==='AC'){x.stats.REB='3';x.stats.DREB='1'}
-const underAnalysis=engine.analyze(game,suppressed,rosters,injuries,now),under=underAnalysis.candidates.find(x=>x.playerId==='AC'&&x.market==='rebounds'&&x.side==='under');
+const underAnalysis=analyze(game,suppressed,rosters,injuries,now),under=underAnalysis.candidates.find(x=>x.playerId==='AC'&&x.market==='rebounds'&&x.side==='under');
 assert(underAnalysis.weaknesses.some(x=>x.attacking==='A'&&x.position==='C'&&x.market==='rebounds'&&x.side==='under'));assert.equal(under,undefined,'Under evidence must stay out of recommendations');
 assert.equal(engine.rate([4,5,6],5,3,'under').hits,1,'Under excludes an integer push');
 assert(underAnalysis.candidates.every(engine.qualifies));
 assert(!engine.qualifies({side:'under',market:'points',researchScore:79.99}));assert(!engine.qualifies({side:'under',market:'points',researchScore:80}));assert(!engine.qualifies({side:'over',market:'threes',researchScore:80}));
-assert.deepEqual(engine.analyze(game,{...suppressed,odds:999,impliedProbability:.01},rosters,injuries,now).candidates,underAnalysis.candidates);
-assert.equal(engine.analyze(game,suppressed,rosters,{...injuries,generated_at:'2000-01-01'},now).candidates.length,0);
+assert.deepEqual(analyze(game,{...suppressed,odds:999,impliedProbability:.01},rosters,injuries,now).candidates,underAnalysis.candidates);
+assert.equal(analyze(game,suppressed,rosters,{...injuries,generated_at:'2000-01-01'},now).candidates.length,0);
 
 // 3PM comes from observed makes, never an absent field or the attempt count.
 for(const [stats,value] of [[{'3PT':'0-4'},0],[{'3PT':'5-8'},5],[{'3PM':'3'},3],[{'3PTM':2},2],[{},null],[{'3PT':''},null],[{'3PT':'6-5'},null],[{'3PT':'2-5','3PM':3},null],[{'3PM':null},null]])assert.equal(engine.madeThrees(stats),value);
 const withoutThree=player('A','C',0);delete withoutThree.stats['3PT'];assert.equal(engine.recorded(withoutThree).threes,null);assert.equal(engine.recorded(withoutThree).points,20);
 const shooting=structuredClone(feed);for(const g of shooting.games)for(const x of g.players){const made=x.id==='ASG'?5:1;x.stats['3PT']=made+'-'+(x.id==='ASG'?12:4);x.stats.PTS=String(20+made)}
-const shootingAnalysis=engine.analyze(game,shooting,rosters,injuries,now),shooter=shootingAnalysis.candidates.find(x=>x.playerId==='ASG'&&x.market==='threes');
+const shootingAnalysis=analyze(game,shooting,rosters,injuries,now),shooter=shootingAnalysis.candidates.find(x=>x.playerId==='ASG'&&x.market==='threes');
 assert.equal(shooter,undefined,'Three-point evidence must stay out of recommendations');
 assert(shootingAnalysis.weaknesses.some(x=>x.market==='threes'),'Observed shooting defense remains available as model evidence');
 const sourceRecords=p.records;p.records=(f,cutoff)=>sourceRecords(f,cutoff).map(g=>({...g,players:g.players.map(x=>{const stats={...x.stats};delete stats['3PT'];return {...x,stats}})}));
-try{const missing=engine.analyze(game,shooting,rosters,injuries,now);assert(!missing.candidates.some(x=>x.market==='threes'));assert(missing.weaknesses.some(x=>x.market==='rebounds'),'Missing 3PM must not erase other observed matchup research');assert(!missing.weaknesses.some(x=>x.market==='threes'));}finally{p.records=sourceRecords}
+try{const missing=analyze(game,shooting,rosters,injuries,now);assert(!missing.candidates.some(x=>x.market==='threes'));assert(missing.weaknesses.some(x=>x.market==='rebounds'),'Missing 3PM must not erase other observed matchup research');assert(!missing.weaknesses.some(x=>x.market==='threes'));}finally{p.records=sourceRecords}
 console.log('NBA prop exclusions and known versus missing 3PM samples PASS');
 
 // Player-driven discovery must not require a weak opponent.
@@ -60,7 +63,7 @@ assert.equal(engine.nflStyleScore({...balanced,allowance:0,exposure:0}).score,50
 assert.equal(engine.nflStyleScore({...balanced,allowance:NaN}),null);
 assert(engine.nflStyleScore({...balanced,allowance:1,exposure:1}).score>=80);
 assert(engine.nflStyleScore({...balanced,trend:.5,minutes:20}).score<100);
-assert(r.candidates.every(x=>x.matchupRating.method==='nfl_style_v1'));
+assert(r.candidates.every(x=>x.matchupRating.method==='matchup_first_v2'));
 
 // Projection-weighted production must respond to a role change without rewriting history.
 const productionRows=Array.from({length:10},(_,i)=>({minutes:i<5?30:20,points:i<5?18:8}));
@@ -73,5 +76,5 @@ assert.equal(engine.productionProjection(productionRows.slice(0,5),'points',30),
 for(const c of r.candidates){
  assert(Number.isFinite(c.projectedProduction)&&c.peerProduction>0);
  assert.equal(c.playerAverage,c.history.slice(0,5).reduce((a,b)=>a+b,0)/5);
- assert(Math.abs(c.matchupRating.factors[0].points-30*Math.min(1,c.projectedProduction/c.peerProduction/1.25))<1e-9);
+ assert(Math.abs(c.matchupRating.factors.find(f=>f.label==='Player exploitation ability').points-30*Math.min(1,c.projectedProduction/c.peerProduction/1.25))<1e-9);
 }

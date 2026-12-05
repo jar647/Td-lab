@@ -1,0 +1,35 @@
+name: LeakLine starter forward holdout
+on:
+  push:
+    branches: [leakline-possession-validation]
+    paths:
+      - 'scripts/audit_starter_forward_holdout.js'
+      - '.github/workflows/leakline-starter-forward.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  holdout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 389b5f295e9c76c7df6decac77bbee366e509d0f
+          path: frozen-development
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: current-feed
+      - name: Record source revisions
+        run: git -C current-feed rev-parse HEAD
+      - name: Evaluate only new completed games
+        run: node scripts/audit_starter_forward_holdout.js frozen-development/data/nba_games.json current-feed/data/nba_games.json forward_holdout.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forward-holdout
+          path: forward_holdout.json

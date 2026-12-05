@@ -6,6 +6,55 @@ for(const t of Object.values(model.teams)){assert.ok(Math.abs(Object.values(t.mi
 assert.throws(()=>p.build(game,feed,{...inj,generated_at:'2000-01-01T00:00Z'},roster,now),/Fresh/);
 assert.throws(()=>p.build({...game,status:'STATUS_FINAL'},feed,inj,roster,now),/closed/);
 const future={...feed,games:[...feed.games,{...feed.games.find(g=>g.status==='STATUS_FINAL'),id:'leak',date:new Date(Date.parse(game.date)+86400000).toISOString()}]};assert.deepEqual(p.build(game,future,inj,roster,now),model);
+// Live conditional workload and observed rotation occupancy must remain separate.
+for(const t of Object.values(model.teams))for(const player of t.players){
+ assert.equal(player.absenceFactor,1,'Live rotation cannot infer a minutes restriction from missed games');
+ assert.ok(player.rotationShare>0&&player.rotationShare<=1);
+ assert.equal(player.consistency,player.stableStarter?1:player.rotationShare);
+}
+const auditDraw=p.draws(model,1000,77,{collectReboundAudit:true});
+const normalDraw=p.draws(model,1000,77);
+const {reboundAudit,...withoutAudit}=auditDraw;
+assert.deepEqual(withoutAudit,normalDraw,'Rebound instrumentation must not change any draws');
+for(const [team,audit] of Object.entries(reboundAudit)){
+ assert.ok(audit.fga>=audit.missFG&&audit.liveRebounds<=audit.rebChances);
+ assert.ok(Math.abs(audit.rebChances-audit.missFG-audit.missFinalFT)<1e-8);
+ assert.ok(Math.abs(audit.orb+audit.drb-auditDraw.players.filter(x=>x.team===team).reduce((sum,x)=>sum+x.rebounds,0))<1e-8);
+}
+assert.ok(Math.abs(Object.values(reboundAudit).reduce((s,a)=>s+a.liveRebounds-a.orb-a.drb,0))<1e-8);
+// Partial shot-location splits may change contrast, not aggregate conversion.
+for(const share of [0,.15,.4,.75,1]){
+ const base=.54,rim=.78,mid=.52;
+ const r=p.zoneCentered(base,rim,mid,share,'rim'),m=p.zoneCentered(base,rim,mid,share,'mid');
+ assert.ok(Math.abs(share*r+(1-share)*m-base)<1e-12);
+ assert.ok(Math.abs(r-m-(rim-mid))<1e-12);
+ const d1=p.zoneCentered(-.02,.03,.01,share,'rim'),d2=p.zoneCentered(-.02,.03,.01,share,'mid');
+ assert.ok(Math.abs(share*d1+(1-share)*d2+.02)<1e-12);
+}
+assert.equal(p.zoneCentered(.54,null,.52,.4,'rim'),.54);
+assert.equal(p.zoneCentered(.54,.78,.52,.4,null),.54);
+// Opponent defensive rebounding must influence the contested glass.
+assert.equal(p.offensiveReboundProbability({orb:.24},{allowOrb:.32}),.28);
+assert.equal(p.offensiveReboundProbability({orb:.24},{allowOrb:null}),.24);
+assert.equal(p.offensiveReboundProbability({orb:.24},{}),.24);
+const retainedFTDefault=p.draws(model,1000,81,{collectReboundAudit:true});
+const retainedFTExplicit=p.draws(model,1000,81,{collectReboundAudit:true,researchDistribution:{continueAfterFTRebound:true}});
+assert.deepEqual(retainedFTDefault,retainedFTExplicit,'Live draws retain possession after a recovered final free throw');
+// Matched lineups are research-only and preserve the same minute and rebound budgets.
+const shadowModel=p.build(game,feed,inj,roster,now,{researchMatchedLineup:true});
+assert.deepEqual(p.draws(shadowModel,1000,77),p.draws(model,1000,77),'Unselected research rotations cannot alter the baseline');
+for(const team of Object.values(shadowModel.teams)){
+ assert.ok(Array.isArray(team.rotationScenarios));
+ assert.ok(team.rotationScenarios.every(row=>Object.keys(row).length>=6&&Object.values(row).every(v=>Number.isFinite(v)&&v>0)));
+}
+const shadowOpts={researchDistribution:{matchedRotation:true},collectReboundAudit:true,playerWorkloadVariation:true};
+const shadow=p.draws(shadowModel,1000,77,shadowOpts);
+assert.deepEqual(shadow,p.draws(shadowModel,1000,77,shadowOpts),'Matched rotation research is reproducible');
+for(const [team,audit] of Object.entries(shadow.reboundAudit)){
+ const rows=shadow.players.filter(x=>x.team===team);
+ assert.ok(Math.abs(rows.reduce((s,x)=>s+x.minutes,0)-(240+25*shadow.overtimePeriods))<1e-6);
+ assert.ok(Math.abs(audit.orb+audit.drb-rows.reduce((s,x)=>s+x.rebounds,0))<1e-8);
+}
 const d=p.draws(model,1000,77),repeat=p.draws(model,1000,77);assert.deepEqual(d,repeat);assert.ok(d.home.every((x,i)=>Number.isInteger(x)&&x!==d.away[i]));
 const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
 for(const [team,scores]of [[game.home,d.home],[game.away,d.away]]){assert.ok(Math.abs(d.players.filter(x=>x.team===team).reduce((s,x)=>s+x.points,0)-avg(scores))<1e-7);assert.ok(Math.abs(d.players.filter(x=>x.team===team).reduce((s,x)=>s+x.minutes,0)-(240+25*d.overtimePeriods))<1e-6);}

@@ -37,14 +37,18 @@ test('actual NBA matchup and game-first engines select the same supported role-b
  const games=[];
  for(let i=0;i<10;i++)for(let pair=0;pair<3;pair++)games.push({id:'prior-'+i+'-'+pair,date:new Date(clock-(11-i)*86400000).toISOString(),status:'STATUS_FINAL',season_type:2,home:teams[pair*2],away:teams[pair*2+1],players:[...rotation(teams[pair*2],i),...rotation(teams[pair*2+1],i)]});
  const input={generated_at:stamp,games},next={id:'next',home:'A',away:'B',date:new Date(clock+6*3600000).toISOString(),status:'STATUS_SCHEDULED'};
+ // Starter-only research requires explicit, current projected lineup evidence.
+ const context={generated_at:stamp,sources:{lineups:{retrieved_at:stamp}},games:{[next.id]:{tipoff:next.date,observed_at:stamp,teams:Object.fromEntries(['A','B'].map(team=>[team,{status:'PROJECTED',starters:positions.map(position=>({name:team+' '+position}))}]))}}};
+ const withoutLineup=engine.analyze(next,input,availability,rosters,null,clock);
+ assert.equal(withoutLineup.rows.length,0,'No projected starters means no supported starter prop rows');
  const priorDraws=possessions.draws;let draws=0,analysis,research;
  try{
   possessions.draws=(...args)=>{draws++;return priorDraws(...args)};
-  analysis=engine.analyze(next,input,availability,rosters,null,clock);
-  research=matchups.analyze(next,input,rosters,availability,clock);
+  analysis=engine.analyze(next,input,availability,rosters,context,clock);
+  research=matchups.analyze(next,input,rosters,availability,clock,{context});
  }finally{possessions.draws=priorDraws}
  assert.equal(draws,1,'The actual shared role helper and matchup analyzer must reuse game-first draws');
- assert.equal(analysis.reason,null);assert(research.candidates.length>0);assert(analysis.rows.length>0);
+ assert.equal(analysis.reason,null);assert(research.candidates.length>0);assert(analysis.rows.length>0);assert(analysis.rows.every(r=>!String(r.playerId).endsWith('bench')),'Bench props must stay excluded');
  const aliases={pr:'Points + Rebounds',pa:'Points + Assists',ra:'Rebounds + Assists',pra:'PRA'};
  for(const pick of research.candidates){
   const r=analysis.rows.find(r=>String(r.playerId)===String(pick.playerId)&&r.market===(aliases[pick.market]||pick.market)&&r.side===pick.side);

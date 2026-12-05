@@ -1,0 +1,159 @@
+name: LeakLine starter prop pipeline
+on:
+  push:
+    branches: [leakline-possession-validation]
+    paths:
+      - 'scripts/smoke_starter_prop_pipeline.js'
+      - 'scripts/smoke_starter_live_inputs.js'
+      - 'nba_game_first.js'
+      - 'nba_possession_engine.js'
+      - 'nba.html'
+      - 'nba_matchup_discovery.js'
+      - 'data/nba_*.json'
+      - 'nba_feed.py'
+      - 'test_nba_*.js'
+      - 'tests/*nba*.js'
+      - 'tests/leakline-*.js'
+      - '.github/workflows/leakline-starter-prop-pipeline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 389b5f295e9c76c7df6decac77bbee366e509d0f
+          path: frozen-development
+      - name: Execute production Game Analyzer and line selection
+        run: node --max-old-space-size=4096 scripts/smoke_starter_prop_pipeline.js frozen-development/data/nba_games.json frozen-development/data/nba_rosters.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starter-prop-pipeline-report
+          path: starter_pipeline_report.json
+
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        test:
+          - test_nba_possessions.js
+          - test_nba_book_compare.js
+          - test_nba_parlay_worker.js
+          - tests/leakline-matchup-first.test.js
+          - tests/test_nba_matchup_discovery.js
+          - tests/test_nba_normalized_matchups.js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run existing regression
+        run: node "${{ matrix.test }}"
+
+  release-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate production data readiness (read-only)
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const now=Date.now();
+          const read=name=>JSON.parse(fs.readFileSync('data/'+name+'.json','utf8'));
+          const feed=read('nba_games'),inj=read('nba_injuries'),roster=read('nba_rosters');
+          const sources=[['games',feed,12],['injuries',inj,12],['rosters',roster,72]];
+          const freshness=sources.map(([name,data,limitHours])=>{
+            const ageHours=(now-Date.parse(data.generated_at))/3600000;
+            return {name,generatedAt:data.generated_at,ageHours,limitHours,ready:Number.isFinite(ageHours)&&ageHours>=-5/60&&ageHours<=limitHours&&(!data.status||data.status==='ok')};
+          });
+          const overdue=feed.games.filter(g=>g.status==='STATUS_SCHEDULED'&&Date.parse(g.date)+4*3600000<=now).map(g=>({id:g.id,date:g.date,home:g.home,away:g.away}));
+          const newFinals=feed.games.filter(g=>g.status==='STATUS_FINAL'&&g.season_type===2&&Date.parse(g.date)>Date.parse('2026-12-04T03:00Z')).length;
+          const ready=freshness.every(x=>x.ready)&&overdue.length===0;
+          console.log(JSON.stringify({status:ready?'DATA_READY':'DATA_BLOCKED',checkedAt:new Date(now).toISOString(),freshness,overdue,newFinals,forwardHoldoutReady:newFinals>=64},null,2));
+          if(!ready)process.exitCode=1;
+          NODE
+
+  source-refresh-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate refreshed games in isolated checkout (no publish)
+        run: |
+          cp data/nba_games.json /tmp/nba-before.json
+          python -m py_compile nba_feed.py
+          time timeout 720 python nba_feed.py
+          python -m unittest -v test_nba_contracts.NBAContracts.test_feed
+          python - <<'PY'
+          import json,datetime
+          before=json.load(open('/tmp/nba-before.json'))
+          after=json.load(open('data/nba_games.json'))
+          now=datetime.datetime.now(datetime.timezone.utc)
+          stamp=datetime.datetime.fromisoformat(after['generated_at'])
+          finals=lambda x:{str(g['id']) for g in x['games'] if g['status']=='STATUS_FINAL' and g.get('players')}
+          overdue=[g['id'] for g in after['games'] if g['status']=='STATUS_SCHEDULED' and datetime.datetime.fromisoformat(g['date'].replace('Z','+00:00'))<=now-datetime.timedelta(hours=4)]
+          report={'generated_at':after['generated_at'],'new_completed_games':sorted(finals(after)-finals(before)),'overdue':overdue,'before_games':len(before['games']),'after_games':len(after['games'])}
+          print(json.dumps(report,indent=2))
+          assert 0<=(now-stamp).total_seconds()<300
+          assert not overdue
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nba-refresh-probe-data
+          path: |
+            data/nba_games.json
+            data/nba_season_stats.json
+
+  live-input-smoke:
+    needs: source-refresh-probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nba-refresh-probe-data
+          path: data
+      - name: Retrieve genuine current roster, injury and lineup sources
+        run: |
+          timeout 120 python -u nba_rosters.py
+          timeout 120 python -u nba_injuries.py
+          timeout 180 python -u nba_game_context.py
+      - name: Validate actual pregame starter-only markets
+        run: node --max-old-space-size=4096 scripts/smoke_starter_live_inputs.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: starter-live-input-report
+          path: |
+            starter_live_input_report.json
+            starter_locked_forecasts.json
+          retention-days: 90

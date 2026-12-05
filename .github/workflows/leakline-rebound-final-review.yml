@@ -1,0 +1,71 @@
+name: LeakLine final rebound review
+on:
+  push:
+    branches: [leakline-possession-validation]
+    paths:
+      - '.github/workflows/leakline-rebound-final-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 389b5f295e9c76c7df6decac77bbee366e509d0f
+          path: frozen
+      - uses: actions/download-artifact@v4
+        with:
+          name: overtime-after
+          run-id: 47555909645
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Group previously computed starter errors, no model change
+        run: |
+          echo '2b6a277ababe7418f3c5e93b345619a6aa85c5b8cce925b8f8d1b3d5a61af338  frozen/data/nba_games.json' | sha256sum -c -
+          node scripts/challenger_starter_average.js frozen/data/nba_games.json starter_predictions.json
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const key=r=>JSON.stringify([String(r.game_id),String(r.player_id)]);
+          const ids=new Set(read('starter_predictions.json').filter(r=>r.projected_role==='starter').map(key));
+          const meta=read('candidate/meta.json'),pred=new Map(read('candidate/predictions.json').map(r=>[key(r),r]));
+          assert.equal(ids.size,640);assert.equal(meta.failures.length,0);
+          assert.equal(meta.draws,1000);assert.equal(meta.seed,6472026);
+          assert.equal(meta.feed_sha256,'2b6a277ababe7418f3c5e93b345619a6aa85c5b8cce925b8f8d1b3d5a61af338');
+          const feed=read('frozen/data/nba_games.json'),games=new Map(feed.games.map(g=>[String(g.id),g]));
+          const rows=[];
+          for(const l of read('candidate/labels.json')){
+           if(!ids.has(key(l))||l.state!=='played')continue;
+           const p=pred.get(key(l));if(!p?.engine||!p.last10||p.team!==l.team)continue;
+           if(![p.engine.rebounds,p.engine.minutes,p.last10.rebounds,l.actual.rebounds,l.actual.minutes].every(Number.isFinite))continue;
+           const box=games.get(String(l.game_id))?.players?.find(x=>String(x.id)===String(l.player_id)&&x.team===l.team);
+           const position=String(box?.position||'UNKNOWN').toUpperCase();
+           rows.push({game:l.game_id,position,minutes:p.engine.minutes,error:p.engine.rebounds-l.actual.rebounds,last10:p.last10.rebounds-l.actual.rebounds,minuteError:p.engine.minutes-l.actual.minutes,actualStarter:l.actual_starter===true});
+          }
+          assert.equal(rows.length,544,'Exact previously validated projected-starter cohort');
+          const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+          function describe(rs){
+           if(!rs.length)return {n:0};
+           const byGame=new Map();for(const r of rs){const a=byGame.get(r.game)||[];a.push(r);byGame.set(r.game,a);}
+           const clusters=[...byGame.values()];let seed=6472026;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+           const bs=[];for(let i=0;i<2000;i++){let sum=0,n=0;for(let j=0;j<clusters.length;j++){const g=clusters[Math.floor(rand()*clusters.length)];for(const r of g){sum+=Math.abs(r.error)-Math.abs(r.last10);n++;}}bs.push(sum/n);}
+           bs.sort((a,b)=>a-b);
+           return {n:rs.length,games:clusters.length,bias:mean(rs.map(r=>r.error)),mae:mean(rs.map(r=>Math.abs(r.error))),last10Mae:mean(rs.map(r=>Math.abs(r.last10))),meanMinutesError:mean(rs.map(r=>r.minuteError)),pairedMaeDeltaVsL10:mean(rs.map(r=>Math.abs(r.error)-Math.abs(r.last10))),gameClusterBootstrap95:[bs[50],bs[1949]]};
+          }
+          const bands={'under25':r=>r.minutes<25,'25to30':r=>r.minutes>=25&&r.minutes<30,'30to35':r=>r.minutes>=30&&r.minutes<35,'35plus':r=>r.minutes>=35};
+          const report={scope:'Previously explored development cohort; not independent validation. Position labels are postgame descriptive metadata, not forecast inputs. No threshold tuning or model fitting.',all:describe(rows),actualStarters:describe(rows.filter(r=>r.actualStarter)),byPosition:Object.fromEntries([...new Set(rows.map(r=>r.position))].sort().map(p=>[p,describe(rows.filter(r=>r.position===p))])),byProjectedMinutes:Object.fromEntries(Object.entries(bands).map(([k,p])=>[k,describe(rows.filter(p))]))};
+          console.log(JSON.stringify(report,null,2));
+          fs.writeFileSync('rebound-final-review.json',JSON.stringify(report,null,2));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rebound-final-review
+          path: rebound-final-review.json

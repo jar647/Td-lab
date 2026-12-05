@@ -14,6 +14,7 @@ const feed={generated_at:stamp,games:Array.from({length:15},(_,i)=>({id:'history
 const future={id:'upcoming',home:'A',away:'B',date:new Date(clock+6*3600000).toISOString(),status:'STATUS_SCHEDULED',season_type:2};
 const closed={...future,id:'already-started',date:new Date(clock-3600000).toISOString()};
 const injuries={generated_at:stamp,status:'ok',injuries:[]};
+const lineupContext={generated_at:stamp,sources:{lineups:{retrieved_at:stamp}},games:{[future.id]:{tipoff:future.date,observed_at:stamp,teams:Object.fromEntries(['A','B'].map(team=>[team,{status:'PROJECTED',starters:players(team).slice(0,5).map(p=>({name:p.name}))}]))}}};
 let draws=0,analyzed=0;const actualDraws=context.CookNBAPossessions.draws,actualAnalyze=context.CookNBAGameFirst.analyze;
 let checkedDefensiveDraws=false;
 context.CookNBAPossessions.draws=(model,count,...rest)=>{draws++;assert.equal(count,2000);
@@ -24,7 +25,7 @@ context.CookNBAPossessions.draws=(model,count,...rest)=>{draws++;assert.equal(co
  assert(entry.steals.every(v=>Number.isInteger(v)&&v>=0)&&entry.blocks.every(v=>Number.isInteger(v)&&v>=0));
  checkedDefensiveDraws=true;return simulation};
 context.CookNBAGameFirst.analyze=(game,...rest)=>{analyzed++;assert.equal(game.id,future.id,'Started games must be skipped before engine execution');assert.equal(rest.at(-1).recommendationRowsOnly,true,'User-facing slate uses compact recommendation mode');const result=actualAnalyze(game,...rest);assert(result.rows.every(r=>context.CookNBAPropLines.recommendationAllowed(r.market,r.side)));return result};
-context.self.onmessage({data:{requestId:17,feed,rosters,injuries,context:null,games:[future,closed],now:clock}});
+context.self.onmessage({data:{requestId:17,feed,rosters,injuries,context:lineupContext,games:[future,closed],now:clock}});
 assert.equal(analyzed,1);assert.equal(draws,1,'The worker runs the existing shared-outcome simulation once for the fixture');
 assert(checkedDefensiveDraws,'Defensive stats must be simulated from recorded STL and BLK counts');
 assert(messages.some(m=>m.type==='progress'&&m.requestId===17&&m.completed===1&&m.total===2));
@@ -63,3 +64,15 @@ console.log('NBA parlay worker: real dependency imports, existing aligned 2,000-
  assert.equal(messages.at(-1).type,'error');assert.equal(deepCalls,1);
  console.log('NBA deep prop worker: exact depth, progress, eligibility and pregame cutoff PASS');
  
+{
+ const {exportProjections}=require('./scripts/export_nba_prop_projections');
+ const {analyze,BOARD_RUNS}=require('./nba_game_first');
+ const snapshot={game:future,feed,injuries,rosters,context:lineupContext,now:clock};
+ const live=analyze(future,feed,injuries,rosters,lineupContext,clock,{count:BOARD_RUNS});
+ const exported=exportProjections(snapshot);
+ assert(live.players.length>0);
+ assert.deepEqual(exported.players,live.players.map(({id,team,points,rebounds,assists,minutes})=>
+  ({id,team,points,rebounds,assists,minutes})));
+ assert.throws(()=>exportProjections({...snapshot,game:closed}),/pregame simulation closed/i);
+ console.log('NBA shared prop projection export: exact player statistics and pregame cutoff PASS');
+}

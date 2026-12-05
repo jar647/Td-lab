@@ -58,7 +58,8 @@
     const t=model.teams[team],all=t.players,healthy=all.filter(p=>!p.pending&&supportedStatus(p.status));
     const weights=rows=>Object.fromEntries(rows.map(p=>[String(p.id),p.weight]));
     if(all.some(p=>!finite(p.weight)||p.weight<=0))throw Error(team+': rotation weights are missing or invalid');
-    const included=boxes.allocate(weights(all),240,boxes.playerLimits?.(all)),excluded=boxes.allocate(weights(healthy),240,boxes.playerLimits?.(healthy));
+    const plan=rows=>t.starterFirst?boxes.starterFirstMinutes(rows,weights(rows),true)||boxes.allocate(weights(rows),240,boxes.playerLimits?.(rows)):boxes.allocate(weights(rows),240,boxes.playerLimits?.(rows));
+    const included=plan(all),excluded=plan(healthy);
     if(!included||!excluded||healthy.length<6)throw Error(team+': uncertain availability leaves fewer than six supported rotation players');
     teamScenarios[team]={included,excluded,healthyPlayers:healthy.length,uncertainPlayers:all.filter(p=>p.pending||!supportedStatus(p.status)).map(p=>p.name)};
     const actionRate=p=>[p.fga,p.fta,p.to].every(x=>finite(x)&&x>=0)?p.fga+.44*p.fta+p.to:null;
@@ -66,9 +67,13 @@
     for(const p of all){
      const id=String(p.id),history=validHistory(p),recent=history.slice(0,5),baseline=mean(recent.map(r=>r.minutes));
      const low=Math.min(included[id]??0,excluded[id]??0),high=Math.max(included[id]??0,excluded[id]??0),holdReasons=[];
+     const starterMinutesEvidence={...boxes.starterMinuteEvidence(p.starterMinuteHistory||history),confirmedCap:p.minutesLimit??null};
      const starterGames=Number.isInteger(p.roleMinutes?.starterGames)&&p.roleMinutes.starterGames>=0?p.roleMinutes.starterGames:0;
      const starterMinutes=finite(p.roleMinutes?.starter)?p.roleMinutes.starter:null;
      const starterSupport=starterGames>=3&&starterMinutes!==null&&low<=Math.min(40,starterMinutes+2);
+     // Starter-only prop research; all rotation players still contribute to team opportunity.
+     if(p.starting!==true)holdReasons.push('Starter-only prop policy: player is not in the supported projected starting five');
+     if(p.starting===true&&!t.starterFirst)holdReasons.push('Starter-first minutes plan unavailable; review starting lineup and minutes');
      if(p.pending||!supportedStatus(p.status))holdReasons.push('Current availability is uncertain; no participation probability is assumed');
      if(history.length<MIN_HISTORY)holdReasons.push('At least five supported prior appearances are required for prop role evidence');
      if(!finite(low)||!finite(high)||low<MIN_MINUTES)holdReasons.push('Conservative supported minutes are below 20');
@@ -79,7 +84,7 @@
      if(fga===null||threeAttempts===null||freeThrows===null||threeAttempts>fga+1e-8||teamActions===null||!(teamActions>0))holdReasons.push('Observed shot-attempt and team-action evidence is incomplete');
      const selectionSamples=Object.fromEntries(Object.entries(fields).map(([market,keys])=>[market,history.filter(r=>keys.every(k=>finite(r[k])&&r[k]>=0)).map(r=>keys.reduce((sum,k)=>sum+r[k],0)/r.minutes*low)]));
      players[id]={playerId:id,name:p.name,team,status:p.status,lineupStatus:t.lineupStatus||'UNAVAILABLE',expectedStarter:p.starting===true,roleStatus:holdReasons.length?'HELD':'SUPPORTED',eligible:holdReasons.length===0,holdReasons,
-      projectedMinutes:low,minutesLow:low,minutesHigh:high,recentMinutes:baseline,historyGames:history.length,starterGames,
+      starterMinutesEvidence,projectedMinutes:low,minutesLow:low,minutesHigh:high,recentMinutes:baseline,historyGames:history.length,starterGames,
       attempts:{fga,threeAttempts,freeThrows},opportunityShare:teamActions>0&&actionRate(p)!==null?included[id]*actionRate(p)/teamActions:null,
       opportunityBasis:'Share of observed field-goal attempts + 0.44 free-throw attempts + turnovers in the all-in projected rotation; a box-score proxy, not official usage or tracking.',
       selectionSamples,sampleKind:'role_adjusted_history',observedHistory:history.map(r=>({...r})),
