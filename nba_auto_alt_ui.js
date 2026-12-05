@@ -38,9 +38,11 @@
    '<h3>'+esc(c.name)+' <span class="pill">'+esc((c.team||'')+' · '+pos)+'</span></h3>'+
    '<p class="statsline">'+esc((c.game?.away||'')+' @ '+(c.game?.home||''))+'</p>'+
    '<p class="nba-top-selection" data-nba-primary-line>'+esc(selectionText(c,line))+'</p><div class="bar"><div style="width:'+score+'%"></div></div>'+
-   '<p class="statsline">'+esc(opposing)+'</p><p class="statsline">'+esc(workloadText(c))+'</p>'+
-   '<p class="statsline" data-nba-recent-clears>'+esc(recentText(c,line))+'</p>'+
-   (projection?'<p class="statsline">'+esc(projection)+'</p>':'')+
+   '<div class="nba-evidence-grid">'+
+   '<div><span class="nba-evidence-label">Opponent defense</span><p class="statsline">'+esc(opposing)+'</p></div>'+
+   '<div><span class="nba-evidence-label">Player opportunities</span><p class="statsline">'+esc(workloadText(c))+'</p></div>'+
+   '<div><span class="nba-evidence-label">Last five appearances</span><p class="statsline" data-nba-recent-clears>'+esc(recentText(c,line))+'</p></div>'+
+   (projection?'<div><span class="nba-evidence-label">Model projection</span><p class="statsline">'+esc(projection)+'</p></div>':'')+'</div>'+
    (finite(frequency)?'<p class="statsline" data-nba-lead-frequency><strong>'+esc((100*frequency).toFixed(1)+'% simulated at OVER '+line)+'</strong> · uncalibrated</p>':'');
  }
  function shortlist(rows,{game='all',market='all',limit=3,allQualified=false}={}){
