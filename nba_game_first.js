@@ -154,7 +154,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
   for(const team of [game.away,game.home]){
    const own=model.teams[team],opponent=team===game.home?game.away:game.home,def=model.teams[opponent];
    for(const player of own.players){
-    if(player.pending||player.sample<3||own.minutes[player.id]<20)continue;
+    if(player.starting!==true||own.starterFirst!==true||player.pending||player.sample<3||own.minutes[player.id]<20)continue;
     const projected=simulation.players.find(p=>p.id===player.id),samples=simulation.playerOutcomes[player.id];
     const historical=player.statHistory||[],minuteSample=historical.slice(0,5).map(x=>x.minutes).sort((a,b)=>a-b),minuteUpper=minuteSample.length?Math.max(player.baseline+2,minuteSample[Math.floor((minuteSample.length-1)*.9)]+1):player.baseline;
     const minuteReview=own.minutes[player.id]>minuteUpper&&player.sample<10;
@@ -167,7 +167,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
     const workload=historical.slice(0,10).map(x=>x.minutes).filter(x=>Number.isFinite(x)&&x>0);
     const workloadMean=workload.length?mean(workload):null;
     const workloadSD=workload.length>=3?Math.sqrt(mean(workload.map(x=>(x-workloadMean)**2))):null;
-    const volumeEvidence={games:workload.length,meanMinutes:workloadMean,minutesSD:workloadSD,minutesCV:workloadSD!==null&&workloadMean>0?workloadSD/workloadMean:null,projectedMinutes:projected?.minutes??null,fieldGoalAttemptsPer36:player.fga*36,freeThrowAttemptsPer36:player.fta*36,assistsPer36:player.ast*36,offensiveReboundsPer36:player.orb*36,defensiveReboundsPer36:player.drb*36};
+    const volumeEvidence={games:workload.length,meanMinutes:workloadMean,minutesSD:workloadSD,minutesCV:workloadSD!==null&&workloadMean>0?workloadSD/workloadMean:null,starterMinutesEvidence:possessions.starterMinuteEvidence(player.starterMinuteHistory||historical),plannedMinutes:own.minutes[player.id],confirmedMinutesCap:player.minutesLimit??null,projectedMinutes:projected?.minutes??null,fieldGoalAttemptsPer36:player.fga*36,freeThrowAttemptsPer36:player.fta*36,assistsPer36:player.ast*36,offensiveReboundsPer36:player.orb*36,defensiveReboundsPer36:player.drb*36};
     const efficiencyEvidence={twoPointRate:player.two,threePointRate:player.three,freeThrowRate:player.ft,basis:'Historical shooting efficiency with league shrinkage; not a projected hit rate'};
     const marketOutcomes=new Map(),marketDistributions=new Map();
     // Each component is immutable within this analysis. Validate it once,
