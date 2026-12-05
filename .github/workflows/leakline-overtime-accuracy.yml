@@ -1,0 +1,84 @@
+name: LeakLine overtime paired accuracy
+on:
+  push:
+    branches: [leakline-possession-validation]
+    paths:
+      - '.github/workflows/leakline-overtime-accuracy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, after]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 389b5f295e9c76c7df6decac77bbee366e509d0f
+          path: frozen
+      - uses: actions/checkout@v4
+        with:
+          ref: 24fe5e5bc2558022da53b70367f673e8769125cb
+          path: after
+      - uses: actions/checkout@v4
+        with:
+          ref: fb2e8a97e3f982b1598aac97223cca45bff670bf
+          path: before
+      - name: Replay identical historical inputs
+        run: |
+          echo '2b6a277ababe7418f3c5e93b345619a6aa85c5b8cce925b8f8d1b3d5a61af338  frozen/data/nba_games.json' | sha256sum -c -
+          node scripts/audit_leakline_paired.js frozen/data/nba_games.json result "${{ matrix.version }}/scripts/starter_matchup_replay_engine.js" 1000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overtime-${{ matrix.version }}
+          path: result/
+  compare:
+    needs: replay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 389b5f295e9c76c7df6decac77bbee366e509d0f
+          path: frozen
+      - uses: actions/download-artifact@v4
+        with:
+          name: overtime-before
+          path: before
+      - uses: actions/download-artifact@v4
+        with:
+          name: overtime-after
+          path: after
+      - name: Compare exact pregame projected-starter cohort
+        run: |
+          node scripts/challenger_starter_average.js frozen/data/nba_games.json starter_predictions.json
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),{combine}=require('./scripts/compare_leakline_paired');
+          const key=r=>JSON.stringify([String(r.game_id),String(r.player_id)]);
+          const ids=new Set(require('./starter_predictions.json').filter(r=>r.projected_role==='starter').map(key));
+          assert.equal(ids.size,640);
+          const load=d=>Object.fromEntries(['meta','predictions','labels'].map(k=>[k,JSON.parse(fs.readFileSync(d+'/'+k+'.json','utf8'))]));
+          const a=load('before'),b=load('after');
+          for(const m of [a,b])m.labels=m.labels.filter(l=>ids.has(key(l)));
+          const result=combine(a,b);
+          assert(result.pairedCount>=500);
+          const metrics=Object.fromEntries(Object.entries(result.all).map(([market,m])=>[market,{before:m.main,after:m.draft,last10:m.last10,deltaMae:m.draft.mae-m.main.mae}]));
+          const report={status:'DEVELOPMENT_ONLY',n:result.pairedCount,metrics,excluded:result.excluded,limitations:'Same previously explored 64 games; not independent or prospective validation. 1000 draws for efficient historical comparison.'};
+          console.log(JSON.stringify(report,null,2));
+          fs.writeFileSync('overtime-comparison.json',JSON.stringify(report,null,2));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overtime-comparison
+          path: overtime-comparison.json
