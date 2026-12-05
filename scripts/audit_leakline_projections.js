@@ -55,6 +55,17 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistri
    const now=snapshot?locked:tip-1;
    // Final scores are labels. Allow four hours after tipoff before admitting a box score.
    const prior={...feed,games:feed.games.filter(row=>row.status==='STATUS_FINAL'&&Date.parse(row.date)+4*3600000<=now)};
+   const recent=new Map();
+   for(const previous of [...prior.games].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))){
+    for(const row of previous.players||[]){
+     const id=String(row.id), mins=minutes(row), values=[row.stats?.PTS,row.stats?.REB,row.stats?.AST];
+     if(row.didNotPlay||!(mins>0)||values.some(value=>value==null||value===''||!Number.isFinite(Number(value))))continue;
+     const appearances=recent.get(id)||[];
+     if(appearances.length>=10)continue;
+     appearances.push({minutes:mins,points:Number(values[0]),rebounds:Number(values[1]),assists:Number(values[2])});
+     recent.set(id,appearances);
+    }
+   }
    const model=api.build({id,date,home,away,season_type,status:'STATUS_SCHEDULED'},prior,{injuries:[]},{},now,
     {historical:true,propRecentRates:true,rotationAbsenceSensitivity:false});
    if(snapshot)for(const [name,team] of Object.entries(model.teams)){
@@ -84,8 +95,11 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistri
     const actual={points:Number(row.stats.PTS),rebounds:Number(row.stats.REB),assists:Number(row.stats.AST)};
     if(Object.values(actual).some(x=>!Number.isFinite(x)||x<0))continue;
     const error={};if(p){for(const key of Object.keys(actual))error[key]=p[key]-actual[key];error.minutes=p.minutes-actualMinutes;}
+    const history=recent.get(id)||[];
+    const rolling10Error=p&&history.length===10?Object.fromEntries(Object.entries({...actual,minutes:actualMinutes})
+     .map(([key,value])=>[key,avg(history.map(appearance=>appearance[key]))-value])):null;
     const rate=m?m.orb+m.drb:null;
-    observations.push({game:game.id,id,team:row.team,starter:row.starter===true,actualMinutes,covered:!!p,error,projectedMinutes:p?.minutes??null,
+    observations.push({game:game.id,id,team:row.team,starter:row.starter===true,actualMinutes,covered:!!p,error,rolling10Error,projectedMinutes:p?.minutes??null,
      rotationTier:row.starter===true?'starter':coreBench.has(id)?'coreBench':'fringe',
      oracleMinutesError:p&&p.minutes>0?Object.fromEntries(Object.entries(actual).map(([key,value])=>
       [key,p[key]/p.minutes*actualMinutes-value])):null,
@@ -126,8 +140,12 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistri
  const segment=rows=>{
   const covered=rows.filter(r=>r.covered);
   const fields=['minutes','points','rebounds','assists'];
+  const paired=covered.filter(r=>r.rolling10Error);
   return {actualAppearances:rows.length,covered:covered.length,coverage:rows.length?covered.length/rows.length:null,
    errors:Object.fromEntries(fields.map(k=>[k,summary(covered.map(r=>r.error[k]))])),
+   rolling10Comparison:Object.fromEntries(fields.map(k=>[k,{
+    model:summary(paired.map(r=>r.error[k])),rolling10:summary(paired.map(r=>r.rolling10Error[k]))
+   }])),
    simulatedReboundRate:summary(covered.map(r=>r.reboundRateError).filter(Number.isFinite)),
    inputReboundRate:summary(covered.map(r=>r.inputRateError).filter(Number.isFinite)),
    oracleMinutesRebounds:summary(covered.map(r=>r.oracleMinutesReboundError).filter(Number.isFinite)),
