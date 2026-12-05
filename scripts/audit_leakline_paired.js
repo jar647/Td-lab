@@ -38,11 +38,12 @@ function index(rows){
 }
 function compare(predictions,labels,challenger=null){
  const pred=index(predictions),obs=index(labels),other=challenger?index(challenger):null;
- const paired=[],unmatched={engine:0,last10:0,challenger:0,invalid:0};
+ const paired=[],unmatched={engine:0,last10:0,challenger:0,invalid:0,teamMismatch:0};
  for(const [k,l] of obs){
   if(l.state!=='played')continue;
   const p=pred.get(k),c=other?.get(k);
   if(!p?.engine){unmatched.engine++;continue;}
+  if(p.team!==l.team){unmatched.teamMismatch++;continue;}
   if(!p.last10){unmatched.last10++;continue;}
   if(other&&!c){unmatched.challenger++;continue;}
   if(other&&c.team!==l.team)throw Error('Challenger team mismatch: '+k);
@@ -68,26 +69,29 @@ function audit(feed,{offset=0,games=64,draws=1000,seed=SEED}={},api=defaultEngin
    const projected=new Map(sim.players.map(p=>[String(p.id),p]));
    const byId=new Map(g.players.map(p=>[String(p.id),p]));
    const gamePred=[],gameLabels=[],gameTeam=[];
+   const modelOwners=new Map();
+   for(const team of teams)for(const p of model.teams[team].players){const id=String(p.id);if(modelOwners.has(id))throw Error('Ambiguous projected team: '+id);modelOwners.set(id,team);}
    for(const team of teams){
     const t=model.teams[team],members=t.players;
-    const ids=new Set([...members.map(p=>String(p.id)),...[...rolling].filter(([,p])=>p.team===team).map(([id])=>id),...g.players.filter(p=>p.team===team).map(p=>String(p.id))]);
+    const ids=new Set([...members.map(p=>String(p.id)),...[...rolling].filter(([id,p])=>p.team===team&&!modelOwners.has(id)).map(([id])=>id)]);
     const sums={played_minutes:0,recorded_nonparticipant_minutes:0,missing_row_minutes:0,unknown_minutes:0,omitted_actual_minutes:0};
     for(const id of ids){
      const row=byId.get(id);
-     if(row&&row.team!==team)continue;
-     const p=members.find(x=>String(x.id)===id),s=projected.get(id),l=actual(row),base=rolling.get(id);
+     const p=members.find(x=>String(x.id)===id),s=projected.get(id),l=actual(row?.team===team?row:undefined),base=rolling.get(id);
      if(p||base)gamePred.push({game_id:String(g.id),player_id:id,team,tipoff:g.date,cutoff:new Date(now).toISOString(),engine:s?Object.fromEntries(FIELDS.map(f=>[f,s[f]])):null,last10:base?Object.fromEntries(FIELDS.map(f=>[f,base[f]])):null,projected_minutes:s?.minutes??null,raw_weight:p?.weight??null,prior_appearance_minutes:p?.baseline??null,rotation_share:p?.rotationShare??null,stable_starter:p?.stableStarter??null,allocated_minutes:t.minutes[id]??null,sim_minus_allocated:s&&t.minutes[id]!=null?s.minutes-t.minutes[id]:null});
-     gameLabels.push({game_id:String(g.id),player_id:id,team,state:l.state,actual:l.values,actual_starter:row?.starter===true});
      if(l.state==='played'){sums.played_minutes+=s?.minutes||0;if(!s)sums.omitted_actual_minutes+=l.values.minutes;}
      else if(l.state==='recorded_nonparticipant')sums.recorded_nonparticipant_minutes+=s?.minutes||0;
      else if(l.state==='missing_row')sums.missing_row_minutes+=s?.minutes||0;
      else sums.unknown_minutes+=s?.minutes||0;
     }
+    for(const row of g.players.filter(p=>p.team===team&&!ids.has(String(p.id)))){const l=actual(row);if(l.state==='played')sums.omitted_actual_minutes+=l.values.minutes;}
     const total=members.reduce((s,p)=>s+(projected.get(String(p.id))?.minutes||0),0);
     const budget=total-(240+25*sim.overtimePeriods);
     if(Math.abs(budget)>1e-6)throw Error('Minute budget failure: '+team);
     gameTeam.push({game_id:String(g.id),team,...sums,total_simulated_minutes:total,budget_error:budget});
    }
+   for(const row of g.players){const l=actual(row);gameLabels.push({game_id:String(g.id),player_id:String(row.id),team:row.team,state:l.state,actual:l.values,actual_starter:row.starter===true});}
+   for(const p of gamePred)if(!byId.has(p.player_id))gameLabels.push({game_id:p.game_id,player_id:p.player_id,team:p.team,state:'missing_row',actual:null,actual_starter:false});
    index(gamePred);index(gameLabels);
    predictions.push(...gamePred);labels.push(...gameLabels);teamAudit.push(...gameTeam);
   }catch(e){failures.push({game_id:String(g.id),error:String(e.message||e)});}
