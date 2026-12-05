@@ -20,8 +20,8 @@ function fixture(){
   {market:'pra',score:80,allowed:49,leagueAverage:38,playerAverage:42,peerAverage:31,baseline:30}
  ];
  const historical=Array.from({length:8},()=>({minutes:30,points:25,rebounds:11,assists:8}));
- const player={id:'P1',name:'Fixture Player',team:'A',sample:8,pending:false,baseline:30,fga:.45,tpa:.12,orb:.06,drb:.2,ast:.25,statHistory:historical};
- const team=(players,minutes)=>({players,minutes,absent:[],twoDefense:.04,threeDefense:.04,orb:.2,games:8});
+ const player={id:'P1',name:'Fixture Player',team:'A',sample:8,starting:true,pending:false,baseline:30,fga:.45,tpa:.12,orb:.06,drb:.2,ast:.25,statHistory:historical};
+ const team=(players,minutes)=>({players,minutes,starterFirst:true,absent:[],twoDefense:.04,threeDefense:.04,orb:.2,games:8});
  const inputTimes={games:'2026-11-12T17:00:00Z',injuries:'2026-11-12T17:30:00Z',rosters:'2026-11-12T16:00:00Z'};
  const model={version:'fixture',teams:{A:team([player],{P1:30}),B:team([],{})},league:{pace:100,orb:.25},pace:100,context:{tracking:'unavailable'},warnings:[],inputTimes,uncertain:['Questionable teammate']};
  const fakeSimulation={players:[{id:'P1',minutes:30,points:21,rebounds:10,assists:7}],playerOutcomes:{P1:{points:Array(8).fill(21),rebounds:Array(8).fill(10),assists:Array(8).fill(7)}},blowoutRate:0};
@@ -109,6 +109,13 @@ test('real NBA recommendation producer fails closed for missing or unsupported r
    assert(analysis.rows.every(r=>r.eligible===false&&r.reviewRequired&&r.reviewReasons.length));
    assert.equal(engine.build(analysis.rows).bestSingle,null);assert.deepEqual(engine.build(analysis.rows).picks,[]);
   });
+ }
+});
+
+test('game-first UI never emits props for bench players or an unsupported starting rotation',()=>{
+ for(const change of [f=>{f.model.teams.A.players[0].starting=false},f=>{f.model.teams.A.starterFirst=false}]){
+  const f=fixture();change(f);
+  mockAnalyze(f,a=>{assert.equal(a.reason,null);assert.equal(a.rows.length,0);assert.equal(engine.build(a.rows).bestSingle,null);});
  }
 });
 
