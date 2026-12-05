@@ -1,0 +1,59 @@
+'use strict';
+// Research only: compare rotation workload methods on identical historical windows.
+// Never use target-game box scores as input to candidate weights.
+const engine=require('../nba_possession_engine');
+const audit=require('./audit_leakline_projections');
+const avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+function min(p){const x=p.stats?.MIN;if(x==null||x==='--'||x==='')return 0;return String(x).includes(':')?x.split(':').reduce((a,b,i)=>a+Number(b)/(i?60:1),0):Number(x);}
+function priorRotations(records,game,team){
+ return records.filter(h=>Date.parse(h.date)<Date.parse(game.date)&&[h.home,h.away].includes(team)).slice(0,8).map(h=>new Map(h.players.filter(p=>p.team===team&&!p.didNotPlay&&min(p)>0).map(p=>[String(p.id),min(p)*48/h.duration])));
+}
+function variants(t,rotations){
+ const p=t.players.map(p=>({...p,recent:avg(rotations.slice(0,3).map(r=>r.get(p.id)||0)),prior5:avg(rotations.slice(0,5).map(r=>r.get(p.id)||0)),appear:avg(rotations.slice(0,3).map(r=>r.has(p.id)?1:0))}));
+ const cap=engine.playerLimits(p),make=w=>engine.allocate(Object.fromEntries(w),240,cap),ordered=[...p].sort((a,b)=>b.prior5-a.prior5),n=Math.max(8,Math.min(12,Math.round(avg(rotations.slice(0,5).map(r=>r.size)))));
+ return {baseline:t.minutes,recent3:make(p.map(x=>[x.id,.7*x.recent+.3*x.weight])),recent5:make(p.map(x=>[x.id,.8*x.prior5+.2*x.weight])),recent5_soft:make(p.map(x=>[x.id,(.8*x.prior5+.2*x.weight)*(x.appear===0?.2:1)])),topN:make(ordered.slice(0,n).map(x=>[x.id,.8*x.prior5+.2*x.weight])),topNsoft:make(ordered.map((x,i)=>[x.id,(.8*x.prior5+.2*x.weight)*(i<n?1:.15)])),lastGame:make(p.map(x=>[x.id,.6*(rotations[0].get(x.id)||0)+.4*x.prior5]))};
+}
+function rotationAudit(feed,{offset=0,games=20}={}){
+ const records=engine.records(feed,Date.parse(feed.generated_at)),acc={},failures=[];
+ for(const g of records.slice(offset,offset+games)){
+  try{
+   const m=engine.build(g,feed,{injuries:[]},{},Date.parse(g.date)-1,{historical:true,propRecentRates:true,rotationAbsenceSensitivity:false});
+   for(const team of [g.home,g.away]){
+    const actual=new Map(g.players.filter(p=>p.team===team&&!p.didNotPlay&&min(p)>0).map(p=>[String(p.id),min(p)])),t=m.teams[team],rotations=priorRotations(records,g,team);
+    if(rotations.length<3)throw Error('Insufficient prior rotations');
+    for(const [name,v] of Object.entries(variants(t,rotations))){
+     if(!v)throw Error('Unsupported allocation: '+name);
+     const a=acc[name]??={teams:0,ghost:0,omitted:0,err:0,abs:0,sq:0,n:0,matched:0,actualN:0,starterAbs:0,starterN:0,modeledN:0,maxBudgetError:0};a.teams++;a.actualN+=actual.size;a.modeledN+=Object.values(v).filter(x=>x>0).length;
+     a.maxBudgetError=Math.max(a.maxBudgetError,Math.abs(Object.values(v).reduce((s,x)=>s+x,0)-240));
+     for(const id of new Set([...actual.keys(),...Object.keys(t.minutes)])){
+      const pred=v[id]||0,obs=actual.get(id)||0,d=pred-obs;
+      if(!obs)a.ghost+=pred;if(!pred)a.omitted+=obs;if(obs){a.err+=d;if(pred)a.matched++;}
+      a.abs+=Math.abs(d);a.sq+=d*d;a.n++;
+      if(obs>0&&g.players.some(r=>String(r.id)===id&&r.starter===true&&r.team===team)){a.starterAbs+=Math.abs(d);a.starterN++;}
+     }
+    }
+   }
+  }catch(err){failures.push({game:g.id,error:String(err.message||err)});}
+ }
+ return {offset,games,failures,variants:Object.fromEntries(Object.entries(acc).map(([k,a])=>[k,{teams:a.teams,ghostMinutes:a.ghost/a.teams,omittedMinutes:a.omitted/a.teams,actualRotation:a.actualN/a.teams,modeledRotation:a.modeledN/a.teams,actualBias:a.err/a.actualN,mae:a.abs/a.n,rmse:Math.sqrt(a.sq/a.n),coverage:a.matched/a.actualN,starterMAE:a.starterAbs/a.starterN,maxBudgetError:a.maxBudgetError}]))};
+}
+const candidate={...engine,build(g,f,i,r,n,o){
+ const m=engine.build(g,f,i,r,n,o);
+ if(!o?.historical)throw Error('Research candidate is historical only');
+ const hist=engine.records(f,n);
+ for(const [team,t] of Object.entries(m.teams)){
+  const prior=priorRotations(hist,g,team).slice(0,3);if(prior.length<3)continue;
+  for(const p of t.players)p.weight=.7*avg(prior.map(h=>h.get(p.id)||0))+.3*p.weight;
+  t.minutes=engine.allocate(Object.fromEntries(t.players.map(p=>[p.id,p.weight])),240,engine.playerLimits(t.players));
+  if(!t.minutes)throw Error('Candidate rotation allocation failed');
+ }return m;
+}};
+module.exports={rotationAudit,candidate,variants,priorRotations};
+if(require.main===module){
+ const fs=require('node:fs'),path=require('node:path'),feed=JSON.parse(fs.readFileSync(process.argv[2]||path.join(__dirname,'../data/nba_games.json'),'utf8'));
+ const windows=[0,20,40].map(offset=>rotationAudit(feed,{offset,games:20}));
+ const result={status:'RESEARCH_ONLY',windows,limitations:['No archived pregame injury/roster snapshots','Static allocation versus actual minutes includes overtime effects','Candidate selection windows are not a final untouched holdout']};
+ if(process.argv.includes('--simulate')){const options={games:20,draws:1000,seed:6472026};result.baseline=audit.evaluate(feed,options,engine);result.candidate=audit.evaluate(feed,options,candidate);}
+ console.log(JSON.stringify(result,null,2));
+ if(windows.some(w=>w.failures.length||Object.values(w.variants).some(v=>v.maxBudgetError>1e-6))||result.baseline?.failures.length||result.candidate?.failures.length)process.exitCode=1;
+}
