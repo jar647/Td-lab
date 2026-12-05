@@ -1,0 +1,29 @@
+name: LeakLine starter matchup effect
+on:
+  push:
+    branches: [leakline-possession-validation]
+    paths:
+      - 'scripts/audit_starter_matchup_effect.js'
+      - '.github/workflows/leakline-starter-matchup.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  matchup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 389b5f295e9c76c7df6decac77bbee366e509d0f
+          path: frozen-development
+      - name: Replay starter matchup adjustment against unadjusted rate baseline
+        run: node scripts/audit_starter_matchup_effect.js frozen-development/data/nba_games.json starter_matchup_effect.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starter-matchup-effect
+          path: starter_matchup_effect.json
