@@ -83,9 +83,8 @@ for delta in range(-35,4):
 # published scheduled events for the next four days rather than erase the slate.
 if OUT.exists():
  try:
-  previous=json.loads(OUT.read_text()).get("games",[])
   now=datetime.datetime.now(datetime.timezone.utc)
-  for old in previous:
+  for old in previous.values():
    if old.get("id") in seen_events or old.get("status")!="STATUS_SCHEDULED":continue
    try:tip=datetime.datetime.fromisoformat(old["date"].replace("Z","+00:00"))
    except (ValueError,KeyError,AttributeError):continue
