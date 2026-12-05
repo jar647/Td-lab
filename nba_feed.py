@@ -13,10 +13,27 @@ today=datetime.datetime.now(datetime.timezone.utc).date()
 games=[]
 seen_events=set()
 scoreboards_ok=0
+failed_dates=[]
+reused=0
+previous={}
+if OUT.exists():
+ try:previous={str(g["id"]):g for g in json.loads(OUT.read_text()).get("games",[]) if g.get("id")}
+ except (OSError,ValueError,TypeError) as e:print("previous feed unavailable",str(e))
+def tip_date(game):
+ try:return datetime.datetime.fromisoformat(game["date"].replace("Z","+00:00")).date()
+ except (KeyError,ValueError,AttributeError,TypeError):return None
+def complete_final(game):
+ if game.get("status")!="STATUS_FINAL":return False
+ players=game.get("players") or []
+ teams=(game.get("home"),game.get("away"))
+ return all(team and sum(1 for p in players if p.get("team")==team and not p.get("didNotPlay") and all(k in (p.get("stats") or {}) for k in ("MIN","PTS","REB","AST")) )>=5 for team in teams)
+def same_fixture(a,b):
+ return all(a.get(k)==b.get(k) for k in ("id","date","home","away","season_type"))
+
 for delta in range(-35,4):
  date=(today+datetime.timedelta(days=delta)).strftime("%Y%m%d")
  try: board=get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates="+date)
- except Exception as e: print("scoreboard",date,str(e));continue
+ except Exception as e: print("scoreboard",date,str(e));failed_dates.append(delta);continue
  scoreboards_ok+=1
  for event in board.get("events",[]):
   if event.get("id") in seen_events:continue
@@ -27,6 +44,13 @@ for delta in range(-35,4):
   status=event.get("status",{}).get("type",{}).get("name","")
   season_type=(event.get("season") or {}).get("type")
   game={"id":event["id"],"date":event.get("date"),"status":status,"season_type":season_type,"home":next((x["team"]["displayName"] for x in teams if x.get("homeAway")=="home"),""),"away":next((x["team"]["displayName"] for x in teams if x.get("homeAway")=="away"),""),"players":[]}
+  old=previous.get(str(game["id"]))
+  # Completed historical box scores are immutable for ordinary refreshes.
+  # Refetch recent finals to capture scorer corrections and newly completed games.
+  if status=="STATUS_FINAL" and delta<=-3 and old and same_fixture(old,game) and complete_final(old) and all(k in old for k in ("shot_profile","rotation_profile","first_basket")):
+   games.append(old)
+   reused+=1
+   continue
   try:
    if status not in ("STATUS_FINAL","STATUS_IN_PROGRESS"): raise ValueError("pregame box score unavailable")
    detail=get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event="+event["id"])
@@ -51,6 +75,9 @@ for delta in range(-35,4):
       game["players"].append({"id":athlete.get("athlete",{}).get("id"),"name":athlete.get("athlete",{}).get("displayName"),"team":teamname,"position":(athlete.get("athlete",{}).get("position") or {}).get("abbreviation"),"stats":stats,"starter":athlete.get("starter",False),"didNotPlay":athlete.get("didNotPlay",False)})
   except ValueError:pass
   except Exception as e:print("summary",event["id"],str(e))
+  if status=="STATUS_FINAL" and not complete_final(game) and old and same_fixture(old,game) and complete_final(old):
+   print("Retained complete prior final after incomplete refresh",game["id"])
+   game=old
   games.append(game)
 # ESPN can intermittently omit a future date from the scoreboard. Preserve previously
 # published scheduled events for the next four days rather than erase the slate.
@@ -67,6 +94,31 @@ if OUT.exists():
     seen_events.add(old["id"])
     print("Preserved missing scheduled event",old["id"],old.get("away"),"@",old.get("home"))
  except (OSError,ValueError,TypeError) as e:print("previous feed fallback unavailable",str(e))
+# A missing recent scoreboard cannot establish freshness. Do not replace the
+# published feed when an overdue scheduled event is unresolved or a new final
+# lacks a usable box score. Older complete finals survive scoreboard omissions.
+window_start=today-datetime.timedelta(days=35)
+for old in previous.values():
+ day=tip_date(old)
+ if str(old.get("id")) not in seen_events and day is not None and window_start<=day<=today and complete_final(old):
+  games.append(old)
+  seen_events.add(str(old["id"]))
+now=datetime.datetime.now(datetime.timezone.utc)
+current={str(g["id"]):g for g in games}
+unresolved=[]
+for old in previous.values():
+ if old.get("status")!="STATUS_SCHEDULED":continue
+ try:tip=datetime.datetime.fromisoformat(old["date"].replace("Z","+00:00"))
+ except (ValueError,KeyError,AttributeError,TypeError):continue
+ if now-datetime.timedelta(days=35)<=tip<=now-datetime.timedelta(hours=4):
+  new=current.get(str(old["id"]))
+  if not new or new.get("status") in ("STATUS_SCHEDULED","STATUS_IN_PROGRESS") or (new.get("status")=="STATUS_FINAL" and not complete_final(new)):
+   unresolved.append(str(old["id"]))
+incomplete=[str(g["id"]) for g in games if g.get("status")=="STATUS_FINAL" and g.get("season_type")==2 and not complete_final(g)]
+print("Reused complete historical finals",reused,"recent scoreboard failures",[x for x in failed_dates if x>=-2],"unresolved overdue games",unresolved,"incomplete finals",incomplete)
+if any(x>=-2 for x in failed_dates) or unresolved or incomplete:
+ print("NBA feed incomplete: retaining last published feed instead of stamping stale or incomplete data as fresh",file=sys.stderr)
+ sys.exit(1)
 if scoreboards_ok==0 or not games:
  print("NBA feed failure: no valid scoreboards or games; refusing to publish empty feed",file=sys.stderr)
  sys.exit(1)
