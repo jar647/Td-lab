@@ -183,6 +183,12 @@ function build(game,feed,injuries,rosters,now=Date.now(),options={}){
   const caps=playerLimits(players);
   const minutes=allocate(Object.fromEntries(players.map(p=>[p.id,p.weight])),240,caps);if(!minutes)throw Error(team+': fewer than six supported active rotation players');
   for(const p of players)if(p.minutesLimit!==null)warnings.push(p.name+': sourced '+p.minutesLimit+'-minute cap');
+  // Expose workload reductions rather than silently treating them as injury evidence.
+  for(const p of players){
+   const allocated=minutes[p.id];
+   p.workloadAudit={recentMean:p.baseline,rotationWeight:p.weight,allocatedMinutes:allocated,confirmedCap:p.minutesLimit,absenceFactor:p.absenceFactor,delta:allocated-p.baseline};
+   if(p.baseline>=20&&allocated<p.baseline*.85&&p.minutesLimit===null)warnings.push(p.name+': workload audit required; recent mean '+p.baseline.toFixed(1)+' min, allocated '+allocated.toFixed(1)+' min; no sourced minutes cap');
+  }
   const rest=(tip-Date.parse(hs[0].date))/86400000,venue=hs.filter(g=>(g.home===team)===(game.home===team)),venueShift=venue.length>=3?(mean(venue.map(g=>own(g).pts/(g.poss*g.duration/48)))-sum(rows,'pts')/pos)*venue.length/(venue.length+12):0;
   // Opponent strength correction from opponents' earlier allowance, shrunk heavily.
   const schedule=hs.map(g=>{const opponent=g.home===team?g.away:g.home,prior=hist.filter(h=>[h.home,h.away].includes(opponent)&&Date.parse(h.date)<Date.parse(g.date)).slice(0,10);return prior.length>=3?mean(prior.map(h=>(h.home===opponent?h.a.pts:h.h.pts)/(h.poss*h.duration/48))):L.ortg/100});
