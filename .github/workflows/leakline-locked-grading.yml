@@ -1,0 +1,48 @@
+name: LeakLine locked forecast grading
+on:
+  push:
+    branches: [leakline-possession-validation]
+    paths:
+      - 'scripts/grade_starter_forecasts.js'
+      - '.github/workflows/leakline-locked-grading.yml'
+  workflow_dispatch:
+    inputs:
+      capture_run:
+        description: Successful capture workflow run ID
+        required: true
+        default: '47558736183'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: starter-live-input-report
+          run-id: ${{ inputs.capture_run || '47558736183' }}
+          github-token: ${{ github.token }}
+          path: captured
+      - name: Verify capture provenance and retrieve actual outcomes
+        env:
+          CAPTURE_RUN: ${{ inputs.capture_run || '47558736183' }}
+        run: |
+          node -e 'const s=require("./captured/starter_locked_forecasts.json");require("node:assert/strict").equal(s.runId,process.env.CAPTURE_RUN);require("node:assert/strict").ok(s.entries.length>0)'
+          timeout 240 python -u nba_feed.py
+          python -m unittest -v test_nba_contracts.NBAContracts.test_feed
+      - name: Grade only forecasts captured before tipoff
+        run: node scripts/grade_starter_forecasts.js captured/starter_locked_forecasts.json data/nba_games.json starter_grading.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starter-grading
+          path: starter_grading.json
+          retention-days: 90
