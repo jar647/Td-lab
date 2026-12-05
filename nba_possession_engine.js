@@ -3,7 +3,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.CookNBAPossessions=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const contextAPI=typeof module==='object'&&module.exports?require('./nba_game_context.js'):globalThis.CookNBAGameContext;
-const VERSION='nba-possession-audit-v10-centered-shot-zones',clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+const VERSION='nba-possession-audit-v11-rebound-possession',clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
 const finite=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x))?Number(x):null;
  const recordedCount=x=>{const n=finite(x);return Number.isInteger(n)&&n>=0?n:null;};
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -13,6 +13,11 @@ const LEG_FIELDS={points:['points'],rebounds:['rebounds'],assists:['assists'],th
 function zoneCentered(base,rim,mid,share,zone){
  if(zone!=='rim'&&zone!=='mid'||![base,rim,mid,share].every(Number.isFinite)||share<0||share>1)return base;
  return base+(zone==='rim'?1-share:-share)*(rim-mid);
+}
+// Blend offense's rotation-adjusted offensive rebound probability with
+// opponent's observed allowance on the same offensive/defensive glass.
+function offensiveReboundProbability(attack,defense){
+ return Number.isFinite(defense.allowOrb)?(attack.orb+defense.allowOrb)/2:attack.orb;
 }
 function min(p){const x=p.stats?.MIN;if(String(x).includes(':')){const [m,s]=String(x).split(':').map(Number);return m+s/60}return finite(x)}
 // Props use a longer-run baseline plus a recent-appearance rate, not a raw count average.
@@ -207,7 +212,7 @@ function build(game,feed,injuries,rosters,now=Date.now(),options={}){
   const schedule=hs.map(g=>{const opponent=g.home===team?g.away:g.home,prior=hist.filter(h=>[h.home,h.away].includes(opponent)&&Date.parse(h.date)<Date.parse(g.date)).slice(0,10);return prior.length>=3?mean(prior.map(h=>(h.home===opponent?h.a.pts:h.h.pts)/(h.poss*h.duration/48))):L.ortg/100});
   const strength=clamp((L.ortg/100-mean(schedule))*.25,-.03,.03);
   const zoneDefense=zone=>{const known=hs.filter(g=>g.shot_profile?.available).map(g=>g.shot_profile.teams?.[g.home===team?g.away:g.home]).filter(Boolean),attempts=known.reduce((s,x)=>s+(x[zone]?.attempts||0),0),made=known.reduce((s,x)=>s+(x[zone]?.made||0),0),prior=zone==='rim'?L.rim:L.mid;return attempts>=30&&prior!==null?(made/attempts-prior)*known.length/(known.length+12):null};
-  teams[team]={rotationProfileGames:hs.filter(g=>g.rotation_profile?.available).length,rimDefense:zoneDefense('rim'),midDefense:zoneDefense('two_other'),shotProfileGames:hs.filter(g=>g.shot_profile?.available).length,players,minutes,absent,liveRebound:clamp(((sum(rows,'orb')+sum(def,'drb'))/Math.max(1,sum(rows,'fga')-sum(rows,'fgm')+.5*(sum(rows,'fta')-sum(rows,'ftm'))))*shrink+L.liveRebound*(1-shrink),.5,1),allowLiveRebound:clamp(((sum(def,'orb')+sum(rows,'drb'))/Math.max(1,sum(def,'fga')-sum(def,'fgm')+.5*(sum(def,'fta')-sum(def,'ftm'))))*shrink+L.liveRebound*(1-shrink),.5,1),historicalOrb:sum(rows,'orb')/rows.length,historicalAst:sum(rows,'ast')/rows.length,venueChanged:hs[0].home!==game.home,rest,games:hs.length,pace:mean(hs.map(g=>g.poss)),twoDefense:(two-L.two)*shrink,threeDefense:(three-L.three)*shrink,turnover:clamp(sum(rows,'to')/pos,.05,.25),forceTurnover:clamp(sum(def,'to')/pos,.05,.25),ftTrips:clamp(.5*sum(rows,'fta')/pos,.04,.3),allowFT:clamp(.5*sum(def,'fta')/pos,.04,.3),orb:clamp(sum(rows,'orb')/Math.max(1,sum(rows,'orb')+sum(def,'drb')),.1,.4),assist:clamp(sum(rows,'ast')/Math.max(1,sum(rows,'fgm')),.3,.85),venueShift,strength};
+  teams[team]={rotationProfileGames:hs.filter(g=>g.rotation_profile?.available).length,rimDefense:zoneDefense('rim'),midDefense:zoneDefense('two_other'),shotProfileGames:hs.filter(g=>g.shot_profile?.available).length,players,minutes,absent,liveRebound:clamp(((sum(rows,'orb')+sum(def,'drb'))/Math.max(1,sum(rows,'fga')-sum(rows,'fgm')+.5*(sum(rows,'fta')-sum(rows,'ftm'))))*shrink+L.liveRebound*(1-shrink),.5,1),allowLiveRebound:clamp(((sum(def,'orb')+sum(rows,'drb'))/Math.max(1,sum(def,'fga')-sum(def,'fgm')+.5*(sum(def,'fta')-sum(def,'ftm'))))*shrink+L.liveRebound*(1-shrink),.5,1),allowOrb:sum(def,'orb')/Math.max(1,sum(def,'orb')+sum(rows,'drb')),historicalOrb:sum(rows,'orb')/rows.length,historicalAst:sum(rows,'ast')/rows.length,venueChanged:hs[0].home!==game.home,rest,games:hs.length,pace:mean(hs.map(g=>g.poss)),twoDefense:(two-L.two)*shrink,threeDefense:(three-L.three)*shrink,turnover:clamp(sum(rows,'to')/pos,.05,.25),forceTurnover:clamp(sum(def,'to')/pos,.05,.25),ftTrips:clamp(.5*sum(rows,'fta')/pos,.04,.3),allowFT:clamp(.5*sum(def,'fta')/pos,.04,.3),orb:clamp(sum(rows,'orb')/Math.max(1,sum(rows,'orb')+sum(def,'drb')),.1,.4),assist:clamp(sum(rows,'ast')/Math.max(1,sum(rows,'fgm')),.3,.85),venueShift,strength};
   if(players.some(p=>minutes[p.id]>p.baseline*1.4&&minutes[p.id]-p.baseline>6))warnings.push(team+': substantial rotation redistribution');
  }
  const allIds=Object.values(teams).flatMap(t=>t.players.map(p=>p.id));if(new Set(allIds).size!==allIds.length)throw Error('Player appears on both current rosters');
@@ -280,7 +285,7 @@ function draws(model,count=10000,seed=6472026,options={}){
    for(let n=0;n<possessions;n++)for(const team of [g.home,g.away]){
     const s=states[team],d=states[team===g.home?g.away:g.home],mins=p=>s.periodMinutes[p.id],restPenalty=s.rest<1.3?(.005+(s.venueChanged?.0025:0)):0,context=clamp(s.venueShift*.25+s.strength+(team===g.home?.004:-.004)-restPenalty,-.025,.025);
     const turn=(s.turnover+d.forceTurnover)/2,ftTrip=(s.ftTrips+d.allowFT)/2;
-    const rebound=()=>{if(reboundAudit)reboundAudit[team].rebChances++;if(rng()>(s.liveRebound+d.allowLiveRebound)/2)return false;if(reboundAudit)reboundAudit[team].liveRebounds++;const offensive=rng()<s.orb,t=offensive?s:d,p=(offensive?t.choices.orb:t.choices.drb)();if(p){t.stats[p.id].rebounds++;if(reboundAudit)reboundAudit[offensive?team:team===g.home?g.away:g.home][offensive?'orb':'drb']++;}return offensive};
+    const rebound=()=>{if(reboundAudit)reboundAudit[team].rebChances++;if(rng()>(s.liveRebound+d.allowLiveRebound)/2)return false;if(reboundAudit)reboundAudit[team].liveRebounds++;const offensive=rng()<offensiveReboundProbability(s,d),t=offensive?s:d,p=(offensive?t.choices.orb:t.choices.drb)();if(p){t.stats[p.id].rebounds++;if(reboundAudit)reboundAudit[offensive?team:team===g.home?g.away:g.home][offensive?'orb':'drb']++;}return offensive};
     const event=rng();if(event<turn){s.turnovers++;continue;}
     if(event<turn+ftTrip){if(reboundAudit)reboundAudit[team].ftTrips++;
      const p=s.choices.ft();
@@ -289,7 +294,9 @@ function draws(model,count=10000,seed=6472026,options={}){
       if(rng()<p.ft){s.stats[p.id].points++;s.score++}
       else if(k===1){if(reboundAudit)reboundAudit[team].missFinalFT++;retained=rebound();}
      }
-     if(!research?.continueAfterFTRebound||!retained)continue;
+     // A recovered final missed free throw retains the same possession.
+     // Explicit false remains available for historical sensitivity research.
+     if(research?.continueAfterFTRebound===false||!retained)continue;
     }
     for(let attempt=0;attempt<5;attempt++){
      const p=s.choices.fg();if(!p)break;const three=rng()<p.tpa/Math.max(.001,p.fga),zone=!three&&p.rimShare!==null&&d.rimDefense!==null&&d.midDefense!==null?(rng()<p.rimShare?'rim':'mid'):null,teamDefense=three?d.threeDefense:zoneCentered(d.twoDefense,d.rimDefense,d.midDefense,p.rimShare,zone),tracked=s.matchupDeltas[p.id],defense=tracked===null?teamDefense:.8*teamDefense+.2*tracked,shooting=(three?p.three:zoneCentered(p.two,p.rimFG,p.midFG,p.rimShare,zone))+defense,chance=clamp(shooting+s.heat+sharedHeat+context+(model.strengthAnchor?.shotOffsets?.[team]||0),.12,.85);
@@ -354,6 +361,6 @@ function injurySensitivity(model,team,playerId,{count=1000,seed=6472026}={}){
  if(Math.abs(totalMinutes-240)>1e-5)throw Error('Replacement rotation minute budget failed');
  return {team,player:target.name,removedMinutes:originalMinutes,baselinePoints:before,withoutPoints:after,teamPointDelta:after-before,opponentPointDelta:oppAfter-oppBefore,replacementMinutes,draws:count,method:'Seed-paired simulated removal with reallocated rotation minutes; not a causal injury estimate or validated betting edge.',historicallyValidated:false};
 }
-return {VERSION,zoneCentered,propRate,box,allocate,playerLimits,confirmedLimit,recentAbsenceFactor,records,build,draws,injurySensitivity};
+return {VERSION,zoneCentered,offensiveReboundProbability,propRate,box,allocate,playerLimits,confirmedLimit,recentAbsenceFactor,records,build,draws,injurySensitivity};
 });
 
