@@ -76,6 +76,25 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistri
     team.minutes=api.allocate(Object.fromEntries(team.players.map(player=>[player.id,player.weight])),240,api.playerLimits(team.players));
     if(!team.minutes)throw Error('Reported absences leave an unsupported rotation');
    }
+   if(researchDistribution.recentRotationPrior)for(const [name,team] of Object.entries(model.teams)){
+    const games=prior.games.filter(g=>g.home===name||g.away===name)
+     .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,10);
+    if(games.length<10)continue;
+    const history=new Map();
+    for(const game of games)for(const row of game.players||[]){
+     if(row.team!==name||row.didNotPlay||!(minutes(row)>0))continue;
+     const id=String(row.id), appearances=history.get(id)||[];
+     appearances.push(minutes(row));
+     history.set(id,appearances);
+    }
+    for(const player of team.players){
+     const appearances=history.get(player.id);
+     if(appearances?.length>=3){
+      const expected=avg(appearances)*appearances.length/games.length;
+      player.weight=.5*player.weight+.5*expected;
+     }
+    }
+   }
    if(researchDistribution.marginalBenchRates)
     for(const [name,team] of Object.entries(model.teams))team.benchOpportunityPrior=benchOpportunityPrior(prior.games,name);
    const result=api.draws(model,draws,seed,{playerWorkloadVariation:true,collectReboundAudit:true,researchDistribution});
@@ -163,7 +182,7 @@ if(require.main===module){
  const file=process.argv[2]||path.join(__dirname,'../data/nba_games.json');
  const feed=JSON.parse(fs.readFileSync(file,'utf8'));
  const config={games:Number(process.argv[3]||32),draws:Number(process.argv[4]||1000),offset:Number(process.argv[5]||0)};
- const variants={baseline:{},marginalBenchRates:{capRotationSpillover:true,lineupBenchShares:true,marginalBenchRates:true},isolatedBenchShares:{capRotationSpillover:true,lineupBenchShares:true},tieredRotation:{tieredRotation:true},cappedRotation:{tieredRotation:true,capRotationSpillover:true},lineupBenchShares:{tieredRotation:true,capRotationSpillover:true,lineupBenchShares:true},matchedRotation:{matchedRotation:true},noBlowout:{noBlowoutRotation:true},combined:{matchedRotation:true,noBlowoutRotation:true}};
+ const variants={baseline:{},recentRotationPrior:{recentRotationPrior:true},marginalBenchRates:{capRotationSpillover:true,lineupBenchShares:true,marginalBenchRates:true},isolatedBenchShares:{capRotationSpillover:true,lineupBenchShares:true},tieredRotation:{tieredRotation:true},cappedRotation:{tieredRotation:true,capRotationSpillover:true},lineupBenchShares:{tieredRotation:true,capRotationSpillover:true,lineupBenchShares:true},matchedRotation:{matchedRotation:true},noBlowout:{noBlowoutRotation:true},combined:{matchedRotation:true,noBlowoutRotation:true}};
  const mode=process.argv[6]||'baseline';
  if(process.argv[7])config.snapshots=JSON.parse(fs.readFileSync(process.argv[7],'utf8')).snapshots;
  if(mode==='compare'){
