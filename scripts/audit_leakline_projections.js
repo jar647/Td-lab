@@ -41,6 +41,13 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistri
    const result=api.draws(model,draws,seed,{playerWorkloadVariation:true,collectReboundAudit:true,researchDistribution});
    const projected=new Map(result.players.map(p=>[String(p.id),p]));
    const source=new Map(Object.values(model.teams).flatMap(t=>t.players).map(p=>[String(p.id),p]));
+   // Actual bench rank is a postgame classification, never a model input.
+   const coreBench=new Set();
+   for(const team of [home,away]){
+    const bench=game.players.filter(row=>row.team===team&&!row.starter&&!row.didNotPlay&&minutes(row)>0)
+     .sort((a,b)=>minutes(b)-minutes(a)||String(a.id).localeCompare(String(b.id)));
+    for(const row of bench.slice(0,4))coreBench.add(String(row.id));
+   }
    for(const row of game.players||[]){
     const actualMinutes=minutes(row);
     if(row.didNotPlay||!(actualMinutes>0))continue;
@@ -49,7 +56,10 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistri
     if(Object.values(actual).some(x=>!Number.isFinite(x)||x<0))continue;
     const error={};if(p){for(const key of Object.keys(actual))error[key]=p[key]-actual[key];error.minutes=p.minutes-actualMinutes;}
     const rate=m?m.orb+m.drb:null;
-    observations.push({game:game.id,id,team:row.team,starter:row.starter===true,actualMinutes,covered:!!p,error,
+    observations.push({game:game.id,id,team:row.team,starter:row.starter===true,actualMinutes,covered:!!p,error,projectedMinutes:p?.minutes??null,
+     rotationTier:row.starter===true?'starter':coreBench.has(id)?'coreBench':'fringe',
+     oracleMinutesError:p&&p.minutes>0?Object.fromEntries(Object.entries(actual).map(([key,value])=>
+      [key,p[key]/p.minutes*actualMinutes-value])):null,
      // Oracle-minute diagnostic ONLY. Never used in a forecast or eligibility.
      reboundRateError:p&&p.minutes>0?p.rebounds/p.minutes-actual.rebounds/actualMinutes:null,
      inputRateError:Number.isFinite(rate)?rate-actual.rebounds/actualMinutes:null,
@@ -106,7 +116,7 @@ if(require.main===module){
  const file=process.argv[2]||path.join(__dirname,'../data/nba_games.json');
  const feed=JSON.parse(fs.readFileSync(file,'utf8'));
  const config={games:Number(process.argv[3]||32),draws:Number(process.argv[4]||1000),offset:Number(process.argv[5]||0)};
- const variants={baseline:{},tieredRotation:{tieredRotation:true},matchedRotation:{matchedRotation:true},noBlowout:{noBlowoutRotation:true},combined:{matchedRotation:true,noBlowoutRotation:true}};
+ const variants={baseline:{},tieredRotation:{tieredRotation:true},cappedRotation:{tieredRotation:true,capRotationSpillover:true},matchedRotation:{matchedRotation:true},noBlowout:{noBlowoutRotation:true},combined:{matchedRotation:true,noBlowoutRotation:true}};
  const mode=process.argv[6]||'baseline';
  if(process.argv[7])config.snapshots=JSON.parse(fs.readFileSync(process.argv[7],'utf8')).snapshots;
  if(mode==='compare'){
