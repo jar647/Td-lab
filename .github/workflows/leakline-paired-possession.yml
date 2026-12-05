@@ -9,6 +9,9 @@ on:
       - 'scripts/challenger_starter_average.js'
       - 'scripts/audit_leakline_starter_scope.js'
       - 'nba_prop_evidence.js'
+      - 'nba_possession_engine.js'
+      - 'nba_matchup_discovery.js'
+      - 'scripts/starter_matchup_replay_engine.js'
       - '.github/workflows/leakline-paired-possession.yml'
   workflow_dispatch:
 permissions:
@@ -20,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [draft, main]
+        engine: [draft, main, integrated]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,6 +44,9 @@ jobs:
         run: |
           if [ "${{ matrix.engine }}" = "main" ]; then
             engine=main-reference/nba_possession_engine.js
+          elif [ "${{ matrix.engine }}" = "integrated" ]; then
+            node scripts/starter_matchup_replay_engine.js
+            engine=scripts/starter_matchup_replay_engine.js
           else
             engine=frozen-development/nba_possession_engine.js
           fi
@@ -84,6 +90,25 @@ jobs:
           node scripts/challenger_starter_average.js frozen-development/data/nba_games.json starter_predictions.json
           node scripts/compare_leakline_paired.js paired-main paired-draft starter_comparison.json starter_predictions.json
           node -e 'const a=require("./comparison.json"),b=require("./starter_comparison.json");require("node:assert/strict").deepEqual(a.pairedKeys,b.pairedKeys);console.log("Exact shared cohort verified")'
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-integrated
+          path: paired-integrated
+      - name: Compare production metrics on projected starters
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),{combine}=require('./scripts/compare_leakline_paired');
+          const key=r=>JSON.stringify([String(r.game_id),String(r.player_id)]);
+          const chosen=new Set(require('./starter_predictions.json').filter(r=>r.projected_role==='starter').map(key));
+          const load=d=>Object.fromEntries(['meta','predictions','labels'].map(k=>[k,JSON.parse(fs.readFileSync(d+'/'+k+'.json','utf8'))]));
+          const models=['paired-main','paired-draft','paired-integrated'].map(load);
+          const valid=chosen;
+          for(const m of models){const ids=new Set(m.predictions.filter(p=>p.engine&&p.last10&&['minutes','points','rebounds','assists'].every(k=>Number.isFinite(p.engine[k])&&Number.isFinite(p.last10[k]))).map(key));for(const k of valid)if(!ids.has(k))valid.delete(k);}
+          for(const m of models)m.labels=m.labels.filter(l=>valid.has(key(l)));
+          const baseline=combine(models[0],models[1]),integrated=combine(models[0],models[2]);
+          require('node:assert/strict').deepEqual(baseline.pairedKeys,integrated.pairedKeys);
+          const out={n:integrated.pairedCount,reference:baseline.all,integrated:integrated.all};fs.writeFileSync('starter_integrated_comparison.json',JSON.stringify(out,null,2));console.log(JSON.stringify(out,null,2));
+          NODE
       - name: Validate starter-only scope
         run: |
           node --check nba_prop_evidence.js
@@ -97,3 +122,4 @@ jobs:
             starter_comparison.json
             starter_predictions.json
             starter_scope.json
+            starter_integrated_comparison.json
