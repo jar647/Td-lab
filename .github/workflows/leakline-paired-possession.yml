@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/audit_leakline_paired.js'
       - 'scripts/compare_leakline_paired.js'
+      - 'scripts/challenger_workload_adapter.js'
       - '.github/workflows/leakline-paired-possession.yml'
   workflow_dispatch:
 permissions:
@@ -62,11 +63,21 @@ jobs:
         with:
           name: paired-draft
           path: paired-draft
+      - uses: actions/checkout@v4
+        with:
+          ref: 389b5f295e9c76c7df6decac77bbee366e509d0f
+          path: frozen-development
+      - name: Validate challenger adapter and generate frozen predictions
+        run: |
+          node scripts/challenger_workload_adapter.js --self-test
+          node scripts/challenger_workload_adapter.js --file frozen-development/data/nba_games.json --start 0 --end 63 --out challenger_predictions.json
       - name: Verify exact cohorts and compare
         run: |
           node scripts/compare_leakline_paired.js --self-test
-          node scripts/compare_leakline_paired.js paired-main paired-draft comparison.json
+          node scripts/compare_leakline_paired.js paired-main paired-draft comparison.json challenger_predictions.json
       - uses: actions/upload-artifact@v4
         with:
           name: paired-comparison
-          path: comparison.json
+          path: |
+            comparison.json
+            challenger_predictions.json
