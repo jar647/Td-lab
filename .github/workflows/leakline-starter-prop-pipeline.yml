@@ -4,6 +4,7 @@ on:
     branches: [leakline-possession-validation]
     paths:
       - 'scripts/smoke_starter_prop_pipeline.js'
+      - 'scripts/smoke_starter_live_inputs.js'
       - 'nba_game_first.js'
       - 'nba_matchup_discovery.js'
       - 'data/nba_*.json'
@@ -120,3 +121,34 @@ jobs:
           path: |
             data/nba_games.json
             data/nba_season_stats.json
+
+  live-input-smoke:
+    needs: source-refresh-probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nba-refresh-probe-data
+          path: data
+      - name: Retrieve genuine current roster, injury and lineup sources
+        run: |
+          timeout 120 python -u nba_rosters.py
+          timeout 120 python -u nba_injuries.py
+          timeout 180 python -u nba_game_context.py
+      - name: Validate actual pregame starter-only markets
+        run: node --max-old-space-size=4096 scripts/smoke_starter_live_inputs.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: starter-live-input-report
+          path: starter_live_input_report.json
