@@ -54,3 +54,32 @@ jobs:
           node-version: '22'
       - name: Run existing regression
         run: node "${{ matrix.test }}"
+
+  release-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate production data readiness (read-only)
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const now=Date.now();
+          const read=name=>JSON.parse(fs.readFileSync('data/'+name+'.json','utf8'));
+          const feed=read('nba_games'),inj=read('nba_injuries'),roster=read('nba_rosters');
+          const sources=[['games',feed,12],['injuries',inj,12],['rosters',roster,72]];
+          const freshness=sources.map(([name,data,limitHours])=>{
+            const ageHours=(now-Date.parse(data.generated_at))/3600000;
+            return {name,generatedAt:data.generated_at,ageHours,limitHours,ready:Number.isFinite(ageHours)&&ageHours>=-5/60&&ageHours<=limitHours&&(!data.status||data.status==='ok')};
+          });
+          const overdue=feed.games.filter(g=>g.status==='STATUS_SCHEDULED'&&Date.parse(g.date)+4*3600000<=now).map(g=>({id:g.id,date:g.date,home:g.home,away:g.away}));
+          const newFinals=feed.games.filter(g=>g.status==='STATUS_FINAL'&&g.season_type===2&&Date.parse(g.date)>Date.parse('2026-12-04T03:00Z')).length;
+          const ready=freshness.every(x=>x.ready)&&overdue.length===0;
+          console.log(JSON.stringify({status:ready?'DATA_READY':'DATA_BLOCKED',checkedAt:new Date(now).toISOString(),freshness,overdue,newFinals,forwardHoldoutReady:newFinals>=64},null,2));
+          if(!ready)process.exitCode=1;
+          NODE
