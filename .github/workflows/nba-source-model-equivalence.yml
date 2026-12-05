@@ -30,6 +30,13 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha || '' }}
         run: |
           base=${PR_BASE:-3d20c82e950f61371ef5c4f9793ebb6ac7718282}
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # The synthetic merge may target a newer base than the event payload.
+            # Use the exact first parent of the checked-out merge, not a moving ref.
+            test "$(git rev-list --parents -n 1 HEAD | wc -w)" -eq 3
+            base=$(git rev-parse HEAD^1)
+          fi
+          echo "Comparing actual base $base against $(git rev-parse HEAD)"
           git diff --name-only "$base" HEAD | tee changed.txt
           python3 - <<'PY'
           allowed={'nba_feed.py','test_nba_book_compare.js','.github/workflows/nba-source-recovery.yml','.github/workflows/nba-source-model-equivalence.yml'}
