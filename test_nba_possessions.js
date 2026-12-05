@@ -40,6 +40,21 @@ assert.equal(p.offensiveReboundProbability({orb:.24},{}),.24);
 const retainedFTDefault=p.draws(model,1000,81,{collectReboundAudit:true});
 const retainedFTExplicit=p.draws(model,1000,81,{collectReboundAudit:true,researchDistribution:{continueAfterFTRebound:true}});
 assert.deepEqual(retainedFTDefault,retainedFTExplicit,'Live draws retain possession after a recovered final free throw');
+// Matched lineups are research-only and preserve the same minute and rebound budgets.
+const shadowModel=p.build(game,feed,inj,roster,now,{researchMatchedLineup:true});
+assert.deepEqual(p.draws(shadowModel,1000,77),p.draws(model,1000,77),'Unselected research rotations cannot alter the baseline');
+for(const team of Object.values(shadowModel.teams)){
+ assert.ok(Array.isArray(team.rotationScenarios));
+ assert.ok(team.rotationScenarios.every(row=>Object.keys(row).length>=6&&Object.values(row).every(v=>Number.isFinite(v)&&v>0)));
+}
+const shadowOpts={researchDistribution:{matchedRotation:true},collectReboundAudit:true,playerWorkloadVariation:true};
+const shadow=p.draws(shadowModel,1000,77,shadowOpts);
+assert.deepEqual(shadow,p.draws(shadowModel,1000,77,shadowOpts),'Matched rotation research is reproducible');
+for(const [team,audit] of Object.entries(shadow.reboundAudit)){
+ const rows=shadow.players.filter(x=>x.team===team);
+ assert.ok(Math.abs(rows.reduce((s,x)=>s+x.minutes,0)-(240+25*shadow.overtimePeriods))<1e-6);
+ assert.ok(Math.abs(audit.orb+audit.drb-rows.reduce((s,x)=>s+x.rebounds,0))<1e-8);
+}
 const d=p.draws(model,1000,77),repeat=p.draws(model,1000,77);assert.deepEqual(d,repeat);assert.ok(d.home.every((x,i)=>Number.isInteger(x)&&x!==d.away[i]));
 const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
 for(const [team,scores]of [[game.home,d.home],[game.away,d.away]]){assert.ok(Math.abs(d.players.filter(x=>x.team===team).reduce((s,x)=>s+x.points,0)-avg(scores))<1e-7);assert.ok(Math.abs(d.players.filter(x=>x.team===team).reduce((s,x)=>s+x.minutes,0)-(240+25*d.overtimePeriods))<1e-6);}
