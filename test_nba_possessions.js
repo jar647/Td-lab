@@ -6,6 +6,22 @@ for(const t of Object.values(model.teams)){assert.ok(Math.abs(Object.values(t.mi
 assert.throws(()=>p.build(game,feed,{...inj,generated_at:'2000-01-01T00:00Z'},roster,now),/Fresh/);
 assert.throws(()=>p.build({...game,status:'STATUS_FINAL'},feed,inj,roster,now),/closed/);
 const future={...feed,games:[...feed.games,{...feed.games.find(g=>g.status==='STATUS_FINAL'),id:'leak',date:new Date(Date.parse(game.date)+86400000).toISOString()}]};assert.deepEqual(p.build(game,future,inj,roster,now),model);
+// Live conditional workload and observed rotation occupancy must remain separate.
+for(const t of Object.values(model.teams))for(const player of t.players){
+ assert.equal(player.absenceFactor,1,'Live rotation cannot infer a minutes restriction from missed games');
+ assert.ok(player.rotationShare>0&&player.rotationShare<=1);
+ assert.equal(player.consistency,player.stableStarter?1:player.rotationShare);
+}
+const auditDraw=p.draws(model,1000,77,{collectReboundAudit:true});
+const normalDraw=p.draws(model,1000,77);
+const {reboundAudit,...withoutAudit}=auditDraw;
+assert.deepEqual(withoutAudit,normalDraw,'Rebound instrumentation must not change any draws');
+for(const [team,audit] of Object.entries(reboundAudit)){
+ assert.ok(audit.fga>=audit.missFG&&audit.liveRebounds<=audit.rebChances);
+ assert.ok(Math.abs(audit.rebChances-audit.missFG-audit.missFinalFT)<1e-8);
+ assert.ok(Math.abs(audit.orb+audit.drb-auditDraw.players.filter(x=>x.team===team).reduce((sum,x)=>sum+x.rebounds,0))<1e-8);
+}
+assert.ok(Math.abs(Object.values(reboundAudit).reduce((s,a)=>s+a.liveRebounds-a.orb-a.drb,0))<1e-8);
 const d=p.draws(model,1000,77),repeat=p.draws(model,1000,77);assert.deepEqual(d,repeat);assert.ok(d.home.every((x,i)=>Number.isInteger(x)&&x!==d.away[i]));
 const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
 for(const [team,scores]of [[game.home,d.home],[game.away,d.away]]){assert.ok(Math.abs(d.players.filter(x=>x.team===team).reduce((s,x)=>s+x.points,0)-avg(scores))<1e-7);assert.ok(Math.abs(d.players.filter(x=>x.team===team).reduce((s,x)=>s+x.minutes,0)-(240+25*d.overtimePeriods))<1e-6);}
