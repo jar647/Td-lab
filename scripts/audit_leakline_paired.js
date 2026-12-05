@@ -118,7 +118,7 @@ function selfTest(){
  assert.equal(compare(p,l,[{game_id:'1',player_id:'2',team:'A',projected_minutes:18}]).all.minutes.challenger.mae,2);
  console.log('10 pairing and availability fixtures passed');
 }
-module.exports={audit,compare,actual,index,selfTest};
+module.exports={audit,compare,actual,index,selfTest,baseline};
 if(require.main===module){
  if(process.argv[2]==='--self-test'){selfTest();process.exit(0);}
  const [file,out,enginePath,drawArg]=process.argv.slice(2);
