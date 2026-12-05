@@ -345,7 +345,20 @@ function draws(model,count=10000,seed=6472026,options={}){
     const weights=Object.fromEntries(s.active.map(p=>[p.id,s.minutes[p.id]*(qIndex>=0&&p.quarterWeights?Math.max(.05,p.quarterWeights[qIndex])/(Math.max(.1,p.quarterWeights.reduce((a,b)=>a+b,0))/4):1)*(large?(s.minutes[p.id]>=28?.8:1.15):1)]));const lower={},upper={};for(const p of s.active){const spent=s.stats[p.id].minutes,remaining=s.minutes[p.id]-spent;lower[p.id]=qIndex>=0&&!large?Math.max(0,remaining-12*(3-qIndex)):0;upper[p.id]=qIndex>=0?Math.max(0,Math.min(12,large?(p.minutesLimit??40)-spent:remaining)):Math.max(0,Math.min(duration,(p.minutesLimit??Infinity)-spent));}s.periodMinutes=boundedMinutes(weights,lower,upper,5*duration);if(!s.periodMinutes)throw Error('Unsupported period rotation');for(const p of s.active)s.stats[p.id].minutes+=s.periodMinutes[p.id];
    }
    for(const team of [g.home,g.away]){const s=states[team],d=states[team===g.home?g.away:g.home];s.matchupDeltas=Object.fromEntries(s.active.map(p=>[p.id,contextAPI?contextAPI.defensiveDelta(p,d.active,d.periodMinutes):null]));}
-   for(const team of [g.home,g.away]){const s=states[team],mins=p=>s.periodMinutes[p.id];s.choices={fg:prepareChoice(s.active,p=>mins(p)*p.fga),ft:prepareChoice(s.active,p=>mins(p)*p.fta),orb:prepareChoice(s.active,p=>mins(p)*p.orb),drb:prepareChoice(s.active,p=>mins(p)*p.drb),ast:Object.fromEntries(s.active.map(p=>[p.id,prepareChoice(s.active,x=>mins(x)*x.ast,p.id)]))};}
+   for(const team of [g.home,g.away]){
+    const s=states[team],mins=p=>s.periodMinutes[p.id];
+    const prior=research?.marginalBenchRates?s.benchOpportunityPrior:null;
+    const opportunity=(p,key)=>{
+     const exposure=mins(p);
+     if(!prior||p.starting||p.stableStarter||!(s.minutes[p.id]>p.baseline))return exposure*p[key];
+     // Regress only the extra share of court time. Keep the team's event volume.
+     const extra=exposure*(1-p.baseline/s.minutes[p.id]);
+     return exposure*p[key]+.5*extra*(prior[key]-p[key]);
+    };
+    s.choices={fg:prepareChoice(s.active,p=>mins(p)*p.fga),ft:prepareChoice(s.active,p=>mins(p)*p.fta),
+     orb:prepareChoice(s.active,p=>opportunity(p,'orb')),drb:prepareChoice(s.active,p=>opportunity(p,'drb')),
+     ast:Object.fromEntries(s.active.map(p=>[p.id,prepareChoice(s.active,x=>opportunity(x,'ast'),p.id)]))};
+   }
    const possessions=research?.distributePace&&qIndex>=0
     ?Math.round(pace*(qIndex+1)/4)-Math.round(pace*qIndex/4)
     :Math.round(pace*duration/48);
