@@ -1,0 +1,89 @@
+name: LeakLine browser acceptance
+on:
+  push:
+    branches: [leakline-possession-validation]
+    paths:
+      - '.github/workflows/leakline-browser-acceptance.yml'
+      - 'scripts/smoke_starter_prop_pipeline.js'
+      - 'nba.html'
+      - 'nba_game_first.js'
+      - 'nba_parlay_worker.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 389b5f295e9c76c7df6decac77bbee366e509d0f
+          path: frozen-development
+      - name: Prepare reconstructed pregame integration fixture
+        run: NBA_BROWSER_FIXTURE=/tmp/nba-browser-fixture.json node --max-old-space-size=4096 scripts/smoke_starter_prop_pipeline.js frozen-development/data/nba_games.json frozen-development/data/nba_rosters.json
+      - name: Run real Chromium page, worker and Quick Slip
+        run: |
+          npm install --prefix /tmp/nba-browser-tools --no-audit --no-fund playwright-core@1.51.1
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/nba-http.log 2>&1 &
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('/tmp/nba-browser-tools/node_modules/playwright-core');
+          const fixture=JSON.parse(fs.readFileSync('/tmp/nba-browser-fixture.json'));
+          const base='http://127.0.0.1:8765';
+          (async()=>{
+           const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,headless:true,args:['--no-sandbox']});
+           try{
+            const page=await browser.newPage({viewport:{width:390,height:844},timezoneId:'America/New_York'});
+            const errors=[];
+            page.on('pageerror',e=>errors.push(e.message));
+            await page.clock.setFixedTime(new Date(fixture.now));
+            const snapshots={'nba_games.json':fixture.feed,'nba_rosters.json':fixture.rosters,'nba_injuries.json':fixture.injuries,'nba_game_context.json':fixture.context};
+            await page.route('**/*',route=>{
+             const url=new URL(route.request().url());
+             if(url.origin!==base)return route.abort();
+             const name=url.pathname.split('/').pop();
+             if(url.pathname.startsWith('/data/')&&Object.hasOwn(snapshots,name))return route.fulfill({json:snapshots[name]});
+             return route.continue();
+            });
+            await page.goto(base+'/nba.html',{waitUntil:'domcontentloaded'});
+            await page.waitForFunction(()=>typeof nbaSelectionController!=='undefined'&&nbaSelectionController!==null&&games.some(g=>g.status==='STATUS_SCHEDULED'),{},{timeout:60000});
+            await page.locator('#nba-analyst-link').click();
+            await page.waitForFunction(()=>document.querySelector('#nba-deep-run')!==null,{},{timeout:60000});
+            await page.locator('#nba-deep-run').click();
+            await page.waitForFunction(()=>/100,000 shared player-prop simulations completed|Deep analysis unavailable|Incomplete deep analysis|Sources changed or expired/.test(document.querySelector('#nba-game-first-feedback')?.textContent||''),{},{timeout:150000});
+            const result=await page.evaluate(()=>({feedback:document.querySelector('#nba-game-first-feedback').textContent,depth:nbaDeepResult?.result.runCount,rows:nbaDeepResult?.result.rows.length,qualifying:nbaGameFirstResult?.qualifying?.length,minutes:document.querySelector('#nba-game-first')?.textContent.includes('Starter minutes:')}));
+            assert.equal(result.depth,100000,JSON.stringify({result,errors}));
+            assert(result.rows>0,'Frozen integration fixture must return supported deep rows');
+            assert(result.qualifying>0,'Frozen fixture must expose a qualifying card');
+            assert(result.minutes,'Starter evidence missing on actual page');
+            const pick=await page.evaluate(()=>{
+             const r=nbaGameFirstResult.qualifying[0];
+             const changed=CookNBAGameFirst.build(nbaDeepResult.result.rows,{lines:{[r.key]:r.line},competitivePrimary:true,minScore:80}).qualifying.find(x=>x.key===r.key);
+             if(!changed||changed.line!==r.line)return null;
+             nbaGameFirstSetLine(r.key,r.line);
+             const selected=nbaGameFirstResult.qualifying.find(x=>x.key===r.key);
+             if(!selected)return null;
+             nbaGameFirstPick(r.key);
+             return {name:r.name,score:r.score,line:r.line,manualLine:selected.line,saved:CookItUpQuickSlip.getPicks()};
+            });
+            assert(pick&&pick.score>=80&&pick.manualLine===pick.line,'Manual line selection failed');
+            assert(pick.saved.some(p=>p.player===pick.name&&Number(p.line)===pick.line&&p.sport==='NBA'),'Quick Slip add failed');
+            assert(!errors.length,JSON.stringify(errors));
+            fs.writeFileSync('browser-acceptance.json',JSON.stringify({status:'PASS',fixture:fixture.game,result,pick:{name:pick.name,score:pick.score,line:pick.line},limitations:'Reconstructed historical fixture, Chromium mobile viewport; not live data or Safari verification.'},null,2));
+            await page.screenshot({path:'browser-acceptance.png',fullPage:true});
+            console.log('Actual Chromium deep simulation, starter evidence, manual line and Quick Slip PASS');
+           }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leakline-browser-acceptance
+          path: |
+            browser-acceptance.json
+            browser-acceptance.png
