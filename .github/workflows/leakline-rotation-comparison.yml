@@ -1,0 +1,36 @@
+name: LeakLine rotation comparison
+on:
+  push:
+    branches: [leakline-matchup-first-v2]
+    paths:
+      - '.github/workflows/leakline-rotation-comparison.yml'
+      - 'scripts/audit_leakline_projections.js'
+      - 'nba_possession_engine.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        offset: [0, 32]
+        variant: [baseline, matchedRotation, noBlowout, combined]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run chronological replay
+        run: |
+          node scripts/audit_leakline_projections.js data/nba_games.json 32 1000 ${{ matrix.offset }} ${{ matrix.variant }} > result.json
+      - name: Print metrics
+        if: always()
+        run: cat result.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rotation-${{ matrix.offset }}-${{ matrix.variant }}
+          path: result.json
