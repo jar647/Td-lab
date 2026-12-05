@@ -199,6 +199,25 @@ function build(game,feed,injuries,rosters,now=Date.now(),options={}){
    players.push({minutesLimit,absenceFactor,participation,consistency,rotationShare,stableStarter,...(split?{teammateSplit:{id:split.id,name:split.name,state:split.state,presentGames:split.present.length,absentGames:split.missing.length,shrinkage: (split.state==='absent'?split.missing:split.present).length/((split.state==='absent'?split.missing:split.present).length+12)}}:{}),statHistory:valid.map(x=>({minutes:min(x),starter:x.starter,points:Number(x.stats.PTS),rebounds:Number(x.stats.OREB)+Number(x.stats.DREB),assists:Number(x.stats.AST),threes:pair(x.stats['3PT'])[0],steals:recordedCount(x.stats?.STL),blocks:recordedCount(x.stats?.BLK)})),roleMinutes:{starter:mean(starterRows.map(min)),starterGames:starterRows.length,bench:mean(benchRows.map(min)),benchGames:benchRows.length},recentStarterRate:recent.filter(p=>p.starter===true).length/recent.length,quarterWeights,rimShare:zoneN>=30&&L.rim!==null?za('rim','attempts')/zoneN:null,rimFG:L.rim!==null?(za('rim','made')+20*L.rim)/(za('rim','attempts')+20):null,midFG:L.mid!==null?(za('two_other','made')+20*L.mid)/(za('two_other','attempts')+20):null,id,name:p.name,team,status,pending,baseline,weight,fga:rate(x=>pair(x.stats.FG)[1]),tpa:rate(x=>pair(x.stats['3PT'])[1]),fta:rate(x=>pair(x.stats.FT)[1]),ast:rate(x=>finite(x.stats.AST)||0),to:rate(x=>finite(x.stats.TO)||0),orb:rate(x=>finite(x.stats.OREB)||0),drb:rate(x=>finite(x.stats.DREB)||0),stl:defensiveRate(stealsRows,'STL'),blk:defensiveRate(blocksRows,'BLK'),two:(fg[0]-tp[0]+20*L.two)/(fg[1]-tp[1]+20),three:(tp[0]+30*L.three)/(tp[1]+30),ft:(ft[0]+20*L.ft)/(ft[1]+20),sample:valid.length});
   }
   const caps=playerLimits(players);
+  // Shadow-only: use prior games with the supported core players present
+  // together, not the target game's actual participants or final outcomes.
+  const core=players.filter(p=>p.stableStarter&&!p.pending);
+  const matched=options.researchMatchedLineup&&core.length>=3?hs.filter(g=>core.every(p=>g.players.some(row=>String(row.id)===p.id&&row.team===team&&!row.didNotPlay&&min(row)>0))):[];
+  const rotationScenarios=matched.length>=3?matched.slice(0,8).map(g=>Object.fromEntries(players.flatMap(p=>{
+   const row=g.players.find(x=>String(x.id)===p.id&&x.team===team&&!x.didNotPlay&&min(x)>0);
+   return row?[[p.id,min(row)*48/g.duration]]:[];
+  }))).filter(x=>Object.keys(x).length>=6):[];
+  if(options.researchMatchedLineupRates&&matched.length>=3){
+   for(const p of players){
+    const sample=matched.flatMap(g=>{const row=g.players.find(x=>String(x.id)===p.id&&x.team===team&&!x.didNotPlay&&min(x)>0);return row?[row]:[]});
+    if(sample.length<3)continue;
+    const blend=sample.length/(sample.length+6),minutes=sample.reduce((s,x)=>s+min(x),0);
+    for(const [field,key] of [['orb','OREB'],['drb','DREB']]){
+     const counts=sample.map(row=>finite(row.stats?.[key]));
+     if(minutes>0&&counts.every(x=>x!==null&&x>=0))p[field]=(1-blend)*p[field]+blend*counts.reduce((s,x)=>s+x,0)/minutes;
+    }
+   }
+  }
   const minutes=allocate(Object.fromEntries(players.map(p=>[p.id,p.weight])),240,caps);if(!minutes)throw Error(team+': fewer than six supported active rotation players');
   for(const p of players)if(p.minutesLimit!==null)warnings.push(p.name+': sourced '+p.minutesLimit+'-minute cap');
   // Expose workload reductions rather than silently treating them as injury evidence.
@@ -212,7 +231,7 @@ function build(game,feed,injuries,rosters,now=Date.now(),options={}){
   const schedule=hs.map(g=>{const opponent=g.home===team?g.away:g.home,prior=hist.filter(h=>[h.home,h.away].includes(opponent)&&Date.parse(h.date)<Date.parse(g.date)).slice(0,10);return prior.length>=3?mean(prior.map(h=>(h.home===opponent?h.a.pts:h.h.pts)/(h.poss*h.duration/48))):L.ortg/100});
   const strength=clamp((L.ortg/100-mean(schedule))*.25,-.03,.03);
   const zoneDefense=zone=>{const known=hs.filter(g=>g.shot_profile?.available).map(g=>g.shot_profile.teams?.[g.home===team?g.away:g.home]).filter(Boolean),attempts=known.reduce((s,x)=>s+(x[zone]?.attempts||0),0),made=known.reduce((s,x)=>s+(x[zone]?.made||0),0),prior=zone==='rim'?L.rim:L.mid;return attempts>=30&&prior!==null?(made/attempts-prior)*known.length/(known.length+12):null};
-  teams[team]={rotationProfileGames:hs.filter(g=>g.rotation_profile?.available).length,rimDefense:zoneDefense('rim'),midDefense:zoneDefense('two_other'),shotProfileGames:hs.filter(g=>g.shot_profile?.available).length,players,minutes,absent,liveRebound:clamp(((sum(rows,'orb')+sum(def,'drb'))/Math.max(1,sum(rows,'fga')-sum(rows,'fgm')+.5*(sum(rows,'fta')-sum(rows,'ftm'))))*shrink+L.liveRebound*(1-shrink),.5,1),allowLiveRebound:clamp(((sum(def,'orb')+sum(rows,'drb'))/Math.max(1,sum(def,'fga')-sum(def,'fgm')+.5*(sum(def,'fta')-sum(def,'ftm'))))*shrink+L.liveRebound*(1-shrink),.5,1),allowOrb:sum(def,'orb')/Math.max(1,sum(def,'orb')+sum(rows,'drb')),historicalOrb:sum(rows,'orb')/rows.length,historicalAst:sum(rows,'ast')/rows.length,venueChanged:hs[0].home!==game.home,rest,games:hs.length,pace:mean(hs.map(g=>g.poss)),twoDefense:(two-L.two)*shrink,threeDefense:(three-L.three)*shrink,turnover:clamp(sum(rows,'to')/pos,.05,.25),forceTurnover:clamp(sum(def,'to')/pos,.05,.25),ftTrips:clamp(.5*sum(rows,'fta')/pos,.04,.3),allowFT:clamp(.5*sum(def,'fta')/pos,.04,.3),orb:clamp(sum(rows,'orb')/Math.max(1,sum(rows,'orb')+sum(def,'drb')),.1,.4),assist:clamp(sum(rows,'ast')/Math.max(1,sum(rows,'fgm')),.3,.85),venueShift,strength};
+  teams[team]={...(options.researchMatchedLineup?{rotationScenarios,matchedCoreIds:core.map(p=>p.id),matchedGames:matched.length}:{}),rotationProfileGames:hs.filter(g=>g.rotation_profile?.available).length,rimDefense:zoneDefense('rim'),midDefense:zoneDefense('two_other'),shotProfileGames:hs.filter(g=>g.shot_profile?.available).length,players,minutes,absent,liveRebound:clamp(((sum(rows,'orb')+sum(def,'drb'))/Math.max(1,sum(rows,'fga')-sum(rows,'fgm')+.5*(sum(rows,'fta')-sum(rows,'ftm'))))*shrink+L.liveRebound*(1-shrink),.5,1),allowLiveRebound:clamp(((sum(def,'orb')+sum(rows,'drb'))/Math.max(1,sum(def,'fga')-sum(def,'fgm')+.5*(sum(def,'fta')-sum(def,'ftm'))))*shrink+L.liveRebound*(1-shrink),.5,1),allowOrb:sum(def,'orb')/Math.max(1,sum(def,'orb')+sum(rows,'drb')),historicalOrb:sum(rows,'orb')/rows.length,historicalAst:sum(rows,'ast')/rows.length,venueChanged:hs[0].home!==game.home,rest,games:hs.length,pace:mean(hs.map(g=>g.poss)),twoDefense:(two-L.two)*shrink,threeDefense:(three-L.three)*shrink,turnover:clamp(sum(rows,'to')/pos,.05,.25),forceTurnover:clamp(sum(def,'to')/pos,.05,.25),ftTrips:clamp(.5*sum(rows,'fta')/pos,.04,.3),allowFT:clamp(.5*sum(def,'fta')/pos,.04,.3),orb:clamp(sum(rows,'orb')/Math.max(1,sum(rows,'orb')+sum(def,'drb')),.1,.4),assist:clamp(sum(rows,'ast')/Math.max(1,sum(rows,'fgm')),.3,.85),venueShift,strength};
   if(players.some(p=>minutes[p.id]>p.baseline*1.4&&minutes[p.id]-p.baseline>6))warnings.push(team+': substantial rotation redistribution');
  }
  const allIds=Object.values(teams).flatMap(t=>t.players.map(p=>p.id));if(new Set(allIds).size!==allIds.length)throw Error('Player appears on both current rosters');
@@ -241,7 +260,7 @@ function workloadFactors(player, team) {
 function draws(model,count=10000,seed=6472026,options={}){
  if(!Number.isInteger(count)||count<1000||count>100000)throw Error('Runs must be between 1000 and 100000');
  const varyWorkload=options.playerWorkloadVariation===true;
- const workloadRng=random((seed^0xD1B54A35)>>>0);
+ const workloadRng=random((seed^0xD1B54A35)>>>0),rotationRng=random((seed^0x7F4A7C15)>>>0);
  const workload=varyWorkload?Object.fromEntries(Object.values(model.teams).flatMap(team=>
   team.players.map(player=>[player.id,workloadFactors(player,team)]))):{};
  const rng=random(seed),defensiveRng=random((seed^0x9E3779B9)>>>0),gauss=()=>Math.sqrt(-2*Math.log(Math.max(1e-12,rng())))*Math.cos(2*Math.PI*rng()),g=model.game,home=[],away=[],players=Object.values(model.teams).flatMap(t=>t.players),sums=Object.fromEntries(players.map(p=>[p.id,{points:0,rebounds:0,assists:0,threes:0,steals:0,blocks:0,stocks:0,minutes:0,played:0}])),legs=(options.legs||[]).slice(0,5),legWins=legs.map(()=>0),pairWins=legs.map(()=>legs.map(()=>0));const playerOutcomes=options.collectPlayerOutcomes?{}:null,collectDefense=!!options.collectPlayerOutcomes||legs.some(l=>(LEG_FIELDS[norm(l.market)]||[]).some(k=>k==='steals'||k==='blocks'));let allWin=0,overtime=0,overtimePeriods=0,blowouts=0;
@@ -268,9 +287,13 @@ function draws(model,count=10000,seed=6472026,options={}){
  for(let run=0;run<count;run++){
   const scenario=scenarioRows[run%scenarioCount];
   if(run%500===0&&typeof options.onProgress==='function')options.onProgress(run,count);
-  const states={};for(const team of [g.home,g.away]){const t=model.teams[team],active=t.players.filter(p=>!p.pending||(scenario?Boolean(scenario.mask&(1<<pendingIndex.get(String(p.id)))):options.availability==='in'||options.availability!=='out'&&rng()<.5)),weights=Object.fromEntries(active.map(p=>{
+  const states={};for(const team of [g.home,g.away]){const t=model.teams[team],eligible=t.players.filter(p=>!p.pending||(scenario?Boolean(scenario.mask&(1<<pendingIndex.get(String(p.id)))):options.availability==='in'||options.availability!=='out'&&rng()<.5)),scenarios=research?.matchedRotation?(t.rotationScenarios||[]).filter(row=>{
+   const members=eligible.filter(p=>row[p.id]>0||p.starting||p.pending||p.stableStarter);
+   return members.length>=6&&members.reduce((sum,p)=>sum+(p.minutesLimit??40),0)>=240;
+  }):[],sampledRotation=scenarios.length>=3?scenarios[Math.floor(rotationRng()*scenarios.length)]:null,
+  active=sampledRotation?eligible.filter(p=>sampledRotation[p.id]>0||p.starting||p.pending||p.stableStarter):eligible,weights=Object.fromEntries(active.map(p=>{
    const factors=workload[p.id];
-   return [p.id,p.weight*(factors?factors[Math.floor(workloadRng()*factors.length)]:1)];
+   return [p.id,sampledRotation?.[p.id]>0?.65*sampledRotation[p.id]+.35*p.weight:p.weight*(factors?factors[Math.floor(workloadRng()*factors.length)]:1)];
   }));const minutes=allocate(weights,240,playerLimits(active));if(!minutes)throw Error(team+': in/out scenario lacks six supported rotation players');const weighted=key=>active.reduce((sum,p)=>sum+minutes[p.id]*p[key],0);states[team]={...t,turnover:clamp((t.turnover+weighted('to')/t.pace)/2,.05,.25),ftTrips:clamp((t.ftTrips+.5*weighted('fta')/t.pace)/2,.04,.3),orb:clamp(t.orb*weighted('orb')/Math.max(1,t.historicalOrb),.08,.4),assist:clamp(t.assist*weighted('ast')/Math.max(1,t.historicalAst),.2,.85),active,minutes,stats:Object.fromEntries(t.players.map(p=>[p.id,{points:0,rebounds:0,assists:0,threes:0,steals:0,blocks:0,stocks:0,minutes:0}])),turnovers:0,missedFG:0,score:0,heat:gauss()*teamHeat};}
   const sampled=model.paceSamples[Math.floor(rng()*model.paceSamples.length)],pace=clamp(model.pace+.65*paceNoise*(sampled-model.league.pace)+gauss()*1.5*paceNoise,70,130),sharedHeat=gauss()*commonHeat;
   const period=(duration,late,qIndex=-1)=>{
