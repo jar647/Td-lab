@@ -45,6 +45,18 @@ function nflStyleScore({production,opportunity,allowance,exposure,trend,minutes}
  const roleAdjustment=clamp((minutes-28)/4,-3,3);
  return {score:Math.round(clamp(factors.reduce((sum,f)=>sum+f.points,0)+trendAdjustment+roleAdjustment,0,100)),factors,trendAdjustment,roleAdjustment,method:'nfl_style_v1'};
 }
+// Provisional research score, not a calibrated probability. No line or hit-rate inputs.
+function matchupFirstScore({production,opportunity,allowance,advantage,minutes,scenarioSpread,paceEstimate,restDays}){
+ if([production,opportunity,allowance,advantage,minutes,scenarioSpread,paceEstimate,restDays].some(v=>!Number.isFinite(v)))return null;
+ if(allowance<=1||advantage<0.5||production<0.8||opportunity<0.8||minutes<20)return null;
+ const factors=[
+ {label:'Opponent weakness',points:35*clamp(advantage/1.5),max:35},
+ {label:'Player exploitation ability',points:30*clamp(production/1.25),max:30},
+ {label:'Minutes and opportunities',points:20*(0.6*clamp(opportunity/1.25)+0.4*clamp(minutes/32)),max:20},
+ {label:'Game context',points:15*(0.5*clamp(1-scenarioSpread/20)+0.25*clamp(paceEstimate/100)+0.25*(restDays===0?0.7:1)),max:15}
+ ];
+ return {score:Math.round(factors.reduce((n,f)=>n+f.points,0)),factors,trendAdjustment:0,roleAdjustment:0,method:'matchup_first_v2'};
+}
 const COMPLETION_BUFFER_MS=4*3600000;
 function attempts(raw){const match=/^(\d+)-(\d+)$/.exec(String(raw||''));return match&&Number(match[1])<=Number(match[2])?Number(match[2]):null;}
 function position(raw){const x=typeof raw==='object'?raw?.abbreviation||raw?.displayName||raw?.name:raw;return {POINTGUARD:'PG',SHOOTINGGUARD:'SG',SMALLFORWARD:'SF',POWERFORWARD:'PF',CENTER:'C',PG:'PG',SG:'SG',SF:'SF',PF:'PF',C:'C'}[String(x||'').toUpperCase().replace(/[^A-Z]/g,'')]||null;}
@@ -198,8 +210,6 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
     const injury=(injuries?.injuries||[]).find(p=>String(p.player_id||p.id||'')===player.id||norm(p.player||p.name)===norm(player.name));
     const status=String(role.status||injury?.status||'NOT LISTED').toUpperCase();if(!['NOT LISTED','ACTIVE','AVAILABLE','PROBABLE'].includes(status))continue;
     const samples=role.selectionSamples?.[market];
-    const selected=lineAPI?.select?.({market,side,samples,sampleKind:role.sampleKind||'role_adjusted_history'});
-    if(!selected?.available||!Number.isFinite(selected.milestone)||!Number.isFinite(selected.line))continue;
     const ratios=components[market].map(k=>{const value=opportunityMetric(role,k),peer=peerMetrics[k];return Number.isFinite(value)&&peer>0?value/peer:null});
     if(ratios.some(x=>x===null))continue;
     const opportunityRatio=side==='under'?avg(ratios.map(x=>Math.max(0,2-x))):avg(ratios);
@@ -215,9 +225,11 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
     const leagueExposure=exposureAverage(leagueSample),opponentExposure=exposureAverage(marketSample);
     const projectedProduction=productionProjection(observedRows,market,role.projectedMinutes);
     if(projectedProduction===null||!(peerProduction>0))continue;
-    const rating=nflStyleScore({production:projectedProduction/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,exposure:leagueExposure>0?opponentExposure/leagueExposure:NaN,trend:earlierAverage>0?playerAverage/earlierAverage:1,minutes:role.projectedMinutes});
+    const rating=matchupFirstScore({production:projectedProduction/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays});
     if(!rating)continue;
     const researchScore=rating.score,matchupRating={side,...rating};
+    const selected=lineAPI?.select?.({market,side,samples,sampleKind:role.sampleKind||'role_adjusted_history'});
+    if(!selected?.available||!Number.isFinite(selected.milestone)||!Number.isFinite(selected.line))continue;
     const threshold=selected.milestone;
     candidates.push({side,key:[game.id,player.id,market,...(side==='under'?['under']:[])].join('|'),game,playerId:player.id,name:player.name,team:attacking,opponent,position:primary,market,
      history,playerAverage,peerAverage,projectedProduction,peerProduction,productionBasis:'70% available history per minute + 30% last five per minute, scaled to supported role minutes (at least six games for blend)',peerMinutes,peerPlayers:peers.length,recentMinutes,projectedMinutes:role.projectedMinutes,restDays,backToBack,venueAverage,venueGames:venueRows.length,paceEstimate,
@@ -228,7 +240,7 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
    }
   }
  }
- candidates.sort((a,b)=>b.researchScore-a.researchScore||b.priority-a.priority||b.last5.rate-a.last5.rate||a.key.localeCompare(b.key));
+ candidates.sort((a,b)=>b.researchScore-a.researchScore||b.priority-a.priority||a.key.localeCompare(b.key));
  const scoreBands=Object.fromEntries(markets.map(m=>[m,{under60:0,from60to69:0,from70to79:0,atLeast80:0}]));
  for(const row of candidates){
   const band=row.researchScore>=80?'atLeast80':row.researchScore>=70?'from70to79':row.researchScore>=60?'from60to69':'under60';
@@ -241,5 +253,5 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
   roleSummary:{ready:roleEvidence.ready===true,reason:roleEvidence.reason||null,heldPlayers:Object.values(roles).filter(r=>r.eligible!==true).length},roleEvidence,
   method:'ESPN primary positions with verified box-score possessions and positional minutes. Defensive rates are normalized per 100 possessions and 48 positional minutes, adjusted for supported earlier opponent production and shrunk toward league average. Raw per-game totals remain descriptive. Shared rotation evidence supplies minutes and observed opportunity proxies; unknown official tracking is not invented. Recorded hit rates are historical; role-adjusted line samples are not observed hits or calibrated probabilities.'};
 }
-return {nflStyleScore,productionProjection,dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence};
+return {matchupFirstScore,nflStyleScore,productionProjection,dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence};
 });
