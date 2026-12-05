@@ -32,6 +32,8 @@ for(const target of records.slice(0,12)){
 }
 assert(fixture,'No supported integration fixture');
 const {game,feed,rosters,injuries,context,now,starterIds}=fixture;
+// Optional deterministic browser fixture; never published or treated as live evidence.
+if(process.env.NBA_BROWSER_FIXTURE)fs.writeFileSync(process.env.NBA_BROWSER_FIXTURE,JSON.stringify({game,feed:{...feed,games:[...feed.games,game]},rosters,injuries:{...injuries,status:'ok'},context,now}));
 const result=gameFirst.analyze(game,feed,injuries,rosters,context,now,{count:100000,recommendationRowsOnly:true});
 assert.equal(result.reason,null);
 assert(result.rows.length>0,'No player market rows from Game Analyzer');
