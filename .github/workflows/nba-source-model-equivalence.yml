@@ -1,0 +1,90 @@
+name: NBA source-only exact model equivalence
+on:
+  push:
+    branches: [nba-feed-recovery-only]
+    paths:
+      - '.github/workflows/nba-source-model-equivalence.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/nba-source-model-equivalence.yml'
+      - 'nba_feed.py'
+permissions:
+  contents: read
+jobs:
+  exact-equivalence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirm isolated change and unchanged simulation code
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha || '' }}
+        run: |
+          base=${PR_BASE:-3d20c82e950f61371ef5c4f9793ebb6ac7718282}
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # The synthetic merge may target a newer base than the event payload.
+            # Use the exact first parent of the checked-out merge, not a moving ref.
+            test "$(git rev-list --parents -n 1 HEAD | wc -w)" -eq 3
+            base=$(git rev-parse HEAD^1)
+          fi
+          echo "Comparing actual base $base against $(git rev-parse HEAD)"
+          git diff --name-only "$base" HEAD | tee changed.txt
+          python3 - <<'PY'
+          allowed={'nba_feed.py','test_nba_book_compare.js','.github/workflows/nba-source-recovery.yml','.github/workflows/nba-source-model-equivalence.yml'}
+          changes=set(open('changed.txt').read().splitlines())
+          assert changes<=allowed, changes-allowed
+          PY
+          mkdir -p "$RUNNER_TEMP/reference"
+          for f in nba_possession_engine.js nba_game_context.js; do
+            git show "$base:$f" > "$RUNNER_TEMP/reference/$f"
+            cmp "$f" "$RUNNER_TEMP/reference/$f"
+          done
+      - name: Diagnose legacy benchmark on untouched published input
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/legacy"
+          for f in nba_possession_engine.js nba_game_context.js; do
+            git show "ded8f5b275353e92f5228298c6e35da6255924dc:$f" > "$RUNNER_TEMP/legacy/$f"
+          done
+          sha256sum data/nba_games.json
+          node scripts/audit_nba_projections.js "$RUNNER_TEMP/legacy/nba_possession_engine.js" "$RUNNER_TEMP/legacy-original-feed.json"
+          node scripts/audit_nba_projections.js "$RUNNER_TEMP/reference/nba_possession_engine.js" "$RUNNER_TEMP/current-original-feed.json"
+          # This is diagnostic only. The existing required legacy gate is untouched.
+          node <<'NODE'
+          const fs=require('node:fs'),{compare}=require('./scripts/compare_nba_projection_audits');
+          const read=n=>JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/'+n+'.json'));
+          const result=compare(read('legacy-original-feed'),read('current-original-feed'));
+          fs.writeFileSync('legacy-original-feed-diagnostic.json',JSON.stringify(result,null,2));
+          console.log(JSON.stringify({diagnostic:'Legacy versus production on unmodified published feed',matchedValidationGames:result.matchedValidationGames,metrics:result.metrics,checks:result.checks,passed:result.passed},null,2));
+          NODE
+      - name: Run both engines on identical repaired feed
+        run: |
+          timeout 240 python -u nba_feed.py
+          python -m unittest -v test_nba_contracts.NBAContracts.test_feed
+          sha256sum data/nba_games.json
+          node scripts/audit_nba_projections.js "$RUNNER_TEMP/reference/nba_possession_engine.js" "$RUNNER_TEMP/before.json"
+          node scripts/audit_nba_projections.js "$GITHUB_WORKSPACE/nba_possession_engine.js" "$RUNNER_TEMP/after.json"
+          node scripts/compare_nba_projection_audits.js "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json" exact-comparison.json non_regression
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const read=n=>JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/'+n+'.json'));
+          const a=read('before'),b=read('after');
+          assert.deepEqual(a.observations,b.observations,'Model predictions or actual observations changed');
+          console.log('Exact forecast observation equivalence confirmed. Existing historical improvement gate remains separate.');
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-model-equivalence
+          path: |
+            exact-comparison.json
+            legacy-original-feed-diagnostic.json
