@@ -54,15 +54,22 @@ jobs:
               h=c[k]
               if any(g.get(field)!=h.get(field) for field in ('home','away','date','season_type','status')) or canonical(g)!=canonical(h):
                   differences.append(k)
+          # Validate every model-bearing historical field, not just player box scores.
+          # Do not treat a provider correction or missing profile as automatically safe.
+          def model_game(g):
+              return {**g,'players':canonical(g)}
+          full_differences={k:sorted(field for field in set(g)|set(c[k]) if model_game(g).get(field)!=model_game(c[k]).get(field)) for k,g in finals.items() if k in c and model_game(g)!=model_game(c[k])}
+          cached_differences={k:sorted(field for field in set(g)|set(c[k]) if model_game(g).get(field)!=model_game(c[k]).get(field)) for k,g in i.items() if k in c and g.get('status')=='STATUS_FINAL' and g.get('season_type')==2 and g.get('players') and model_game(g)!=model_game(c[k])}
           new_finals=sorted(k for k,g in c.items() if g['status']=='STATUS_FINAL' and g.get('players') and i.get(k,{}).get('status')!='STATUS_FINAL')
           now=datetime.datetime.now(datetime.timezone.utc)
           overdue=[k for k,g in c.items() if g['status']=='STATUS_SCHEDULED' and datetime.datetime.fromisoformat(g['date'].replace('Z','+00:00'))<=now-datetime.timedelta(hours=4)]
           missing_scheduled=sorted(k for k,g in b.items() if g['status']=='STATUS_SCHEDULED' and k not in c)
-          report={'baseline_complete_regular_finals':len(finals),'candidate_valid_games':len(c),'missing_baseline_finals':missing,'changed_final_boxscores':differences,'missing_named_scheduled_games':missing_scheduled,'new_completed_games':new_finals,'overdue':overdue,'excluded_unresolved_base_events':sorted(str(g['id']) for g in base['games'] if not valid(g)),'candidate_generated_at':candidate['generated_at']}
+          report={'baseline_complete_regular_finals':len(finals),'candidate_valid_games':len(c),'missing_baseline_finals':missing,'changed_final_boxscores':differences,'changed_full_final_fields':full_differences,'changed_cached_final_fields':cached_differences,'missing_named_scheduled_games':missing_scheduled,'new_completed_games':new_finals,'overdue':overdue,'excluded_unresolved_base_events':sorted(str(g['id']) for g in base['games'] if not valid(g)),'candidate_generated_at':candidate['generated_at']}
           print(json.dumps(report,indent=2))
           with open('/tmp/source-equivalence.json','w') as f:json.dump(report,f,indent=2)
           assert len(finals)>=100, 'Insufficient historical comparison coverage'
           assert not missing and not differences and not missing_scheduled and not overdue, 'Source equivalence requires review'
+          assert not full_differences, 'Full historical game inputs differ from original refresh; inspect field report before release'
           assert len(c)==len(candidate['games'])
           assert 0<=(now-datetime.datetime.fromisoformat(candidate['generated_at'])).total_seconds()<300
           PY
