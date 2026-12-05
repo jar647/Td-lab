@@ -13,6 +13,17 @@ const minutes=row=>{
  const n=Number(raw);return Number.isFinite(n)?n:null;
 };
 const summary=rows=>({n:rows.length,bias:avg(rows),mae:avg(rows.map(Math.abs)),rmse:rows.length?Math.sqrt(avg(rows.map(x=>x*x))):null});
+function lineupBenchHistory(games,team,players,absent){
+ const core=[...players].sort((a,b)=>b.baseline-a.baseline).slice(0,9);
+ if(core.length<7||!core.some(p=>absent.has(p.name)))return [];
+ return games.filter(g=>g.home===team||g.away===team)
+  .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,12).map(game=>{
+   const played=Object.fromEntries(game.players.filter(row=>row.team===team&&!row.didNotPlay&&minutes(row)>0)
+    .map(row=>[String(row.id),minutes(row)]));
+   const mismatches=core.filter(p=>Boolean(played[p.id])===absent.has(p.name)).length;
+   return {played,similarity:Math.exp(-mismatches)};
+  });
+}
 function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistribution={},snapshots=[],includeObservations=false}={},api=engine){
  if(!Number.isInteger(games)||games<1||!Number.isInteger(offset)||offset<0)throw Error('Invalid game window');
  const cutoff=Date.parse(feed.generated_at);
@@ -34,6 +45,8 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistri
     {historical:true,propRecentRates:true,rotationAbsenceSensitivity:false});
    if(snapshot)for(const [name,team] of Object.entries(model.teams)){
     const absent=new Set(snapshot.team_context?.[name]?.absences||[]);
+    if(researchDistribution.lineupBenchShares)
+     team.lineupBenchHistory=lineupBenchHistory(prior.games,name,team.players,absent);
     team.players=team.players.filter(player=>!absent.has(player.name));
     team.minutes=api.allocate(Object.fromEntries(team.players.map(player=>[player.id,player.weight])),240,api.playerLimits(team.players));
     if(!team.minutes)throw Error('Reported absences leave an unsupported rotation');
@@ -116,7 +129,7 @@ if(require.main===module){
  const file=process.argv[2]||path.join(__dirname,'../data/nba_games.json');
  const feed=JSON.parse(fs.readFileSync(file,'utf8'));
  const config={games:Number(process.argv[3]||32),draws:Number(process.argv[4]||1000),offset:Number(process.argv[5]||0)};
- const variants={baseline:{},tieredRotation:{tieredRotation:true},cappedRotation:{tieredRotation:true,capRotationSpillover:true},matchedRotation:{matchedRotation:true},noBlowout:{noBlowoutRotation:true},combined:{matchedRotation:true,noBlowoutRotation:true}};
+ const variants={baseline:{},tieredRotation:{tieredRotation:true},cappedRotation:{tieredRotation:true,capRotationSpillover:true},lineupBenchShares:{tieredRotation:true,capRotationSpillover:true,lineupBenchShares:true},matchedRotation:{matchedRotation:true},noBlowout:{noBlowoutRotation:true},combined:{matchedRotation:true,noBlowoutRotation:true}};
  const mode=process.argv[6]||'baseline';
  if(process.argv[7])config.snapshots=JSON.parse(fs.readFileSync(process.argv[7],'utf8')).snapshots;
  if(mode==='compare'){

@@ -90,7 +90,7 @@ function tieredRotationWeights(players, weights){
  }));
 }
 // Research allocation: reserve any incremental workload for core bench.
-function capRotationSpillover(players,weights,planned){
+function capRotationSpillover(players,weights,planned,history=[]){
  const caps=playerLimits(players);
  const baseline=allocate(weights,240,caps);
  if(!baseline)return null;
@@ -98,6 +98,21 @@ function capRotationSpillover(players,weights,planned){
   .sort((a,b)=>weights[b.id]-weights[a.id]).slice(0,4);
  const coreIds=new Set(core.map(p=>p.id));
  for(const player of players)if(!coreIds.has(player.id))caps[player.id]=baseline[player.id];
+ // Replace a fraction of the core bench shares within the same budget.
+ // This does not add a second absence boost to the total workload.
+ const shares=Object.fromEntries(core.map(p=>[p.id,0]));
+ let evidence=0;
+ for(const {played,similarity} of history){
+  const total=core.reduce((sum,p)=>sum+(played[p.id]||0),0);
+  if(total<=0)continue;
+  evidence+=similarity;
+  for(const p of core)shares[p.id]+=similarity*(played[p.id]||0)/total;
+ }
+ if(evidence>0){
+  const blend=evidence/(evidence+8);
+  const budget=core.reduce((sum,p)=>sum+planned[p.id],0);
+  for(const p of core)planned[p.id]=planned[p.id]*(1-blend)+budget*blend*shares[p.id]/evidence;
+ }
  return allocate(planned,240,caps)??baseline;
 }
 function boundedMinutes(weights,lower,upper,total){const out={...lower};let left=total-Object.values(out).reduce((a,b)=>a+b,0),pending=Object.keys(weights).filter(id=>upper[id]-out[id]>1e-8);if(left< -1e-6||pending.reduce((s,id)=>s+upper[id]-out[id],0)<left-1e-6)throw Error('Quarter rotation budget unavailable');while(left>1e-8&&pending.length){const sum=pending.reduce((s,id)=>s+Math.max(.001,weights[id]),0),full=pending.filter(id=>left*Math.max(.001,weights[id])/sum>=upper[id]-out[id]);if(!full.length){for(const id of pending)out[id]+=left*Math.max(.001,weights[id])/sum;left=0;break}for(const id of full){left-=upper[id]-out[id];out[id]=upper[id]}pending=pending.filter(id=>!full.includes(id))}return out;}
@@ -323,7 +338,7 @@ function draws(model,count=10000,seed=6472026,options={}){
   active=sampledRotation?eligible.filter(p=>sampledRotation[p.id]>0||p.starting||p.pending||p.stableStarter):eligible,weights=Object.fromEntries(active.map(p=>{
    const factors=workload[p.id];
    return [p.id,sampledRotation?.[p.id]>0?.65*sampledRotation[p.id]+.35*p.weight:p.weight*(factors?factors[Math.floor(workloadRng()*factors.length)]:1)];
-  }));const planned=research?.tieredRotation?tieredRotationWeights(active,weights):weights;const minutes=research?.capRotationSpillover?capRotationSpillover(active,weights,planned):allocate(planned,240,playerLimits(active));if(!minutes)throw Error(team+': in/out scenario lacks six supported rotation players');const weighted=key=>active.reduce((sum,p)=>sum+minutes[p.id]*p[key],0);states[team]={...t,turnover:clamp((t.turnover+weighted('to')/t.pace)/2,.05,.25),ftTrips:clamp((t.ftTrips+.5*weighted('fta')/t.pace)/2,.04,.3),orb:clamp(t.orb*weighted('orb')/Math.max(1,t.historicalOrb),.08,.4),assist:clamp(t.assist*weighted('ast')/Math.max(1,t.historicalAst),.2,.85),active,minutes,stats:Object.fromEntries(t.players.map(p=>[p.id,{points:0,rebounds:0,assists:0,threes:0,steals:0,blocks:0,stocks:0,minutes:0}])),turnovers:0,missedFG:0,score:0,heat:gauss()*teamHeat};}
+  }));const planned=research?.tieredRotation?tieredRotationWeights(active,weights):weights;const minutes=research?.capRotationSpillover?capRotationSpillover(active,weights,planned,research.lineupBenchShares?t.lineupBenchHistory:undefined):allocate(planned,240,playerLimits(active));if(!minutes)throw Error(team+': in/out scenario lacks six supported rotation players');const weighted=key=>active.reduce((sum,p)=>sum+minutes[p.id]*p[key],0);states[team]={...t,turnover:clamp((t.turnover+weighted('to')/t.pace)/2,.05,.25),ftTrips:clamp((t.ftTrips+.5*weighted('fta')/t.pace)/2,.04,.3),orb:clamp(t.orb*weighted('orb')/Math.max(1,t.historicalOrb),.08,.4),assist:clamp(t.assist*weighted('ast')/Math.max(1,t.historicalAst),.2,.85),active,minutes,stats:Object.fromEntries(t.players.map(p=>[p.id,{points:0,rebounds:0,assists:0,threes:0,steals:0,blocks:0,stocks:0,minutes:0}])),turnovers:0,missedFG:0,score:0,heat:gauss()*teamHeat};}
   const sampled=model.paceSamples[Math.floor(rng()*model.paceSamples.length)],pace=clamp(model.pace+.65*paceNoise*(sampled-model.league.pace)+gauss()*1.5*paceNoise,70,130),sharedHeat=gauss()*commonHeat;
   const period=(duration,late,qIndex=-1)=>{
    for(const team of [g.home,g.away]){const s=states[team],large=!research?.noBlowoutRotation&&late&&Math.abs(states[g.home].score-states[g.away].score)>=18;
