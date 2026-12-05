@@ -70,6 +70,39 @@ function supplyProjection(base,history,team,opponent,market){
  const weight=.5*allowed.length/(allowed.length+8),ratio=1+weight*(against/own-1);
  return {projected:base*Math.max(.9,Math.min(1.1,ratio)),own,against,ratio,ownGames:home.length,opponentGames:allowed.length};
 }
+// Separate individual opportunity share from expected team event volume.
+// Box-score exposure proxy, not on-court tracking or actual potential assists.
+// Forecast uses only completed earlier games and the same starter-minute plan.
+function playerOpportunityProjection(history,id,team,opponent,market,planned){
+ const teamGames=history.filter(g=>[g.home,g.away].includes(team));
+ const rows=teamGames.flatMap(g=>(g.players||[]).filter(p=>String(p.id)===id&&p.team===team&&minutes(p)>0&&count(p,market)!==null).map(p=>({g,p})));
+ const starts=rows.filter(x=>x.p.starter===true),used=(starts.length>=5?starts:rows).slice(0,10);
+ const rate=rs=>{
+  let n=0,d=0;
+  for(const {g,p} of rs){
+   const own=g.home===team?g.h:g.a,opp=g.home===team?g.a:g.h;
+   const fg=String(p.stats?.FG||'').split('-').map(Number);
+   const made=fg.length===2&&fg.every(Number.isFinite)?fg[0]:null;
+   const m=minutes(p),v=count(p,market);
+   const available=market==='assists'?(made===null?null:Math.max(0,own.fgm-made)*m/g.duration):eventSupply(g,team,market)*m/48;
+   if(!(available>0)||v===null)continue;
+   n+=v;d+=available;
+  }
+  return d>0?n/d:null;
+ };
+ if(used.length<5)return null;
+ const long=rate(used),recent=rate(used.slice(0,5));
+ if(!Number.isFinite(long)||!Number.isFinite(recent))return null;
+ const share=used.length>=6?.7*long+.3*recent:long;
+ const own=teamGames.slice(0,10).map(g=>eventSupply(g,team,market)).filter(Number.isFinite);
+ const allowed=history.filter(g=>[g.home,g.away].includes(opponent)).slice(0,10).map(g=>eventSupply(g,g.home===opponent?g.away:g.home,market)).filter(Number.isFinite);
+ if(own.length<5||allowed.length<5)return null;
+ const supply=mean(own),defense=mean(allowed),expected=supply+.35*(defense-supply);
+ const ownMade=market==='assists'?mean(used.map(({p})=>{const fg=String(p.stats?.FG||'').split('-').map(Number);return fg.length===2&&fg.every(Number.isFinite)?fg[0]*48/minutes(p):null;}).filter(Number.isFinite)):0;
+ if(!Number.isFinite(ownMade))return null;
+ const exposure=market==='assists'?Math.max(0,expected-ownMade*planned/48)*planned/48:expected*planned/48;
+ return {projected:share*exposure,share,expected,exposure,basis:starts.length>=5?'starts':'appearances'};
+}
 function metrics(rows,field){const a=rows.map(r=>r[field]-r.actual);return {n:a.length,bias:mean(a),mae:mean(a.map(Math.abs)),rmse:a.length?Math.sqrt(mean(a.map(v=>v*v))):null};}
 function compare(feed,options={}){
  const records=engine.records(feed,Date.parse(feed.generated_at)),targets=options.targetIds?records.filter(g=>options.targetIds.has(String(g.id))):records.slice(0,64),rows=[],cache=new Map(),excluded={missingActual:0,history:0,position:0,defense:0,residualDefense:0};
@@ -93,7 +126,8 @@ function compare(feed,options={}){
     const residual=residualProjection(base.v,opponent,base.position,market,history,records,cache);
     if(!residual)excluded.residualDefense++;
     const supply=supplyProjection(base.v,history,p.team,opponent,market);
-    rows.push({supply:supply?.projected??null,supplyRatio:supply?.ratio??null,supplyOwn:supply?.own??null,supplyAllowed:supply?.against??null,residual:residual?.projected??null,residualRatio:residual?.ratio??null,residualGames:residual?.samples??0,game:g.id,player:p.player_id,position:base.position,market,actual:value,baseline:base.v,adjusted:estimate.projected,allowanceRatio:shrunk/reference,rawAllowance:allowed,reference,minutes:p.projected_minutes,historyBasis:base.basis});
+    const opportunity=playerOpportunityProjection(history,p.player_id,p.team,opponent,market,p.projected_minutes);
+    rows.push({opportunity:opportunity?.projected??null,opportunityShare:opportunity?.share??null,opportunityVolume:opportunity?.expected??null,supply:supply?.projected??null,supplyRatio:supply?.ratio??null,supplyOwn:supply?.own??null,supplyAllowed:supply?.against??null,residual:residual?.projected??null,residualRatio:residual?.ratio??null,residualGames:residual?.samples??0,game:g.id,player:p.player_id,position:base.position,market,actual:value,baseline:base.v,adjusted:estimate.projected,allowanceRatio:shrunk/reference,rawAllowance:allowed,reference,minutes:p.projected_minutes,historyBasis:base.basis});
    }
   }
  }
@@ -104,7 +138,8 @@ function compare(feed,options={}){
   const measure=rs=>({baseline:metrics(rs,'baseline'),adjusted:metrics(rs,'adjusted')});
   const residualRows=r.filter(x=>Number.isFinite(x.residual));
   const supplyRows=r.filter(x=>Number.isFinite(x.supply));
-  summary[market]={directionalEvidence:{rawFavorable:exceed(r.filter(x=>x.allowanceRatio>1)),rawUnfavorable:exceed(r.filter(x=>x.allowanceRatio<1)),residualFavorable:exceed(residualRows.filter(x=>x.residualRatio>1)),residualUnfavorable:exceed(residualRows.filter(x=>x.residualRatio<1)),supplyFavorable:exceed(supplyRows.filter(x=>x.supplyRatio>1)),supplyUnfavorable:exceed(supplyRows.filter(x=>x.supplyRatio<1))},supplyPaired:{baseline:metrics(supplyRows,'baseline'),supply:metrics(supplyRows,'supply'),favorable:{baseline:metrics(supplyRows.filter(x=>x.supplyRatio>1),'baseline'),supply:metrics(supplyRows.filter(x=>x.supplyRatio>1),'supply')}},residualPaired:{baseline:metrics(residualRows,'baseline'),raw:metrics(residualRows,'adjusted'),residual:metrics(residualRows,'residual'),favorable:{baseline:metrics(residualRows.filter(x=>x.residualRatio>1),'baseline'),residual:metrics(residualRows.filter(x=>x.residualRatio>1),'residual')}},all:measure(r),favorable:measure(r.filter(x=>x.allowanceRatio>1)),unfavorable:measure(r.filter(x=>x.allowanceRatio<1)),byPosition:Object.fromEntries(['G','F','C'].map(p=>[p,measure(r.filter(x=>x.position===p))]))};
+  const opportunityRows=r.filter(x=>Number.isFinite(x.opportunity));
+  summary[market]={opportunityPaired:{baseline:metrics(opportunityRows,'baseline'),opportunity:metrics(opportunityRows,'opportunity')},directionalEvidence:{rawFavorable:exceed(r.filter(x=>x.allowanceRatio>1)),rawUnfavorable:exceed(r.filter(x=>x.allowanceRatio<1)),residualFavorable:exceed(residualRows.filter(x=>x.residualRatio>1)),residualUnfavorable:exceed(residualRows.filter(x=>x.residualRatio<1)),supplyFavorable:exceed(supplyRows.filter(x=>x.supplyRatio>1)),supplyUnfavorable:exceed(supplyRows.filter(x=>x.supplyRatio<1))},supplyPaired:{baseline:metrics(supplyRows,'baseline'),supply:metrics(supplyRows,'supply'),favorable:{baseline:metrics(supplyRows.filter(x=>x.supplyRatio>1),'baseline'),supply:metrics(supplyRows.filter(x=>x.supplyRatio>1),'supply')}},residualPaired:{baseline:metrics(residualRows,'baseline'),raw:metrics(residualRows,'adjusted'),residual:metrics(residualRows,'residual'),favorable:{baseline:metrics(residualRows.filter(x=>x.residualRatio>1),'baseline'),residual:metrics(residualRows.filter(x=>x.residualRatio>1),'residual')}},all:measure(r),favorable:measure(r.filter(x=>x.allowanceRatio>1)),unfavorable:measure(r.filter(x=>x.allowanceRatio<1)),byPosition:Object.fromEntries(['G','F','C'].map(p=>[p,measure(r.filter(x=>x.position===p))]))};
  }
  return {status:options.targetIds?'FORWARD_REPLAY':'DEVELOPMENT_ONLY',gameIds:targets.map(g=>String(g.id)),games:targets.length,scope:'pregame projected starters, observed positive minutes; G/F/C only',excluded,summary,rows};
 }
