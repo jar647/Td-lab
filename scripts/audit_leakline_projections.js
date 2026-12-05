@@ -13,7 +13,7 @@ const minutes=row=>{
  const n=Number(raw);return Number.isFinite(n)?n:null;
 };
 const summary=rows=>({n:rows.length,bias:avg(rows),mae:avg(rows.map(Math.abs)),rmse:rows.length?Math.sqrt(avg(rows.map(x=>x*x))):null});
-function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistribution={},snapshots=[]}={},api=engine){
+function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistribution={},snapshots=[],includeObservations=false}={},api=engine){
  if(!Number.isInteger(games)||games<1||!Number.isInteger(offset)||offset<0)throw Error('Invalid game window');
  const cutoff=Date.parse(feed.generated_at);
  if(!Number.isFinite(cutoff))throw Error('Feed timestamp missing');
@@ -79,7 +79,7 @@ function evaluate(feed,{games=32,draws=1000,offset=0,seed=6472026,researchDistri
    oracleMinutesRebounds:summary(covered.map(r=>r.oracleMinutesReboundError).filter(Number.isFinite)),
    directRateBaseline:summary(covered.map(r=>r.baselineRateForecastError).filter(Number.isFinite))};
  };
- return {status:'RESEARCH_ONLY',version:api.VERSION,sourceGeneratedAt:feed.generated_at,researchDistribution,requestedGames:games,gameIds:selected.map(g=>String(g.id)),draws,offset,failures,
+ return {status:'RESEARCH_ONLY',version:api.VERSION,sourceGeneratedAt:feed.generated_at,researchDistribution,requestedGames:games,gameIds:selected.map(g=>String(g.id)),draws,offset,failures,...(includeObservations?{observations}:{}),
   limitations:[snapshots.length?'Dated absence reports only. Historical rosters, starters and minute caps unavailable':'No archived injury or roster snapshots','Conditional on observed appearances; not an availability forecast','Oracle-minute metrics are postgame diagnostics only','No sportsbook inputs or line probability validation'],
   all:segment(observations),starters:segment(observations.filter(r=>r.starter)),bench:segment(observations.filter(r=>!r.starter)),highMinutes:segment(observations.filter(r=>r.actualMinutes>=20)),
   teams:{meanNonparticipantMinutes:avg(teamRows.map(r=>r.nonparticipantMinutes)),assists:summary(teamRows.map(r=>r.assists)),rebounds:summary(teamRows.map(r=>r.rebounds)),misses:summary(teamRows.map(r=>r.misses).filter(Number.isFinite)),maxMinuteBudgetError:teamRows.length?Math.max(...teamRows.map(r=>Math.abs(r.minuteBudgetError))):null}};
