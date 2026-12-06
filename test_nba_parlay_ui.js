@@ -40,10 +40,10 @@ function candidate(id,gameId='G1',score=94,market='points'){
 }
 function pool(){return [candidate('a'),candidate('b'),candidate('c'),candidate('d','G2',93),candidate('e','G3',92),candidate('f','G4',91)]}
 function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no});return {promise,resolve,reject}}
-function mount(candidates=pool(),search){
+function mount(candidates=pool(),search,settings={}){
  const host=new Host(),existing={sport:'NFL',player:'Previously saved',line:50},picks=[existing];let clock=now,calls=0,loader=null;
  const state={signature:'source-1',ready:true,candidates};
- const controller=ui.create({root:host,search,now:()=>clock,getCandidates:async()=>{calls++;return loader?loader():state},quickSlip:{add(pick){picks.push(pick)}}});
+ const controller=ui.create({root:host,search,...settings,now:()=>clock,getCandidates:async()=>{calls++;return loader?loader():state},quickSlip:{add(pick){picks.push(pick)}}});
  const node=attr=>host.querySelector('[data-nba-parlay-'+attr+']');
  return {host,state,picks,existing,controller,node,calls:()=>calls,setTime:value=>{clock=value},setLoader:fn=>{loader=fn},
   result:()=>node('result')?.innerHTML||'',status:()=>node('status')?.textContent||'',
@@ -100,6 +100,20 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  assert.equal(await duplicateWorker.controller.addResearch(),true);
  assert.equal(new Set(duplicateWorker.picks.slice(1).map(c=>c.playerId)).size,2);
  duplicateWorker.controller.destroy();
+ // The priced UI must use explicit current quotes and preserve exact book lines.
+ const pricedRows=[candidate('expensive','G1',99),candidate('fair-a','G1',92),candidate('fair-b','G1',90)];
+ const pricedView=mount(pricedRows,undefined,{priceAware:true});
+ pricedView.controller.setMode('sgp');pricedView.controller.setCount(2);
+ assert.equal((await pricedView.controller.generate()).length,0,'Missing prices must not create a priced draft');
+ for(const [i,c] of pricedRows.entries()){assert(pricedView.controller.setOffer(c.key,'line','19.5'));assert(pricedView.controller.setOffer(c.key,'odds',i===0?'-1100':'-150'));}
+ const pricedLegs=await pricedView.controller.generate();
+ assert.equal(pricedLegs.length,2);assert(pricedLegs.every(c=>c.priceEvidence.americanOdds===-150));
+ assert.equal(pricedView.node('add').disabled,false);
+ assert.equal(pricedView.controller.setQuote(pricedLegs[0].key,{line:20.5}),false,'Quoted draft cannot silently edit a priced line');
+ assert.equal(await pricedView.controller.addResearch(),false);
+ assert.match(pricedView.host.innerHTML,/Quoted odds/);
+ pricedView.setTime(now+16*60000);assert.equal(await pricedView.controller.add(),false,'Expired manually entered prices cannot be saved');
+ pricedView.controller.destroy();
  const one=mount([pool()[0]]);
  assert.equal((await one.controller.generate()).length,1);
  assert.match(one.host.innerHTML,/Add 1 pick to Quick Slip/);
