@@ -150,8 +150,11 @@
     applyPool(payload);if(payload.ready===false){pending=false;selection=null;message=payload.reason||'Fresh game, injury and roster sources are required before generating an NBA draft.';render();return []}
     const fixtures=games();if(!fixtures.some(g=>g.id===game))game=fixtures[0]?.id||'';
     const settings={count,mode,gameId:mode==='sgp'?game:undefined,now:now()};
-    const result=options.search?await options.search(pool,settings):parlay.generate(pool,settings);
+    let result=options.search?await options.search(pool,settings):parlay.generate(pool,settings);
     if(destroyed||id!==operation)return [];
+    // A cached worker must never be able to render duplicate players.
+    if(!parlay.uniqueDraft?.(result?.legs))result=parlay.generate(pool,settings);
+    if(!parlay.uniqueDraft?.(result?.legs)){pending=false;clearDraft('Duplicate player detected. Reload the NBA page and generate again.');render();return [];}
     selection=result;
     draft=Array.isArray(selection?.legs)?selection.legs.map(c=>({...c,baseLine:c.line})):[];pending=false;edits++;
     message=draft.length!==count||!complete(selection)?selection?.reason||payload.reason||'A complete supported NBA ticket is unavailable. No filler legs were added.':'Draft ready. Enter the exact lines your book actually offers.';render();return draft;
