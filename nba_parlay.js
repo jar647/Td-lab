@@ -166,9 +166,12 @@
   return {score:weightedScore(factors,weights),factors,weights,meanMatchupScore:100*factors.matchup,
    definition:'Weighted ranking with simulated all-legs hit frequency normalized per leg. Same-game dependence is included in the joint simulation.'};
  }
+ // A defensive name/team identity also catches inconsistent provider IDs.
+ const personKey=c=>[String(c.team||'').trim().toLowerCase(),String(c.name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')].join('|');
+ function uniqueDraft(legs){const ids=new Set(),names=new Set();return Array.isArray(legs)&&legs.every(c=>{const key=id(c?.playerId),name=c&&personKey(c);if(!key||!name||ids.has(key)||names.has(name))return false;ids.add(key);names.add(name);return true;});}
  function conflict(combo,p,mode){
   for(const q of combo){
-   if(q.playerId===p.playerId)return 'One prop per player in a generated parlay; another market for this player fits the draft better.';
+   if(q.playerId===p.playerId||personKey(q.raw)===personKey(p.raw))return 'One prop per player in a generated parlay; another market for this player fits the draft better.';
    if(q.gameId!==p.gameId)continue;
    if(mode==='cross_game')return 'Different-games mode allows one leg per game.';
    if(p.source!==q.source||p.win.length!==q.win.length||!p.set||p.set!==q.set)return 'Same-game simulation batches do not align.';
@@ -217,7 +220,7 @@
    return result&&result.jointFrequency>0?{combo,result,objective:utility(combo,result,weights),key:JSON.stringify(combo.map(p=>p.key))}:null;
   };
   const validMode=combo=>mode!=='multi_game'||combo.length===1||combo.some(p=>p.gameId!==combo[0].gameId);
-  const capacity=rows=>new Set(rows.map(p=>mode==='cross_game'?p.gameId:p.playerId)).size;
+  const capacity=rows=>new Set(rows.map(p=>mode==='cross_game'?p.gameId:personKey(p.raw))).size;
   const attainable=Math.min(requested,capacity(pool));
   let beam=[{indices:[],combo:[]}],best=null;
   for(let depth=1;depth<=attainable;depth++){
@@ -270,5 +273,5 @@
   return {...evaluate(legs,{now}),requested,shortfall:0,mode,gameId:selectedGame,objective:best.objective,exclusions:explanations,
    reason:'Selected using weighted research and aligned joint outcomes.'};
  }
- return {generate,components,weightedScore,WEIGHTS,evaluate,evaluateResearch:(legs,options={})=>evaluate(legs,{...options,research:true}),evaluateLeg,MIN_SAMPLES,LIMITS:[...LIMITS]};
+ return {generate,uniqueDraft,components,weightedScore,WEIGHTS,evaluate,evaluateResearch:(legs,options={})=>evaluate(legs,{...options,research:true}),evaluateLeg,MIN_SAMPLES,LIMITS:[...LIMITS]};
 });
