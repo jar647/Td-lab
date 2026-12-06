@@ -7,7 +7,7 @@
  root.PropShopNFLParlay=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(goal,pricing,top,board){
  'use strict';
- const MIN_DRAFT_FREQUENCY=.50,MAX_DRAFT_FREQUENCY=.60;
+ const MIN_DRAFT_FREQUENCY=.50,MAX_DRAFT_FREQUENCY=.75;
  const markets=new Set(['passYards','rushYards','rushRecYards','recYards','receptions']);
  const positions={passYards:['QB'],rushYards:['QB','RB','WR'],rushRecYards:['RB'],recYards:['RB','WR','TE'],receptions:['RB','WR','TE']};
  const finite=value=>typeof value==='number'&&Number.isFinite(value);
@@ -58,7 +58,7 @@
    playerMarkets.add(market);playerGames.set(player,game);games.add(game);legs.push(c);if(legs.length===requested)break;
   }
   const shortfall=requested-legs.length;
-  return {legs,requested,shortfall,reason:shortfall?'Only '+legs.length+' supported '+(mode==='across'?'plays from different games':mode==='custom'?'player markets in selected games':'player markets in this game')+' available; simulated yardage/reception legs must meet the 50–60% hit band; no filler legs added.':'Research draft generated.'};
+  return {legs,requested,shortfall,reason:shortfall?'Only '+legs.length+' supported '+(mode==='across'?'plays from different games':mode==='custom'?'player markets in selected games':'player markets in this game')+' available; simulated yardage/reception legs must meet the 50–75% hit band; no filler legs added.':'Research draft generated.'};
  }
  const blockedTD=/^(OUT|INACTIVE|SUSPENDED|IR|PUP|RES|DEV|CUT|RET|EXE|TRD|TRT|DOUBTFUL)$/;
  function eligibleAnytime(c,now){
