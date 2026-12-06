@@ -34,7 +34,7 @@
   if(!eligible(c,now))return null;
   const valid=a=>Number.isSafeInteger(a?.line)&&a.line>=goal.MIN_ALT[c.market]&&finite(a.scenarioRate)&&a.scenarioRate>=MIN_DRAFT_FREQUENCY&&a.scenarioRate<=MAX_DRAFT_FREQUENCY;
   const options=[c,...(Array.isArray(c.alternatives)?c.alternatives:[])].filter(valid).sort((a,b)=>b.scenarioRate-a.scenarioRate||b.line-a.line);
-  const best=options[0];if(!best)return null;
+  const best=options[0];if(!best)return null;if(best===c)return c;
   return {...c,line:best.line,scenarioRate:best.scenarioRate,hits:best.hits??c.hits,sample:best.sample??c.sample,modeledMean:best.modeledMean??c.modeledMean};
  }
  function generate(candidates,{count=3,mode='across',gameId,gameIds,now=Date.now()}={}){
