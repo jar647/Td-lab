@@ -189,6 +189,15 @@ jobs:
           git restore --worktree -- data/nba_injuries.json data/nba_game_context.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Refresh NBA game data and locked projections"
+          # Research/test commands may also modify tracked outputs owned by other
+          # publishers. Only the explicitly staged, validated commit may be pushed.
+          # Clear leftover generated data in this disposable runner before rebasing.
+          git diff --name-status
+          git restore --worktree -- data
+          if ! git diff --quiet; then
+            echo 'Unexpected non-data worktree changes; refusing to publish.'
+            exit 1
+          fi
           # Rebase the completed data commit over disjoint writers instead of recomputing it.
           for attempt in 1 2 3 4; do
             git fetch origin main
