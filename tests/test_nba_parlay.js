@@ -23,7 +23,7 @@ function mustPass(result,message){assert.equal(result.available,false,message);a
 // Rank by all five factors after the eligibility screens.
 const ranked=[];
 for(let i=1;i<=3;i++){
- const easy=candidate('easy'+i,'g'+i,{score:100,samples:outcomes(940)});
+ const easy=candidate('easy'+i,'g'+i,{score:100,samples:outcomes(600)});
  Object.assign(easy.roleEvidence,{minutesLow:27,minutesHigh:33});
  ranked.push(easy,candidate('balanced'+i,'g'+i));
 }
