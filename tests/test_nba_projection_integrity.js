@@ -23,7 +23,12 @@ if(a.reason){
  assert.match(a.reason,/in\/out scenario lacks six supported rotation players|availability|Fresh|closed/i);
  assert.equal(a.rows.length,0,'Unsupported live availability cannot produce player research');
 }else{
- assert(a.rows.length,'Successful current-game research must contain supported opportunities');
+ // A valid team model may have no supported starter-first rotation yet,
+ // especially on tomorrow's slate. Verify the actual player gate separately.
+ const roleModel=p.build(game,feed,injuries,rosters,now,{context,propRecentRates:true,propLongRunRates:true,propRecentWorkloadWithAbsences:true});
+ const supported=Object.values(roleModel.teams).flatMap(t=>t.players.filter(player=>player.starting===true&&t.starterFirst===true&&!player.pending&&player.sample>=3&&t.minutes[player.id]>=20));
+ if(supported.length)assert(a.rows.length,'Successful current-game research with supported starters must contain opportunities');
+ else{assert.deepEqual(a.rows,[],'No supported starter-first role must not create prop rows');assert.equal(research.build(a.rows).picks.length,0);console.log('NBA live team model has no supported starter-first player roles; zero props correctly withheld.');}
 }
 }
 // Dead-ball accounting is independent of the latest live snapshot freshness.
