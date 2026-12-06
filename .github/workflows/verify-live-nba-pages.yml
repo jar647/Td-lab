@@ -8,6 +8,7 @@ on:
       - 'nba_book_compare.js'
       - 'nba_prop_evidence.js'
       - 'nba_parlay.js'
+      - 'nba_parlay_ui.js'
       - 'nba_game_first.js'
       - 'nba_selection_ui.js'
       - 'nba_parlay_worker.js'
@@ -26,6 +27,7 @@ on:
       - 'nba_book_compare.js'
       - 'nba_prop_evidence.js'
       - 'nba_parlay.js'
+      - 'nba_parlay_ui.js'
       - 'nba_game_first.js'
       - 'nba_selection_ui.js'
       - 'nba_parlay_worker.js'
@@ -59,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           site='https://jar647.github.io/Td-lab'
-          assets=(nba.html nba_auto_alt_ui.js nba_book_compare.js nba_game_first.js nba_selection_ui.js nba_parlay_worker.js nba_possession_engine.js nba_prop_lines.js nba_matchup_discovery.js nba_prop_evidence.js nba_parlay.js recommendation_ledger.js results.html results.js)
+          assets=(nba.html nba_auto_alt_ui.js nba_book_compare.js nba_game_first.js nba_selection_ui.js nba_parlay_worker.js nba_possession_engine.js nba_prop_lines.js nba_matchup_discovery.js nba_prop_evidence.js nba_parlay.js nba_parlay_ui.js recommendation_ledger.js results.html results.js)
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           for attempt in $(seq 1 24); do

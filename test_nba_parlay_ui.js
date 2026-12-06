@@ -40,10 +40,10 @@ function candidate(id,gameId='G1',score=94,market='points'){
 }
 function pool(){return [candidate('a'),candidate('b'),candidate('c'),candidate('d','G2',93),candidate('e','G3',92),candidate('f','G4',91)]}
 function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no});return {promise,resolve,reject}}
-function mount(candidates=pool()){
+function mount(candidates=pool(),search){
  const host=new Host(),existing={sport:'NFL',player:'Previously saved',line:50},picks=[existing];let clock=now,calls=0,loader=null;
  const state={signature:'source-1',ready:true,candidates};
- const controller=ui.create({root:host,now:()=>clock,getCandidates:async()=>{calls++;return loader?loader():state},quickSlip:{add(pick){picks.push(pick)}}});
+ const controller=ui.create({root:host,search,now:()=>clock,getCandidates:async()=>{calls++;return loader?loader():state},quickSlip:{add(pick){picks.push(pick)}}});
  const node=attr=>host.querySelector('[data-nba-parlay-'+attr+']');
  return {host,state,picks,existing,controller,node,calls:()=>calls,setTime:value=>{clock=value},setLoader:fn=>{loader=fn},
   result:()=>node('result')?.innerHTML||'',status:()=>node('status')?.textContent||'',
@@ -92,6 +92,14 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  view.controller.setCount(3);view.controller.setMode('sgp');view.controller.setGame('G1');draft=await view.controller.generate();assert.equal(draft.length,3);assert(draft.every(c=>c.gameId==='G1'));assert.match(view.result(),/70\.0% simulated/,'shared same-game draws replace a product of 70% marginals');assert.match(view.result(),/same simulated games/);assert.doesNotMatch(view.result(),/assumed independent/);fill(view);
  assert.equal(await view.controller.add(),true);for(const pick of view.picks.slice(-3)){near(pick.parlayJointFrequency,.7);assert.equal(pick.parlayType,'sgp');assert.equal(pick.side,'over')}
  view.controller.setGame('G2');draft=await view.controller.generate();assert.equal(draft.length,1);assert.match(view.result(),/Single qualified play · 3 legs requested/);assert.doesNotMatch(view.result(),/all legs win:/);assert.equal(await view.controller.add(),false);
+ const dupA=candidate('repeat','G1',96),dupB=candidate('repeat','G1',95,'assists'),distinct=candidate('distinct','G1',90);
+ const duplicateWorker=mount([dupA,dupB,distinct],async()=>({available:true,status:'READY',legs:[dupA,dupB],jointFrequency:.7}));
+ duplicateWorker.controller.setCount(2);duplicateWorker.controller.setMode('sgp');
+ const guarded=await duplicateWorker.controller.generate();
+ assert.equal(guarded.length,2);assert.equal(new Set(guarded.map(c=>c.playerId)).size,2,'Stale worker output must be regenerated before rendering');
+ assert.equal(await duplicateWorker.controller.addResearch(),true);
+ assert.equal(new Set(duplicateWorker.picks.slice(1).map(c=>c.playerId)).size,2);
+ duplicateWorker.controller.destroy();
  const one=mount([pool()[0]]);
  assert.equal((await one.controller.generate()).length,1);
  assert.match(one.host.innerHTML,/Add 1 pick to Quick Slip/);
