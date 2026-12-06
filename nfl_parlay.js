@@ -7,6 +7,7 @@
  root.PropShopNFLParlay=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(goal,pricing,top,board){
  'use strict';
+ const MIN_DRAFT_FREQUENCY=.50,MAX_DRAFT_FREQUENCY=.60;
  const markets=new Set(['passYards','rushYards','rushRecYards','recYards','receptions']);
  const positions={passYards:['QB'],rushYards:['QB','RB','WR'],rushRecYards:['RB'],recYards:['RB','WR','TE'],receptions:['RB','WR','TE']};
  const finite=value=>typeof value==='number'&&Number.isFinite(value);
@@ -29,6 +30,13 @@
   return !!fixtureId(g)&&typeof g.home==='string'&&!!g.home.trim()&&typeof g.away==='string'&&!!g.away.trim()&&g.home!==g.away&&
    ((p.team===g.home&&p.opp===g.away)||(p.team===g.away&&p.opp===g.home))&&Number.isFinite(kickoff)&&kickoff>now&&kickoff-now<=7*86400000;
  }
+ function draftCandidate(c,now){
+  if(!eligible(c,now))return null;
+  const valid=a=>Number.isSafeInteger(a?.line)&&a.line>=goal.MIN_ALT[c.market]&&finite(a.scenarioRate)&&a.scenarioRate>=MIN_DRAFT_FREQUENCY&&a.scenarioRate<=MAX_DRAFT_FREQUENCY;
+  const options=[c,...(Array.isArray(c.alternatives)?c.alternatives:[])].filter(valid).sort((a,b)=>b.scenarioRate-a.scenarioRate||b.line-a.line);
+  const best=options[0];if(!best)return null;
+  return {...c,line:best.line,scenarioRate:best.scenarioRate,hits:best.hits??c.hits,sample:best.sample??c.sample,modeledMean:best.modeledMean??c.modeledMean};
+ }
  function generate(candidates,{count=3,mode='across',gameId,gameIds,now=Date.now()}={}){
   const requested=Number.isInteger(count)&&count>=2&&count<=10?count:0;
   const empty=reason=>({legs:[],requested,shortfall:requested,reason});
@@ -40,10 +48,7 @@
   const signatures=new Map(),ambiguous=new Set();
   for(const c of candidates){const key=fixtureId(c?.fixture);if(!key)continue;const signature=JSON.stringify([c.fixture.home,c.fixture.away,c.fixture.kickoff_at]);if(signatures.has(key)&&signatures.get(key)!==signature)ambiguous.add(key);else signatures.set(key,signature)}
   const tie=c=>String(c.key||[fixtureId(c.fixture),id(c.p.player_id),c.market].join('|'));
-  const pool=candidates.filter(c=>(c?.market==='anytime_td'
-   ?eligibleAnytime(c,now)&&c.p.availability==='ROSTER_ACTIVE'&&
-    !/QUESTIONABLE|DOUBTFUL|DNP|\bQ\b/.test([c.p.injuryReportStatus,c.p.injuryPracticeStatus].join(' ').trim().toUpperCase())
-   :eligible(c,now))&&!ambiguous.has(fixtureId(c.fixture))&&(mode!=='same'||fixtureId(c.fixture)===selectedGame)&&(mode!=='custom'||selectedGames.has(fixtureId(c.fixture))))
+  const pool=candidates.map(c=>draftCandidate(c,now)).filter(c=>c&&!ambiguous.has(fixtureId(c.fixture))&&(mode!=='same'||fixtureId(c.fixture)===selectedGame)&&(mode!=='custom'||selectedGames.has(fixtureId(c.fixture))))
    .sort((a,b)=>(b.weatherRank??b.researchScore)-(a.weatherRank??a.researchScore)||b.score-a.score||(tie(a)<tie(b)?-1:tie(a)>tie(b)?1:0));
   const playerGames=new Map(),playerMarkets=new Set(),games=new Set(),legs=[];
   for(const c of pool){
@@ -53,7 +58,7 @@
    playerMarkets.add(market);playerGames.set(player,game);games.add(game);legs.push(c);if(legs.length===requested)break;
   }
   const shortfall=requested-legs.length;
-  return {legs,requested,shortfall,reason:shortfall?'Only '+legs.length+' supported '+(mode==='across'?'plays from different games':mode==='custom'?'player markets in selected games':'player markets in this game')+' available; no filler legs added.':'Research draft generated.'};
+  return {legs,requested,shortfall,reason:shortfall?'Only '+legs.length+' supported '+(mode==='across'?'plays from different games':mode==='custom'?'player markets in selected games':'player markets in this game')+' within the 50–60% simulated hit band; no filler legs added.':'Research draft generated.'};
  }
  const blockedTD=/^(OUT|INACTIVE|SUSPENDED|IR|PUP|RES|DEV|CUT|RET|EXE|TRD|TRT|DOUBTFUL)$/;
  function eligibleAnytime(c,now){
@@ -103,5 +108,5 @@
   return {status:'ready',allWinRate,pushOnlyRate,lossRate,groups:[...groups],independentGames:groups.length>1,price,
    modelDifference:price&&!hasPushPath?allWinRate-price.implied:null,play:false,verifiedValue:false};
  }
- return {generate,generateAnytime,combine,eligible};
+ return {generate,generateAnytime,combine,eligible,draftCandidate,MIN_DRAFT_FREQUENCY,MAX_DRAFT_FREQUENCY};
 });
