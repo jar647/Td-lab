@@ -1,5 +1,5 @@
 /* NBA research drafts: supported roles, exact lines and shared game outcomes.
- * Book prices never enter selection. Model frequencies are not calibrated odds. */
+ * Optional quoted-price ranking does not change matchup ratings. Model frequencies are not calibrated odds. */
 (function(root,factory){
  const api=factory(typeof module==='object'&&module.exports?require('./nba_prop_lines.js'):root.CookNBAPropLines);
  if(typeof module==='object'&&module.exports)module.exports=api;root.PropShopNBAParlay=api;
@@ -7,6 +7,7 @@
  'use strict';
  const MIN_SAMPLES=1000,MAX_SAMPLES=100000,BEAM=64;
  const WEIGHTS=Object.freeze({simulation:.40,matchup:.30,stability:.15,consistency:.10,reliability:.05});
+ const PRICE_WEIGHTS=Object.freeze({simulation:.25,matchup:.30,value:.20,stability:.10,consistency:.10,reliability:.05});
  const finite=value=>typeof value==='number'&&Number.isFinite(value);
  const id=value=>typeof value==='string'&&value.trim()?value.trim():Number.isSafeInteger(value)&&value>=0?String(value):null;
  const time=value=>typeof value==='string'&&/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value)?Date.parse(value):NaN;
@@ -14,7 +15,7 @@
  const LIMITS=[
   'Experimental shared-outcome frequencies, not calibrated win probabilities or a verified betting edge.',
   'Same-game results are counted from aligned simulated outcomes. Distinct game groups are combined under an explicit independence assumption.',
-  'Default lines are research targets until the actual sportsbook line is entered. No sportsbook price influences matchup scores or draft selection.',
+  'Default lines are research targets until the actual sportsbook line is entered. Prices never influence matchup scores. Quoted-price drafts use individual prices, not an invented combined SGP price.',
   'Draft ranking combines joint simulated outcomes, matchup score, minutes stability, historical line consistency and sample coverage. Generated slips use at most one prop per player.'
  ];
  function sensitivity(prepared){
@@ -158,11 +159,12 @@
    lossProbability:p.settlement.lossFrequency},calibrated:false};
  }
  function weightedScore(factors,weights=WEIGHTS){
-  return Object.keys(WEIGHTS).reduce((total,key)=>total+weights[key]*factors[key],0);
+  return Object.keys(weights).reduce((total,key)=>total+weights[key]*(factors[key]??0),0);
  }
  function utility(prepared,result,weights){
   const factors={simulation:Math.pow(result.jointFrequency,1/prepared.length)};
   for(const key of ['matchup','stability','consistency','reliability'])factors[key]=mean(prepared.map(p=>p.components[key]));
+  if(Object.hasOwn(weights,'value'))factors.value=mean(prepared.map(p=>p.components.value??0));
   return {score:weightedScore(factors,weights),factors,weights,meanMatchupScore:100*factors.matchup,
    definition:'Weighted ranking with simulated all-legs hit frequency normalized per leg. Same-game dependence is included in the joint simulation.'};
  }
@@ -178,7 +180,46 @@
   }
   return '';
  }
- function generate(candidates,{count=3,mode='cross_game',gameId,now=Date.now(),weights=WEIGHTS}={}){
+ // Match current quotes by exact fixture, player, market and offered line.
+ function quotedCandidates(candidates,quotes,now,maxLegPrice=-200){
+  const out=[],byIdentity=new Map();
+  if(!Number.isInteger(maxLegPrice)||maxLegPrice> -100||maxLegPrice< -1000||!Array.isArray(quotes))return out;
+  const identity=(g,p,m)=>JSON.stringify([String(g),String(p),lines.canonical(m)]);
+  for(const q of quotes){
+   if(!q||q.side!=='over'||!['hardrockbet','manual'].includes(q.bookmaker))continue;
+   const age=now-time(q.observed_at);
+   if(!Number.isFinite(age)||age<0||age>(q.bookmaker==='manual'?15:60)*60000)continue;
+   if(!finite(q.line)||q.line<.5||q.line>400||!Number.isInteger(q.line*2)||!Number.isSafeInteger(q.american_odds)||Math.abs(q.american_odds)<100||Math.abs(q.american_odds)>100000)continue;
+   const key=identity(q.game_id,q.player_id,q.market);
+   if(!byIdentity.has(key))byIdentity.set(key,[]);
+   byIdentity.get(key).push(q);
+  }
+  for(const c of candidates){
+   const market=lines.canonical(c.market);
+   if(!lines.recommendationAllowed(market,c.side))continue;
+   const newest=new Map(),ambiguous=new Set();
+   for(const q of byIdentity.get(identity(c.gameId,c.playerId,market))||[]){
+    const prior=newest.get(q.line);
+    if(!prior||time(q.observed_at)>time(prior.observed_at)){newest.set(q.line,q);ambiguous.delete(q.line);}
+    else if(time(q.observed_at)===time(prior.observed_at)&&q.american_odds!==prior.american_odds)ambiguous.add(q.line);
+   }
+   for(const q of newest.values()){
+    if(ambiguous.has(q.line)||q.american_odds<maxLegPrice)continue;
+    const result=lines.evaluateSide(c.samples,q.line,'over');
+    if(!result.available||lines.researchLineIssue(market,q.line,result.winFrequency))continue;
+    const decimal=q.american_odds>0?1+q.american_odds/100:1+100/(-q.american_odds),implied=1/decimal;
+    const edge=result.winFrequency-implied*(1-result.pushFrequency);
+    if(!(edge>0))continue;
+    const historical=lines.evaluateSide(c.roleEvidence?.selectionSamples?.[market],q.line,'over');
+    const historyEvidence=historical.available&&historical.count>=5?{...historical,frequency:historical.winFrequency,sampleKind:'role_adjusted_history',line:q.line}:null;
+    out.push({...c,key:c.key+'|quoted|'+q.line,baseKey:c.key,line:q.line,selectedLineEvidence:historyEvidence,
+     priceEvidence:{bookmaker:q.bookmaker,observedAt:q.observed_at,americanOdds:q.american_odds,line:q.line,breakEven:implied,modelMargin:edge,modelFrequency:result.winFrequency,calibrated:false}});
+   }
+  }
+  return out;
+ }
+ function generate(candidates,{count=3,mode='cross_game',gameId,now=Date.now(),weights=WEIGHTS,priceAware=false,quotes=[],maxLegPrice=-200}={}){
+  if(priceAware)weights=PRICE_WEIGHTS;
   const requested=Number.isInteger(count)&&count>=2&&count<=10?count:0,selectedGame=id(gameId);
   const fail=reason=>empty(reason,{requested,mode,gameId:selectedGame});
   if(!requested)return fail('Choose two to ten legs.');
@@ -186,11 +227,12 @@
   if(mode==='sgp'&&!selectedGame)return fail('Choose a verified game for the same-game draft.');
   if(!finite(now)||!Array.isArray(candidates)||typeof lines?.evaluate!=='function')return fail('Current supported NBA outcomes are unavailable.');
   const exclusions=new Map(),prepared=[];
+  if(priceAware){candidates=quotedCandidates(candidates,quotes,now,maxLegPrice);if(!candidates.length)return {...fail('No fresh quoted OVER lines meet the price cap and modeled margin requirements. Enter current book quotes or choose unpriced research.'),priceAware:true};}
   const exclude=(c,reason)=>exclusions.set(String(c?.key||''),{key:String(c?.key||''),name:String(c?.name||'Player'),market:String(c?.market||''),score:finite(c?.score)?c.score:null,reason});
   for(const c of candidates){
    if(!lines.recommendationAllowed(c?.market,c?.side)){exclude(c,'Only active OVER player-prop markets are eligible.');continue;}
    const p=prepare(c,now,reason=>exclude(c,reason));
-   if(p)prepared.push(p);
+   if(p){if(priceAware)p.components.value=clamp(p.raw.priceEvidence.modelMargin/.15);prepared.push(p);}
   }
   const bad=ambiguousGames(prepared),unique=new Map(),keys=new Map(),ambiguousKeys=new Set();
   // Only compare simulation arrays when a key actually repeats. Exact
@@ -265,13 +307,13 @@
    }
   }
   const explanations=[...exclusions.values()].sort((a,b)=>(b.score??-1)-(a.score??-1)||a.key.localeCompare(b.key));
-  if(!best)return {...fail('No compatible qualifying OVER props are available.'),exclusions:explanations};
+  if(!best)return {...fail('No compatible qualifying OVER props are available.'),priceAware,exclusions:explanations};
   const legs=describe(best.combo,best.result),shortfall=requested-legs.length;
   if(shortfall){return {...empty('Only '+legs.length+' compatible qualified '+(legs.length===1?'leg is':'legs are')+' available; no filler was added and no complete-ticket percentage is supplied.',{requested,legs,mode,gameId:selectedGame}),
-   exclusions:explanations,objective:best.objective,
+   priceAware,exclusions:explanations,objective:best.objective,
    legFrequencies:best.combo.map(p=>({key:p.key,winFrequency:p.probability,pushFrequency:p.settlement.pushFrequency,lossFrequency:p.settlement.lossFrequency,count:p.win.length}))};}
-  return {...evaluate(legs,{now}),requested,shortfall:0,mode,gameId:selectedGame,objective:best.objective,exclusions:explanations,
+  return {...evaluate(legs,{now}),requested,shortfall:0,mode,gameId:selectedGame,priceAware,objective:best.objective,exclusions:explanations,
    reason:'Selected using weighted research and aligned joint outcomes.'};
  }
- return {generate,uniqueDraft,components,weightedScore,WEIGHTS,evaluate,evaluateResearch:(legs,options={})=>evaluate(legs,{...options,research:true}),evaluateLeg,MIN_SAMPLES,LIMITS:[...LIMITS]};
+ return {generate,quotedCandidates,uniqueDraft,components,weightedScore,WEIGHTS,PRICE_WEIGHTS,evaluate,evaluateResearch:(legs,options={})=>evaluate(legs,{...options,research:true}),evaluateLeg,MIN_SAMPLES,LIMITS:[...LIMITS]};
 });
