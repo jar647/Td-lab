@@ -19,7 +19,7 @@ function mount(optimizerWorkerFactory){
  assert.match(view.host.innerHTML,/Compare my options/);assert.match(view.host.innerHTML,/Generate 2 research legs/);
  assert.equal(await view.controller.optimize(),null);assert.equal(view.jobs.length,0,'no invented book offers');
  const a=candidates.find(c=>c.p.player_id==='AWR'),b=candidates.find(c=>c.p.player_id==='BWR');
- assert(view.controller.addOffer(a.key,{line:49.5,odds:'-110'}));assert(view.controller.addOffer(a.key,{line:59.5,odds:'+100'}));assert(view.controller.addOffer(b.key,{line:49.5,odds:'-120'}));
+ assert(view.controller.addOffer(a.key,{line:49.5,odds:'-110'}));assert(view.controller.addOffer(a.key,{line:74.5,odds:'+100'}));assert(view.controller.addOffer(b.key,{line:74.5,odds:'-120'}));
  assert.equal(view.controller.getOffers().length,3);assert.equal(view.controller.addOffer(b.key,{line:50.1,odds:'-90'}),false);
  const pending=view.controller.optimize();assert.equal(view.jobs.length,1);const job=view.jobs[0];assert.equal(job.message.options.collectPlayerOutcomes.length,2,'multiple offered lines reuse one aligned player-market outcome array');
  view.controller.refresh();assert(!job.terminated,'ordinary same-source refresh cannot cancel comparison');view.finish(job);const selected=await pending;
@@ -28,7 +28,7 @@ function mount(optimizerWorkerFactory){
  assert.equal(view.controller.setQuote(a.key,{line:'79.5'}),false,'changing an optimized line must rerank the alternatives');
  const selectedFirst=view.controller.getDraft()[0];assert(view.controller.setQuote(selectedFirst.key,{odds:'+120'}));assert.equal(view.controller.getOffers().find(o=>o.id===selectedFirst.offerId).odds,'+120','a revised selected price must persist into the next comparison');
  view.input('parlayCombined','+500');assert.match(view.host.innerHTML,/returns \$60\.00/);assert.equal(view.controller.add(),true);assert.equal(view.saved.length,3);assert.equal(view.saved[0].sport,'NBA');
- for(const p of view.saved.slice(1)){assert.equal(p.side,'over');assert([49.5,59.5].includes(p.line));assert(p.scenarioRate>=.5);assert([-110,-120,100,120].includes(p.americanOdds))}
+ for(const p of view.saved.slice(1)){assert.equal(p.side,'over');assert.equal(p.line,74.5);assert(p.scenarioRate>=.5&&p.scenarioRate<=.6);assert([-110,-120,100,120].includes(p.americanOdds))}
  const id=view.controller.getOffers()[0].id;assert(view.controller.removeOffer(id));assert.equal(view.controller.getDraft().length,0);assert.equal(view.controller.add(),false,'changing the offered pool invalidates the previous selected ticket');
  const stale=mount();stale.change('parlayMode','same');stale.change('parlayCount',2);stale.controller.addOffer(a.key,{line:49.5,odds:'-110'});stale.controller.addOffer(b.key,{line:49.5,odds:'-110'});const awaiting=stale.controller.optimize();stale.state.signature='changed';stale.finish(stale.jobs[0]);assert.equal(await awaiting,null);assert.equal(stale.controller.getDraft().length,0);
  const failure=mount();failure.change('parlayMode','same');failure.change('parlayCount',2);failure.controller.addOffer(a.key,{line:49.5,odds:'-110'});failure.controller.addOffer(b.key,{line:49.5,odds:'-110'});const bad=failure.controller.optimize();failure.jobs[0].onmessage({data:{requestId:999,result:{count:10000}}});assert.equal(await bad,null);assert.equal(failure.controller.getDraft().length,0);assert.match(failure.host.innerHTML,/aligned outcomes/);
@@ -39,7 +39,8 @@ function mount(optimizerWorkerFactory){
   this.onmessage({data:{requestId:m.requestId,result:optimizer.optimize(m.candidates,m.offers,new Map(m.simulations),m.options)}});
  }}));
  research.change('parlayMode','same');research.change('parlayCount',2);
- research.state.candidates=candidates.map(c=>({...c,scenarioRate:base.markets.find(row=>row.id===c.p.player_id&&row.market===c.market&&row.line===c.line).scenarioRate}));
+ research.state.candidates=candidates.map(c=>({...c,line:80,scenarioRate:base.markets.find(row=>row.id===c.p.player_id&&row.market===c.market&&row.line===80).scenarioRate}));
+ research.state.offeredCandidates=research.state.candidates;
  const researchPending=research.controller.generate();
  assert.equal(research.jobs.length,1);
  research.finish(research.jobs[0]);
