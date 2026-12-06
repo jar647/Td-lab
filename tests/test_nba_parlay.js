@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const api=require('../nba_parlay'),lines=require('../nba_prop_lines');
 const now=Date.parse('2026-11-18T12:00:00Z'),iso=offset=>new Date(now+offset).toISOString();
-const outcomes=(wins=750,start=0)=>Array.from({length:1000},(_,i)=>(i-start+1000)%1000<wins?20:5);
+const outcomes=(wins=600,start=0)=>Array.from({length:1000},(_,i)=>(i-start+1000)%1000<wins?20:5);
 function candidate(player,game='g1',options={}){
  const inputTimes={games:iso(0),injuries:iso(0),rosters:iso(0)};
  return {key:player+'|points',playerId:player,name:'Player '+player,gameId:game,
@@ -23,7 +23,7 @@ function mustPass(result,message){assert.equal(result.available,false,message);a
 // Rank by all five factors after the eligibility screens.
 const ranked=[];
 for(let i=1;i<=3;i++){
- const easy=candidate('easy'+i,'g'+i,{score:100,samples:outcomes(940)});
+ const easy=candidate('easy'+i,'g'+i,{score:100,samples:outcomes(600)});
  Object.assign(easy.roleEvidence,{minutesLow:27,minutesHigh:33});
  ranked.push(easy,candidate('balanced'+i,'g'+i));
 }
@@ -31,37 +31,37 @@ const balanced=generate(ranked);
 assert(balanced.available,balanced.reason);assert.equal(balanced.legs.length,3);
 assert.deepEqual(balanced.legs.map(p=>p.playerId).sort(),['balanced1','balanced2','balanced3']);
 assert.equal(new Set(balanced.legs.map(p=>p.gameId)).size,3);
-near(balanced.jointFrequency,.75**3);assert.equal(balanced.independentGames,true);
+near(balanced.jointFrequency,.6**3);assert.equal(balanced.independentGames,true);
 assert.match(balanced.limits.join(' '),/independence assumption/);assert.equal(balanced.calibrated,false);assert.equal(balanced.play,false);
 assert.match(balanced.objective.definition,/simulated all-legs hit frequency/);
 
 // Same-game legs are paired by outcome index, not multiplied as independent bets.
 const same=[candidate('positive-a'),candidate('positive-b')];
 const positive=evaluate(same);assert(positive.available,positive.reason);
-near(positive.jointFrequency,.75);near(positive.correlations[0].independentHitFrequency,.5625);
-near(positive.correlations[0].sharedHitFrequency,.75);near(positive.correlations[0].coefficient,1);
+near(positive.jointFrequency,.6);near(positive.correlations[0].independentHitFrequency,.36);
+near(positive.correlations[0].sharedHitFrequency,.6);near(positive.correlations[0].coefficient,1);
 assert.equal(positive.independentGames,false);assert.equal(positive.gameGroups[0].sampleCount,1000);
 assert(generate(same,{count:2,mode:'sgp',gameId:'g1'}).available);
 
-const negativeA=candidate('negative-a','negative',{samples:outcomes(650),score:92});
-const negativeB=candidate('negative-b','negative',{samples:outcomes(650,350),score:100});
+const negativeA=candidate('negative-a','negative',{samples:outcomes(550),score:92});
+const negativeB=candidate('negative-b','negative',{samples:outcomes(550,450),score:100});
 const negative=evaluate([negativeA,negativeB]);assert(negative.available,negative.reason);
-near(negative.jointFrequency,.3);near(negative.correlations[0].independentHitFrequency,.65**2);
+near(negative.jointFrequency,.1);near(negative.correlations[0].independentHitFrequency,.55**2);
 assert(negative.correlations[0].coefficient<0);
-assert.equal(generate([negativeA,negativeB],{count:2,mode:'sgp',gameId:'negative'}).jointFrequency,.3,'Negative dependence lowers joint frequency without an arbitrary pairing cutoff');
-const compatible=candidate('compatible','negative',{samples:outcomes(650),score:89});
+assert.equal(generate([negativeA,negativeB],{count:2,mode:'sgp',gameId:'negative'}).jointFrequency,.1,'Negative dependence lowers joint frequency without an arbitrary pairing cutoff');
+const compatible=candidate('compatible','negative',{samples:outcomes(550),score:89});
 const screened=generate([negativeA,negativeB,compatible],{count:2,mode:'sgp',gameId:'negative'});
 assert(screened.available,screened.reason);assert.deepEqual(screened.legs.map(p=>p.playerId).sort(),['compatible','negative-a']);
 
 // Generated slips enforce unique players across every mode, but keep all
 // alternate markets in the search so the best-fitting prop can win.
-const multiMarketA=candidate('one-player','g1',{score:99,samples:outcomes(650,350)});
-const multiMarketB=candidate('one-player','g1',{key:'one-player|assists',market:'assists',line:4.5,score:88,samples:outcomes(750).map(x=>x===20?6:2)});
-const partner=candidate('partner','g1',{score:90,samples:outcomes(750)});
+const multiMarketA=candidate('one-player','g1',{score:99,samples:outcomes(550,450)});
+const multiMarketB=candidate('one-player','g1',{key:'one-player|assists',market:'assists',line:4.5,score:88,samples:outcomes(600).map(x=>x===20?6:2)});
+const partner=candidate('partner','g1',{score:90,samples:outcomes(600)});
 const uniqueSgp=generate([multiMarketA,multiMarketB,partner],{count:2,mode:'sgp',gameId:'g1'});
 assert(uniqueSgp.available,uniqueSgp.reason);
 assert.deepEqual(uniqueSgp.legs.map(p=>p.key).sort(),[multiMarketB.key,partner.key].sort(),'Select the best-fitting alternate rather than the highest rating or multiple props for the same player');
-near(uniqueSgp.jointFrequency,.75);
+near(uniqueSgp.jointFrequency,.6);
 assert(uniqueSgp.exclusions.some(e=>e.key===multiMarketA.key&&/One prop per player/.test(e.reason)));
 const alias={...multiMarketB,playerId:'alternate-provider-id',roleEvidence:{...multiMarketB.roleEvidence,playerId:'alternate-provider-id'}};
 assert.equal(api.uniqueDraft([multiMarketA,alias]),false);
@@ -77,7 +77,7 @@ assert(evaluate([multiMarketA,multiMarketB]).available,'Manual exact-line evalua
 
 // Mixed game groups preserve within-game dependence and declare the outer product.
 const mixed=evaluate([...same,candidate('separate','g2',{samples:outcomes(600)})]);
-assert(mixed.available,mixed.reason);near(mixed.jointFrequency,.75*.6);
+assert(mixed.available,mixed.reason);near(mixed.jointFrequency,.6*.6);
 assert.equal(mixed.gameGroups.length,2);assert.equal(mixed.independentGames,true);assert.equal(mixed.correlations.length,1);
 
 // An edited integer book line has pushes, unlike a milestone's half-point line.
@@ -189,7 +189,8 @@ mustPass(generate([same[0],ambiguousKey,candidate('other','g2')],{count:2}));
 // A crowded fixture may not remove distinct-game candidates before search starts.
 const veryHigh=candidate('very-high','very-high',{samples:outcomes(1000)});
 const ceiling=generate([veryHigh,candidate('other-high','other-high')],{count:2});
-assert(ceiling.available && ceiling.legs.some(p=>p.playerId==='very-high'),'A 100% simulation frequency does not imply ineligibility');
+mustPass(ceiling,'A 100% simulation frequency must be rejected by the generator');assert.equal(ceiling.legs.length,1);
+for(const wins of [499,500,600,601]){const edge=candidate('edge-'+wins,'edge-'+wins,{samples:outcomes(wins)});const result=generate([edge,candidate('edge-peer','peer')],{count:2});assert.equal(result.available,wins===500||wins===600,'Inclusive 50–60% generator range');assert(leg(edge).available,'Manual analysis remains available outside the draft band');}
 const competingAlternates=Array.from({length:70},(_,i)=>candidate('single-identity','recovery',
  {key:'alt-'+i,score:100,samples:outcomes(500)}));
 const recovered=generate([...competingAlternates,candidate('late-a','recovery',{score:80,samples:outcomes(500,500)}),
@@ -219,10 +220,10 @@ const before=JSON.stringify(ranked),again=generate([...ranked].reverse());
 assert.equal(JSON.stringify(ranked),before);assert.deepEqual(again,balanced,'Input ordering cannot change the draft');
 assert.deepEqual(generate([...ranked,...ranked]),balanced,'Identical source duplicates cannot increase support');
 // Large outcome batches use exact duplicate checks without serializing every array.
-const large=candidate('large','large',{samples:Array.from({length:100000},(_,i)=>i<75000?20:5)});
+const large=candidate('large','large',{samples:Array.from({length:100000},(_,i)=>i<60000?20:5)});
 const largePeer=candidate('large-peer','large-peer',{samples:large.samples.slice()});
 const largeResult=generate([large,largePeer],{count:2});
-assert(largeResult.available,largeResult.reason);near(largeResult.jointFrequency,.75**2);
+assert(largeResult.available,largeResult.reason);near(largeResult.jointFrequency,.6**2);
 assert.deepEqual(generate([large,structuredClone(large),largePeer],{count:2}),largeResult);
 const largeConflict=structuredClone(large);
 [largeConflict.samples[0],largeConflict.samples[99999]]=[largeConflict.samples[99999],largeConflict.samples[0]];

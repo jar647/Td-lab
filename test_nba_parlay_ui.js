@@ -31,7 +31,7 @@ class Host{
 }
 function candidate(id,gameId='G1',score=94,market='points'){
  const index=Number(gameId.replace(/\D/g,''))||1,home='H'+index,away='A'+index;
- const samples=Array.from({length:1000},(_,i)=>i<500?30:i<700?20:10);
+ const samples=Array.from({length:1000},(_,i)=>i<500?30:i<600?20:10);
  return {key:gameId+'|'+id+'|'+market,playerId:id,gameId,name:'Player '+id,team:home,opponent:away,position:'SG',market,side:'over',eligible:true,reviewRequired:false,score,matchupRating:{score},line:19.5,samples,
   game:{id:gameId,home,away,date:new Date(now+(index+4)*3600000).toISOString(),status:'STATUS_SCHEDULED'},
   inputTimes:{games:stamp,injuries:stamp,rosters:stamp},outcomeSetId:'batch-'+gameId,
@@ -58,7 +58,7 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  const view=mount();assert.deepEqual(view.controller.getState().count,3);
  let draft=await view.controller.generate();assert.equal(draft.length,3);assert.equal(new Set(draft.map(c=>c.gameId)).size,3);assert.equal(new Set(draft.map(c=>c.playerId)).size,3);
  assert(draft.every(c=>c.score>=85&&c.side==='over'));assert.match(view.host.innerHTML,/supported minutes/);assert.match(view.host.innerHTML,/Ranking weighs joint simulation/);
- assert.match(view.result(),/Unverified research targets/);assert.match(view.result(),/34\.3% simulated/);assert.match(view.result(),/Separate games are assumed independent/);
+ assert.match(view.result(),/Unverified research targets/);assert.match(view.result(),/21\.6% simulated/);assert.match(view.result(),/Separate games are assumed independent/);
  for(const input of view.host.querySelectorAll('[data-nba-parlay-line]'))assert.equal(input.value,'','research lines must not masquerade as actual book offerings');
  assert.equal(view.node('add').disabled,true);assert.equal(await view.controller.add(),false);assert.equal(view.picks.length,1);
  assert.equal(view.controller.setQuote('unknown',{line:'19.5'}),false);
@@ -67,12 +67,12 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  const key=draft[0].key,lineNode=view.host.querySelectorAll('[data-nba-parlay-line]').find(node=>node.dataset.nbaParlayLine===key);
  lineNode.focus();const rendered=view.host.renderCount;
  view.event('input',{nbaParlayLine:key},'20.5');assert.equal(view.host.renderCount,rendered);assert.equal(view.host.activeElement,lineNode);assert.equal(lineNode.value,'20.5');
- assert.match(view.result(),/24\.5% simulated/,'exact book line updates both marginal and joint frequencies');assert.match(view.host.querySelectorAll('[data-nba-parlay-review]').find(n=>n.dataset.nbaParlayReview===key).innerHTML,/50\.0% simulated wins/);
+ assert.match(view.result(),/18\.0% simulated/,'exact book line updates both marginal and joint frequencies');assert.match(view.host.querySelectorAll('[data-nba-parlay-review]').find(n=>n.dataset.nbaParlayReview===key).innerHTML,/50\.0% simulated wins/);
  view.controller.setCombined('+500');view.controller.setStake('10');assert.equal(view.node('combined').value,'+500');assert.equal(view.node('stake').value,'10');assert.match(view.result(),/returns \$60\.00/);assert.match(view.result(),/\$50\.00 profit/);assert.match(view.result(),/requires 16\.7% wins/);assert.match(view.result(),/does not establish a betting edge/);
  view.event('input',{nbaParlayStake:''},'20');assert.match(view.result(),/returns \$120\.00/);assert.equal(view.host.renderCount,rendered,'prices and stake preserve active inputs');
  const original=draft.map(c=>({key:c.key,score:c.score,line:c.line}));const before=view.calls();
  assert.equal(await view.controller.add(),true);assert.equal(view.calls(),before+1,'saving rechecks current source evidence');assert.equal(view.picks[0],view.existing);assert.equal(view.picks.length,4);
- const exact=view.picks.slice(1);for(const pick of exact){assert.equal(pick.sport,'NBA');assert.equal(pick.side,'over');assert.equal(pick.line,pick.playerId===draft[0].playerId?20.5:19.5);assert.equal(pick.line,pick.recommendationLine);assert.equal(pick.lineOfferingConfirmed,true);assert.equal(pick.parlayCombinedOdds,500);assert.equal(pick.parlayType,'cross_game');assert.equal(pick.parlaySize,3);assert.equal(pick.propScore,null);assert(!Object.hasOwn(pick,'americanOdds'),'blank per-leg price is not invented');assert.match(pick.notes,/uncalibrated/);near(pick.scenarioRate,pick.playerId===draft[0].playerId?.5:.7);near(pick.parlayJointFrequency,.245)}
+ const exact=view.picks.slice(1);for(const pick of exact){assert.equal(pick.sport,'NBA');assert.equal(pick.side,'over');assert.equal(pick.line,pick.playerId===draft[0].playerId?20.5:19.5);assert.equal(pick.line,pick.recommendationLine);assert.equal(pick.lineOfferingConfirmed,true);assert.equal(pick.parlayCombinedOdds,500);assert.equal(pick.parlayType,'cross_game');assert.equal(pick.parlaySize,3);assert.equal(pick.propScore,null);assert(!Object.hasOwn(pick,'americanOdds'),'blank per-leg price is not invented');assert.match(pick.notes,/uncalibrated/);near(pick.scenarioRate,pick.playerId===draft[0].playerId?.5:.6);near(pick.parlayJointFrequency,.18)}
  assert.deepEqual(view.controller.getDraft().map(c=>({key:c.key,score:c.score,line:c.line})),original,'actual prices and lines do not rewrite research targets or scores');
  assert.equal(await view.controller.refresh(),true);assert.equal(view.host.renderCount,rendered,'unchanged refresh retains active inputs and exact typed values');
 
@@ -84,22 +84,27 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  view.controller.setCombined('100x');assert.equal(view.node('add').disabled,true);assert.equal(await view.controller.add(),false);assert.match(view.result(),/valid combined American odds/);
  view.controller.setCombined('+500');for(const bad of ['',0,-10,'nope',100001]){view.controller.setStake(bad);assert.match(view.result(),/stake greater than/);assert.doesNotMatch(view.result(),/returns \$/)}
  view.controller.setStake(10);const probability=view.result().match(/all legs win: ([\d.]+)%/)[1];view.controller.setCombined('+5000');assert.equal(view.result().match(/all legs win: ([\d.]+)%/)[1],probability,'odds never affect simulated frequencies');
- view.controller.setQuote(key,{line:'20'});assert.match(view.result(),/at least one push: 9\.8%/);assert.match(view.result(),/reduced-ticket/);view.controller.setCombined('+500');assert.doesNotMatch(view.result(),/requires .* wins/,'push tickets do not use full-price break-even math');
+ view.controller.setQuote(key,{line:'20'});assert.match(view.result(),/at least one push: 3\.6%/);assert.match(view.result(),/reduced-ticket/);view.controller.setCombined('+500');assert.doesNotMatch(view.result(),/requires .* wins/,'push tickets do not use full-price break-even math');
 
  // Counts, all-game selection, same-game shared draws, no filler and Q limits.
  assert.equal(view.controller.setCount(1),false);assert.equal(view.controller.setMode('bogus'),false);
  for(const count of [2,4]){assert.equal(view.controller.setCount(count),true);draft=await view.controller.generate();assert.equal(draft.length,count);assert.equal(new Set(draft.map(c=>c.gameId)).size,count)}
- view.controller.setCount(3);view.controller.setMode('sgp');view.controller.setGame('G1');draft=await view.controller.generate();assert.equal(draft.length,3);assert(draft.every(c=>c.gameId==='G1'));assert.match(view.result(),/70\.0% simulated/,'shared same-game draws replace a product of 70% marginals');assert.match(view.result(),/same simulated games/);assert.doesNotMatch(view.result(),/assumed independent/);fill(view);
- assert.equal(await view.controller.add(),true);for(const pick of view.picks.slice(-3)){near(pick.parlayJointFrequency,.7);assert.equal(pick.parlayType,'sgp');assert.equal(pick.side,'over')}
+ view.controller.setCount(3);view.controller.setMode('sgp');view.controller.setGame('G1');draft=await view.controller.generate();assert.equal(draft.length,3);assert(draft.every(c=>c.gameId==='G1'));assert.match(view.result(),/60\.0% simulated/,'shared same-game draws replace a product of 60% marginals');assert.match(view.result(),/same simulated games/);assert.doesNotMatch(view.result(),/assumed independent/);fill(view);
+ assert.equal(await view.controller.add(),true);for(const pick of view.picks.slice(-3)){near(pick.parlayJointFrequency,.6);assert.equal(pick.parlayType,'sgp');assert.equal(pick.side,'over')}
  view.controller.setGame('G2');draft=await view.controller.generate();assert.equal(draft.length,1);assert.match(view.result(),/Single qualified play · 3 legs requested/);assert.doesNotMatch(view.result(),/all legs win:/);assert.equal(await view.controller.add(),false);
  const dupA=candidate('repeat','G1',96),dupB=candidate('repeat','G1',95,'assists'),distinct=candidate('distinct','G1',90);
- const duplicateWorker=mount([dupA,dupB,distinct],async()=>({available:true,status:'READY',legs:[dupA,dupB],jointFrequency:.7}));
+ const duplicateWorker=mount([dupA,dupB,distinct],async()=>({available:true,status:'READY',legs:[dupA,dupB],jointFrequency:.6}));
  duplicateWorker.controller.setCount(2);duplicateWorker.controller.setMode('sgp');
  const guarded=await duplicateWorker.controller.generate();
  assert.equal(guarded.length,2);assert.equal(new Set(guarded.map(c=>c.playerId)).size,2,'Stale worker output must be regenerated before rendering');
  assert.equal(await duplicateWorker.controller.addResearch(),true);
  assert.equal(new Set(duplicateWorker.picks.slice(1).map(c=>c.playerId)).size,2);
  duplicateWorker.controller.destroy();
+ const above=candidate('above-cap','G1',100);above.samples=Array(1000).fill(30);
+ const overCapWorker=mount([above,...pool()],async()=>({available:true,status:'READY',legs:[above,pool()[1]],jointFrequency:.6}));
+ overCapWorker.controller.setCount(2);overCapWorker.controller.setMode('sgp');
+ const capped=await overCapWorker.controller.generate();assert.equal(capped.length,2);assert(capped.every(c=>c.playerId!=='above-cap'));
+ overCapWorker.controller.destroy();
  const one=mount([pool()[0]]);
  assert.equal((await one.controller.generate()).length,1);
  assert.match(one.host.innerHTML,/Add 1 pick to Quick Slip/);

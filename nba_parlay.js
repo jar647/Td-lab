@@ -5,7 +5,7 @@
  if(typeof module==='object'&&module.exports)module.exports=api;root.PropShopNBAParlay=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(lines){
  'use strict';
- const MIN_SAMPLES=1000,MAX_SAMPLES=100000,BEAM=64;
+ const MIN_SAMPLES=1000,MAX_SAMPLES=100000,BEAM=64,MAX_DRAFT_FREQUENCY=.60;
  const WEIGHTS=Object.freeze({simulation:.40,matchup:.30,stability:.15,consistency:.10,reliability:.05});
  const finite=value=>typeof value==='number'&&Number.isFinite(value);
  const id=value=>typeof value==='string'&&value.trim()?value.trim():Number.isSafeInteger(value)&&value>=0?String(value):null;
@@ -15,7 +15,7 @@
   'Experimental shared-outcome frequencies, not calibrated win probabilities or a verified betting edge.',
   'Same-game results are counted from aligned simulated outcomes. Distinct game groups are combined under an explicit independence assumption.',
   'Default lines are research targets until the actual sportsbook line is entered. No sportsbook price influences matchup scores or draft selection.',
-  'Draft ranking combines joint simulated outcomes, matchup score, minutes stability, historical line consistency and sample coverage. Generated slips use at most one prop per player.'
+  'Draft ranking combines joint simulated outcomes, matchup score, minutes stability, historical line consistency and sample coverage. Generated slips use at most one prop per player and require 50–60% simulated individual hit frequency.'
  ];
  function sensitivity(prepared){
   const players=[...new Set(prepared.flatMap(p=>p.raw.availabilitySensitivity?.type==='equal_weight_in_out'
@@ -178,6 +178,7 @@
   }
   return '';
  }
+ function draftLineIssue(market,line,frequency){return lines.researchLineIssue(market,line,frequency)||(frequency>MAX_DRAFT_FREQUENCY?'Simulated hit frequency exceeds the 60% generator ceiling.':null);}
  function generate(candidates,{count=3,mode='cross_game',gameId,now=Date.now(),weights=WEIGHTS}={}){
   const requested=Number.isInteger(count)&&count>=2&&count<=10?count:0,selectedGame=id(gameId);
   const fail=reason=>empty(reason,{requested,mode,gameId:selectedGame});
@@ -207,7 +208,7 @@
   for(const p of prepared){
    if(bad.has(p.gameId)||ambiguousKeys.has(p.key)){exclude(p.raw,'Conflicting fixture or candidate records.');continue;}
    if(mode==='sgp'&&p.gameId!==selectedGame){exclude(p.raw,'Outside the selected same-game matchup.');continue;}
-   const lineIssue=lines.researchLineIssue(p.market,p.raw.line,p.probability);
+   const lineIssue=draftLineIssue(p.market,p.raw.line,p.probability);
    if(lineIssue){exclude(p.raw,lineIssue);continue;}
    if(!unique.has(p.key))unique.set(p.key,p);
   }
@@ -273,5 +274,5 @@
   return {...evaluate(legs,{now}),requested,shortfall:0,mode,gameId:selectedGame,objective:best.objective,exclusions:explanations,
    reason:'Selected using weighted research and aligned joint outcomes.'};
  }
- return {generate,uniqueDraft,components,weightedScore,WEIGHTS,evaluate,evaluateResearch:(legs,options={})=>evaluate(legs,{...options,research:true}),evaluateLeg,MIN_SAMPLES,LIMITS:[...LIMITS]};
+ return {generate,draftLineIssue,MAX_DRAFT_FREQUENCY,uniqueDraft,components,weightedScore,WEIGHTS,evaluate,evaluateResearch:(legs,options={})=>evaluate(legs,{...options,research:true}),evaluateLeg,MIN_SAMPLES,LIMITS:[...LIMITS]};
 });

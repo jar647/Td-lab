@@ -49,7 +49,7 @@ const underTicket=row('points',80,'under');underTicket.selectedLineEvidence={ava
 assert.equal(parlay.evaluateResearch([underTicket],{now}).available,true,'Real UNDER evidence must be present for the correlated ticket');
 assert.equal(parlay.evaluateResearch([row('threes',79.99)],{now}).available,false);
 assert.equal(parlay.evaluateResearch([row('threes',80)],{now}).available,false);
-const draft=parlay.generate([row('points',85),underTicket],{mode:'sgp',gameId:'g',count:2,now});
+const draft=parlay.generate([{...row('points',85),samples:Array.from({length:1000},(_,i)=>i<600?20:0)},underTicket],{mode:'sgp',gameId:'g',count:2,now});
 assert.equal(draft.legs.length,1);
 assert.equal(draft.legs[0].side,'over');
 const over={sport:'NBA',board:'Game-first recommendations',gameId:'g',playerId:'p',player:'Player',
