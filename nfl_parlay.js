@@ -29,12 +29,13 @@
   return !!fixtureId(g)&&typeof g.home==='string'&&!!g.home.trim()&&typeof g.away==='string'&&!!g.away.trim()&&g.home!==g.away&&
    ((p.team===g.home&&p.opp===g.away)||(p.team===g.away&&p.opp===g.home))&&Number.isFinite(kickoff)&&kickoff>now&&kickoff-now<=7*86400000;
  }
- function generate(candidates,{count=3,mode='across',gameId,now=Date.now()}={}){
+ function generate(candidates,{count=3,mode='across',gameId,gameIds,now=Date.now()}={}){
   const requested=Number.isInteger(count)&&count>=2&&count<=10?count:0;
   const empty=reason=>({legs:[],requested,shortfall:requested,reason});
   if(!requested)return empty('Choose 2 to 10 legs.');
-  if(mode!=='across'&&mode!=='same')return empty('Choose across games or one specified game.');
+  if(!['across','same','custom'].includes(mode))return empty('Choose a supported ticket type.');
   if(!finite(now)||!Array.isArray(candidates))return empty('Current supported NFL candidates are unavailable.');
+  const selectedGames=new Set(Array.isArray(gameIds)?gameIds.map(id).filter(Boolean):[]);if(mode==='custom'&&!selectedGames.size)return empty('Select at least one matchup for a custom draft.');
   const selectedGame=id(gameId);if(mode==='same'&&!selectedGame)return empty('Choose a verified game for a same-game draft.');
   const signatures=new Map(),ambiguous=new Set();
   for(const c of candidates){const key=fixtureId(c?.fixture);if(!key)continue;const signature=JSON.stringify([c.fixture.home,c.fixture.away,c.fixture.kickoff_at]);if(signatures.has(key)&&signatures.get(key)!==signature)ambiguous.add(key);else signatures.set(key,signature)}
@@ -42,7 +43,7 @@
   const pool=candidates.filter(c=>(c?.market==='anytime_td'
    ?eligibleAnytime(c,now)&&c.p.availability==='ROSTER_ACTIVE'&&
     !/QUESTIONABLE|DOUBTFUL|DNP|\bQ\b/.test([c.p.injuryReportStatus,c.p.injuryPracticeStatus].join(' ').trim().toUpperCase())
-   :eligible(c,now))&&!ambiguous.has(fixtureId(c.fixture))&&(mode!=='same'||fixtureId(c.fixture)===selectedGame))
+   :eligible(c,now))&&!ambiguous.has(fixtureId(c.fixture))&&(mode!=='same'||fixtureId(c.fixture)===selectedGame)&&(mode!=='custom'||selectedGames.has(fixtureId(c.fixture))))
    .sort((a,b)=>(b.weatherRank??b.researchScore)-(a.weatherRank??a.researchScore)||b.score-a.score||(tie(a)<tie(b)?-1:tie(a)>tie(b)?1:0));
   const playerGames=new Map(),playerMarkets=new Set(),games=new Set(),legs=[];
   for(const c of pool){
@@ -52,7 +53,7 @@
    playerMarkets.add(market);playerGames.set(player,game);games.add(game);legs.push(c);if(legs.length===requested)break;
   }
   const shortfall=requested-legs.length;
-  return {legs,requested,shortfall,reason:shortfall?'Only '+legs.length+' supported '+(mode==='across'?'plays from different games':'player markets in this game')+' available; no filler legs added.':'Research draft generated.'};
+  return {legs,requested,shortfall,reason:shortfall?'Only '+legs.length+' supported '+(mode==='across'?'plays from different games':mode==='custom'?'player markets in selected games':'player markets in this game')+' available; no filler legs added.':'Research draft generated.'};
  }
  const blockedTD=/^(OUT|INACTIVE|SUSPENDED|IR|PUP|RES|DEV|CUT|RET|EXE|TRD|TRT|DOUBTFUL)$/;
  function eligibleAnytime(c,now){
