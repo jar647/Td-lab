@@ -2234,14 +2234,16 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-12-05T08:06:10.062Z",
-      "result": "pending",
-      "frozen": true
+      "result": "loss",
+      "frozen": true,
+      "actual": 4,
+      "gradedAt": "2026-12-06T04:01:48.521Z"
     }
   ],
   "summary": {
     "captured": 35,
-    "graded": 32,
-    "pending": 1,
+    "graded": 33,
+    "pending": 0,
     "void": 2,
     "probabilitiesCalibrated": false,
     "betReady": false,
@@ -2312,10 +2314,10 @@
       {
         "market": "threes",
         "band": "BELOW",
-        "n": 11,
-        "observedHitRate": 0.7272727272727273,
-        "meanSimulatedFrequency": 0.8233636363636362,
-        "brier": 0.20245936363636366,
+        "n": 12,
+        "observedHitRate": 0.6666666666666666,
+        "meanSimulatedFrequency": 0.8239999999999998,
+        "brier": 0.24313450000000003,
         "statisticallyReviewed": false
       }
     ]
