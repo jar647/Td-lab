@@ -44,7 +44,7 @@ assert.equal(messages.at(-1).result.legs.length,0);
 assert.equal(draws,1,'Ticket search reuses outcomes instead of running another simulation');
 // Exercise the actual worker ticket route with competing markets for the same player.
 function ticketCandidate(playerId,market,score){
- return {key:playerId+'|'+market,playerId,name:playerId,gameId:future.id,game:future,team:'A',opponent:'B',market,side:'over',eligible:true,reviewRequired:false,score,line:market==='assists'?4.5:14.5,samples:Array.from({length:1000},(_,i)=>i<750?(market==='assists'?6:20):2),outcomeSetId:'shared',inputTimes:{games:stamp,injuries:stamp,rosters:stamp},roleEvidence:{playerId,team:'A',eligible:true,roleStatus:'SUPPORTED',status:'ACTIVE',projectedMinutes:30,minutesLow:30,minutesHigh:30,historyGames:10,holdReasons:[]}};
+ return {key:playerId+'|'+market,playerId,name:playerId,gameId:future.id,game:future,team:'A',opponent:'B',market,side:'over',eligible:true,reviewRequired:false,score,line:market==='assists'?4.5:14.5,samples:Array.from({length:1000},(_,i)=>i<600?(market==='assists'?6:20):2),outcomeSetId:'shared',inputTimes:{games:stamp,injuries:stamp,rosters:stamp},roleEvidence:{playerId,team:'A',eligible:true,roleStatus:'SUPPORTED',status:'ACTIVE',projectedMinutes:30,minutesLow:30,minutesHigh:30,historyGames:10,holdReasons:[]}};
 }
 context.self.onmessage({data:{type:'ticket',candidates:[ticketCandidate('A0','points',99),ticketCandidate('A0','assists',98),ticketCandidate('A1','points',90)],settings:{now:clock,count:2,mode:'sgp',gameId:future.id}}});
 const workerTicket=messages.at(-1);assert.equal(workerTicket.type,'ticket');assert.equal(workerTicket.result.legs.length,2);assert.equal(new Set(workerTicket.result.legs.map(c=>c.playerId)).size,2);
