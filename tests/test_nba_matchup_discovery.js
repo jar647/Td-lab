@@ -69,7 +69,8 @@ assert.equal(engine.nflStyleScore({...balanced,allowance:0,exposure:0}).score,50
 assert.equal(engine.nflStyleScore({...balanced,allowance:NaN}),null);
 assert(engine.nflStyleScore({...balanced,allowance:1,exposure:1}).score>=80);
 assert(engine.nflStyleScore({...balanced,trend:.5,minutes:20}).score<100);
-assert(r.candidates.every(x=>x.matchupRating.method==='matchup_first_v2'));
+assert(r.candidates.every(x=>x.matchupRating.method==='nfl_style_v1'));
+assert(engine.nflStyleScore({...balanced,allowance:1.0475774488787777,exposure:1,production:1.703955808044617,opportunity:1.6400928475300336,minutes:32.2}).score>=80,'Supported player opportunity may qualify even when opponent weakness is modest');
 
 // Projection-weighted production must respond to a role change without rewriting history.
 const productionRows=Array.from({length:10},(_,i)=>({minutes:i<5?30:20,points:i<5?18:8}));
@@ -82,5 +83,5 @@ assert.equal(engine.productionProjection(productionRows.slice(0,5),'points',30),
 for(const c of r.candidates){
  assert(Number.isFinite(c.projectedProduction)&&c.peerProduction>0);
  assert.equal(c.playerAverage,c.history.slice(0,5).reduce((a,b)=>a+b,0)/5);
- assert(Math.abs(c.matchupRating.factors.find(f=>f.label==='Player exploitation ability').points-30*Math.min(1,c.projectedProduction/c.peerProduction/1.25))<1e-9);
+ assert(Math.abs(c.matchupRating.factors.find(f=>f.label==='Player production relative to position peers').points-30*Math.min(1,c.projectedProduction/c.peerProduction/1.25))<1e-9);
 }

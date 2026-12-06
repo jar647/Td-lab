@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'scripts/audit_nba_best_props.js'
+      - 'scripts/nba_market_live_audit.cjs'
+      - 'scripts/compare_nba_missing_prop_scores.cjs'
       - '.github/workflows/audit-nba-best-props.yml'
   workflow_dispatch:
 permissions:
@@ -13,8 +15,14 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Analyze all of today's games through every prop gate
         run: node scripts/audit_nba_best_props.js
+      - name: Reconcile actual live board with previously recorded props
+        run: node scripts/nba_market_live_audit.cjs
+      - name: Compare scoring variants on identical frozen Portland pregame inputs
+        run: node scripts/compare_nba_missing_prop_scores.cjs
