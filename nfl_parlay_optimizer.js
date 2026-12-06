@@ -71,7 +71,7 @@
   const pool=prepare(candidates,offers,simulations,now,research).filter(r=>(mode!=='same'||r.game===String(gameId))&&(mode!=='custom'||selectedGames.has(r.game)));
   const intrinsic=r=>(r.quality+r.stability)/2;
   pool.sort((a,b)=>b.rate-a.rate||intrinsic(b)-intrinsic(a)||a.identity.localeCompare(b.identity));
-  if(pool.length<count)return empty('Not enough distinct lines meet current score, history and 50–60% simulated hit requirements. No filler legs were added.',count);
+  if(pool.length<count)return empty('Not enough distinct lines meet current score, history and 50–75% simulated hit requirements. No filler legs were added.',count);
   let beam=[{legs:[],last:-1,key:'',score:0}],best=null,shorter=null;
   for(let depth=1;depth<=count;depth++){
    const next=[];
