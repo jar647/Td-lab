@@ -48,7 +48,7 @@
   const signatures=new Map(),ambiguous=new Set();
   for(const c of candidates){const key=fixtureId(c?.fixture);if(!key)continue;const signature=JSON.stringify([c.fixture.home,c.fixture.away,c.fixture.kickoff_at]);if(signatures.has(key)&&signatures.get(key)!==signature)ambiguous.add(key);else signatures.set(key,signature)}
   const tie=c=>String(c.key||[fixtureId(c.fixture),id(c.p.player_id),c.market].join('|'));
-  const pool=candidates.map(c=>draftCandidate(c,now)).filter(c=>c&&!ambiguous.has(fixtureId(c.fixture))&&(mode!=='same'||fixtureId(c.fixture)===selectedGame)&&(mode!=='custom'||selectedGames.has(fixtureId(c.fixture))))
+  const pool=candidates.map(c=>c?.market==='anytime_td'?(eligibleAnytime(c,now)&&c.p.availability==='ROSTER_ACTIVE'&&!/QUESTIONABLE|DOUBTFUL|DNP|\bQ\b/.test([c.p.injuryReportStatus,c.p.injuryPracticeStatus].join(' ').trim().toUpperCase())?c:null):draftCandidate(c,now)).filter(c=>c&&!ambiguous.has(fixtureId(c.fixture))&&(mode!=='same'||fixtureId(c.fixture)===selectedGame)&&(mode!=='custom'||selectedGames.has(fixtureId(c.fixture))))
    .sort((a,b)=>(b.weatherRank??b.researchScore)-(a.weatherRank??a.researchScore)||b.score-a.score||(tie(a)<tie(b)?-1:tie(a)>tie(b)?1:0));
   const playerGames=new Map(),playerMarkets=new Set(),games=new Set(),legs=[];
   for(const c of pool){
@@ -58,7 +58,7 @@
    playerMarkets.add(market);playerGames.set(player,game);games.add(game);legs.push(c);if(legs.length===requested)break;
   }
   const shortfall=requested-legs.length;
-  return {legs,requested,shortfall,reason:shortfall?'Only '+legs.length+' supported '+(mode==='across'?'plays from different games':mode==='custom'?'player markets in selected games':'player markets in this game')+' within the 50–60% simulated hit band; no filler legs added.':'Research draft generated.'};
+  return {legs,requested,shortfall,reason:shortfall?'Only '+legs.length+' supported '+(mode==='across'?'plays from different games':mode==='custom'?'player markets in selected games':'player markets in this game')+' available; simulated yardage/reception legs must meet the 50–60% hit band; no filler legs added.':'Research draft generated.'};
  }
  const blockedTD=/^(OUT|INACTIVE|SUSPENDED|IR|PUP|RES|DEV|CUT|RET|EXE|TRD|TRT|DOUBTFUL)$/;
  function eligibleAnytime(c,now){
