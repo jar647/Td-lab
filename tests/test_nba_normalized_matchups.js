@@ -27,7 +27,7 @@ assert(rating.factors.every(f=>f.points>=0&&f.points<=f.max));
 assert(Math.abs(rating.trendAdjustment)<=6);assert(Math.abs(rating.roleAdjustment)<=3);
 assert(Math.abs(rating.factors[0].points-30*Math.min(1,candidate.projectedProduction/candidate.peerProduction/1.25))<1e-9);
 assert(Math.abs(rating.factors[1].points-20*Math.min(1,candidate.opportunityRelativeToPeers/1.25))<1e-9);
-assert(Math.abs(rating.factors[2].points-30*Math.min(1,candidate.weakness.shrunkNormalizedAllowed/candidate.weakness.normalizedLeagueAverage/1.25))<1e-9);
+assert(Math.abs(rating.factors[2].points-30*Math.min(1,candidate.weakness.shrunkNormalizedAllowed/candidate.weakness.scheduleAdjustedLeagueAverage/1.25))<1e-9);
 assert.equal(candidate.researchScore,Math.round(Math.max(0,Math.min(100,rating.factors.reduce((sum,f)=>sum+f.points,0)+rating.trendAdjustment+rating.roleAdjustment))));assert(candidate.researchScore>=85&&candidate.researchScore<=100);
 assert.equal(candidate.linePolicy,lines.POLICY);assert.equal(candidate.recommendedOverLine,candidate.baseline-.5);assert.deepEqual(candidate.selectedLineEvidence,lines.select({market:'rebounds',samples:candidate.roleEvidence.selectionSamples.rebounds,sampleKind:'role_adjusted_history'}));
 assert.equal(candidate.last5.hits,candidate.history.slice(0,5).filter(x=>x>=candidate.baseline).length,'Recorded hit display must not substitute constructed line-selection samples');
