@@ -59,6 +59,17 @@ const old={key:'late|player|rebounds',game:late,gameId:'late',playerId:'player',
  assert.match(element('slate-results').innerHTML,/INCOMPLETE CHECK/);
  assert(!element('slate-results').innerHTML.includes('PASS · No supported OVER clears all'),'Never turn an incomplete scan into a clean PASS');
 
+ // The page starts in All qualifying props, including multiple markets for one player.
+ assert.match(source,/<select id="nba-prop-view"><option value="all" selected>All qualifying props<\/option>/);
+ context.PropShopNBAAutoAlt=require('./nba_auto_alt_ui');
+ context.boardRows=['points','rebounds','assists','pr','pa'].map((market,i)=>({...old,key:'late|player|'+market,market,score:90-i,eligible:true}));
+ context.boardRows.push({...old,key:'late|player|pra',market:'pra',score:79,eligible:true});
+ evaluate('nbaBoardCandidates=boardRows;nbaAutoAltView={render:rows=>rows.map(r=>r.key).join(",")}');
+ element('nba-prop-view').value='all';element('nba-prop-game-filter').value='all';
+ evaluate('renderNBAPropBoard()');assert.match(element('nba-board-rule').textContent,/5 shown of 5 qualifying props/);
+ element('nba-prop-view').value='best';evaluate('renderNBAPropBoard()');assert.match(element('nba-board-rule').textContent,/1 shown of 5 qualifying props/);
+ element('nba-prop-view').value='all';evaluate('renderNBAPropBoard()');assert.match(element('nba-board-rule').textContent,/5 shown of 5 qualifying props/);
+
  // Refreshing fixtures preserves identity even when the option index changes.
  context.payload={...context.payload,feed:{generated_at:stamp,games:[late,
   fixture('tomorrow','2026-11-19T05:00:00Z'),early,
