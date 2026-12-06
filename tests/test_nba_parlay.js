@@ -56,7 +56,7 @@ assert(screened.available,screened.reason);assert.deepEqual(screened.legs.map(p=
 // Generated slips enforce unique players across every mode, but keep all
 // alternate markets in the search so the best-fitting prop can win.
 const multiMarketA=candidate('one-player','g1',{score:99,samples:outcomes(650,350)});
-const multiMarketB=candidate('one-player','g1',{key:'one-player|assists',market:'assists',line:4.5,score:88,samples:outcomes(750)});
+const multiMarketB=candidate('one-player','g1',{key:'one-player|assists',market:'assists',line:4.5,score:88,samples:outcomes(750).map(x=>x===20?6:2)});
 const partner=candidate('partner','g1',{score:90,samples:outcomes(750)});
 const uniqueSgp=generate([multiMarketA,multiMarketB,partner],{count:2,mode:'sgp',gameId:'g1'});
 assert(uniqueSgp.available,uniqueSgp.reason);
