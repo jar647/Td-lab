@@ -5,7 +5,7 @@ const now=Date.parse('2026-11-14T18:00:00Z'),stamp=new Date(now).toISOString();
 const labels={recYards:'receiving yards',rushYards:'rushing yards',passYards:'passing yards',receptions:'receptions'};
 function candidate(id,game='AB',score=80,market='recYards'){
  const home=game[0],away=game.slice(1),history=Array.from({length:5},()=>({recYards:100,rushYards:100,passYards:300,receptions:8,rushTDs:0,recTDs:0}));
- return {key:game+'|'+id+'|'+market,market,category:market==='receptions'?'CATCH':'REC',side:'at_least',line:market==='receptions'?5:60,scenarioRate:.7,researchScore:score,score:100,d:{key:market,label:labels[market]},
+ return {key:game+'|'+id+'|'+market,market,category:market==='receptions'?'CATCH':'REC',side:'at_least',line:market==='receptions'?5:60,scenarioRate:.55,researchScore:score,score:100,d:{key:market,label:labels[market]},
   fixture:{game_id:game,home,away,kickoff_at:new Date(now+3600000).toISOString()},
   p:{player_id:id,player:'Player '+id,team:home,opp:away,pos:'WR',market:'ATD',availability:'ROSTER_ACTIVE',injuryReportStatus:'ACTIVE',playerAppearancesVerified:true,last5GamesPlayed:5,games:5,seasonGamesPlayed:5,last5GameStats:history,seasonGameStats:history,
    playerRushYards:100,playerCarries:20,recent3RushYards:100,recent3Carries:20,defRushYardsAllowed:100,defRushAttemptsAllowed:20,
