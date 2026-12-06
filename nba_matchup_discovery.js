@@ -239,7 +239,8 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
     // Preserve the starter-rate baseline; retain the adjustment as shadow evidence only.
     const projectedProduction=starterBaseline;
     if(projectedProduction===null||!(peerProduction>0))continue;
-    const rating=matchupFirstScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays});
+    // Restore the previously deployed balanced rank; do not alter rotation or simulation safety.
+    const rating=nflStyleScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,exposure:leagueExposure>0?opponentExposure/leagueExposure:NaN,trend:earlierAverage>0?playerAverage/earlierAverage:1,minutes:role.projectedMinutes});
     if(!rating)continue;
     const researchScore=rating.score,matchupRating={side,...rating};
     const selected=lineAPI?.select?.({market,side,samples,sampleKind:role.sampleKind||'role_adjusted_history'});
