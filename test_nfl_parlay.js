@@ -4,7 +4,7 @@ const api=require('./nfl_parlay.js'),goal=require('./nfl_goal1.js'),pricing=requ
 const now=Date.parse('2026-11-14T18:00:00Z');
 function candidate(player,game='AB',market='recYards',score=80,raw=100){
  const home=game.slice(0,1),away=game.slice(1),stats={recYards:90,rushYards:80,passYards:270,receptions:6};
- return {key:game+'|'+player+'|'+market,market,side:'at_least',line:goal.MIN_ALT[market],scenarioRate:.7,researchScore:score,score:raw,
+ return {key:game+'|'+player+'|'+market,market,side:'at_least',line:goal.MIN_ALT[market],scenarioRate:.55,researchScore:score,score:raw,
   p:{player_id:player,player:'Player '+player,team:home,opp:away,pos:market==='passYards'?'QB':market==='rushYards'?'RB':'WR',availability:'ROSTER_ACTIVE',injuryReportStatus:'NOT_REPORTED',playerAppearancesVerified:true,last5GamesPlayed:5,last5GameStats:Array.from({length:5},()=>({...stats}))},
   fixture:{game_id:game,home,away,kickoff_at:new Date(now+3600000).toISOString()}};
 }
@@ -25,7 +25,10 @@ const invalid=[
  c=>{c.fixture.kickoff_at=new Date(now).toISOString()},c=>{c.fixture.kickoff_at=new Date(now+7*86400000+1).toISOString()},c=>{c.fixture.kickoff_at='2026-11-15'},c=>{c.fixture.game_id=''},c=>{c.p.opp='Z'},c=>{c.fixture.home=c.fixture.away}
 ];
 for(const mutate of invalid){const c=candidate('invalid');mutate(c);assert.deepEqual(api.generate([c],{now,count:2}).legs,[],String(mutate))}
-const boundary=candidate('boundary');boundary.researchScore=60;boundary.scenarioRate=0;boundary.fixture.kickoff_at=new Date(now+7*86400000).toISOString();assert.equal(api.generate([boundary],{now,count:2}).legs[0],boundary,'actual zero rate and exact score/date boundaries remain valid');
+const boundary=candidate('boundary');boundary.researchScore=60;boundary.scenarioRate=.60;boundary.fixture.kickoff_at=new Date(now+7*86400000).toISOString();assert.equal(api.generate([boundary],{now,count:2}).legs[0],boundary,'60% ceiling and exact score/date boundaries remain valid');
+for(const rate of [0,.4999,.6001,.97]){const c=candidate('rate');c.scenarioRate=rate;assert.equal(api.generate([c],{now,count:2}).legs.length,0,'reject out-of-band frequency '+rate);}
+const harder=candidate('harder');harder.scenarioRate=.9;harder.alternatives=[{line:harder.line+10,scenarioRate:.60},{line:harder.line+20,scenarioRate:.49}];assert.equal(api.generate([harder],{now,count:2}).legs[0].line,harder.line+10);assert.equal(harder.scenarioRate,.9);
+const floor=candidate('floor');floor.scenarioRate=.5;assert.equal(api.generate([floor],{now,count:2}).legs[0],floor);
 const duplicatePlayer=candidate('a','IJ','recYards',95);assert.deepEqual(api.generate([...pool,duplicatePlayer],{now,count:4}).legs.map(c=>c.p.player_id),['a','d','e','f'],'one actual player ID cannot appear twice across fixtures');
 const tied=[candidate('z','AB','recYards',80,50),candidate('a','CD','recYards',80,50),candidate('x','EF','recYards',81,1),candidate('q','GH','recYards',80,60)];assert.deepEqual(api.generate(tied,{now,count:4}).legs.map(c=>c.p.player_id),['x','q','z','a'],'matchup score ranks first, raw score second, stable key last');assert.deepEqual(api.generate([...tied].reverse(),{now,count:4}).legs.map(c=>c.key),api.generate(tied,{now,count:4}).legs.map(c=>c.key));
 const conflict=candidate('conflict');conflict.fixture.kickoff_at=new Date(now+7200000).toISOString();assert.deepEqual(api.generate([pool[0],conflict],{now,count:2}).legs,[],'ambiguous fixture identities fail closed');
