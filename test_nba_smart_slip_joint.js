@@ -4,10 +4,10 @@ const {nbaJoint}=require('./research_slip');
 const {mount}=require('./quick_slip_smart');
 const now=Date.parse('2026-12-01T20:00:00Z'),stamp=new Date(now).toISOString();
 function candidate(id,gameId='g',wins=600,offset=0){
- const game={id:gameId,home:'A',away:'B',date:new Date(now+3*3600000).toISOString(),status:'STATUS_SCHEDULED'};
- return {key:id,playerId:id,name:id,gameId,game,team:'A',opponent:'B',market:'points',side:'over',eligible:true,score:90,line:14.5,
+ const game={id:gameId,home:gameId==='g'?'A':'C',away:gameId==='g'?'B':'D',date:new Date(now+3*3600000).toISOString(),status:'STATUS_SCHEDULED'};
+ return {key:id,playerId:id,name:id,gameId,game,team:game.home,opponent:game.away,market:'points',side:'over',eligible:true,score:90,line:14.5,
  samples:Array.from({length:1000},(_,i)=>((i+offset)%1000)<wins?20:10),outcomeSetId:gameId+'-batch',
- inputTimes:{games:stamp,injuries:stamp,rosters:stamp},roleEvidence:{playerId:id,team:'A',eligible:true,roleStatus:'SUPPORTED',status:'ACTIVE',projectedMinutes:30,minutesLow:29,minutesHigh:31,historyGames:10,holdReasons:[]}};
+ inputTimes:{games:stamp,injuries:stamp,rosters:stamp},roleEvidence:{playerId:id,team:game.home,eligible:true,roleStatus:'SUPPORTED',status:'ACTIVE',projectedMinutes:30,minutesLow:29,minutesHigh:31,historyGames:10,holdReasons:[]}};
 }
 const a=candidate('a'),b=candidate('b','g',550),c=candidate('c','h',600);
 const pick=c=>({key:c.key,sport:'NBA',player:c.name,playerId:c.playerId,team:c.team,opponent:c.opponent,gameId:c.gameId,market:c.market,marketKey:c.market,side:'over',line:c.line,recommendationLine:c.line,researchScore:c.score,recommendation:'OVER '+c.line+' points'});
