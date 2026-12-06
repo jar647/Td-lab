@@ -13,7 +13,9 @@
   const host=options.root,now=options.now||Date.now;
   const setTimer=options.setTimeout||setTimeout,clearTimer=options.clearTimeout||clearTimeout;
   let count=3,mode='across',game='',signature=null,lastReady=null,lastQuotes='',draft=[],message='',combinedOdds='',stake='10',simulation=null,running=null,token=0,destroyed=false;
-  const quotes=new Map(),excludedLegs=new Set();
+  const quotes=new Map(),excludedLegs=new Set(),selectedGames=new Set();
+  const inScope=c=>mode==='same'?gameId(c)===game:mode==='custom'?selectedGames.has(gameId(c)):true;
+  const noSelection=()=>mode==='custom'&&!selectedGames.size;
   let offers=[],offerSerial=0,optimized=false,offerChoice='',offerLine='',offerOdds='',offeredOutcomes=new Map();
   const researchPool=s=>s.offeredCandidates||s.candidates||[];
   const allKeys=s=>new Set([...(s.candidates||[]),...researchPool(s)].map(c=>c.key));
@@ -31,7 +33,7 @@
   function quoteFingerprint(s){return JSON.stringify(draft.map(c=>[c.key,quote(c,s).line,quote(c,s).odds]))}
   function current(){
    const s=state(),keys=allKeys(s);
-   return s.ready&&s.signature===signature&&draft.every(c=>keys.has(c.key)&&Date.parse(c.fixture?.kickoff_at)>now())?s:null;
+   return s.ready&&s.signature===signature&&draft.every(c=>inScope(c)&&keys.has(c.key)&&Date.parse(c.fixture?.kickoff_at)>now())?s:null;
   }
   const isTD=c=>c.market==='anytime_td';
   const hasTD=()=>draft.some(isTD);
@@ -68,20 +70,24 @@
    if(destroyed)return;
    const s=state(),fixtures=s.fixtures||[];
    if(!game||!fixtures.some(g=>String(g.game_id??g.id)===game))game=String(fixtures[0]?.game_id??fixtures[0]?.id??'');
-   const pool=researchPool(s).filter(c=>c.market!=='anytime_td'&&(mode!=='same'||gameId(c)===game));
+   const selectable=fixtures.filter(g=>Date.parse(g.kickoff_at)>now());
+   const liveIds=new Set(selectable.map(g=>String(g.game_id??g.id)));
+   for(const id of selectedGames)if(!liveIds.has(id))selectedGames.delete(id);
+   const pool=researchPool(s).filter(c=>c.market!=='anytime_td'&&inScope(c));
    if(!pool.some(c=>c.key===offerChoice))offerChoice=pool[0]?.key||'';
    host.innerHTML='<p class="muted">Compare complete tickets by simulated all-legs hit frequency. Matchup quality and role stability break ties. Enter the sportsbook’s actual lines and combined price to review a ticket.</p>'+
     '<div class="grid"><label>Legs<select data-parlay-count aria-label="Parlay leg count">'+[2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+' legs</option>').join('')+'</select></label>'+
-    '<label>Ticket type<select data-parlay-mode aria-label="Parlay ticket type"><option value="across"'+(mode==='across'?' selected':'')+'>Different games</option><option value="same"'+(mode==='same'?' selected':'')+'>Same game</option></select></label></div>'+
+    '<label>Ticket type<select data-parlay-mode aria-label="Parlay ticket type"><option value="across"'+(mode==='across'?' selected':'')+'>Different games</option><option value="same"'+(mode==='same'?' selected':'')+'>Same game</option><option value="custom"'+(mode==='custom'?' selected':'')+'>Custom games</option></select></label></div>'+ 
     (mode==='same'?'<label>Matchup<select data-parlay-game aria-label="Parlay matchup">'+fixtures.map(g=>{const id=String(g.game_id??g.id);return '<option value="'+esc(id)+'"'+(id===game?' selected':'')+'>'+esc(g.away+' @ '+g.home)+'</option>'}).join('')+'</select></label>':'')+
+    (mode==='custom'?'<fieldset style="margin:8px 0;padding:10px;border:1px solid currentColor;border-radius:9px"><legend>Choose games · '+selectedGames.size+' selected</legend><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="smallbtn" data-parlay-select-all>Select all</button><button type="button" class="smallbtn" data-parlay-clear-games>Clear</button></div>'+selectable.map(g=>{const id=String(g.game_id??g.id);return '<label style="display:flex;align-items:center;gap:8px;padding:6px 0"><input style="width:auto" type="checkbox" data-parlay-custom-game value="'+esc(id)+'"'+(selectedGames.has(id)?' checked':'')+'>'+esc(g.away+' @ '+g.home)+'</label>'}).join('')+'<p class="statsline">Only selected matchups are eligible. Multiple legs per game are allowed. Use the board’s All games filter to see the full slate.</p></fieldset>':'')+
     '<details class="nfl-offered-options" open><summary>Book options · '+offers.length+' entered</summary><p class="statsline">Add multiple players or alternative lines for the same player. Same-game tickets can include different markets for one player. Each market can use one line. Enter strict OVER lines: 3+ catches corresponds to OVER 2.5.</p>'+
     '<label>Player and market<select data-parlay-offer-player aria-label="Offered player and market">'+pool.map(c=>'<option value="'+esc(c.key)+'"'+(c.key===offerChoice?' selected':'')+'>'+esc(c.fixture.away+' @ '+c.fixture.home+' · '+c.p.player+' · '+c.d.label+' · '+c.researchScore+'/100')+'</option>').join('')+'</select></label>'+
     '<div class="grid"><label>Actual book OVER line<input type="number" min="0.5" step="0.5" data-parlay-offer-line value="'+esc(offerLine)+'" aria-label="New offered OVER line" placeholder="Exact book line"></label><label>American odds<input type="text" data-parlay-offer-odds value="'+esc(offerOdds)+'" aria-label="New offered American odds" placeholder="-110 or +150"></label></div>'+
     '<button type="button" class="smallbtn" data-parlay-offer-add>Add offered alternative</button><button type="button" class="smallbtn" data-parlay-offer-import>Use book lines entered on the board</button>'+
     '<div data-parlay-offer-list>'+offers.map(o=>{const c=researchPool(s).find(c=>c.key===o.candidateKey);return '<p class="statsline">'+esc(c?.p.player||'Unavailable player')+' · OVER '+esc(o.line)+' '+esc(c?.d.label||'')+' · '+esc(Number(o.odds)>0?'+'+Number(o.odds):o.odds)+' <button type="button" class="smallbtn" data-parlay-offer-remove="'+esc(o.id)+'">Remove option</button></p>'}).join('')+'</div></details>'+
-    '<button type="button" class="primary" data-parlay-optimize'+(!s.ready||running?' disabled':'')+'>Compare my options · '+count+' legs</button>'+
-    '<button type="button" class="smallbtn" data-parlay-generate'+(!s.ready?' disabled':'')+'>Generate '+count+' research legs</button>'+
-    ((s.candidates||[]).some(isTD)?'<button type="button" class="smallbtn" data-parlay-mixed-research'+(!s.ready?' disabled':'')+'>Explore mixed research with Anytime TDs</button>':'')+
+    '<button type="button" class="primary" data-parlay-optimize'+(!s.ready||running||noSelection()?' disabled':'')+'>Compare my options · '+count+' legs</button>'+
+    '<button type="button" class="smallbtn" data-parlay-generate'+(!s.ready||noSelection()?' disabled':'')+'>Generate '+count+' research legs</button>'+
+    ((s.candidates||[]).some(isTD)?'<button type="button" class="smallbtn" data-parlay-mixed-research'+(!s.ready||noSelection()?' disabled':'')+'>Explore mixed research with Anytime TDs</button>':'')+
     '<button type="button" class="primary" data-parlay-add-research'+(!draft.length||optimized||!s.ready?' disabled':'')+'>＋ Add all '+draft.length+' picks to Quick Slip</button>'+ 
     '<p class="statsline" data-parlay-status role="status">'+esc(message||(!s.ready?s.reason:'Research drafts include supported yardage, reception and Anytime TD props.'))+'</p>'+
     '<div data-parlay-legs>'+draft.map((c,i)=>{
@@ -117,10 +123,10 @@
   function generate(replaceKey=null,mixedResearch=false){
    if(optimized&&replaceKey)return optimize(replaceKey);
    refresh();const s=state();
-   if(!s.ready){message=s.reason;render();return []}
+   if(!s.ready||noSelection()){message=noSelection()?'Select at least one matchup.':s.reason;render();return []}
    if(replaceKey){const old=draft.find(c=>c.key===replaceKey);if(old)excludedLegs.add(old.key)}else excludedLegs.clear();
    cancel();simulation=null;optimized=false;combinedOdds='';
-   const result=parlay.generate((s.candidates||[]).filter(c=>!excludedLegs.has(c.key)),{count,mode,gameId:game,now:now()});
+   const result=parlay.generate((s.candidates||[]).filter(c=>!excludedLegs.has(c.key)&&inScope(c)),{count,mode,gameId:game,gameIds:[...selectedGames],now:now()});
    if(!mixedResearch&&typeof options.optimizerWorkerFactory==='function')return optimize(null,true,true);
    draft=result.legs;message=result.shortfall?result.reason:hasTD()?'Mixed research draft selected by matchup rank. TD legs cannot enter the joint search.':'Draft ready. Enter each leg’s actual book line and price.';
    render();return draft;
@@ -128,7 +134,7 @@
   function addOffer(candidateKey,values={}){
    refresh();const s=state(),c=researchPool(s).find(c=>c.key===candidateKey);
    const line=book.parseLine(values.line),check=book.evaluate({line:values.line,odds:values.odds});
-   if(!s.ready||!c||!parlay.eligible(c,now())||line===null||['invalid-line','invalid-odds'].includes(check.status)){
+   if(!s.ready||!c||!inScope(c)||!parlay.eligible(c,now())||line===null||['invalid-line','invalid-odds'].includes(check.status)){
     message='Choose a supported player and enter the actual whole/half-point OVER line and valid American odds.';render();return false;
    }
    if(offers.length>=120&&!offers.some(o=>o.candidateKey===candidateKey&&o.line===line)){message='Review or remove existing book options before adding more.';render();return false}
@@ -142,12 +148,13 @@
   }
   function optimize(replaceKey=null,research=false,keepExclusions=false){
    refresh();const s=state();
+   if(noSelection()){message='Select at least one matchup.';render();return Promise.resolve(null)}
    if(!s.ready||!optimizer){message=s.reason||'Offered-line comparison is unavailable. Refresh and retry.';render();return Promise.resolve(null)}
    if(replaceKey){const old=draft.find(c=>c.key===replaceKey);if(old)excludedLegs.add(old.key)}else if(!keepExclusions)excludedLegs.clear();
-   const pool=(research?s.candidates||[]:researchPool(s)).filter(c=>!excludedLegs.has(c.key)&&(!research||parlay.eligible(c,now())&&(mode!=='same'||gameId(c)===game)));
+   const pool=(research?s.candidates||[]:researchPool(s)).filter(c=>!excludedLegs.has(c.key)&&inScope(c)&&(!research||parlay.eligible(c,now())));
    const byKey=new Map(pool.map(c=>[c.key,c]));
    const selected=research?[...pool].sort((a,b)=>b.scenarioRate-a.scenarioRate||b.researchScore-a.researchScore).slice(0,120)
-    .map(c=>({id:c.key,candidateKey:c.key,line:c.line-.5})):offers.filter(o=>byKey.has(o.candidateKey)&&(mode!=='same'||gameId(byKey.get(o.candidateKey))===game));
+    .map(c=>({id:c.key,candidateKey:c.key,line:c.line-.5})):offers.filter(o=>byKey.has(o.candidateKey));
    if(selected.length<count){message=research?'Not enough supported yardage and reception targets for this ticket.':'Add at least '+count+' offered alternatives before comparing a complete ticket.';render();return Promise.resolve(null)}
    cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();const runToken=token,source=s.signature,groups=new Map();
    for(const o of selected){const c=byKey.get(o.candidateKey),id=gameId(c);if(!groups.has(id))groups.set(id,{id,fixture:c.fixture,markets:new Map()});groups.get(id).markets.set(playerId(c)+'|'+c.market,{id:playerId(c),market:c.market})}
@@ -200,7 +207,7 @@
     }
     if(!queue.length&&!task.active.size){
      const currentState=state();if(!currentState.ready||currentState.signature!==source){stop('The player or game sources changed. Recheck your book options.');return}
-     const config={count,mode,gameId:game,now:now(),research};
+     const config={count,mode,gameId:game,gameIds:[...selectedGames],now:now(),research};
      if(typeof options.optimizerWorkerFactory==='function'){
       let worker;try{worker=options.optimizerWorkerFactory()}catch{stop('The option comparison worker could not start.');return}
       const job={worker,timer:null};task.active.add(job);job.timer=setTimer(()=>stop('Option search timed out. Review fewer alternatives and retry.'),45000);
@@ -303,12 +310,14 @@
     notes:'User-entered book OVER '+q.line+' at '+(r.american>0?'+':'')+r.american+'. Parlay model is uncalibrated; book acceptance and reduced-ticket rules remain unverified.'});
    message='Added '+checked.length+' exact book legs to Quick Slip. Existing selections were retained.';render();return true;
   }
+  function resetScope(){cancel();draft=[];simulation=null;optimized=false;combinedOdds='';excludedLegs.clear();offeredOutcomes.clear();message='';render()}
   function change(event){
    const data=event.target.dataset;
    if(Object.hasOwn(data,'parlayOfferPlayer'))offerChoice=event.target.value;
    if(Object.hasOwn(data,'parlayCount')){count=Number(event.target.value);draft=[];cancel();simulation=null;render()}
-   if(Object.hasOwn(data,'parlayMode')){mode=event.target.value;draft=[];cancel();simulation=null;render()}
-   if(Object.hasOwn(data,'parlayGame')){game=event.target.value;draft=[];cancel();simulation=null;render()}
+   if(Object.hasOwn(data,'parlayMode')){mode=event.target.value;resetScope()}
+   if(Object.hasOwn(data,'parlayCustomGame')){if(event.target.checked)selectedGames.add(event.target.value);else selectedGames.delete(event.target.value);resetScope()}
+   if(Object.hasOwn(data,'parlayGame')){game=event.target.value;resetScope()}
   }
   function input(event){
    const data=event.target.dataset;
@@ -321,10 +330,12 @@
   }
   function click(event){
    const button=event.target.closest?.('button');if(!button)return;
+   if(Object.hasOwn(button.dataset,'parlaySelectAll')){for(const g of state().fixtures||[])if(Date.parse(g.kickoff_at)>now())selectedGames.add(String(g.game_id??g.id));resetScope()}
+   if(Object.hasOwn(button.dataset,'parlayClearGames')){selectedGames.clear();resetScope()}
    if(Object.hasOwn(button.dataset,'parlayGenerate'))generate();
    if(Object.hasOwn(button.dataset,'parlayOfferAdd'))addOffer(offerChoice,{line:offerLine,odds:offerOdds});
    if(button.dataset.parlayOfferRemove)removeOffer(button.dataset.parlayOfferRemove);
-   if(Object.hasOwn(button.dataset,'parlayOfferImport')){const s=state();for(const [key,q]of Object.entries(s.quotes||{}))if(String(q.line??'').trim()&&String(q.odds??'').trim())addOffer(key,q)}
+   if(Object.hasOwn(button.dataset,'parlayOfferImport')){const s=state();for(const [key,q]of Object.entries(s.quotes||{}))if(String(q.line??'').trim()&&String(q.odds??'').trim()&&researchPool(s).some(c=>c.key===key&&inScope(c)))addOffer(key,q)}
    if(Object.hasOwn(button.dataset,'parlayOptimize'))optimize();
    if(Object.hasOwn(button.dataset,'parlayMixedResearch'))generate(null,true);
    if(button.dataset.parlayReplace)generate(button.dataset.parlayReplace);
