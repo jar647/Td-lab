@@ -64,9 +64,11 @@
   return {groups:result,correlations,jointFrequency:result.reduce((n,g)=>n*g.parlay.allWinRate,1),independentGames:result.length>1};
  }
  const pxVariance=p=>p*(1-p);
- function optimize(candidates,offers,simulations,{count=3,mode='across',gameId,now=Date.now(),research=false}={}){
-  if(!Number.isInteger(count)||count<2||count>10||!['same','across'].includes(mode)||mode==='same'&&!gameId)return empty('Choose two to ten legs and a supported ticket type.',count);
-  const pool=prepare(candidates,offers,simulations,now,research).filter(r=>mode!=='same'||r.game===String(gameId));
+ function optimize(candidates,offers,simulations,{count=3,mode='across',gameId,gameIds,now=Date.now(),research=false}={}){
+  if(!Number.isInteger(count)||count<2||count>10||!['same','across','custom'].includes(mode)||mode==='same'&&!gameId)return empty('Choose two to ten legs and a supported ticket type.',count);
+  const selectedGames=new Set(Array.isArray(gameIds)?gameIds.filter(x=>x!==null&&x!==undefined&&String(x).trim()).map(String):[]);
+  if(mode==='custom'&&!selectedGames.size)return empty('Select at least one matchup for a custom ticket.',count);
+  const pool=prepare(candidates,offers,simulations,now,research).filter(r=>(mode!=='same'||r.game===String(gameId))&&(mode!=='custom'||selectedGames.has(r.game)));
   const intrinsic=r=>(r.quality+r.stability)/2;
   pool.sort((a,b)=>b.rate-a.rate||intrinsic(b)-intrinsic(a)||a.identity.localeCompare(b.identity));
   if(pool.length<count)return empty('Not enough distinct offered lines meet current score, history and simulation requirements. No filler legs were added.',count);
