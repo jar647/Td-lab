@@ -31,7 +31,7 @@
   const host=options.root,now=options.now||Date.now;
   let count=3,mode='cross_game',game='',pool=[],signature=null,draft=[],selection=null,message='',combinedOdds='',stake='10';
   let destroyed=false,pending=false,operation=0,edits=0,priceAware=options.priceAware===true,maxLegPrice=-200;
-  const offers=new Map();
+  const offers=new Map();let offerVersion=0,draftOfferVersion=-1;
   const quotes=new Map();
   const quote=c=>quotes.get(c.key)||{line:'',odds:''};
   const games=()=>[...new Map(pool.map(c=>[gameId(c),{id:gameId(c),label:gameLabel(c),date:sourceTime(c)}])).values()].filter(g=>g.id&&Date.parse(g.date)>now()).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||a.id.localeCompare(b.id));
@@ -50,7 +50,7 @@
    const result=parlay.evaluateLeg({...c,line},{now:now()});
    return result?.available===true&&Number.isFinite(result.winFrequency)?{win:result.winFrequency,push:result.pushFrequency||0}:null;
   }
-  const currentPricedLegs=()=>!priceAware||draft.every(c=>{const p=c.priceEvidence,q=quote(c),age=now()-Date.parse(p?.observedAt);return p&&p.americanOdds>=maxLegPrice&&Number(q.odds)===p.americanOdds&&Number(q.line)===p.line&&age>=0&&age<=(p.bookmaker==='manual'?15:60)*60000;});
+  const currentPricedLegs=()=>!priceAware||offerVersion===draftOfferVersion&&draft.every(c=>{const p=c.priceEvidence,q=quote(c),age=now()-Date.parse(p?.observedAt);return p&&p.americanOdds>=maxLegPrice&&Number(q.odds)===p.americanOdds&&Number(q.line)===p.line&&age>=0&&age<=(p.bookmaker==='manual'?15:60)*60000;});
   const validPrices=()=>currentPricedLegs()&&!draft.some(c=>String(quote(c).odds).trim()&&!pricing.quote(quote(c).odds))&&(!String(combinedOdds).trim()||!!pricing.quote(combinedOdds));
   function resultHTML(exact){
    if(draft.length===1)return 'Single qualified play · '+count+' legs requested. Save the pick to Quick Slip.';
@@ -86,7 +86,7 @@
    return [-2,-1,0,1,2].map(offset=>Number(c.baseLine)+offset)
     .filter(line=>numberLine(line)!==null);
   }
-  function manualQuotes(){return pool.flatMap(c=>{const q=offers.get(c.key),line=numberLine(q?.line),price=pricing.quote(q?.odds);return line!==null&&price&&q?.observedAt?[{game_id:gameId(c),player_id:playerId(c),market:c.market,side:'over',line,american_odds:price.american,bookmaker:'manual',observed_at:q.observedAt}]:[]});}
+  function manualQuotes(){return pool.flatMap(c=>{const q=offers.get(c.key),line=numberLine(q?.line),price=pricing.quote(q?.odds);return line!==null&&price&&q?.lineAt&&q?.oddsAt?[{game_id:gameId(c),player_id:playerId(c),market:c.market,side:'over',line,american_odds:price.american,bookmaker:'manual',observed_at:new Date(Math.min(Date.parse(q.lineAt),Date.parse(q.oddsAt))).toISOString()}]:[]});}
   function offerEditor(){const rows=pool.filter(c=>mode!=='sgp'||gameId(c)===game);return '<details '+(!draft.length?'open':'')+'><summary>Enter current Hard Rock lines and odds ('+rows.length+' candidates)</summary><p class="muted">Enter both fields for the exact OVER line. Quotes expire after 15 minutes; unquoted props cannot enter price-aware drafts.</p>'+rows.map(c=>{const q=offers.get(c.key)||{};return '<div class="sim-grid"><label>'+esc(name(c))+' · '+esc(label(c))+' · '+score(c)+'/100<input data-nba-parlay-offer-line="'+esc(c.key)+'" type="number" min="0.5" step="0.5" value="'+esc(q.line||'')+'" placeholder="Book line (e.g. '+esc(c.line)+')"></label><label>American odds<input data-nba-parlay-offer-odds="'+esc(c.key)+'" value="'+esc(q.odds||'')+'" placeholder="-110 or +150"></label></div>';}).join('')+'</details>';}
   function render(){
    if(destroyed)return;
@@ -164,7 +164,7 @@
     if(!parlay.uniqueDraft?.(result?.legs)||(priceAware&&(result?.priceAware!==true||result.legs.some(c=>!c.priceEvidence))))result=parlay.generate(pool,settings);
     if(!parlay.uniqueDraft?.(result?.legs)){pending=false;clearDraft('Duplicate player detected. Reload the NBA page and generate again.');render();return [];}
     selection=result;
-    draft=Array.isArray(selection?.legs)?selection.legs.map(c=>({...c,baseLine:c.line})):[];if(priceAware)for(const c of draft){quotes.set(c.key,{line:String(c.line),odds:String(c.priceEvidence.americanOdds)});}pending=false;edits++;
+    draft=Array.isArray(selection?.legs)?selection.legs.map(c=>({...c,baseLine:c.line})):[];if(priceAware){draftOfferVersion=offerVersion;for(const c of draft){quotes.set(c.key,{line:String(c.line),odds:String(c.priceEvidence.americanOdds)});}}pending=false;edits++;
     message=draft.length!==count||!complete(selection)?selection?.reason||payload.reason||'A complete supported NBA ticket is unavailable. No filler legs were added.':(priceAware?'Quoted draft ready. Enter the actual combined book price for payout review.':'Draft ready. Enter the exact lines your book actually offers.');render();return draft;
    }catch(_){if(destroyed||id!==operation)return [];pending=false;clearDraft('Current NBA research could not be loaded. No ticket was generated.');render();return []}
   }
@@ -180,7 +180,7 @@
   function setCombined(value){if(destroyed)return false;combinedOdds=typeof value==='string'||typeof value==='number'?String(value):'';const node=host.querySelector?.('[data-nba-parlay-combined]');if(node&&node.value!==combinedOdds)node.value=combinedOdds;edits++;update();return true}
   function setStake(value){if(destroyed)return false;stake=typeof value==='string'||typeof value==='number'?String(value):'';const node=host.querySelector?.('[data-nba-parlay-stake]');if(node&&node.value!==stake)node.value=stake;update();return true}
   function configure(change){if(destroyed)return false;operation++;pending=false;clearDraft();change();message='Generate a draft using the updated ticket settings.';render();return true}
-  function setOffer(key,field,value){if(destroyed||pending||!pool.some(c=>c.key===key)||!['line','odds'].includes(field))return false;const q={...offers.get(key),[field]:String(value),observedAt:new Date(now()).toISOString()};offers.set(key,q);return true;}
+  function setOffer(key,field,value){if(destroyed||pending||!pool.some(c=>c.key===key)||!['line','odds'].includes(field))return false;const q={...offers.get(key),[field]:String(value),[field+'At']:new Date(now()).toISOString()};offers.set(key,q);offerVersion++;if(draft.length){message='Book quotes changed. Generate again before saving.';combinedOdds='';edits++;update();}return true;}
   function setPriceMode(value){return ['priced','research'].includes(value)?configure(()=>{priceAware=value==='priced'}):false;}
   function setMaxPrice(value){const n=Number(value);return [-150,-200,-250,-300,-400].includes(n)?configure(()=>{maxLegPrice=n}):false;}
   function setCount(value){const n=Number(value);return [2,3,4,5,6,7,8,9,10].includes(n)?configure(()=>{count=n}):false}
