@@ -53,6 +53,24 @@ const compatible=candidate('compatible','negative',{samples:outcomes(650),score:
 const screened=generate([negativeA,negativeB,compatible],{count:2,mode:'sgp',gameId:'negative'});
 assert(screened.available,screened.reason);assert.deepEqual(screened.legs.map(p=>p.playerId).sort(),['compatible','negative-a']);
 
+// Generated slips enforce unique players across every mode, but keep all
+// alternate markets in the search so the best-fitting prop can win.
+const multiMarketA=candidate('one-player','g1',{score:99,samples:outcomes(650,350)});
+const multiMarketB=candidate('one-player','g1',{key:'one-player|assists',market:'assists',line:4.5,score:88,samples:outcomes(750)});
+const partner=candidate('partner','g1',{score:90,samples:outcomes(750)});
+const uniqueSgp=generate([multiMarketA,multiMarketB,partner],{count:2,mode:'sgp',gameId:'g1'});
+assert(uniqueSgp.available,uniqueSgp.reason);
+assert.deepEqual(uniqueSgp.legs.map(p=>p.key).sort(),[multiMarketB.key,partner.key].sort(),'Select the best-fitting alternate rather than the highest rating or multiple props for the same player');
+near(uniqueSgp.jointFrequency,.75);
+assert(uniqueSgp.exclusions.some(e=>e.key===multiMarketA.key&&/One prop per player/.test(e.reason)));
+const uniqueShort=generate([multiMarketA,multiMarketB,partner],{count:3,mode:'sgp',gameId:'g1'});
+mustPass(uniqueShort);assert.equal(uniqueShort.shortfall,1);assert.equal(new Set(uniqueShort.legs.map(p=>p.playerId)).size,2);
+const uniqueMixed=generate([multiMarketA,multiMarketB,partner,candidate('another-game','g2')],{count:3,mode:'multi_game'});
+assert(uniqueMixed.available,uniqueMixed.reason);assert.equal(new Set(uniqueMixed.legs.map(p=>p.playerId)).size,3);
+const uniqueCross=generate([multiMarketA,multiMarketB,partner,candidate('another-game','g2')],{count:2,mode:'cross_game'});
+assert(uniqueCross.available,uniqueCross.reason);assert.equal(new Set(uniqueCross.legs.map(p=>p.playerId)).size,2);
+assert(evaluate([multiMarketA,multiMarketB]).available,'Manual exact-line evaluation remains unchanged');
+
 // Mixed game groups preserve within-game dependence and declare the outer product.
 const mixed=evaluate([...same,candidate('separate','g2',{samples:outcomes(600)})]);
 assert(mixed.available,mixed.reason);near(mixed.jointFrequency,.75*.6);
