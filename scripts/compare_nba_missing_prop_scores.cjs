@@ -15,9 +15,9 @@ if(!source.includes(anchor))throw Error('Rating audit anchor changed');
 const current='const rating=matchupFirstScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays});';
 const old='const rating=nflStyleScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,exposure:leagueExposure>0?opponentExposure/leagueExposure:NaN,trend:earlierAverage>0?playerAverage/earlierAverage:1,minutes:role.projectedMinutes});';
 const gate=' if(allowance<=1||advantage<0.5||production<0.8||opportunity<0.8||minutes<20)return null;';
-if(!source.includes(current)||!source.includes(gate))throw Error('Scoring comparison anchors changed');
+if(!source.includes(old)||!source.includes(gate))throw Error('Scoring comparison anchors changed');
 const policy=require('../nba_prop_lines');
-for(const [name,variant] of [['current',source],['legacy_score_only',source.replace(current,old)],['continuous_shadow',source.replace(gate,' if(minutes<20)return null;').replace('35*clamp(advantage/1.5)','35*clamp((allowance>1?advantage:0)/1.5)')]]){
+for(const [name,variant] of [['current',source.replace(old,current)],['legacy_score_only',source],['continuous_shadow',source.replace(old,current).replace(gate,' if(minutes<20)return null;').replace('35*clamp(advantage/1.5)','35*clamp((allowance>1?advantage:0)/1.5)')]]){
  const m=new Module(sourcePath,module);m.filename=sourcePath;m.paths=Module._nodeModulePaths(path.dirname(sourcePath));m._compile(variant.replace(anchor,trace),sourcePath);require.cache[sourcePath]=m;delete require.cache[gfPath];
  const gf=require(gfPath),audit=[];
  const original=m.exports.analyze;
