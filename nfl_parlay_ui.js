@@ -78,7 +78,7 @@
    for(const id of selectedGames)if(!liveIds.has(id))selectedGames.delete(id);
    const pool=researchPool(s).filter(c=>c.market!=='anytime_td'&&inScope(c));
    if(!pool.some(c=>c.key===offerChoice))offerChoice=pool[0]?.key||'';
-   host.innerHTML='<p class="muted">Automatic parlay legs must have a simulated hit frequency between 50% and 60%. Compare complete tickets by simulated all-legs hit frequency. Matchup quality and role stability break ties. Enter the sportsbook’s actual lines and combined price to review a ticket.</p>'+
+   host.innerHTML='<p class="muted">Automatic yardage and reception legs must have a simulated hit frequency between 50% and 60%; Anytime TD research is unchanged. Compare complete tickets by simulated all-legs hit frequency. Matchup quality and role stability break ties. Enter the sportsbook’s actual lines and combined price to review a ticket.</p>'+
     '<div class="grid"><label>Legs<select data-parlay-count aria-label="Parlay leg count">'+[2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+' legs</option>').join('')+'</select></label>'+
     '<label>Ticket type<select data-parlay-mode aria-label="Parlay ticket type"><option value="across"'+(mode==='across'?' selected':'')+'>Different games</option><option value="same"'+(mode==='same'?' selected':'')+'>Same game</option><option value="custom"'+(mode==='custom'?' selected':'')+'>Custom games</option></select></label></div>'+ 
     (mode==='same'?'<label>Matchup<select data-parlay-game aria-label="Parlay matchup">'+fixtures.map(g=>{const id=String(g.game_id??g.id);return '<option value="'+esc(id)+'"'+(id===game?' selected':'')+'>'+esc(g.away+' @ '+g.home)+'</option>'}).join('')+'</select></label>':'')+
@@ -90,9 +90,9 @@
     '<div data-parlay-offer-list>'+offers.map(o=>{const c=researchPool(s).find(c=>c.key===o.candidateKey);return '<p class="statsline">'+esc(c?.p.player||'Unavailable player')+' · OVER '+esc(o.line)+' '+esc(c?.d.label||'')+' · '+esc(Number(o.odds)>0?'+'+Number(o.odds):o.odds)+' <button type="button" class="smallbtn" data-parlay-offer-remove="'+esc(o.id)+'">Remove option</button></p>'}).join('')+'</div></details>'+
     '<button type="button" class="primary" data-parlay-optimize'+(!s.ready||running||noSelection()?' disabled':'')+'>Compare my options · '+count+' legs</button>'+
     '<button type="button" class="smallbtn" data-parlay-generate'+(!s.ready||noSelection()?' disabled':'')+'>Generate '+count+' research legs</button>'+
-    '<p class="statsline">Unmodeled Anytime TDs are excluded from this capped picker. Separate TD research remains available.</p>'+ 
+    ((s.candidates||[]).some(isTD)?'<button type="button" class="smallbtn" data-parlay-mixed-research'+(!s.ready||noSelection()?' disabled':'')+'>Explore mixed research with Anytime TDs</button>':'')+
     '<button type="button" class="primary" data-parlay-add-research'+(!draft.length||optimized||!s.ready?' disabled':'')+'>＋ Add all '+draft.length+' picks to Quick Slip</button>'+ 
-    '<p class="statsline" data-parlay-status role="status">'+esc(message||(!s.ready?s.reason:'Research drafts include supported yardage and reception props within the 50–60% simulated hit band.'))+'</p>'+
+    '<p class="statsline" data-parlay-status role="status">'+esc(message||(!s.ready?s.reason:'Research drafts include supported yardage and reception props within the 50–60% simulated hit band, plus unchanged Anytime TD research.'))+'</p>'+
     '<div data-parlay-legs>'+draft.map((c,i)=>{
      const q=quote(c,s);
      return '<section class="nfl-parlay-leg" data-parlay-key="'+esc(c.key)+'"><div class="row"><strong>Leg '+(i+1)+' · '+esc(c.p.player)+'</strong><span class="pill">'+c.researchScore+'/100</span></div>'+
@@ -109,7 +109,7 @@
      '<button type="button" class="primary" data-parlay-simulate'+(running?' disabled':'')+'>Simulate exact book lines</button>'+
      '<div class="statsline" data-parlay-result aria-live="polite">'+resultHTML(s)+'</div>'+
      '<button type="button" class="smallbtn" data-parlay-add>Add these book legs to Quick Slip</button>':hasTD()?'<p class="statsline" role="status">'+resultHTML(s)+'</p>':'')+
-    '<p class="muted">A draft is not a placed bet. Exact-line comparison supports yardage and receptions. Unmodeled TDs are excluded from this picker. Confirm injuries and the book’s parlay rules.</p>';
+    '<p class="muted">A draft is not a placed bet. Exact-line comparison supports yardage and receptions. Anytime TDs are available in research drafts. Confirm injuries and the book’s parlay rules.</p>';
    lastQuotes=quoteFingerprint(s);
   }
   function refresh(){
@@ -129,7 +129,7 @@
    if(!s.ready||noSelection()){message=noSelection()?'Select at least one matchup.':s.reason;render();return []}
    if(replaceKey){const old=draft.find(c=>c.key===replaceKey);if(old)excludedLegs.add(old.key)}else excludedLegs.clear();
    cancel();simulation=null;optimized=false;combinedOdds='';
-   const result=parlay.generate(draftPool(s).filter(c=>!excludedLegs.has(c.key)&&inScope(c)),{count,mode,gameId:game,gameIds:[...selectedGames],now:now()});
+   const result=parlay.generate([...draftPool(s),...(s.candidates||[]).filter(isTD)].filter(c=>!excludedLegs.has(c.key)&&inScope(c)),{count,mode,gameId:game,gameIds:[...selectedGames],now:now()});
    if(!mixedResearch&&typeof options.optimizerWorkerFactory==='function')return optimize(null,true,true);
    draft=result.legs;message=result.shortfall?result.reason:hasTD()?'Mixed research draft selected by matchup rank. TD legs cannot enter the joint search.':'Draft ready. Enter each leg’s actual book line and price.';
    render();return draft;
