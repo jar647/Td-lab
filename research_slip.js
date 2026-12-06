@@ -9,6 +9,21 @@
    const raw=p.recommendationLine??p.line,line=typeof raw==='number'||typeof raw==='string'&&/^\d+(?:\.\d+)?$/.test(raw.trim())?Number(raw):NaN;
    return {...found[0],line};});
  }
+ // Read-only exact-ticket check for the inline Smart Slip section.
+ function nbaJoint(picks,payload,now=Date.now()){
+  if(!Array.isArray(picks)||picks.length<2||picks.length>10)throw Error('Select 2–10 NBA player props.');
+  const legs=nbaLegs(picks,payload),result=nba.evaluateResearch(legs,{now});
+  if(!result.available)throw Error(result.reason);
+  // Expire at the first possible loss of eligibility, including the stricter
+  // injury snapshot requirement inside 90 minutes of tipoff.
+  const expires=Math.min(...legs.flatMap(c=>{
+   const tip=Date.parse(c.game.date),injury=Date.parse(c.inputTimes.injuries);
+   return [tip,Date.parse(c.inputTimes.games)+12*3600000,Date.parse(c.inputTimes.rosters)+72*3600000,
+    injury+12*3600000,Math.max(tip-90*60000,injury+15*60000)];
+  }));
+  return {win:result.jointFrequency,push:result.pushFrequency,loss:result.lossFrequency,
+   independentGames:result.independentGames,groups:result.gameGroups.map(g=>({legs:g.legs,sampleCount:g.sampleCount})),expires};
+ }
  function mount({host,slip,getNBA,getNFL,nflWorker,now=Date.now}){
   const maximum=getNBA&&!getNFL?10:5;
   let selected=new Set(),signature='',version=0,workers=[],result=null,busy=false,lastFingerprint='',expires=Infinity,priceAt=null;
@@ -35,5 +50,5 @@
   function picksSport(){return slip.getPicks().find(p=>selected.has(p.key))?.sport;}
   return {run,invalidate(){if(busy&&picksSport()==='NBA'&&!result)return;cancel('Source data changed. Recheck the selected research.');price.value='';},destroy(){cancel();clearInterval(timer);unsubscribe()}};
  }
- return {mount,nbaLegs};
+ return {mount,nbaLegs,nbaJoint};
 });
