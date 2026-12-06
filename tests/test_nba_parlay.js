@@ -75,6 +75,35 @@ const uniqueCross=generate([multiMarketA,multiMarketB,partner,candidate('another
 assert(uniqueCross.available,uniqueCross.reason);assert.equal(new Set(uniqueCross.legs.map(p=>p.playerId)).size,2);
 assert(evaluate([multiMarketA,multiMarketB]).available,'Manual exact-line evaluation remains unchanged');
 
+// Quoted-price drafts use the actual offered line, never invented odds.
+const priceA=candidate('price-a','g1',{score:99,samples:outcomes(950)});
+const priceB=candidate('price-b','g1',{score:91,samples:outcomes(800)});
+const priceC=candidate('price-c','g1',{score:88,samples:outcomes(750)});
+const priceD=candidate('price-d','g1',{score:92,samples:outcomes(900)});
+const priceE=candidate('price-e','g1',{score:95,samples:outcomes(900)});
+const quoteFor=(c,odds,line=c.line,observed_at=iso(0))=>({game_id:c.gameId,player_id:c.playerId,market:c.market,side:'over',bookmaker:'hardrockbet',line,american_odds:odds,observed_at});
+const quotedRows=[priceA,priceB,priceC,priceD,priceE];
+const quotedSettings={count:2,mode:'sgp',gameId:'g1',priceAware:true,maxLegPrice:-200};
+const priceQuotes=[quoteFor(priceA,-1100),quoteFor(priceB,-150,15.5),quoteFor(priceC,-110),quoteFor(priceD,-500),quoteFor(priceE,-700)];
+const pricedDraft=generate(quotedRows,{...quotedSettings,quotes:priceQuotes});
+assert(pricedDraft.available,pricedDraft.reason);assert.equal(pricedDraft.priceAware,true);
+assert.deepEqual(pricedDraft.legs.map(c=>c.playerId).sort(),['price-b','price-c']);
+assert.equal(pricedDraft.legs.find(c=>c.playerId==='price-b').line,15.5);
+assert.equal(pricedDraft.legs.find(c=>c.playerId==='price-b').priceEvidence.americanOdds,-150);
+assert.deepEqual(pricedDraft.objective.weights,api.PRICE_WEIGHTS);
+assert.equal(pricedDraft.legs[0].priceEvidence.calibrated,false);
+mustPass(generate(quotedRows,quotedSettings),'Unpriced candidates never become price-aware picks');
+mustPass(generate(quotedRows,{...quotedSettings,quotes:priceQuotes.map(q=>({...q,observed_at:iso(-3600001)}))}),'Stale quotes are not accepted');
+mustPass(generate(quotedRows,{...quotedSettings,quotes:[quoteFor(priceB,-150,25.5),quoteFor(priceC,-110)]}),'Actual line must pass simulated frequency floor');
+mustPass(generate(quotedRows,{...quotedSettings,quotes:[quoteFor(priceB,-150),quoteFor(priceB,-500,14.5,iso(0)),quoteFor(priceC,-110)]}),'Conflicting simultaneous quote is held');
+const fiveRequested=generate(quotedRows,{...quotedSettings,count:5,quotes:priceQuotes});
+mustPass(fiveRequested);assert.equal(fiveRequested.legs.length,2);assert.equal(fiveRequested.shortfall,3);
+const newerExpensive=generate(quotedRows,{...quotedSettings,quotes:[quoteFor(priceB,-150,14.5,iso(-60000)),quoteFor(priceB,-500),quoteFor(priceC,-110)]});
+mustPass(newerExpensive);assert.equal(newerExpensive.legs.length,1);
+const noMargin=candidate('no-margin','g1',{samples:outcomes(600)});
+mustPass(generate([noMargin,priceC],{...quotedSettings,quotes:[quoteFor(noMargin,-200),quoteFor(priceC,-110)]}),'Negative modeled price margin is excluded');
+console.log('NBA quoted price fixture: -1100/-700/-500 rejected; two supported exact-line picks remain; no filler or invented price.');
+
 // Mixed game groups preserve within-game dependence and declare the outer product.
 const mixed=evaluate([...same,candidate('separate','g2',{samples:outcomes(600)})]);
 assert(mixed.available,mixed.reason);near(mixed.jointFrequency,.75*.6);
