@@ -30,7 +30,7 @@
    const rate=wins/sim.count;
    // Avoid constructing a ticket around an unsupported long shot or a token
    // threshold. Exact harder lines remain available in the ordinary reviewer.
-   if(rate<.5||rate>.97)continue;
+   if(rate<parlay.MIN_DRAFT_FREQUENCY||rate>parlay.MAX_DRAFT_FREQUENCY)continue;
    const volume=c.market==='passYards'?'passAttempts':c.market==='rushYards'?'rushAttempts':c.market==='rushRecYards'?'rushRecOpportunities':'targets';
    const history=(c.p.last5GameStats||[]).map(r=>r?.[volume]).filter(finite),avg=mean(history),spread=avg>0?Math.sqrt(mean(history.map(v=>(v-avg)**2)))/avg:1;
    const stability=(1-clamp(spread))*.75+clamp(history.length/5)*.25;
@@ -71,7 +71,7 @@
   const pool=prepare(candidates,offers,simulations,now,research).filter(r=>(mode!=='same'||r.game===String(gameId))&&(mode!=='custom'||selectedGames.has(r.game)));
   const intrinsic=r=>(r.quality+r.stability)/2;
   pool.sort((a,b)=>b.rate-a.rate||intrinsic(b)-intrinsic(a)||a.identity.localeCompare(b.identity));
-  if(pool.length<count)return empty('Not enough distinct offered lines meet current score, history and simulation requirements. No filler legs were added.',count);
+  if(pool.length<count)return empty('Not enough distinct lines meet current score, history and 50–60% simulated hit requirements. No filler legs were added.',count);
   let beam=[{legs:[],last:-1,key:'',score:0}],best=null,shorter=null;
   for(let depth=1;depth<=count;depth++){
    const next=[];
