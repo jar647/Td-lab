@@ -24,7 +24,8 @@ const byJoint=api.optimize([a,b,c],[offer(a),offer(b),offer(c)],compare,{count:2
 assert.equal(byJoint.jointFrequency,.6);
 assert.deepEqual(new Set(byJoint.legs.map(x=>x.key)),new Set([a.key,b.key]));
 assert.equal(result.shorter.count,2);
-for(const wins of [499,601,970]){const outside=new Map([['AB',simulation([[b,values(wins)],[c,values(600)]])]]);assert.equal(api.optimize([b,c],[offer(b),offer(c)],outside,{count:2,mode:'same',gameId:'AB',now}).available,false,'reject out-of-band exact simulation frequency '+wins);}
+for(const wins of [499,751,970]){const outside=new Map([['AB',simulation([[b,values(wins)],[c,values(600)]])]]);assert.equal(api.optimize([b,c],[offer(b),offer(c)],outside,{count:2,mode:'same',gameId:'AB',now}).available,false,'reject out-of-band exact simulation frequency '+wins);}
+const newCeiling=new Map([['AB',simulation([[b,values(750)],[c,values(750)]])]]);const atCeiling=api.optimize([b,c],[offer(b),offer(c)],newCeiling,{count:2,mode:'same',gameId:'AB',now});assert(atCeiling.available);assert(atCeiling.legs.every(x=>x.scenarioRate===.75));
 const negative=new Map([['AB',simulation([[b,values(500)],[c,values(500,500)]])]]);assert.equal(api.optimize([b,c],[offer(b),offer(c)],negative,{count:2,mode:'same',gameId:'AB',now}).available,false);
 const alt=api.optimize([b,c],[offer(b,79.5),offer(b,49.5),offer(c)],paired,{count:2,mode:'same',gameId:'AB',now});assert(alt.available);assert.equal(new Set(alt.legs.map(p=>p.p.player_id)).size,2);
 const catches={...b,key:'AB|B|receptions',market:'receptions',line:3,d:{key:'receptions',label:'receptions'}};
