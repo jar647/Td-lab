@@ -43,7 +43,8 @@
    if(rows.some(row=>row.line===null))return null;
    return rows.map(row=>({...row.c,line:row.line}));
   }
-  function evaluation(){const legs=checkedLegs();return legs?parlay.evaluate(legs,{now:now()}):null}
+  function draftEligible(legs){return parlay.uniqueDraft?.(legs)===true&&legs.every(c=>{const r=parlay.evaluateLeg(c,{now:now()});return r.available&&typeof parlay.draftLineIssue==='function'&&!parlay.draftLineIssue(c.market,c.line,r.winFrequency);});}
+  function evaluation(){const legs=checkedLegs();return legs?(draftEligible(legs)?parlay.evaluate(legs,{now:now()}):{available:false,reason:'Each generated leg must have a simulated hit frequency between 50% and 60% at the exact entered line.'}):null}
   function legRate(c){
    const line=numberLine(quote(c).line);if(line===null)return null;
    const result=parlay.evaluateLeg({...c,line},{now:now()});
@@ -87,7 +88,7 @@
    if(destroyed)return;
    const fixtures=games(),exact=evaluation();
    if(!fixtures.some(g=>g.id===game))game=fixtures[0]?.id||'';
-   host.innerHTML='<p class="muted">Build an OVER research ticket from supported 80/100+ NBA matchups. Ranking weighs joint simulation, matchup quality, role stability, consistency and data coverage.</p>'+
+   host.innerHTML='<p class="muted">Build an OVER research ticket from supported 80/100+ NBA matchups. Individual simulated hit frequency must be 50–60%. Ranking weighs joint simulation, matchup quality, role stability, consistency and data coverage.</p>'+
     '<div class="grid"><label>Legs<select data-nba-parlay-count aria-label="NBA parlay leg count">'+[2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+' legs</option>').join('')+'</select></label>'+
     '<label>Ticket type<select data-nba-parlay-mode aria-label="NBA parlay ticket type"><option value="cross_game"'+(mode==='cross_game'?' selected':'')+'>Different games</option><option value="multi_game"'+(mode==='multi_game'?' selected':'')+'>Mix legs across games</option><option value="sgp"'+(mode==='sgp'?' selected':'')+'>Same game</option></select></label></div>'+
     (mode==='sgp'?'<label>Matchup<select data-nba-parlay-game aria-label="NBA parlay matchup">'+(fixtures.length?fixtures.map(g=>'<option value="'+esc(g.id)+'"'+(g.id===game?' selected':'')+'>'+esc(g.label)+'</option>').join(''):'<option value="">Load current matchups with Generate</option>')+'</select></label>':'')+
@@ -153,8 +154,8 @@
     let result=options.search?await options.search(pool,settings):parlay.generate(pool,settings);
     if(destroyed||id!==operation)return [];
     // A cached worker must never be able to render duplicate players.
-    if(!parlay.uniqueDraft?.(result?.legs))result=parlay.generate(pool,settings);
-    if(!parlay.uniqueDraft?.(result?.legs)){pending=false;clearDraft('Duplicate player detected. Reload the NBA page and generate again.');render();return [];}
+    if(!draftEligible(result?.legs))result=parlay.generate(pool,settings);
+    if(!draftEligible(result?.legs)){pending=false;clearDraft('Draft violated player uniqueness or the 50–60% hit-frequency range. Reload the NBA page and generate again.');render();return [];}
     selection=result;
     draft=Array.isArray(selection?.legs)?selection.legs.map(c=>({...c,baseLine:c.line})):[];pending=false;edits++;
     message=draft.length!==count||!complete(selection)?selection?.reason||payload.reason||'A complete supported NBA ticket is unavailable. No filler legs were added.':'Draft ready. Enter the exact lines your book actually offers.';render();return draft;
@@ -207,7 +208,7 @@
    if(!current||!researchLines(current).includes(line))return false;
    const next=draft.map(c=>c.key===key?{...c,line}:c);
    const result=parlay.evaluateResearch(next,{now:now()});
-   if(!complete(result)){render();return false;}
+   if(!complete(result)||!draftEligible(next)){message='Alternate line must remain in the 50–60% simulated hit-frequency range.';render();return false;}
    draft=next;selection={...result,exclusions:selection?.exclusions};quotes.delete(key);combinedOdds='';edits++;
    message='Research line updated. Verify the book offering before placing a bet.';
    render();return true;
@@ -226,7 +227,7 @@
    }
    if(edit!==edits){message='The ticket changed during the source check. Review it before saving.';update();return false;}
    const current=parlay.evaluateResearch(draft,{now:now()});
-   if(!complete(current)){message='Research expired or unsupported. Generate a fresh draft.';update();return false}
+   if(!complete(current)||!draftEligible(draft)){message='Research expired or unsupported. Generate a fresh draft.';update();return false}
    for(const c of draft){
     const rate=current.legFrequencies?.find(r=>r.key===c.key)?.winFrequency;
     options.quickSlip.add({sport:'NBA',game:gameLabel(c),gameId:gameId(c),player:name(c),playerId:playerId(c),team:c.team,opponent:c.opponent,position:c.position||null,market:label(c),marketKey:c.market,side:c.side,line:c.line,recommendationLine:c.line,recommendation:String(c.side).toUpperCase()+' '+c.line+' '+label(c),researchScore:score(c),scenarioRate:Number.isFinite(rate)?rate:null,researchMethod:'nba-parlay-research',lineOfferingConfirmed:false,notes:'Unpriced research target; verify current book offering.'});
