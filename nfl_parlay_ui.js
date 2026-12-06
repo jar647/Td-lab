@@ -78,7 +78,7 @@
    for(const id of selectedGames)if(!liveIds.has(id))selectedGames.delete(id);
    const pool=researchPool(s).filter(c=>c.market!=='anytime_td'&&inScope(c));
    if(!pool.some(c=>c.key===offerChoice))offerChoice=pool[0]?.key||'';
-   host.innerHTML='<p class="muted">Automatic yardage and reception legs must have a simulated hit frequency between 50% and 60%; Anytime TD research is unchanged. Compare complete tickets by simulated all-legs hit frequency. Matchup quality and role stability break ties. Enter the sportsbook’s actual lines and combined price to review a ticket.</p>'+
+   host.innerHTML='<p class="muted">Automatic yardage and reception legs must have a simulated hit frequency between 50% and 75%; Anytime TD research is unchanged. Compare complete tickets by simulated all-legs hit frequency. Matchup quality and role stability break ties. Enter the sportsbook’s actual lines and combined price to review a ticket.</p>'+
     '<div class="grid"><label>Legs<select data-parlay-count aria-label="Parlay leg count">'+[2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+' legs</option>').join('')+'</select></label>'+
     '<label>Ticket type<select data-parlay-mode aria-label="Parlay ticket type"><option value="across"'+(mode==='across'?' selected':'')+'>Different games</option><option value="same"'+(mode==='same'?' selected':'')+'>Same game</option><option value="custom"'+(mode==='custom'?' selected':'')+'>Custom games</option></select></label></div>'+ 
     (mode==='same'?'<label>Matchup<select data-parlay-game aria-label="Parlay matchup">'+fixtures.map(g=>{const id=String(g.game_id??g.id);return '<option value="'+esc(id)+'"'+(id===game?' selected':'')+'>'+esc(g.away+' @ '+g.home)+'</option>'}).join('')+'</select></label>':'')+
@@ -92,7 +92,7 @@
     '<button type="button" class="smallbtn" data-parlay-generate'+(!s.ready||noSelection()?' disabled':'')+'>Generate '+count+' research legs</button>'+
     ((s.candidates||[]).some(isTD)?'<button type="button" class="smallbtn" data-parlay-mixed-research'+(!s.ready||noSelection()?' disabled':'')+'>Explore mixed research with Anytime TDs</button>':'')+
     '<button type="button" class="primary" data-parlay-add-research'+(!draft.length||optimized||!s.ready?' disabled':'')+'>＋ Add all '+draft.length+' picks to Quick Slip</button>'+ 
-    '<p class="statsline" data-parlay-status role="status">'+esc(message||(!s.ready?s.reason:'Research drafts include supported yardage and reception props within the 50–60% simulated hit band, plus unchanged Anytime TD research.'))+'</p>'+
+    '<p class="statsline" data-parlay-status role="status">'+esc(message||(!s.ready?s.reason:'Research drafts include supported yardage and reception props within the 50–75% simulated hit band, plus unchanged Anytime TD research.'))+'</p>'+
     '<div data-parlay-legs>'+draft.map((c,i)=>{
      const q=quote(c,s);
      return '<section class="nfl-parlay-leg" data-parlay-key="'+esc(c.key)+'"><div class="row"><strong>Leg '+(i+1)+' · '+esc(c.p.player)+'</strong><span class="pill">'+c.researchScore+'/100</span></div>'+
@@ -158,7 +158,7 @@
    const byKey=new Map(pool.map(c=>[c.key,c]));
    const selected=research?[...pool].sort((a,b)=>b.scenarioRate-a.scenarioRate||b.researchScore-a.researchScore).slice(0,120)
     .map(c=>({id:c.key,candidateKey:c.key,line:c.line-.5})):offers.filter(o=>byKey.has(o.candidateKey));
-   if(selected.length<count){cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();message=research?'Not enough supported yardage and reception targets within the 50–60% hit band for this ticket.':'Add at least '+count+' offered alternatives before comparing a complete ticket.';render();return Promise.resolve(null)}
+   if(selected.length<count){cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();message=research?'Not enough supported yardage and reception targets within the 50–75% hit band for this ticket.':'Add at least '+count+' offered alternatives before comparing a complete ticket.';render();return Promise.resolve(null)}
    cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();const runToken=token,source=s.signature,groups=new Map();
    for(const o of selected){const c=byKey.get(o.candidateKey),id=gameId(c);if(!groups.has(id))groups.set(id,{id,fixture:c.fixture,markets:new Map()});groups.get(id).markets.set(playerId(c)+'|'+c.market,{id:playerId(c),market:c.market})}
    const queue=[...groups.values()],results=new Map();let resolve;const promise=new Promise(r=>{resolve=r});
