@@ -71,7 +71,7 @@
    const amount=Number(stake);
    if(!String(stake).trim()||!Number.isFinite(amount)||amount<=0||amount>100000)return html+'<p>Enter a stake greater than $0 and no more than $100,000.</p>';
    html+='<p><strong>Book’s combined price: '+esc(price.american>0?'+'+price.american:price.american)+'</strong><br>$'+amount.toFixed(2)+' stake returns $'+(amount*price.decimal).toFixed(2)+' on a full win ($'+(amount*(price.decimal-1)).toFixed(2)+' profit).</p>';
-   if(!Number(rates.pushFrequency))html+='<p class="muted">The quoted price requires '+percent(price.implied)+' wins when there are no pushes. This price requirement does not establish a betting edge.</p>';
+   if(!Number(rates.pushFrequency)){html+='<p class="muted">The quoted price requires '+percent(price.implied)+' wins when there are no pushes. This price requirement does not establish a betting edge.</p>';if(priceAware)html+='<p class="muted">Full-ticket modeled margin: '+(100*(rates.jointFrequency-price.implied)).toFixed(1)+' percentage points. '+(rates.jointFrequency<=price.implied?'Model frequency does not clear this quoted price.':'Positive model margin is uncalibrated and does not establish value.')+'</p>';}
    return html;
   }
   function legReviewHTML(c){
