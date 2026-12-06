@@ -7,6 +7,8 @@
  'use strict';
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const percent=value=>(100*value).toFixed(1)+'%';
+ const kickoffFormatter=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',hour12:true});
+ const kickoffLabel=g=>{const t=Date.parse(g.kickoff_at);return Number.isFinite(t)?kickoffFormatter.format(t)+' ET':'Time TBD'};
  const gameId=c=>String(c.fixture?.game_id??c.fixture?.id??'');
  const playerId=c=>String(c.p.player_id);
  function create(options){
@@ -70,7 +72,7 @@
    if(destroyed)return;
    const s=state(),fixtures=s.fixtures||[];
    if(!game||!fixtures.some(g=>String(g.game_id??g.id)===game))game=String(fixtures[0]?.game_id??fixtures[0]?.id??'');
-   const selectable=fixtures.filter(g=>Date.parse(g.kickoff_at)>now());
+   const selectable=fixtures.filter(g=>Date.parse(g.kickoff_at)>now()).sort((a,b)=>Date.parse(a.kickoff_at)-Date.parse(b.kickoff_at));
    const liveIds=new Set(selectable.map(g=>String(g.game_id??g.id)));
    for(const id of selectedGames)if(!liveIds.has(id))selectedGames.delete(id);
    const pool=researchPool(s).filter(c=>c.market!=='anytime_td'&&inScope(c));
@@ -79,7 +81,7 @@
     '<div class="grid"><label>Legs<select data-parlay-count aria-label="Parlay leg count">'+[2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+' legs</option>').join('')+'</select></label>'+
     '<label>Ticket type<select data-parlay-mode aria-label="Parlay ticket type"><option value="across"'+(mode==='across'?' selected':'')+'>Different games</option><option value="same"'+(mode==='same'?' selected':'')+'>Same game</option><option value="custom"'+(mode==='custom'?' selected':'')+'>Custom games</option></select></label></div>'+ 
     (mode==='same'?'<label>Matchup<select data-parlay-game aria-label="Parlay matchup">'+fixtures.map(g=>{const id=String(g.game_id??g.id);return '<option value="'+esc(id)+'"'+(id===game?' selected':'')+'>'+esc(g.away+' @ '+g.home)+'</option>'}).join('')+'</select></label>':'')+
-    (mode==='custom'?'<fieldset style="margin:8px 0;padding:10px;border:1px solid currentColor;border-radius:9px"><legend>Choose games · '+selectedGames.size+' selected</legend><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="smallbtn" data-parlay-select-all>Select all</button><button type="button" class="smallbtn" data-parlay-clear-games>Clear</button></div>'+selectable.map(g=>{const id=String(g.game_id??g.id);return '<label style="display:flex;align-items:center;gap:8px;padding:6px 0"><input style="width:auto" type="checkbox" data-parlay-custom-game value="'+esc(id)+'"'+(selectedGames.has(id)?' checked':'')+'>'+esc(g.away+' @ '+g.home)+'</label>'}).join('')+'<p class="statsline">Only selected matchups are eligible. Multiple legs per game are allowed. Use the board’s All games filter to see the full slate.</p></fieldset>':'')+
+    (mode==='custom'?'<fieldset style="margin:8px 0;padding:10px;border:1px solid currentColor;border-radius:9px"><legend>Choose games · '+selectedGames.size+' selected</legend><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="smallbtn" data-parlay-select-all>Select all</button><button type="button" class="smallbtn" data-parlay-clear-games>Clear</button></div>'+selectable.map(g=>{const id=String(g.game_id??g.id);return '<label style="display:flex;align-items:center;gap:8px;padding:6px 0"><input style="width:auto" type="checkbox" data-parlay-custom-game value="'+esc(id)+'"'+(selectedGames.has(id)?' checked':'')+'>'+'<span style="flex:1;min-width:0">'+esc(g.away+' @ '+g.home)+'</span><span class="muted" style="white-space:nowrap;font-variant-numeric:tabular-nums">'+esc(kickoffLabel(g))+'</span></label>'}).join('')+'<p class="statsline">Only selected matchups are eligible. Multiple legs per game are allowed. Use the board’s All games filter to see the full slate.</p></fieldset>':'')+
     '<details class="nfl-offered-options" open><summary>Book options · '+offers.length+' entered</summary><p class="statsline">Add multiple players or alternative lines for the same player. Same-game tickets can include different markets for one player. Each market can use one line. Enter strict OVER lines: 3+ catches corresponds to OVER 2.5.</p>'+
     '<label>Player and market<select data-parlay-offer-player aria-label="Offered player and market">'+pool.map(c=>'<option value="'+esc(c.key)+'"'+(c.key===offerChoice?' selected':'')+'>'+esc(c.fixture.away+' @ '+c.fixture.home+' · '+c.p.player+' · '+c.d.label+' · '+c.researchScore+'/100')+'</option>').join('')+'</select></label>'+
     '<div class="grid"><label>Actual book OVER line<input type="number" min="0.5" step="0.5" data-parlay-offer-line value="'+esc(offerLine)+'" aria-label="New offered OVER line" placeholder="Exact book line"></label><label>American odds<input type="text" data-parlay-offer-odds value="'+esc(offerOdds)+'" aria-label="New offered American odds" placeholder="-110 or +150"></label></div>'+
