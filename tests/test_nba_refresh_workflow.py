@@ -99,5 +99,37 @@ class NBARefreshPublicationTests(unittest.TestCase):
         self.assertEqual(self.git('--git-dir=' + str(self.remote), 'rev-parse', 'main').strip(), before)
 
 
+    def test_derived_publication_rebases_with_unstaged_non_owned_data(self):
+        derived = ('nba_simulator_report.json', 'nba_simulator_locks.json',
+                   'nba_evidence_archive.json.gz', 'nba_evidence_manifest.json',
+                   'nba_prospective_accuracy.json', 'nba_projection_tracker.json',
+                   'nba_daily_learning.json', 'nba_analysis.json',
+                   'nba_pipeline_locks.json', 'nba_market_status.json')
+        for name in derived:
+            self.write(self.work, 'data/' + name, {'generation': 'old'})
+        self.git('add', 'data', cwd=self.work)
+        self.git('commit', '-m', 'Original derived data', cwd=self.work)
+        self.git('push', 'origin', 'HEAD:main', cwd=self.work)
+        other = self.root / 'parallel-writer'
+        self.git('clone', '--quiet', str(self.remote), str(other))
+        self.configure(other)
+        newer_lock = {'picks': self.original_lock['picks'] + [{'id': 'new-locked-pick'}]}
+        self.write(other, 'data/recommendations/ledger.json', newer_lock)
+        self.git('add', 'data', cwd=other)
+        self.git('commit', '-m', 'Concurrent ledger update', cwd=other)
+        self.git('push', 'origin', 'HEAD:main', cwd=other)
+        for name in derived:
+            self.write(self.work, 'data/' + name, {'generation': 'validated'})
+        self.write(self.work, 'data/recommendations/ledger.json', {'unpublished': True})
+        self.write(self.work, 'data/nba_injuries.json', {'generated_at': 'unpublished'})
+        subprocess.run(['bash', '-e', '-c', step_script('Publish validated NBA research and evidence')],
+                       cwd=self.work, env=self.env, text=True, capture_output=True, check=True)
+        for name in derived:
+            self.assertEqual(self.published('data/' + name), {'generation': 'validated'})
+        self.assertEqual(self.published('data/recommendations/ledger.json'), newer_lock)
+        self.assertEqual(self.published('data/nba_injuries.json'), {'generated_at': 'original'})
+        self.assertEqual(self.git('status', '--porcelain', cwd=self.work), '')
+
+
 if __name__ == '__main__':
     unittest.main()
