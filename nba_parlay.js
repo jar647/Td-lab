@@ -15,7 +15,7 @@
   'Experimental shared-outcome frequencies, not calibrated win probabilities or a verified betting edge.',
   'Same-game results are counted from aligned simulated outcomes. Distinct game groups are combined under an explicit independence assumption.',
   'Default lines are research targets until the actual sportsbook line is entered. No sportsbook price influences matchup scores or draft selection.',
-  'Draft ranking combines joint simulated outcomes, matchup score, minutes stability, historical line consistency and sample coverage.'
+  'Draft ranking combines joint simulated outcomes, matchup score, minutes stability, historical line consistency and sample coverage. Generated slips use at most one prop per player.'
  ];
  function sensitivity(prepared){
   const players=[...new Set(prepared.flatMap(p=>p.raw.availabilitySensitivity?.type==='equal_weight_in_out'
@@ -168,7 +168,7 @@
  }
  function conflict(combo,p,mode){
   for(const q of combo){
-   if(q.playerId===p.playerId&&(q.gameId!==p.gameId||q.market===p.market))return 'Player or market overlaps a selected leg.';
+   if(q.playerId===p.playerId)return 'One prop per player in a generated parlay; another market for this player fits the draft better.';
    if(q.gameId!==p.gameId)continue;
    if(mode==='cross_game')return 'Different-games mode allows one leg per game.';
    if(p.source!==q.source||p.win.length!==q.win.length||!p.set||p.set!==q.set)return 'Same-game simulation batches do not align.';
@@ -217,7 +217,7 @@
    return result&&result.jointFrequency>0?{combo,result,objective:utility(combo,result,weights),key:JSON.stringify(combo.map(p=>p.key))}:null;
   };
   const validMode=combo=>mode!=='multi_game'||combo.length===1||combo.some(p=>p.gameId!==combo[0].gameId);
-  const capacity=rows=>new Set(rows.map(p=>mode==='cross_game'?p.gameId:JSON.stringify([p.playerId,p.market]))).size;
+  const capacity=rows=>new Set(rows.map(p=>mode==='cross_game'?p.gameId:p.playerId)).size;
   const attainable=Math.min(requested,capacity(pool));
   let beam=[{indices:[],combo:[]}],best=null;
   for(let depth=1;depth<=attainable;depth++){

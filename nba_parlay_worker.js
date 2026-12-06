@@ -4,9 +4,9 @@ importScripts('./nba_game_context.js?v=leakline-until-tipoff-v1',
  './nba_possession_engine.js?v=leakline-until-tipoff-v1',
  './nba_prop_evidence.js?v=leakline-until-tipoff-v1',
  './nba_prop_lines.js?v=nba-weighted-parlay-v1',
- './nba_matchup_discovery.js?v=leakline-balanced-rank-v1',
+ './nba_matchup_discovery.js?v=one-player-per-draft-v1',
  './nba_game_first.js?v=leakline-release-231-cache-v1',
- './nba_parlay.js?v=nba-rebuild-evidence-v1');
+ './nba_parlay.js?v=one-player-per-draft-v1');
 self.onmessage=function(event){
  const {requestId,feed,rosters,injuries,context,games,now}=event.data||{};
  try{
