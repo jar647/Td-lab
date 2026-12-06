@@ -169,7 +169,7 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
  const weaknesses=[],candidates=[];
  const injuryAt=Date.parse(roleEvidence.inputTimes?.injuries||injuries?.generated_at),rosterAt=Date.parse(rosters?.generated_at),feedAt=Date.parse(feed?.generated_at),pregame=game.status==='STATUS_SCHEDULED'&&Date.parse(game.date)>now;
  const fresh=(stamp,h)=>Number.isFinite(stamp)&&stamp<=now+300000&&now-stamp<=h*3600000;
- const inputsFresh=fresh(feedAt,12)&&fresh(rosterAt,72)&&fresh(injuryAt,Date.parse(game.date)-now<=90*60000?.25:12)&&(roleEvidence.ready===true||Array.isArray(injuries?.injuries)&&(!injuries.status||injuries.status==='ok'));
+ const inputsFresh=fresh(feedAt,12)&&fresh(rosterAt,72)&&fresh(injuryAt,12)&&(roleEvidence.ready===true||Array.isArray(injuries?.injuries)&&(!injuries.status||injuries.status==='ok'));
  for(const attacking of [game.away,game.home]){
   const opponent=attacking===game.home?game.away:game.home,sample=defense.get(opponent)||[];
   if(sample.length<5||coverage.games<30)continue;
