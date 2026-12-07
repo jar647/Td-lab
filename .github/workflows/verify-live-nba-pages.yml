@@ -9,6 +9,7 @@ on:
       - 'nfl_parlay_optimizer_worker.js'
       - 'nfl_parlay_shadow.js'
       - 'nfl_parlay_provisional.js'
+      - 'nfl_parlay_optimizer.js'
       - 'quick_slip_smart.js'
       - 'research_slip.js'
       - 'nba_auto_alt_ui.js'
@@ -37,6 +38,7 @@ on:
       - 'nfl_parlay_optimizer_worker.js'
       - 'nfl_parlay_shadow.js'
       - 'nfl_parlay_provisional.js'
+      - 'nfl_parlay_optimizer.js'
       - 'quick_slip_smart.js'
       - 'research_slip.js'
       - 'nba_auto_alt_ui.js'
@@ -80,7 +82,7 @@ jobs:
         run: |
           set -euo pipefail
           site='https://jar647.github.io/Td-lab'
-          assets=(index.html nfl_parlay_ui.js nfl_parlay_optimizer_worker.js nfl_parlay_shadow.js nfl_parlay_provisional.js nba.html quick_slip_smart.js research_slip.js nba_auto_alt_ui.js nba_book_compare.js nba_game_first.js nba_selection_ui.js nba_parlay_worker.js nba_possession_engine.js nba_prop_lines.js nba_matchup_discovery.js nba_prop_evidence.js nba_parlay.js nba_parlay_ui.js recommendation_ledger.js results.html results.js learning.html learning_center.js)
+          assets=(index.html nfl_parlay_ui.js nfl_parlay_optimizer_worker.js nfl_parlay_shadow.js nfl_parlay_provisional.js nfl_parlay_optimizer.js nba.html quick_slip_smart.js research_slip.js nba_auto_alt_ui.js nba_book_compare.js nba_game_first.js nba_selection_ui.js nba_parlay_worker.js nba_possession_engine.js nba_prop_lines.js nba_matchup_discovery.js nba_prop_evidence.js nba_parlay.js nba_parlay_ui.js recommendation_ledger.js results.html results.js learning.html learning_center.js)
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           for attempt in $(seq 1 24); do

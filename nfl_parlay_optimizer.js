@@ -6,6 +6,7 @@
  'use strict';
  const finite=x=>typeof x==='number'&&Number.isFinite(x),clamp=x=>Math.max(0,Math.min(1,x)),mean=a=>a.reduce((s,x)=>s+x,0)/Math.max(1,a.length);
  const game=c=>String(c.fixture?.game_id??c.fixture?.id??''),player=c=>String(c.p?.player_id??'');
+ const personName=c=>[String(c.p?.team||'').trim().toLowerCase(),String(c.p?.player||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')].join('|');
  const limits=['Simulation frequencies are uncalibrated. Historical workload consistency is not confirmation of game-day usage.','Same-game legs use aligned outcomes. Distinct games are combined under an explicit independence assumption.','A bounded search compares supported exact lines; it does not establish the globally optimal ticket or a betting edge.','Individual leg odds are not multiplied. The actual combined book price must be entered after selection.'];
  function empty(reason,count=0){return {available:false,status:'PASS',legs:[],requested:count,shortfall:count,reason,jointFrequency:null,groups:[],limits:[...limits],calibrated:false,play:false};}
  function prepare(candidates,offers,simulations,now,research){
@@ -64,24 +65,26 @@
   return {groups:result,correlations,jointFrequency:result.reduce((n,g)=>n*g.parlay.allWinRate,1),independentGames:result.length>1};
  }
  const pxVariance=p=>p*(1-p);
- function optimize(candidates,offers,simulations,{count=3,mode='across',gameId,gameIds,now=Date.now(),research=false}={}){
+ function optimize(candidates,offers,simulations,{count=3,mode='across',gameId,gameIds,now=Date.now(),research=false,onePlayer=false}={}){
   if(!Number.isInteger(count)||count<2||count>10||!['same','across','custom'].includes(mode)||mode==='same'&&!gameId)return empty('Choose two to ten legs and a supported ticket type.',count);
   const selectedGames=new Set(Array.isArray(gameIds)?gameIds.filter(x=>x!==null&&x!==undefined&&String(x).trim()).map(String):[]);
   if(mode==='custom'&&!selectedGames.size)return empty('Select at least one matchup for a custom ticket.',count);
   const pool=prepare(candidates,offers,simulations,now,research).filter(r=>(mode!=='same'||r.game===String(gameId))&&(mode!=='custom'||selectedGames.has(r.game)));
   const intrinsic=r=>(r.quality+r.stability)/2;
   pool.sort((a,b)=>b.rate-a.rate||intrinsic(b)-intrinsic(a)||a.identity.localeCompare(b.identity));
+  const distinctPlayers=onePlayer&&research;
+  if(distinctPlayers&&new Set(pool.map(r=>r.player)).size<count)return empty('Not enough distinct qualifying players for '+count+' legs. Choose fewer legs; no duplicate players or filler were added.',count);
   if(pool.length<count)return empty('Not enough distinct lines meet current score, history and 50–75% simulated hit requirements. No filler legs were added.',count);
   let beam=[{legs:[],last:-1,key:'',score:0}],best=null,shorter=null;
   for(let depth=1;depth<=count;depth++){
    const next=[];
    for(const prior of beam)for(let index=prior.last+1;index<pool.length;index++){
-    const r=pool[index];if(prior.legs.some(p=>p.player===r.player&&(p.game!==r.game||p.c.market===r.c.market)||mode==='across'&&p.game===r.game))continue;
+    const r=pool[index];if(prior.legs.some(p=>p.player===r.player&&(distinctPlayers||p.game!==r.game||p.c.market===r.c.market)||distinctPlayers&&personName(p.c)===personName(r.c)&&!!String(r.c.p?.player||'').trim()||mode==='across'&&p.game===r.game))continue;
     const legs=[...prior.legs,r],m=metrics(legs);if(!m||m.jointFrequency<=0)continue;
     const score=m.jointFrequency,quality=mean(legs.map(intrinsic));
     next.push({legs,last:index,score,quality,key:legs.map(r=>r.identity).sort().join('|')});
    }
-   next.sort((a,b)=>b.score-a.score||b.quality-a.quality||a.key.localeCompare(b.key));beam=next.slice(0,48);if(!beam.length)return empty('Available book lines cannot form a complete supported ticket with distinct player markets and compatible shared outcomes.',count);best=beam[0];
+   next.sort((a,b)=>b.score-a.score||b.quality-a.quality||a.key.localeCompare(b.key));beam=next.slice(0,48);if(!beam.length)return empty(distinctPlayers?'No complete distinct-player ticket found for '+count+' legs. Choose fewer legs; no filler was added.':'Available book lines cannot form a complete supported ticket with distinct player markets and compatible shared outcomes.',count);best=beam[0];
    if(depth===count-1&&depth>=2)shorter={count:depth,jointFrequency:best.score};
   }
   const final=metrics(best.legs,true);
