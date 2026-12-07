@@ -15,3 +15,5 @@ const valuesA=Array.from({length:1000},(_,i)=>i<600?3:0),valuesB=Array.from({len
 const options={scope:'g',mode:'same',version:'v',now};assert.equal(api.nflDraft({legs:[a,b],shortfall:0},new Map([['g',sim]]),options).jointProbability,.45);
 assert.equal(api.nflDraft({legs:[{...a,scenarioRate:.7},b],shortfall:0},new Map([['g',sim]]),options),null);
 console.log('Parlay ticket learning tests passed');
+
+require('./test_nfl_parlay_shadow');

@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict'),{search}=require('./nfl_parlay_shadow');
+const now=1796644800000,g={"game_id":"g","home":"A","away":"B","kickoff_at":"2026-12-07T23:00:00Z"};
+const create=(id,score)=>({p:{player_id:id,player:id,team:'A',opp:'B',pos:'WR',availability:'ROSTER_ACTIVE',playerAppearancesVerified:true,last5GamesPlayed:5,last5GameStats:Array.from({length:5},()=>({targets:5,receptions:3,recYards:40}))},fixture:g,market:'receptions',side:'at_least',line:3,scenarioRate:.6,researchScore:score,score});
+const a=create('a',90),b=create('b',95),c=create('c',85);
+const arr=f=>Array.from({length:1000},(_,i)=>f(i)?3:0),sim={count:1000,outcomeSetId:'batch',playerOutcomes:[{id:'a',market:'receptions',values:arr(i=>i<600),outcomeSetId:'batch'},{id:'b',market:'receptions',values:arr(i=>i>=400),outcomeSetId:'batch'},{id:'c',market:'receptions',values:arr(i=>i<600),outcomeSetId:'batch'}]};
+const sims=new Map([['g',sim]]),opts={count:2,mode:'same',gameId:'g',now},r=search([a,b,c],sims,opts);
+assert.equal(r.jointProbability,.6);assert.deepEqual(r.legs.map(x=>x.p.player_id).sort(),['a','c']);
+assert.equal(search([a,a],sims,opts).shortfall,1);
+assert.equal(search([{...a,scenarioRate:.7},b],sims,opts).shortfall,1);
+assert.equal(search([a,b,c],sims,{...opts,mode:'across'}).shortfall,1);
+assert.equal(search([a,b,c],sims,{...opts,mode:'custom',gameIds:['other']}).shortfall,2);
+assert.equal(search([a,b,c],sims,{...opts,now:Date.parse(g.kickoff_at)}).shortfall,2);
+assert.equal(search([{...a,market:'anytime_td'},b],sims,opts).shortfall,1);
+assert.deepEqual(search([c,b,a],sims,opts).legs.map(x=>x.p.player_id),r.legs.map(x=>x.p.player_id));
+console.log('NFL shadow combination search tests passed');
