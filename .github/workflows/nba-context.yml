@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths: ['nba_game_context.py', 'nba_injuries.py', '.github/workflows/nba-context.yml']
   workflow_dispatch:
+  workflow_call:
   schedule:
     - cron: '*/5 * * * *'
 permissions:
@@ -37,6 +38,13 @@ jobs:
             if [ "$(cat /tmp/nba-context-due)" != 'True' ]; then exit 0; fi
             python nba_injuries.py || echo 'Injury refresh failed; actual previous timestamp retained'
             python nba_game_context.py
+            python - <<'PY'
+          import json,pathlib
+          d=json.loads(pathlib.Path('data/nba_game_context.json').read_text())
+          s=d.get('sources',{}).get('lineups',{})
+          print('NBA_LINEUP_REFRESH',s.get('status'),s.get('retrieved_at'),'games',len(d.get('games',{})))
+          if s.get('status')!='ok' or not d.get('games'): print('::warning::Upcoming NBA lineup source unavailable; do not represent an empty player board as successful selection.')
+          PY
             git add data/nba_injuries.json data/nba_game_context.json
             if git diff --cached --quiet; then exit 0; fi
             git commit -m "Refresh NBA pregame availability and sourced lineup context"

@@ -73,6 +73,13 @@ concurrency:
 permissions:
   contents: write
 jobs:
+  # Independent fast writer: scheduled context runs may be delayed or dropped.
+  # Reuse the same serialized writer; never let the slower research job own its files.
+  refresh-availability:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/nba-context.yml
+    permissions:
+      contents: write
   validate:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

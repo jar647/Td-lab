@@ -58,8 +58,11 @@ const fetcher=(path,options={})=>fetch(url(path),{...options,cache:'no-store',si
  console.log('NBA_SOURCE_TIMES '+JSON.stringify({games:inputs.feed?.generated_at,rosters:inputs.rosters?.generated_at,injuries:inputs.injuries?.generated_at,context:inputs.context?.generated_at}));
  for(const game of games)console.log('NBA_GAME_RECONCILIATION '+JSON.stringify(game));
  const visible=games.reduce((sum,g)=>sum+g.visible,0);
- console.log('NBA_BOARD_RECONCILIATION '+JSON.stringify({verdict:!games.length?'NO_UPCOMING_GAMES':games.some(g=>g.modelReason)?'MODEL_UNAVAILABLE':visible!==out.qualified||games.some(g=>g.missingVisible.length)?'BOARD_MISMATCH':'CURRENT_BOARD_COUNTS_MATCH',games:games.length,qualified:out.qualified,visible}));
- if(!report.ready||games.some(g=>g.modelReason||g.missingVisible.length)||visible!==out.qualified)process.exitCode=1;
+ const missingSimulation=games.filter(g=>g.simulated===0);
+ const allMissing=games.length>0&&missingSimulation.length===games.length;
+ if(allMissing)console.error('NBA_NO_SIMULATION_ROWS: upcoming games returned no simulated player rows; verify fresh starting-five evidence before interpreting this as no qualifying props.');
+ console.log('NBA_BOARD_RECONCILIATION '+JSON.stringify({verdict:!games.length?'NO_UPCOMING_GAMES':games.some(g=>g.modelReason)?'MODEL_UNAVAILABLE':allMissing?'NO_SIMULATION_ROWS':visible!==out.qualified||games.some(g=>g.missingVisible.length)?'BOARD_MISMATCH':'CURRENT_BOARD_COUNTS_MATCH',games:games.length,qualified:out.qualified,visible}));
+ if(!report.ready||allMissing||games.some(g=>g.modelReason||g.missingVisible.length)||visible!==out.qualified)process.exitCode=1;
  provider.destroy();
  if(report.ready!==true)console.log('NBA_MARKET_LIVE_AUDIT_UNAVAILABLE: live source refresh or simulation failed; a successful Pages publication alone does not verify predictions.');
 })().catch(error=>{
