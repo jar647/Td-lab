@@ -17,3 +17,5 @@ assert.equal(api.nflDraft({legs:[{...a,scenarioRate:.7},b],shortfall:0},new Map(
 console.log('Parlay ticket learning tests passed');
 
 require('./test_nfl_parlay_shadow');
+
+require('./test_research_settlement_archive');

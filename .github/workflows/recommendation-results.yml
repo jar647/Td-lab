@@ -40,6 +40,9 @@ on:
       - 'ufc_prop_research.js'
       - 'ufc_matchup_research.js'
       - 'scripts/*recommendation*'
+      - 'research_settlement_archive.js'
+      - 'test_research_settlement_archive.js'
+      - 'tests/test_research_nfl_targets.py'
       - 'continuous_learning.js'
       - 'probability_calibration.js'
       - 'tests/test_probability_calibration.cjs'
@@ -74,6 +77,7 @@ jobs:
         with:
           node-version: '22'
       - run: node test_recommendation_ledger.js && node test_daily_plays.js && node test_nba_selection_capture.js && node --test tests/test_nba_under_shadow.js && node scripts/update_nba_under_shadow.cjs --dry-run && node tests/test_continuous_learning.cjs && node tests/test_nba_candidate_learning.cjs && node tests/test_probability_calibration.cjs && node tests/test_parlay_weight_experiments.cjs && node tests/test_parlay_validation_gates.cjs
+      - run: PYTHONPATH=. python3 tests/test_research_nfl_targets.py
   capture-and-grade:
     if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     needs: validate

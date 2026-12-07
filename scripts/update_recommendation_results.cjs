@@ -14,7 +14,11 @@ for(const [name,value] of [['nba_candidate_learning.json',researchState],['nba_c
 const ticketLearning=require('../parlay_ticket_learning'),ticketFile=path.join(dir,'parlay_ticket_learning.json');
 const ticketState=ticketLearning.update(fs.existsSync(ticketFile)?JSON.parse(fs.readFileSync(ticketFile,'utf8')):null,ticketRows,resultData,api.gradeOne,captureTime);
 const fullScaleFile=path.join(dir,'full_scale_ticket_learning.json'),fullScaleCapture=path.join(dir,'full_scale_ticket_capture.json');
-const fullScaleState=fs.existsSync(fullScaleFile)?ticketLearning.update(JSON.parse(fs.readFileSync(fullScaleFile,'utf8')),[],resultData,api.gradeOne,captureTime):{tickets:[]};
+const fullScaleArchive=path.join(dir,'full_scale_ticket_settlements.json');
+const fullScaleRaw=fs.existsSync(fullScaleFile)?JSON.parse(fs.readFileSync(fullScaleFile,'utf8')):{tickets:[]};
+const restored=require('../research_settlement_archive').restore(fullScaleRaw,fs.existsSync(fullScaleArchive)?JSON.parse(fs.readFileSync(fullScaleArchive,'utf8')):null,captureTime);
+const fullScaleState=ticketLearning.update(restored,[],resultData,api.gradeOne,captureTime);
+if(fs.existsSync(fullScaleFile)){fs.writeFileSync(fullScaleArchive+'.tmp',JSON.stringify(fullScaleState,null,2)+'\n');fs.renameSync(fullScaleArchive+'.tmp',fullScaleArchive);}
 const fullScaleCoverage=fs.existsSync(fullScaleCapture)?JSON.parse(fs.readFileSync(fullScaleCapture,'utf8')).coverage||[]:[];
 const combinedTickets={schema:1,tickets:[...ticketState.tickets,...fullScaleState.tickets]};
 for(const [name,value] of [['parlay_ticket_learning.json',ticketState],['parlay_ticket_report.json',ticketLearning.summarize(combinedTickets,[...ticketCoverage,...fullScaleCoverage],captureTime)]]){const target=path.join(dir,name),tmp=target+'.tmp';fs.writeFileSync(tmp,JSON.stringify(value,null,2)+'\n');fs.renameSync(tmp,target);}

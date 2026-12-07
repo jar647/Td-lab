@@ -6,21 +6,36 @@ import datetime,json,pathlib,sys
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 
+def due_nfl_targets(directory,now):
+    """Include frozen research fixtures, without treating research as public picks."""
+    rows=[]
+    for filename,field in [('ledger.json','picks'),('parlay_ticket_learning.json','tickets'),('full_scale_ticket_learning.json','tickets')]:
+        file=directory/filename
+        if not file.exists():continue
+        for row in json.loads(file.read_text()).get(field,[]):
+            if row.get('sport')!='NFL':continue
+            rows.extend(row.get('legs',[]) if field=='tickets' else [row])
+    targets=set()
+    for row in rows:
+        game=row.get('gameId')
+        if not isinstance(game,str) or not game.split('_')[0].isdigit():continue
+        try:start=datetime.datetime.fromisoformat(row['startsAt'].replace('Z','+00:00'))
+        except (KeyError,ValueError,AttributeError,TypeError):continue
+        if start.tzinfo is not None and start+datetime.timedelta(hours=3)<now:targets.add(game)
+    return targets
+
 def main():
     import pandas as pd,nflreadpy
     from historical_participation import snap_verified_weekly
-    ledger=ROOT/'data/recommendations/ledger.json'
-    picks=json.loads(ledger.read_text()).get('picks',[]) if ledger.exists() else []
     now=datetime.datetime.now(datetime.timezone.utc)
-    nfl=[p for p in picks if p.get('sport')=='NFL' and datetime.datetime.fromisoformat(p['startsAt'].replace('Z','+00:00'))+datetime.timedelta(hours=3)<now]
+    targets=due_nfl_targets(ROOT/'data/recommendations',now)
     target=ROOT/'data/recommendations/nfl_results.json'
     if target.exists():
         previous=json.loads(target.read_text())
         try:
             if now-datetime.datetime.fromisoformat(previous['generatedAt'].replace('Z','+00:00'))<datetime.timedelta(hours=1):return
         except (KeyError,ValueError):pass
-    if not nfl:return
-    targets={p['gameId'] for p in nfl}
+    if not targets:return
     seasons={int(g.split('_')[0]) for g in targets}
     games=[]
     frame=lambda x:x.to_pandas() if hasattr(x,'to_pandas') else pd.DataFrame(x)
