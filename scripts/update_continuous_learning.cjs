@@ -14,7 +14,7 @@ console.log('Learning report:',JSON.stringify(report.sports.map(s=>({sport:s.spo
 
 const calibration=require('../probability_calibration');
 const candidateFile=path.join(dir,'nba_candidate_learning.json'),calibrationFile=path.join(dir,'calibration_state.json');
-const inputs=[...(fs.existsSync(candidateFile)?read('nba_candidate_learning.json').rows:[]),...(fs.existsSync(path.join(dir,'nfl_candidate_learning.json'))?read('nfl_candidate_learning.json').rows:[])];
+const inputs=[...(fs.existsSync(candidateFile)?read('nba_candidate_learning.json').rows:[]),...(fs.existsSync(path.join(dir,'nfl_candidate_learning.json'))?read('nfl_candidate_learning.json').rows:[]),...(fs.existsSync(path.join(dir,'full_scale_candidate_settlements.json'))?read('full_scale_candidate_settlements.json').rows:[])];
 const advanced=calibration.run(activePicks(read('ledger.json').picks),inputs,fs.existsSync(calibrationFile)?read('calibration_state.json'):null,Date.now());
 for(const [name,value] of [['calibration_state.json',advanced.state],['calibration_report.json',advanced.report]]) {
   const target=path.join(dir,name),tmp=target+'.tmp';

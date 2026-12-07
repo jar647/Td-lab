@@ -28,3 +28,9 @@ const experimentTarget=path.join(dir,'parlay_experiment_report.json');fs.writeFi
 
 const nflResearchFile=path.join(dir,'nfl_candidate_learning.json'),nflResearchState=candidateLearning.update(fs.existsSync(nflResearchFile)?JSON.parse(fs.readFileSync(nflResearchFile,'utf8')):null,nflResearchRows,resultData,api.gradeOne,captureTime);
 for(const [name,value] of [['nfl_candidate_learning.json',nflResearchState],['nfl_candidate_report.json',require('../nfl_candidate_learning').summarize(nflResearchState,nflResearchCoverage,captureTime)]]){const target=path.join(dir,name),tmp=target+'.tmp';fs.writeFileSync(tmp,JSON.stringify(value,null,2)+'\n');fs.renameSync(tmp,target);}
+
+const fullCandidateRaw=path.join(dir,'full_scale_candidate_learning.json'),fullCandidateArchive=path.join(dir,'full_scale_candidate_settlements.json');
+if(fs.existsSync(fullCandidateRaw)){
+ const fullCandidateApi=require('../full_scale_candidate_learning'),restoredCandidates=fullCandidateApi.restore(JSON.parse(fs.readFileSync(fullCandidateRaw,'utf8')),fs.existsSync(fullCandidateArchive)?JSON.parse(fs.readFileSync(fullCandidateArchive,'utf8')):null,captureTime),fullCandidateState=candidateLearning.update(restoredCandidates,[],resultData,api.gradeOne,captureTime);
+ for(const [name,value] of [['full_scale_candidate_settlements.json',fullCandidateState],['full_scale_candidate_report.json',fullCandidateApi.summarize(fullCandidateState,captureTime)]]){const target=path.join(dir,name),tmp=target+'.tmp';fs.writeFileSync(tmp,JSON.stringify(value,null,2)+'\n');fs.renameSync(tmp,target);}
+}
