@@ -131,6 +131,18 @@ function defensiveEvidence(records,metadata={}){
  return {defense,coverage,samples};
 }
 
+// Raw positional allowance rank, using the same completed-game sample shown on cards.
+function defenseRank(defense,team,position,market){
+ const values=[];
+ for(const [name,rows] of defense){
+  const supported=rows.filter(r=>Number.isFinite(r.scheduleAdjusted?.[position]?.[market])&&Number.isFinite(r.values?.[position]?.[market]));
+  if(supported.length<5)continue;
+  values.push({team:name,value:avg(supported.map(r=>r.values[position][market])),games:supported.length});
+ }
+ const own=values.find(r=>r.team===team);
+ if(!own||values.length<2)return null;
+ return {rank:1+values.filter(r=>r.value<own.value).length,total:values.length,tied:values.filter(r=>r.value===own.value).length,games:own.games};
+}
 function opportunityMetric(role,market){
  if(!role)return null;
  if(market==='points')return Number.isFinite(role.attempts?.fga)&&Number.isFinite(role.attempts?.freeThrows)?role.attempts.fga+.44*role.attempts.freeThrows:null;
@@ -194,7 +206,7 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
    
    const defensiveSide=shrunk<adjustedReference?'under':'over';const side='over';
    const strengthRows=marketSample.filter(r=>r.opponentStrength[primary][market].available);
-   const weakness={team:opponent,attacking,position:primary,market,allowed,leagueAverage:reference,games:marketSample.length,side:defensiveSide,
+   const weakness={team:opponent,attacking,position:primary,market,allowed,leagueAverage:reference,games:marketSample.length,side:defensiveSide,defenseRank:defenseRank(defense,opponent,primary,market),
     normalizedAllowed,normalizedLeagueAverage:normalizedReference,scheduleAdjustedAllowed:adjusted,scheduleAdjustedLeagueAverage:adjustedReference,
     shrunkNormalizedAllowed:shrunk,shrinkage,priorGames:8,allowanceBasis:'per_100_possessions_per_48_position_minutes',
     opponentStrengthAdjustedGames:strengthRows.length,opponentStrengthAdjustment:normalizedAllowed-adjusted,
@@ -268,5 +280,5 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
   roleSummary:{ready:roleEvidence.ready===true,reason:roleEvidence.reason||null,heldPlayers:Object.values(roles).filter(r=>r.eligible!==true).length},roleEvidence,
   method:'ESPN primary positions with verified box-score possessions and positional minutes. Defensive rates are normalized per 100 possessions and 48 positional minutes, adjusted for supported earlier opponent production and shrunk toward league average. Raw per-game totals remain descriptive. Shared rotation evidence supplies minutes and observed opportunity proxies; unknown official tracking is not invented. Recorded hit rates are historical; role-adjusted line samples are not observed hits or calibrated probabilities.'};
 }
-return {matchupFirstScore,nflStyleScore,productionProjection,matchupProjection,dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence};
+return {matchupFirstScore,nflStyleScore,productionProjection,matchupProjection,dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence,defenseRank};
 });
