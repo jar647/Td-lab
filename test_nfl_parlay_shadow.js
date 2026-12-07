@@ -14,3 +14,9 @@ assert.equal(search([a,b,c],sims,{...opts,now:Date.parse(g.kickoff_at)}).shortfa
 assert.equal(search([{...a,market:'anytime_td'},b],sims,opts).shortfall,1);
 assert.deepEqual(search([c,b,a],sims,opts).legs.map(x=>x.p.player_id),r.legs.map(x=>x.p.player_id));
 console.log('NFL shadow combination search tests passed');
+
+{
+ const adapter=require('./nfl_parlay_provisional');const cs=[a,b,c].map(x=>({...x,key:x.p.player_id})),offers=cs.map(x=>({id:x.key,candidateKey:x.key,line:x.line-.5}));
+ const selected=adapter.select(cs,offers,sims,{...opts,research:true,provisional:true});assert.equal(selected.algorithm,'nfl-beam-provisional-v1');assert.equal(selected.jointFrequency,.6);assert.equal(selected.groups[0].parlay.allWinCount,600);assert.equal(new Set(selected.legs.map(l=>l.p.player_id)).size,2);
+ assert.equal(adapter.select(cs,offers,sims,{...opts,research:true,provisional:false}).algorithm,'baseline');assert.equal(adapter.select(cs,offers,sims,{...opts,research:false,provisional:true}).algorithm,'baseline');assert.equal(adapter.select(cs,offers.slice(1),sims,{...opts,research:true,provisional:true}).algorithm,'baseline');
+}

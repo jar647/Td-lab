@@ -168,6 +168,8 @@
     if(destroyed||running!==task||token!==runToken)return;
     const fresh=state();if(!fresh.ready||fresh.signature!==source){stop('The player or game sources changed. Recheck your book options.');return}
     if(!result||typeof result.available!=='boolean'||!Array.isArray(result.legs)||result.available&&result.legs.length!==count||!result.available&&result.legs.length){stop('A complete option comparison is unavailable.');return}
+    const provisional=research&&options.provisional===true&&result.algorithm==='nfl-beam-provisional-v1';
+    if(provisional&&(count>5||new Set(result.legs.map(c=>playerId(c))).size!==result.legs.length)){stop('The provisional draft violated player uniqueness.');return;}
     const rates=parlay.combine(result.groups||[]);
     const shorter=result.shorter;
     const shorterNote=shorter?.count===count-1&&shorter.count>=2&&Number.isFinite(shorter.jointFrequency)&&shorter.jointFrequency>=0&&shorter.jointFrequency<=1
@@ -177,14 +179,19 @@
      if(!Number.isFinite(c.scenarioRate)||c.scenarioRate<parlay.MIN_DRAFT_FREQUENCY||c.scenarioRate>parlay.MAX_DRAFT_FREQUENCY)return true;
      const base=byKey.get(c.key),offer=selected.find(o=>o.id===c.offerId&&o.candidateKey===c.key&&o.line===c.bookLine);
      const settlement=base?results.get(gameId(base))?.settlements?.find(r=>r.id===playerId(base)&&r.market===base.market):null;
+     if(provisional){
+      const alt=[base,...(base?.alternatives||[])].find(a=>a&&a.line-.5===c.bookLine&&Math.abs(a.scenarioRate-c.scenarioRate)<=.000051),sim=base?results.get(gameId(base)):null;
+      const rows=sim?.playerOutcomes?.filter(r=>String(r.id)===playerId(base)&&r.market===base.market&&r.outcomeSetId===sim.outcomeSetId);
+      return !base||!selected.some(o=>o.candidateKey===c.key)||!alt||rows?.length!==1||rows[0].values.length!==sim.count||Math.abs(rows[0].values.filter(v=>v>=alt.line).length/sim.count-c.scenarioRate)>1e-10;
+     }
      if(research)return !base||!offer||base.line-.5!==offer.line||!Number.isFinite(c.scenarioRate)||Math.abs(base.scenarioRate-c.scenarioRate)>0.000051;
      const checked=offer?book.evaluate({settlement,line:offer.line,odds:offer.odds}):null;
      return !base||checked?.status!=='ready'||!Number.isFinite(c.scenarioRate)||Math.abs(checked.winRate-c.scenarioRate)>1e-10||checked.american!==c.bookOdds;
     })){stop('The selected options do not match the current exact book lines.');return}
     if(research){
      running=null;
-     draft=result.legs.map(c=>byKey.get(c.key));
-     message=result.available?'Joint research hit frequency '+percent(rates.allWinRate)+' at the suggested lines. Uncalibrated.'+shorterNote:result.reason;
+     draft=result.legs.map(c=>{const base=byKey.get(c.key);return provisional?{...base,line:c.bookLine+.5,scenarioRate:c.scenarioRate}:base;});
+     message=result.available?(provisional?'Provisional weighted generator (not performance-validated). ':'Original generator. ')+'Joint research hit frequency '+percent(rates.allWinRate)+' at the suggested lines. Uncalibrated.'+shorterNote:result.reason;
      render();resolve(result);return;
     }
     running=null;optimized=result.available===true;draft=result.legs.map(c=>({...byKey.get(c.key),offered:true,offerId:c.offerId,bookLine:c.bookLine,bookOdds:c.bookOdds,scenarioRate:c.scenarioRate,selectionReason:c.selectionReason}));offeredOutcomes=results;
@@ -211,7 +218,7 @@
     }
     if(!queue.length&&!task.active.size){
      const currentState=state();if(!currentState.ready||currentState.signature!==source){stop('The player or game sources changed. Recheck your book options.');return}
-     const config={count,mode,gameId:game,gameIds:[...selectedGames],now:now(),research};
+     const config={count,mode,gameId:game,gameIds:[...selectedGames],now:now(),research,provisional:options.provisional===true};
      if(typeof options.optimizerWorkerFactory==='function'){
       let worker;try{worker=options.optimizerWorkerFactory()}catch{stop('The option comparison worker could not start.');return}
       const job={worker,timer:null};task.active.add(job);job.timer=setTimer(()=>stop('Option search timed out. Review fewer alternatives and retry.'),45000);
