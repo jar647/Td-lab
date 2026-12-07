@@ -40,5 +40,11 @@ const section=document.createElement('section');section.className='panel';
 section.innerHTML='<h2>NFL candidate research</h2><p class="muted">'+esc(r.generatedAt)+' · '+esc(r.mode)+'</p>'+table(['Tracked','Issued lines','Unissued lines','Settled'],[[r.tracked,r.issued,r.unissued,r.settled]])+'<details><summary>Projection diagnostics</summary>'+table(['Model / market / draws','Player-game projections','MAE','Bias','RMSE'],r.projectionGroups.map(g=>[JSON.parse(g.key).join(' · '),g.n,num(g.mae),num(g.bias),num(g.rmse)]))+'</details><details><summary>Probability diagnostics</summary>'+table(['Model / market / scope / draws','Settled','Mean forecast','Observed wins','Brier'],r.groups.map(g=>[JSON.parse(g.key).join(' · '),g.settled,pct(g.meanEstimate),pct(g.observedWinFrequency),num(g.brier)]))+'</details><ul>'+r.limits.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
 $('view').after(section);
 }catch(e){const p=document.createElement('p');p.className='muted';p.textContent='NFL candidate report not yet available.';$('view').after(p);}
+try{
+const res=await fetch('./data/recommendations/full_scale_candidate_report.json',{cache:'no-store'});if(!res.ok)throw Error('Not published');const r=await res.json();
+const section=document.createElement('section');section.className='panel';
+section.innerHTML='<h2>100,000-draw candidate learning</h2><p class="muted">'+esc(r.generatedAt)+' · '+esc(r.mode)+' · '+esc(r.tracked)+' tracked</p>'+table(['Sport / model / market / direction / draws','Tracked / settled','Mean forecast / actual wins','Brier','Projection MAE'],r.groups.map(g=>[JSON.parse(g.key).join(' · '),[g.tracked,g.settled].join(' / '),pct(g.meanEstimate)+' / '+pct(g.actualWin),num(g.brier),num(g.mae)]))+'<ul>'+r.limits.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+$('view').after(section);
+}catch(e){const p=document.createElement('p');p.className='muted';p.textContent='Full-scale candidate report not yet available.';$('view').after(p);}
 try{const q=await fetch('./data/nba_daily_learning.json',{cache:'no-store'});if(!q.ok)throw Error();const n=await q.json();$('projection').textContent=n.graded_projection_rows+' graded projections across '+n.distinct_graded_game_days+' days · updated '+n.generated_at_utc+' · '+n.status;}catch(e){$('projection').textContent='NBA projection audit unavailable.';}
 })();

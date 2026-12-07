@@ -113,7 +113,7 @@ function captureSources(now=Date.now(),overrides={}){
 
      picks.push({sport:'NFL',board:'Game top plays',gameId:g.game_id,startsAt:g.kickoff_at,playerId:String(c.p.player_id),player:c.p.player,team:c.p.team,opponent:c.p.opp,market:c.market,side:c.side,line:touchdown?null:c.line,score:c.researchScore,scoreKind:'NFL matchup score /100',modelVersion:topPlaysVersion,label:touchdown?c.p.player+' anytime rushing/receiving TD':c.p.player+' '+c.line+'+ '+c.d.label,reason:(c.reasons||[]).join(' '),...(Number.isFinite(c.scenarioRate)?{probability:c.scenarioRate}:{}),inputs:{feed:status.generated_at,games:games.generated_at,category:c.category,rawRank:c.score,weatherRank:c.weatherRank??null,weatherEffects:sim?.weatherEffects??null,rating:c.rating||null,roleLabel:c.roleLabel||null,opponentContext:c.opponentContext||null,depthChart:c.p.depthChart||null}});
     }
-    if(!fullScale&&sim&&displayed.ready){
+    if(sim&&displayed.ready){
      const research=require('../nfl_candidate_learning').capture(displayed.fixture,(displayed.parlayCandidates||[]).map(c=>({...c,fixture:displayed.fixture})),sim,picks,topPlaysVersion,now,require('../nfl_parlay').eligible);
      nflResearchRows.push(...research.rows);nflResearchCoverage.push({gameId:String(g.game_id),...research.coverage});
     }

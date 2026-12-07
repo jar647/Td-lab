@@ -9,7 +9,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 def due_nfl_targets(directory,now):
     """Include frozen research fixtures, without treating research as public picks."""
     rows=[]
-    for filename,field in [('ledger.json','picks'),('nfl_candidate_learning.json','rows'),('parlay_ticket_learning.json','tickets'),('full_scale_ticket_learning.json','tickets')]:
+    for filename,field in [('ledger.json','picks'),('nfl_candidate_learning.json','rows'),('full_scale_candidate_learning.json','rows'),('parlay_ticket_learning.json','tickets'),('full_scale_ticket_learning.json','tickets')]:
         file=directory/filename
         if not file.exists():continue
         for row in json.loads(file.read_text()).get(field,[]):
