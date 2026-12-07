@@ -22,7 +22,7 @@ function depthContext(r){
 }
 function isReserveQuarterback(r){return r?.pos==='QB'&&!starter(r)&&depthContext(r)?.unit==='reserve'}
 function usage(r){const key=r.pos==='QB'?'PassAttempts':r.pos==='RB'?'Carries':'Targets';return finite(r['recent3'+key])??finite(r['player'+key])??0}
-// Full-league, position-specific ranks from the independently reconciled PBP audit.
+// Full-league, position-specific ranks from the internally reconciled PBP audit.
 const AUDIT_FIELDS={PASS:['pass_yards'],RUSH:['rush_yards'],REC:['rec_yards'],CATCH:['receptions'],RUSHREC:['rush_yards','rec_yards'],TD:['anytime_td'],PTD:['pass_td']};
 function attachDefenseRanks(records,audit,meta){
  const clear=r=>({...r,defenseLeagueRanks:{}});
@@ -58,7 +58,7 @@ function opponentContext(records,record,category){
  if(!total)return null;
  const higher=values.filter(v=>v>value).length,tied=values.filter(v=>v===value).length,rank=1+higher;
  const easeScore=total===1?50:Math.round(100*(values.filter(v=>v<value).length+(tied-1)/2)/(total-1));
- const leagueRank=record.defenseLeagueRanks?.[category];
+ const leagueRank=record.defenseLeagueRanks?.[category]??null;
  const defensiveRankLabel=leagueRank?'Defensive rank #'+leagueRank.rank+'/32'+(leagueRank.tied>1?' (tied)':'')+' vs '+record.pos+' · last '+leagueRank.games+' completed games (1 = fewest allowed)':total>1?'Defensive rank #'+(1+values.filter(v=>v<value).length)+'/'+total+' covered teams'+(tied>1?' (tied)':'')+' vs '+record.pos+' (1 = fewest allowed; not league-wide)':'Defensive rank unavailable';
  return {field,value,rank,total,easeScore,tied,leagueRank,defensiveRankLabel,label:'#'+rank+(tied>1?' (tied)':'')+' of '+total+' feed defenses vs '+record.pos+' by allowance (1 = most allowed)'};
 }
