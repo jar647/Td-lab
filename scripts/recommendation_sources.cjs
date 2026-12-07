@@ -45,6 +45,8 @@ function captureSources(now=Date.now(),overrides={}){
      for(const count of [2,3,4,5]){
       const draft=parlay.generate(candidates,{count,mode:'sgp',gameId:String(g.id),now}),t=learning.nbaDraft(draft,{scope:String(g.id),mode:'same',version,now});
       if(t)ticketRows.push(t);ticketCoverage.push({sport:'NBA',mode:'same',scope:String(g.id),count,captured:!!t});
+      const experiment=require('../parlay_weight_experiments').run(parlay,learning,candidates,{scope:String(g.id),mode:'same',count,version,now});
+      ticketRows.push(...experiment.tickets);ticketCoverage.push(...experiment.coverage);
      }
     }catch(e){ticketCoverage.push({sport:'NBA',scope:String(g.id),error:e.message});}
    }
@@ -65,7 +67,7 @@ function captureSources(now=Date.now(),overrides={}){
   }
   try{
    const parlay=require('../nba_parlay'),learning=require('../parlay_ticket_learning'),version='nba-ticket-'+hash(['nba_parlay.js','nba_game_first.js',...selectionFiles]);
-   for(const count of [2,3,4,5]){const draft=parlay.generate(nbaDraftPool,{count,mode:'cross_game',now}),t=learning.nbaDraft(draft,{scope:nowDay,mode:'across',version,now});if(t)ticketRows.push(t);ticketCoverage.push({sport:'NBA',mode:'across',scope:nowDay,count,captured:!!t});}
+   for(const count of [2,3,4,5]){const draft=parlay.generate(nbaDraftPool,{count,mode:'cross_game',now}),t=learning.nbaDraft(draft,{scope:nowDay,mode:'across',version,now});if(t)ticketRows.push(t);ticketCoverage.push({sport:'NBA',mode:'across',scope:nowDay,count,captured:!!t});const experiment=require('../parlay_weight_experiments').run(parlay,learning,nbaDraftPool,{scope:nowDay,mode:'across',count,version,now});ticketRows.push(...experiment.tickets);ticketCoverage.push(...experiment.coverage);}
   }catch(e){ticketCoverage.push({sport:'NBA',mode:'across',error:e.message});}
   coverage.push({sport:'NBA',status:!fresh(feed.generated_at,now,12)?'stale':'ok',games:games.length,bestPropsCandidates:picks.filter(p=>p.sport==='NBA'&&p.board==='Best Props').length});
   for(const p of picks.filter(p=>p.sport==='NBA'))p.inputs.recommendationMinimum=nbaMinimum(p.market);
