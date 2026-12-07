@@ -21,7 +21,7 @@ function captureSources(now=Date.now(),overrides={}){
  const fullScale=overrides.fullScaleResearch===true;
  if(fullScale&&!['NBA','NFL'].includes(overrides.onlySport))throw Error('Full-scale research must explicitly scope one sport');
  const researchDraws=fullScale?100000:10000;
- const picks=[],coverage=[],researchRows=[],researchCoverage=[],ticketRows=[],ticketCoverage=[];
+ const picks=[],coverage=[],researchRows=[],researchCoverage=[],nflResearchRows=[],nflResearchCoverage=[],ticketRows=[],ticketCoverage=[];
  const attempt=(sport,run)=>{if(overrides.onlySport&&overrides.onlySport!==sport)return;try{run()}catch(e){coverage.push({sport,status:'error',reason:e.message})}};
  attempt('NBA',()=>{
   const matchups=overrides.nbaMatchups||require('../nba_matchup_discovery'),gf=overrides.nbaGameFirst||require('../nba_game_first');
@@ -113,6 +113,10 @@ function captureSources(now=Date.now(),overrides={}){
 
      picks.push({sport:'NFL',board:'Game top plays',gameId:g.game_id,startsAt:g.kickoff_at,playerId:String(c.p.player_id),player:c.p.player,team:c.p.team,opponent:c.p.opp,market:c.market,side:c.side,line:touchdown?null:c.line,score:c.researchScore,scoreKind:'NFL matchup score /100',modelVersion:topPlaysVersion,label:touchdown?c.p.player+' anytime rushing/receiving TD':c.p.player+' '+c.line+'+ '+c.d.label,reason:(c.reasons||[]).join(' '),...(Number.isFinite(c.scenarioRate)?{probability:c.scenarioRate}:{}),inputs:{feed:status.generated_at,games:games.generated_at,category:c.category,rawRank:c.score,weatherRank:c.weatherRank??null,weatherEffects:sim?.weatherEffects??null,rating:c.rating||null,roleLabel:c.roleLabel||null,opponentContext:c.opponentContext||null,depthChart:c.p.depthChart||null}});
     }
+    if(!fullScale&&sim&&displayed.ready){
+     const research=require('../nfl_candidate_learning').capture(displayed.fixture,(displayed.parlayCandidates||[]).map(c=>({...c,fixture:displayed.fixture})),sim,picks,topPlaysVersion,now,require('../nfl_parlay').eligible);
+     nflResearchRows.push(...research.rows);nflResearchCoverage.push({gameId:String(g.game_id),...research.coverage});
+    }
    }catch(error){coverage.push({sport:'NFL',gameId:g.game_id,status:'partial',reason:'Game top plays withheld: '+error.message})}
   }
   try{
@@ -173,7 +177,7 @@ function captureSources(now=Date.now(),overrides={}){
   }
   coverage.push({sport:'UFC',status:'ok',bouts:count});
  });
- return {picks,coverage,researchRows,researchCoverage,ticketRows,ticketCoverage};
+ return {picks,coverage,researchRows,researchCoverage,nflResearchRows,nflResearchCoverage,ticketRows,ticketCoverage};
 }
 function resultSources(){const nba=read('data/nba_games.json'),nfl=read('data/recommendations/nfl_results.json'),history=read('ufc_history_data.json'),schedule=read('ufc_schedule.json');const bouts=new Map();
  for(const p of Object.values(history.fighters||{}))for(const b of p.recent_fights||[])if(/final|complete|post/i.test(b.status||''))bouts.set(String(b.bout_id),b);
