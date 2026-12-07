@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ui=require('./nfl_top_plays_ui.js'),top=require('./nfl_top_plays.js');
 const html=fs.readFileSync('index.html','utf8');
-assert(html.includes('src="./nfl_top_plays_ui.js?v=opponent-defense-rank-v1"'));
+assert(html.includes('src="./nfl_top_plays_ui.js?v=matchup-first-v2"'));
 for(const [rate,text]of [[0,'0.0%'],[.12345,'12.3%'],[1,'100.0%']])assert.equal(ui.simulationPercent(rate),text);
 for(const rate of [null,undefined,'0.8','',NaN,Infinity,-.1,1.01,false])assert.equal(ui.simulationPercent(rate),null,'missing or malformed rates are never displayed as zero');
 assert.match(html,/<button class="chip active" onclick="setMainCategory\('ALL',this\)">TOP PLAYS/);
@@ -25,7 +25,7 @@ function player(id,team='A',pos='RB',extra={}){
   last5GameStats:Array.from({length:5},()=>({rushYards:100,recYards:100,receptions:8,rushTDs:0,recTDs:0})),...extra};
 }
 const records=[player('rb'),player('wr','B','WR'),player('third','A','TE'),
- player('low','B','RB',{playerRushYards:48,playerCarries:5,defRushAttemptsAllowed:10,recent3Carries:5,
+ player('low','B','RB',{playerRushYards:44,playerCarries:5,defRushAttemptsAllowed:10,recent3Carries:5,
   playerTargets:0,playerRecYards:0,playerReceptions:0,defRecYardsAllowed:0,defReceptionsAllowed:0,defTargetsAllowed:0}),
  player('out','A','WR',{availability:'OUT'}),player('other','C','RB',{injuryReportStatus:'ACTIVE',playerTargets:0,playerRecYards:0,playerReceptions:0})];
 function simulation(players){return {markets:players.flatMap(p=>top.defs.filter(d=>d.positions.includes(p.pos)).flatMap(d=>d.steps.map(line=>{const rate=.9-line*.0005;return {id:p.player_id,market:d.key,line,modeledMean:d.key==='receptions'?8:110,scenarioRate:rate,hits:Math.round(rate*10000)}})))}}
