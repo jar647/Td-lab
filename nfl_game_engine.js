@@ -233,6 +233,7 @@ function scoreScriptMargins(context,random){
  return margins;
 }
 function scoreScriptPassDelta(margin,quarter){
+ if(quarter===0||margin===0)return 0;
  // Positive margin means leading. Modest adjustments increase late in games.
  return clamp(-margin*[0,.0025,.0045,.007][quarter],-.12,.12);
 }
