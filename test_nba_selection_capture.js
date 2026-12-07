@@ -202,3 +202,5 @@ const newMinimumCapture=capture({candidates:[{...best[0],playerId:'regular-79',r
 assert.deepEqual(newMinimumCapture.picks.filter(p=>p.board==='Best Props').map(p=>p.playerId),['regular-85']);
 assert(!newMinimumCapture.picks.some(p=>p.board==='Game-first recommendations'&&p.score<80),'Sub-80 simulated research must not be captured');
 assert(newMinimumCapture.picks.filter(p=>p.sport==='NBA'&&p.market!=='first_basket').every(p=>p.inputs.recommendationMinimum===80));
+
+require('./test_parlay_ticket_learning');
