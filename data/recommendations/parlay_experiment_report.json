@@ -1,11 +1,22 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-07T15:50:27.783Z",
+  "generatedAt": "2026-12-07T15:53:37.409Z",
   "mode": "SHADOW_ONLY",
   "automaticPromotion": false,
+  "releaseThresholds": {
+    "settledPairs": 200,
+    "distinctGames": 30,
+    "slates": 30,
+    "changedTickets": 50,
+    "minMatchedCoverage": 0.8,
+    "minDraws": 100000,
+    "relativeBrierGain": 0.03
+  },
   "groups": [
     {
       "key": "[\"NFL\",\"nfl-ticket-dfdc8c98c9ce\",\"beam-a2f179f254f1\",\"same\",2,[10000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
       "challengerSlots": 1,
       "matched": 0,
       "unmatched": 1,
@@ -28,10 +39,24 @@
       "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
-      "status": "RESEARCH_ONLY"
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets",
+          "Insufficient matched complete-slot coverage"
+        ],
+        "promotionAllowed": false
+      }
     },
     {
       "key": "[\"NFL\",\"nfl-ticket-dfdc8c98c9ce\",\"beam-a2f179f254f1\",\"same\",3,[10000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
       "challengerSlots": 1,
       "matched": 0,
       "unmatched": 1,
@@ -54,10 +79,24 @@
       "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
-      "status": "RESEARCH_ONLY"
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets",
+          "Insufficient matched complete-slot coverage"
+        ],
+        "promotionAllowed": false
+      }
     },
     {
       "key": "[\"NFL\",\"nfl-ticket-dfdc8c98c9ce\",\"beam-a2f179f254f1\",\"same\",4,[10000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
       "challengerSlots": 1,
       "matched": 0,
       "unmatched": 1,
@@ -80,10 +119,24 @@
       "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
-      "status": "RESEARCH_ONLY"
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets",
+          "Insufficient matched complete-slot coverage"
+        ],
+        "promotionAllowed": false
+      }
     },
     {
       "key": "[\"NFL\",\"nfl-ticket-dfdc8c98c9ce\",\"beam-a2f179f254f1\",\"same\",5,[10000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
       "challengerSlots": 1,
       "matched": 0,
       "unmatched": 1,
@@ -106,10 +159,24 @@
       "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
-      "status": "RESEARCH_ONLY"
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets",
+          "Insufficient matched complete-slot coverage"
+        ],
+        "promotionAllowed": false
+      }
     },
     {
       "key": "[\"NBA\",\"nba-ticket-73cb62745194\",\"a\",\"same\",2,[1000]]",
+      "controlSlots": 2,
+      "distinctGames": 0,
       "challengerSlots": 2,
       "matched": 2,
       "unmatched": 0,
@@ -132,10 +199,23 @@
       "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
-      "status": "RESEARCH_ONLY"
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
     },
     {
       "key": "[\"NBA\",\"nba-ticket-73cb62745194\",\"b\",\"same\",2,[1000]]",
+      "controlSlots": 2,
+      "distinctGames": 0,
       "challengerSlots": 2,
       "matched": 2,
       "unmatched": 0,
@@ -158,10 +238,23 @@
       "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
-      "status": "RESEARCH_ONLY"
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
     },
     {
       "key": "[\"NBA\",\"nba-ticket-73cb62745194\",\"a\",\"same\",3,[1000]]",
+      "controlSlots": 2,
+      "distinctGames": 0,
       "challengerSlots": 2,
       "matched": 2,
       "unmatched": 0,
@@ -184,10 +277,23 @@
       "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
-      "status": "RESEARCH_ONLY"
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
     },
     {
       "key": "[\"NBA\",\"nba-ticket-73cb62745194\",\"b\",\"same\",3,[1000]]",
+      "controlSlots": 2,
+      "distinctGames": 0,
       "challengerSlots": 2,
       "matched": 2,
       "unmatched": 0,
@@ -210,10 +316,23 @@
       "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
-      "status": "RESEARCH_ONLY"
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
     },
     {
       "key": "[\"NBA\",\"nba-ticket-73cb62745194\",\"a\",\"across\",2,[1000,1000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
       "challengerSlots": 1,
       "matched": 1,
       "unmatched": 0,
@@ -236,10 +355,23 @@
       "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
-      "status": "RESEARCH_ONLY"
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
     },
     {
       "key": "[\"NBA\",\"nba-ticket-73cb62745194\",\"b\",\"across\",2,[1000,1000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
       "challengerSlots": 1,
       "matched": 1,
       "unmatched": 0,
@@ -262,10 +394,23 @@
       "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
-      "status": "RESEARCH_ONLY"
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
     },
     {
       "key": "[\"NBA\",\"nba-ticket-73cb62745194\",\"a\",\"across\",3,[1000,1000,1000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
       "challengerSlots": 1,
       "matched": 1,
       "unmatched": 0,
@@ -288,10 +433,23 @@
       "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
-      "status": "RESEARCH_ONLY"
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
     },
     {
       "key": "[\"NBA\",\"nba-ticket-73cb62745194\",\"b\",\"across\",3,[1000,1000,1000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
       "challengerSlots": 1,
       "matched": 1,
       "unmatched": 0,
@@ -314,10 +472,23 @@
       "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
-      "status": "RESEARCH_ONLY"
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
     },
     {
       "key": "[\"NBA\",\"nba-ticket-73cb62745194\",\"a\",\"across\",4,[1000,1000,1000,1000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
       "challengerSlots": 1,
       "matched": 1,
       "unmatched": 0,
@@ -340,10 +511,23 @@
       "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
-      "status": "RESEARCH_ONLY"
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
     },
     {
       "key": "[\"NBA\",\"nba-ticket-73cb62745194\",\"b\",\"across\",4,[1000,1000,1000,1000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
       "challengerSlots": 1,
       "matched": 1,
       "unmatched": 0,
@@ -366,13 +550,24 @@
       "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
-      "status": "RESEARCH_ONLY"
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
     }
   ],
   "limits": [
     "Matched exact capture timestamp, sport, model family, scope, mode, leg count and draw-count signature. Older unmatched tickets excluded from paired results.",
     "All-win frequency measures selection outcome, Brier and log loss measure forecast quality on each algorithm’s own selected tickets. Neither establishes betting value.",
     "Pushes are non-wins; voids and unresolved tickets excluded. Slate-block intervals require at least 20 settled dates and remain exploratory.",
-    "Only complete challenger slots are represented here; inspect ticket coverage for attempted and incomplete drafts. No automatic promotion."
+    "Only complete slots are represented in matching coverage; inspect ticket coverage for attempted and incomplete drafts. Release gate requires 100k draws, sufficient matched evidence, and independent future holdout before manual approval. No automatic promotion."
   ]
 }
