@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const dir=path.resolve(__dirname,'../data/recommendations');
+const {activePicks}=require('../recommendation_ledger');
+const {learn}=require('../continuous_learning');
+const read=name=>JSON.parse(fs.readFileSync(path.join(dir,name),'utf8'));
+const stateFile=path.join(dir,'learning_state.json');
+const {state,report}=learn(activePicks(read('ledger.json').picks),fs.existsSync(stateFile)?read('learning_state.json'):null,Date.now());
+for(const [name,value] of [['learning_state.json',state],['learning_report.json',report]]) {
+  const target=path.join(dir,name),tmp=target+'.tmp';
+  fs.writeFileSync(tmp,JSON.stringify(value,null,2)+'\n');fs.renameSync(tmp,target);
+}
+console.log('Learning report:',JSON.stringify(report.sports.map(s=>({sport:s.sport,tracked:s.tracked,probabilitySample:s.probabilitySample}))));
