@@ -70,4 +70,4 @@ function buildModule(baseline,goal){
  }
  return {search,WEIGHTS,WIDTH};
 }
-module.exports=buildModule(require('./nfl_parlay'),require('./nfl_goal1'));
+(function(root){const common=typeof module==='object'&&module.exports;const api=buildModule(common?require('./nfl_parlay'):root.PropShopNFLParlay,common?require('./nfl_goal1'):root.PropVaultGoal1);if(common)module.exports=api;root.PropShopNFLParlayShadow=api;})(typeof globalThis!=='undefined'?globalThis:this);

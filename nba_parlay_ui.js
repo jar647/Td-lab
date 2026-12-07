@@ -25,6 +25,7 @@
   c.market,c.side,c.line,score(c),c.matchupRating?.score,c.eligible,c.status,c.parlayEligible,c.reviewRequired,c.outcomeSetId,c.inputTimes,c.roleEvidence,c.linePolicy,c.availabilitySensitivity,
   c.selectedLineEvidence,Array.isArray(c.samples)?c.samples.length:null,hash(c.samples)]);
  const poolSignature=payload=>JSON.stringify([payload.signature??null,payload.candidates.map(c=>[String(c.key||''),fingerprint(c)]).sort((a,b)=>a[0].localeCompare(b[0]))]);
+ const provisionalWeights=Object.freeze({simulation:.50,matchup:.20,stability:.15,consistency:.05,reliability:.10});
  const complete=result=>result?.available===true&&result.status!=='PASS'&&Number.isFinite(result.jointFrequency);
 
  function create(options){
@@ -151,14 +152,18 @@
     applyPool(payload);if(payload.ready===false){pending=false;selection=null;message=payload.reason||'Fresh game, injury and roster sources are required before generating an NBA draft.';render();return []}
     const fixtures=games();if(!fixtures.some(g=>g.id===game))game=fixtures[0]?.id||'';
     const settings={count,mode,gameId:mode==='sgp'?game:undefined,now:now()};
-    let result=options.search?await options.search(pool,settings):parlay.generate(pool,settings);
+    const experimental=options.provisional===true&&count>=2&&count<=5&&mode!=='multi_game';
+    const run=config=>options.search?options.search(pool,config):parlay.generate(pool,config);
+    let result=await run(experimental?{...settings,weights:provisionalWeights}:settings);
+    let algorithm=experimental?'nba-weights-a-provisional-v1':'baseline';
+    if(experimental&&(!complete(result)||!draftEligible(result?.legs)||result.legs.length!==count||!Object.keys(provisionalWeights).every(k=>result.objective?.weights?.[k]===provisionalWeights[k]))){result=await run(settings);algorithm='baseline';}
     if(destroyed||id!==operation)return [];
     // A cached worker must never be able to render duplicate players.
-    if(!draftEligible(result?.legs))result=parlay.generate(pool,settings);
+    if(!draftEligible(result?.legs)){result=parlay.generate(pool,settings);algorithm='baseline';}
     if(!draftEligible(result?.legs)){pending=false;clearDraft('Draft violated player uniqueness or the 50–60% hit-frequency range. Reload the NBA page and generate again.');render();return [];}
-    selection=result;
+    selection={...result,algorithm};
     draft=Array.isArray(selection?.legs)?selection.legs.map(c=>({...c,baseLine:c.line})):[];pending=false;edits++;
-    message=draft.length!==count||!complete(selection)?selection?.reason||payload.reason||'A complete supported NBA ticket is unavailable. No filler legs were added.':'Draft ready. Enter the exact lines your book actually offers.';render();return draft;
+    message=draft.length!==count||!complete(selection)?selection?.reason||payload.reason||'A complete supported NBA ticket is unavailable. No filler legs were added.':(algorithm==='baseline'?'Original generator. ':'Provisional weighted generator (not performance-validated). ')+'Draft ready. Enter the exact lines your book actually offers.';render();return draft;
    }catch(_){if(destroyed||id!==operation)return [];pending=false;clearDraft('Current NBA research could not be loaded. No ticket was generated.');render();return []}
   }
   function setQuote(key,values){
