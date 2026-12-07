@@ -2,7 +2,7 @@
 (function(root,factory){const common=typeof module==='object'&&module.exports;const api=factory(common?require('./nfl_parlay_shadow'):root.PropShopNFLParlayShadow,common?require('./nfl_parlay_optimizer'):root.PropShopNFLParlayOptimizer);if(common)module.exports=api;root.PropShopNFLParlayProvisional=api;})(typeof globalThis!=='undefined'?globalThis:this,function provisionalModule(shadow,baseline){
  const id=c=>String(c.fixture?.game_id??c.fixture?.id??''),person=c=>String(c.p?.player_id??'');
  function select(candidates,offers,simulations,options){
-  const fallback=(fallbackReason=null)=>({...baseline.optimize(candidates,offers,simulations,options),algorithm:'baseline',fallbackReason});
+  const fallback=(fallbackReason=null)=>({...baseline.optimize(candidates,offers,simulations,{...options,onePlayer:options?.research===true}),algorithm:'baseline',fallbackReason});
   if(!options?.provisional||!options.research||!Number.isInteger(options.count)||options.count<2||options.count>10||!Array.isArray(candidates)||!Array.isArray(offers)||offers.length!==candidates.length||new Set(candidates.map(c=>c.key)).size!==candidates.length)return fallback(options?.provisional&&options?.research?'Weighted search requires complete eligible input coverage.':null);
   try{
    const draft=shadow.search(candidates,simulations,options);

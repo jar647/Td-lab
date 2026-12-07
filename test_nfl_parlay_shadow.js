@@ -33,3 +33,19 @@ console.log('NFL shadow combination search tests passed');
  const limited=adapter.select(cs.slice(0,7),offers.slice(0,7),longSims,{...opts,count:10,research:true,provisional:true});assert.equal(limited.algorithm,'baseline');assert.match(limited.fallbackReason,/7 compatible distinct-player legs of 10/);
  assert.equal(search(cs,longSims,{...opts,count:11}).requested,0);
 }
+
+// A fallback must not bypass the same distinct-player rule as the weighted search.
+{
+ const adapter=require('./nfl_parlay_provisional'),optimizer=require('./nfl_parlay_optimizer');
+ const original=[a,b].flatMap(x=>[{...x,key:x.p.player_id+'-catch'},{...x,key:x.p.player_id+'-yards',market:'recYards',line:30}]);
+ const allRows=original.map(c=>({id:c.p.player_id,market:c.market,values:Array.from({length:1000},(_,i)=>i<600?c.line:0),outcomeSetId:'duplicates'}));
+ const batches=new Map([['g',{count:1000,outcomeSetId:'duplicates',playerOutcomes:allRows}]]),offers=original.map(c=>({id:c.key,candidateKey:c.key,line:c.line-.5}));
+ const config={...opts,count:4,research:true};
+ assert.equal(optimizer.optimize(original,offers,batches,config).legs.length,4,'legacy baseline can repeat a player across markets');
+ for(const provisional of [true,false]){const result=adapter.select(original,offers,batches,{...config,provisional});assert.equal(result.available,false);assert.equal(result.legs.length,0);assert.match(result.reason,/distinct qualifying players/);}
+ const expanded=[...original,...['d','e'].map(id=>({...create(id,80),key:id}))];
+ const expandedBatches=new Map([['g',{count:1000,outcomeSetId:'duplicates',playerOutcomes:[...allRows,...expanded.slice(4).map(c=>({id:c.p.player_id,market:c.market,values:arr(i=>i<600),outcomeSetId:'duplicates'}))]}]]);
+ const expandedOffers=expanded.map(c=>({id:c.key,candidateKey:c.key,line:c.line-.5}));
+ const fallback=adapter.select(expanded,expandedOffers,expandedBatches,{...config,provisional:false});assert.equal(fallback.available,true);assert.equal(new Set(fallback.legs.map(c=>c.p.player_id)).size,4);
+ const manuallyPriced=optimizer.optimize(original,offers.map(o=>({...o,odds:-110})),batches,{...config,research:false,onePlayer:true});assert.equal(manuallyPriced.legs.length,4,'manual book comparison unchanged');
+}
