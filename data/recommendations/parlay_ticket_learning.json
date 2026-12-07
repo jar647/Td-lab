@@ -1,0 +1,947 @@
+{
+  "schema": 1,
+  "tickets": [
+    {
+      "id": "[\"NBA\",\"same\",\"401937105\",\"nba-ticket-73cb62745194\",2,[1000]]",
+      "sport": "NBA",
+      "mode": "same",
+      "scope": "401937105",
+      "version": "nba-ticket-73cb62745194",
+      "day": "2026-12-07",
+      "capturedAt": "2026-12-07T15:38:30.581Z",
+      "startsAt": "2026-12-08T01:00:00.000Z",
+      "legCount": 2,
+      "legs": [
+        {
+          "gameId": "401937105",
+          "playerId": "3064514",
+          "player": "Julius Randle",
+          "team": "Brooklyn Nets",
+          "market": "assists",
+          "side": "over",
+          "line": 3.5,
+          "score": 98,
+          "probability": 0.516,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937105|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "401937105",
+          "playerId": "4397189",
+          "player": "Jalen Smith",
+          "team": "Chicago Bulls",
+          "market": "pra",
+          "side": "over",
+          "line": 24.5,
+          "score": 89,
+          "probability": 0.592,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937105|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "gameId": "401937105",
+          "legs": 2,
+          "count": 1000,
+          "allWinCount": 312,
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937105|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00"
+        }
+      ],
+      "jointProbability": 0.312,
+      "independentProbability": 0.30547199999999997,
+      "weights": {
+        "simulation": 0.4,
+        "matchup": 0.3,
+        "stability": 0.15,
+        "consistency": 0.1,
+        "reliability": 0.05
+      },
+      "assumesIndependentGames": false,
+      "outcome": {
+        "status": "pending",
+        "checkedAt": "2026-12-07T15:38:53.719Z"
+      }
+    },
+    {
+      "id": "[\"NBA\",\"same\",\"401937105\",\"nba-ticket-73cb62745194\",3,[1000]]",
+      "sport": "NBA",
+      "mode": "same",
+      "scope": "401937105",
+      "version": "nba-ticket-73cb62745194",
+      "day": "2026-12-07",
+      "capturedAt": "2026-12-07T15:38:30.581Z",
+      "startsAt": "2026-12-08T01:00:00.000Z",
+      "legCount": 3,
+      "legs": [
+        {
+          "gameId": "401937105",
+          "playerId": "3064514",
+          "player": "Julius Randle",
+          "team": "Brooklyn Nets",
+          "market": "assists",
+          "side": "over",
+          "line": 3.5,
+          "score": 98,
+          "probability": 0.516,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937105|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "401937105",
+          "playerId": "4397189",
+          "player": "Jalen Smith",
+          "team": "Chicago Bulls",
+          "market": "pra",
+          "side": "over",
+          "line": 24.5,
+          "score": 89,
+          "probability": 0.592,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937105|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "401937105",
+          "playerId": "4711294",
+          "player": "Matas Buzelis",
+          "team": "Chicago Bulls",
+          "market": "rebounds",
+          "side": "over",
+          "line": 4.5,
+          "score": 84,
+          "probability": 0.529,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937105|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "gameId": "401937105",
+          "legs": 3,
+          "count": 1000,
+          "allWinCount": 164,
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937105|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00"
+        }
+      ],
+      "jointProbability": 0.164,
+      "independentProbability": 0.161594688,
+      "weights": {
+        "simulation": 0.4,
+        "matchup": 0.3,
+        "stability": 0.15,
+        "consistency": 0.1,
+        "reliability": 0.05
+      },
+      "assumesIndependentGames": false,
+      "outcome": {
+        "status": "pending",
+        "checkedAt": "2026-12-07T15:38:53.719Z"
+      }
+    },
+    {
+      "id": "[\"NBA\",\"same\",\"401937106\",\"nba-ticket-73cb62745194\",2,[1000]]",
+      "sport": "NBA",
+      "mode": "same",
+      "scope": "401937106",
+      "version": "nba-ticket-73cb62745194",
+      "day": "2026-12-07",
+      "capturedAt": "2026-12-07T15:38:30.581Z",
+      "startsAt": "2026-12-08T01:00:00.000Z",
+      "legCount": 2,
+      "legs": [
+        {
+          "gameId": "401937106",
+          "playerId": "4395628",
+          "player": "Zion Williamson",
+          "team": "New Orleans Pelicans",
+          "market": "points",
+          "side": "over",
+          "line": 19.5,
+          "score": 96,
+          "probability": 0.6,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937106|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "401937106",
+          "playerId": "4397688",
+          "player": "Trey Murphy III",
+          "team": "New Orleans Pelicans",
+          "market": "points_assists",
+          "side": "over",
+          "line": 19.5,
+          "score": 89,
+          "probability": 0.571,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937106|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "gameId": "401937106",
+          "legs": 2,
+          "count": 1000,
+          "allWinCount": 332,
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937106|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00"
+        }
+      ],
+      "jointProbability": 0.332,
+      "independentProbability": 0.34259999999999996,
+      "weights": {
+        "simulation": 0.4,
+        "matchup": 0.3,
+        "stability": 0.15,
+        "consistency": 0.1,
+        "reliability": 0.05
+      },
+      "assumesIndependentGames": false,
+      "outcome": {
+        "status": "pending",
+        "checkedAt": "2026-12-07T15:38:53.719Z"
+      }
+    },
+    {
+      "id": "[\"NBA\",\"same\",\"401937106\",\"nba-ticket-73cb62745194\",3,[1000]]",
+      "sport": "NBA",
+      "mode": "same",
+      "scope": "401937106",
+      "version": "nba-ticket-73cb62745194",
+      "day": "2026-12-07",
+      "capturedAt": "2026-12-07T15:38:30.581Z",
+      "startsAt": "2026-12-08T01:00:00.000Z",
+      "legCount": 3,
+      "legs": [
+        {
+          "gameId": "401937106",
+          "playerId": "4395628",
+          "player": "Zion Williamson",
+          "team": "New Orleans Pelicans",
+          "market": "points",
+          "side": "over",
+          "line": 19.5,
+          "score": 96,
+          "probability": 0.6,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937106|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "401937106",
+          "playerId": "4397688",
+          "player": "Trey Murphy III",
+          "team": "New Orleans Pelicans",
+          "market": "pra",
+          "side": "over",
+          "line": 24.5,
+          "score": 89,
+          "probability": 0.575,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937106|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "401937106",
+          "playerId": "4277813",
+          "player": "Herbert Jones",
+          "team": "New Orleans Pelicans",
+          "market": "assists",
+          "side": "over",
+          "line": 2.5,
+          "score": 82,
+          "probability": 0.56,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937106|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "gameId": "401937106",
+          "legs": 3,
+          "count": 1000,
+          "allWinCount": 202,
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937106|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00"
+        }
+      ],
+      "jointProbability": 0.202,
+      "independentProbability": 0.1932,
+      "weights": {
+        "simulation": 0.4,
+        "matchup": 0.3,
+        "stability": 0.15,
+        "consistency": 0.1,
+        "reliability": 0.05
+      },
+      "assumesIndependentGames": false,
+      "outcome": {
+        "status": "pending",
+        "checkedAt": "2026-12-07T15:38:53.719Z"
+      }
+    },
+    {
+      "id": "[\"NBA\",\"across\",\"2026-12-07\",\"nba-ticket-73cb62745194\",2,[1000,1000]]",
+      "sport": "NBA",
+      "mode": "across",
+      "scope": "2026-12-07",
+      "version": "nba-ticket-73cb62745194",
+      "day": "2026-12-07",
+      "capturedAt": "2026-12-07T15:38:30.581Z",
+      "startsAt": "2026-12-08T01:00:00.000Z",
+      "legCount": 2,
+      "legs": [
+        {
+          "gameId": "401937106",
+          "playerId": "4395628",
+          "player": "Zion Williamson",
+          "team": "New Orleans Pelicans",
+          "market": "points",
+          "side": "over",
+          "line": 19.5,
+          "score": 96,
+          "probability": 0.6,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937106|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "401937105",
+          "playerId": "3064514",
+          "player": "Julius Randle",
+          "team": "Brooklyn Nets",
+          "market": "assists",
+          "side": "over",
+          "line": 3.5,
+          "score": 98,
+          "probability": 0.516,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937105|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "gameId": "401937106",
+          "legs": 1,
+          "count": 1000,
+          "allWinCount": 600,
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937106|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00"
+        },
+        {
+          "gameId": "401937105",
+          "legs": 1,
+          "count": 1000,
+          "allWinCount": 516,
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937105|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00"
+        }
+      ],
+      "jointProbability": 0.3096,
+      "independentProbability": 0.3096,
+      "weights": {
+        "simulation": 0.4,
+        "matchup": 0.3,
+        "stability": 0.15,
+        "consistency": 0.1,
+        "reliability": 0.05
+      },
+      "assumesIndependentGames": true,
+      "outcome": {
+        "status": "pending",
+        "checkedAt": "2026-12-07T15:38:53.719Z"
+      }
+    },
+    {
+      "id": "[\"NBA\",\"across\",\"2026-12-07\",\"nba-ticket-73cb62745194\",3,[1000,1000,1000]]",
+      "sport": "NBA",
+      "mode": "across",
+      "scope": "2026-12-07",
+      "version": "nba-ticket-73cb62745194",
+      "day": "2026-12-07",
+      "capturedAt": "2026-12-07T15:38:30.581Z",
+      "startsAt": "2026-12-08T00:00:00.000Z",
+      "legCount": 3,
+      "legs": [
+        {
+          "gameId": "401937106",
+          "playerId": "4395628",
+          "player": "Zion Williamson",
+          "team": "New Orleans Pelicans",
+          "market": "points",
+          "side": "over",
+          "line": 19.5,
+          "score": 96,
+          "probability": 0.6,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937106|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "401937105",
+          "playerId": "3064514",
+          "player": "Julius Randle",
+          "team": "Brooklyn Nets",
+          "market": "assists",
+          "side": "over",
+          "line": 3.5,
+          "score": 98,
+          "probability": 0.516,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937105|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "401937103",
+          "playerId": "4278053",
+          "player": "Davion Mitchell",
+          "team": "Miami Heat",
+          "market": "points_assists",
+          "side": "over",
+          "line": 24.5,
+          "score": 84,
+          "probability": 0.582,
+          "startsAt": "2026-12-08T00:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937103|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "gameId": "401937106",
+          "legs": 1,
+          "count": 1000,
+          "allWinCount": 600,
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937106|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00"
+        },
+        {
+          "gameId": "401937105",
+          "legs": 1,
+          "count": 1000,
+          "allWinCount": 516,
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937105|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00"
+        },
+        {
+          "gameId": "401937103",
+          "legs": 1,
+          "count": 1000,
+          "allWinCount": 582,
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937103|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00"
+        }
+      ],
+      "jointProbability": 0.1801872,
+      "independentProbability": 0.1801872,
+      "weights": {
+        "simulation": 0.4,
+        "matchup": 0.3,
+        "stability": 0.15,
+        "consistency": 0.1,
+        "reliability": 0.05
+      },
+      "assumesIndependentGames": true,
+      "outcome": {
+        "status": "pending",
+        "checkedAt": "2026-12-07T15:38:53.719Z"
+      }
+    },
+    {
+      "id": "[\"NBA\",\"across\",\"2026-12-07\",\"nba-ticket-73cb62745194\",4,[1000,1000,1000,1000]]",
+      "sport": "NBA",
+      "mode": "across",
+      "scope": "2026-12-07",
+      "version": "nba-ticket-73cb62745194",
+      "day": "2026-12-07",
+      "capturedAt": "2026-12-07T15:38:30.581Z",
+      "startsAt": "2026-12-08T00:00:00.000Z",
+      "legCount": 4,
+      "legs": [
+        {
+          "gameId": "401937106",
+          "playerId": "4395628",
+          "player": "Zion Williamson",
+          "team": "New Orleans Pelicans",
+          "market": "points",
+          "side": "over",
+          "line": 19.5,
+          "score": 96,
+          "probability": 0.6,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937106|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "401937105",
+          "playerId": "3064514",
+          "player": "Julius Randle",
+          "team": "Brooklyn Nets",
+          "market": "assists",
+          "side": "over",
+          "line": 3.5,
+          "score": 98,
+          "probability": 0.516,
+          "startsAt": "2026-12-08T01:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937105|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "401937103",
+          "playerId": "4278053",
+          "player": "Davion Mitchell",
+          "team": "Miami Heat",
+          "market": "points_assists",
+          "side": "over",
+          "line": 24.5,
+          "score": 84,
+          "probability": 0.582,
+          "startsAt": "2026-12-08T00:00Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937103|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "401937104",
+          "playerId": "3135045",
+          "player": "Grayson Allen",
+          "team": "Charlotte Hornets",
+          "market": "assists",
+          "side": "over",
+          "line": 3.5,
+          "score": 91,
+          "probability": 0.558,
+          "startsAt": "2026-12-08T00:30Z",
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937104|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00",
+          "outcome": {
+            "status": "pending"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "gameId": "401937106",
+          "legs": 1,
+          "count": 1000,
+          "allWinCount": 600,
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937106|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00"
+        },
+        {
+          "gameId": "401937105",
+          "legs": 1,
+          "count": 1000,
+          "allWinCount": 516,
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937105|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00"
+        },
+        {
+          "gameId": "401937103",
+          "legs": 1,
+          "count": 1000,
+          "allWinCount": 582,
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937103|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00"
+        },
+        {
+          "gameId": "401937104",
+          "legs": 1,
+          "count": 1000,
+          "allWinCount": 558,
+          "outcomeSetId": "nba-possession-audit-v11-rebound-possession-workload-v1|401937104|1796657910581|1000|6472026|{\"games\":\"2026-12-07T13:07:12.050972+00:00\",\"injuries\":\"2026-12-07T11:25:52.891793+00:00\",\"rosters\":\"2026-12-07T13:07:14.544768+00:00\"}|2026-12-07T11:25:52.964816+00:00"
+        }
+      ],
+      "jointProbability": 0.1005444576,
+      "independentProbability": 0.1005444576,
+      "weights": {
+        "simulation": 0.4,
+        "matchup": 0.3,
+        "stability": 0.15,
+        "consistency": 0.1,
+        "reliability": 0.05
+      },
+      "assumesIndependentGames": true,
+      "outcome": {
+        "status": "pending",
+        "checkedAt": "2026-12-07T15:38:53.719Z"
+      }
+    },
+    {
+      "id": "[\"NFL\",\"same\",\"2026_13_DAL_SEA\",\"nfl-ticket-dfdc8c98c9ce\",2,[10000]]",
+      "sport": "NFL",
+      "mode": "same",
+      "scope": "2026_13_DAL_SEA",
+      "version": "nfl-ticket-dfdc8c98c9ce",
+      "day": "2026-12-07",
+      "capturedAt": "2026-12-07T15:38:30.581Z",
+      "startsAt": "2026-12-08T01:15:00.000Z",
+      "legCount": 2,
+      "legs": [
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "playerId": "00-0036358",
+          "player": "CeeDee Lamb",
+          "team": "DAL",
+          "market": "receptions",
+          "side": "at_least",
+          "line": 7,
+          "score": 100,
+          "probability": 0.6844,
+          "startsAt": "2026-12-08T01:15:00+00:00",
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "playerId": "00-0038543",
+          "player": "Jaxon Smith-Njigba",
+          "team": "SEA",
+          "market": "receptions",
+          "side": "at_least",
+          "line": 7,
+          "score": 100,
+          "probability": 0.6213,
+          "startsAt": "2026-12-08T01:15:00+00:00",
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05",
+          "outcome": {
+            "status": "pending"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "legs": 2,
+          "count": 10000,
+          "allWinCount": 4333,
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05"
+        }
+      ],
+      "jointProbability": 0.4333,
+      "independentProbability": 0.42521771999999997,
+      "weights": null,
+      "assumesIndependentGames": false,
+      "outcome": {
+        "status": "pending",
+        "checkedAt": "2026-12-07T15:38:53.719Z"
+      }
+    },
+    {
+      "id": "[\"NFL\",\"same\",\"2026_13_DAL_SEA\",\"nfl-ticket-dfdc8c98c9ce\",3,[10000]]",
+      "sport": "NFL",
+      "mode": "same",
+      "scope": "2026_13_DAL_SEA",
+      "version": "nfl-ticket-dfdc8c98c9ce",
+      "day": "2026-12-07",
+      "capturedAt": "2026-12-07T15:38:30.581Z",
+      "startsAt": "2026-12-08T01:15:00.000Z",
+      "legCount": 3,
+      "legs": [
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "playerId": "00-0036358",
+          "player": "CeeDee Lamb",
+          "team": "DAL",
+          "market": "receptions",
+          "side": "at_least",
+          "line": 7,
+          "score": 100,
+          "probability": 0.6844,
+          "startsAt": "2026-12-08T01:15:00+00:00",
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "playerId": "00-0038543",
+          "player": "Jaxon Smith-Njigba",
+          "team": "SEA",
+          "market": "receptions",
+          "side": "at_least",
+          "line": 7,
+          "score": 100,
+          "probability": 0.6213,
+          "startsAt": "2026-12-08T01:15:00+00:00",
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "playerId": "00-0038543",
+          "player": "Jaxon Smith-Njigba",
+          "team": "SEA",
+          "market": "recYards",
+          "side": "at_least",
+          "line": 100,
+          "score": 100,
+          "probability": 0.6775,
+          "startsAt": "2026-12-08T01:15:00+00:00",
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05",
+          "outcome": {
+            "status": "pending"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "legs": 3,
+          "count": 10000,
+          "allWinCount": 3978,
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05"
+        }
+      ],
+      "jointProbability": 0.3978,
+      "independentProbability": 0.2880850053,
+      "weights": null,
+      "assumesIndependentGames": false,
+      "outcome": {
+        "status": "pending",
+        "checkedAt": "2026-12-07T15:38:53.719Z"
+      }
+    },
+    {
+      "id": "[\"NFL\",\"same\",\"2026_13_DAL_SEA\",\"nfl-ticket-dfdc8c98c9ce\",4,[10000]]",
+      "sport": "NFL",
+      "mode": "same",
+      "scope": "2026_13_DAL_SEA",
+      "version": "nfl-ticket-dfdc8c98c9ce",
+      "day": "2026-12-07",
+      "capturedAt": "2026-12-07T15:38:30.581Z",
+      "startsAt": "2026-12-08T01:15:00.000Z",
+      "legCount": 4,
+      "legs": [
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "playerId": "00-0036358",
+          "player": "CeeDee Lamb",
+          "team": "DAL",
+          "market": "receptions",
+          "side": "at_least",
+          "line": 7,
+          "score": 100,
+          "probability": 0.6844,
+          "startsAt": "2026-12-08T01:15:00+00:00",
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "playerId": "00-0038543",
+          "player": "Jaxon Smith-Njigba",
+          "team": "SEA",
+          "market": "receptions",
+          "side": "at_least",
+          "line": 7,
+          "score": 100,
+          "probability": 0.6213,
+          "startsAt": "2026-12-08T01:15:00+00:00",
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "playerId": "00-0038543",
+          "player": "Jaxon Smith-Njigba",
+          "team": "SEA",
+          "market": "recYards",
+          "side": "at_least",
+          "line": 100,
+          "score": 100,
+          "probability": 0.6775,
+          "startsAt": "2026-12-08T01:15:00+00:00",
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "playerId": "00-0036358",
+          "player": "CeeDee Lamb",
+          "team": "DAL",
+          "market": "recYards",
+          "side": "at_least",
+          "line": 70,
+          "score": 100,
+          "probability": 0.7067,
+          "startsAt": "2026-12-08T01:15:00+00:00",
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05",
+          "outcome": {
+            "status": "pending"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "legs": 4,
+          "count": 10000,
+          "allWinCount": 3637,
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05"
+        }
+      ],
+      "jointProbability": 0.3637,
+      "independentProbability": 0.20358967324550997,
+      "weights": null,
+      "assumesIndependentGames": false,
+      "outcome": {
+        "status": "pending",
+        "checkedAt": "2026-12-07T15:38:53.719Z"
+      }
+    },
+    {
+      "id": "[\"NFL\",\"same\",\"2026_13_DAL_SEA\",\"nfl-ticket-dfdc8c98c9ce\",5,[10000]]",
+      "sport": "NFL",
+      "mode": "same",
+      "scope": "2026_13_DAL_SEA",
+      "version": "nfl-ticket-dfdc8c98c9ce",
+      "day": "2026-12-07",
+      "capturedAt": "2026-12-07T15:38:30.581Z",
+      "startsAt": "2026-12-08T01:15:00.000Z",
+      "legCount": 5,
+      "legs": [
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "playerId": "00-0036358",
+          "player": "CeeDee Lamb",
+          "team": "DAL",
+          "market": "receptions",
+          "side": "at_least",
+          "line": 7,
+          "score": 100,
+          "probability": 0.6844,
+          "startsAt": "2026-12-08T01:15:00+00:00",
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "playerId": "00-0038543",
+          "player": "Jaxon Smith-Njigba",
+          "team": "SEA",
+          "market": "receptions",
+          "side": "at_least",
+          "line": 7,
+          "score": 100,
+          "probability": 0.6213,
+          "startsAt": "2026-12-08T01:15:00+00:00",
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "playerId": "00-0038543",
+          "player": "Jaxon Smith-Njigba",
+          "team": "SEA",
+          "market": "recYards",
+          "side": "at_least",
+          "line": 100,
+          "score": 100,
+          "probability": 0.6775,
+          "startsAt": "2026-12-08T01:15:00+00:00",
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "playerId": "00-0036358",
+          "player": "CeeDee Lamb",
+          "team": "DAL",
+          "market": "recYards",
+          "side": "at_least",
+          "line": 70,
+          "score": 100,
+          "probability": 0.7067,
+          "startsAt": "2026-12-08T01:15:00+00:00",
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05",
+          "outcome": {
+            "status": "pending"
+          }
+        },
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "playerId": "00-0037247",
+          "player": "George Pickens",
+          "team": "DAL",
+          "market": "receptions",
+          "side": "at_least",
+          "line": 5,
+          "score": 96,
+          "probability": 0.6648,
+          "startsAt": "2026-12-08T01:15:00+00:00",
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05",
+          "outcome": {
+            "status": "pending"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "gameId": "2026_13_DAL_SEA",
+          "legs": 5,
+          "count": 10000,
+          "allWinCount": 2534,
+          "outcomeSetId": "game-first-volume-v5-counts-catch|982451653|10000|623d2b05"
+        }
+      ],
+      "jointProbability": 0.2534,
+      "independentProbability": 0.13534641477361503,
+      "weights": null,
+      "assumesIndependentGames": false,
+      "outcome": {
+        "status": "pending",
+        "checkedAt": "2026-12-07T15:38:53.719Z"
+      }
+    }
+  ]
+}
