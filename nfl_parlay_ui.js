@@ -169,7 +169,7 @@
     const fresh=state();if(!fresh.ready||fresh.signature!==source){stop('The player or game sources changed. Recheck your book options.');return}
     if(!result||typeof result.available!=='boolean'||!Array.isArray(result.legs)||result.available&&result.legs.length!==count||!result.available&&result.legs.length){stop('A complete option comparison is unavailable.');return}
     const provisional=research&&options.provisional===true&&result.algorithm==='nfl-beam-provisional-v1';
-    if(provisional&&(count>5||new Set(result.legs.map(c=>playerId(c))).size!==result.legs.length)){stop('The provisional draft violated player uniqueness.');return;}
+    if(provisional&&(count>10||new Set(result.legs.map(c=>playerId(c))).size!==result.legs.length)){stop('The provisional draft violated player uniqueness.');return;}
     const rates=parlay.combine(result.groups||[]);
     const shorter=result.shorter;
     const shorterNote=shorter?.count===count-1&&shorter.count>=2&&Number.isFinite(shorter.jointFrequency)&&shorter.jointFrequency>=0&&shorter.jointFrequency<=1
@@ -191,7 +191,7 @@
     if(research){
      running=null;
      draft=result.legs.map(c=>{const base=byKey.get(c.key);return provisional?{...base,line:c.bookLine+.5,scenarioRate:c.scenarioRate}:base;});
-     message=result.available?(provisional?'Provisional weighted generator (not performance-validated). ':'Original generator. ')+'Joint research hit frequency '+percent(rates.allWinRate)+' at the suggested lines. Uncalibrated.'+shorterNote:result.reason;
+     message=result.available?(provisional?'Provisional weighted generator (not performance-validated). ':'Original generator. '+(result.fallbackReason?result.fallbackReason+' ':''))+'Joint research hit frequency '+percent(rates.allWinRate)+' at the suggested lines. Uncalibrated.'+shorterNote:result.reason;
      render();resolve(result);return;
     }
     running=null;optimized=result.available===true;draft=result.legs.map(c=>({...byKey.get(c.key),offered:true,offerId:c.offerId,bookLine:c.bookLine,bookOdds:c.bookOdds,scenarioRate:c.scenarioRate,selectionReason:c.selectionReason}));offeredOutcomes=results;

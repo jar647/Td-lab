@@ -1,5 +1,5 @@
 'use strict';
-// NFL shadow-only challenger. Current public generator remains the baseline.
+// NFL weighted challenger. Public activation is controlled by the provisional adapter.
 function buildModule(baseline,goal){
  const WEIGHTS=Object.freeze({joint:.55,matchup:.20,workload:.15,reliability:.10}),WIDTH=64,MAX_OPTIONS=640;
  const finite=x=>typeof x==='number'&&Number.isFinite(x),clamp=x=>Math.min(1,Math.max(0,x)),avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
@@ -13,7 +13,7 @@ function buildModule(baseline,goal){
  }
  function bitCount(x){x-=(x>>>1)&0x55555555;x=(x&0x33333333)+((x>>>2)&0x33333333);return (((x+(x>>>4))&0x0f0f0f0f)*0x01010101)>>>24;}
  function search(candidates,simulations,{count=3,mode='across',gameId,gameIds=[],now=Date.now(),width=WIDTH}={}){
-  const requested=Number.isInteger(count)&&count>=2&&count<=5?count:0;
+  const requested=Number.isInteger(count)&&count>=2&&count<=10?count:0;
   const empty=reason=>({legs:[],requested,shortfall:requested,reason,shadowOnly:true});
   if(!requested||!['same','across','custom'].includes(mode)||!finite(now)||!Array.isArray(candidates)||!(simulations instanceof Map)||!Number.isInteger(width)||width<1||width>128)return empty('Invalid research request');
   const selected=new Set(gameIds.map(String));
@@ -62,6 +62,9 @@ function buildModule(baseline,goal){
    for(const prior of beam)for(let i=prior.index+1;i<pool.length;i++){
     if(!compatible(prior.legs,pool[i]))continue;
     const state=extend(prior,pool[i],i);expansions++;if(state)next.push(state);
+    // Keep only the best states periodically; identical ordering to a full sort,
+    // without retaining every candidate's bitsets for a long ticket.
+    if(next.length>=width*8){next.sort(compare);next.length=width;}
    }
    next.sort(compare);beam=next.slice(0,width);if(!beam.length)break;best=beam[0];
   }

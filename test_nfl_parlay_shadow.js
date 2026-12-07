@@ -20,3 +20,16 @@ console.log('NFL shadow combination search tests passed');
  const selected=adapter.select(cs,offers,sims,{...opts,research:true,provisional:true});assert.equal(selected.algorithm,'nfl-beam-provisional-v1');assert.equal(selected.jointFrequency,.6);assert.equal(selected.groups[0].parlay.allWinCount,600);assert.equal(new Set(selected.legs.map(l=>l.p.player_id)).size,2);
  assert.equal(adapter.select(cs,offers,sims,{...opts,research:true,provisional:false}).algorithm,'baseline');assert.equal(adapter.select(cs,offers,sims,{...opts,research:false,provisional:true}).algorithm,'baseline');assert.equal(adapter.select(cs,offers.slice(1),sims,{...opts,research:true,provisional:true}).algorithm,'baseline');
 }
+
+{
+ const adapter=require('./nfl_parlay_provisional');
+ const cs=Array.from({length:12},(_,i)=>({...create('long-'+i,90-i),key:'long-'+i}));
+ const simLong={count:1000,outcomeSetId:'long-batch',playerOutcomes:cs.map(c=>({id:c.p.player_id,market:c.market,values:arr(i=>i<600),outcomeSetId:'long-batch'}))};
+ const longSims=new Map([['g',simLong]]),offers=cs.map(c=>({id:c.key,candidateKey:c.key,line:c.line-.5}));
+ for(const count of [6,7,8,9,10]){
+  const result=adapter.select(cs,offers,longSims,{...opts,count,research:true,provisional:true});
+  assert.equal(result.algorithm,'nfl-beam-provisional-v1');assert.equal(result.legs.length,count);assert.equal(new Set(result.legs.map(c=>c.p.player_id)).size,count);assert.equal(result.groups[0].parlay.allWinCount,600);assert.equal(result.groups[0].parlay.legs,count);assert.equal(result.jointFrequency,.6);
+ }
+ const limited=adapter.select(cs.slice(0,7),offers.slice(0,7),longSims,{...opts,count:10,research:true,provisional:true});assert.equal(limited.algorithm,'baseline');assert.match(limited.fallbackReason,/7 compatible distinct-player legs of 10/);
+ assert.equal(search(cs,longSims,{...opts,count:11}).requested,0);
+}
