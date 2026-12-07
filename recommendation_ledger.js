@@ -80,7 +80,18 @@ function gradeOne(p,data,now){
  }
  return {status:'awaiting_result',reason:'Unsupported sport'};
 }
-function grade(ledger,data,now=Date.now()){return {...ledger,picks:ledger.picks.map(p=>({...p,outcome:{...gradeOne(p,data,now),checkedAt:new Date(now).toISOString()}}))};}
+function grade(ledger,data,now=Date.now()){
+ const terminal=new Set(['win','loss','push','void']),checkedAt=new Date(now).toISOString();
+ return {...ledger,picks:ledger.picks.map(p=>{
+  const next=gradeOne(p,data,now),prior=p.outcome;
+  const verifiedPrior=terminal.has(prior?.status)&&num(time(prior.checkedAt))&&time(prior.checkedAt)>=time(p.startsAt)&&time(prior.checkedAt)<=now;
+  // A rolling feed no longer containing a final is not a reversal of a verified result.
+  // An explicit new terminal outcome still supersedes the archived value.
+  if(verifiedPrior&&['pending','awaiting_result'].includes(next.status))return {...p,outcome:prior};
+  if(verifiedPrior&&next.status===prior.status&&next.actual===prior.actual&&next.reason===prior.reason)return {...p,outcome:prior};
+  return {...p,outcome:{...next,checkedAt}};
+ })};
+}
 function wilson(w,n){if(!n)return null;const z=1.96,d=1+z*z/n,center=(w/n+z*z/(2*n))/d,half=z*Math.sqrt(w/n*(1-w/n)/n+z*z/(4*n*n))/d;return [Math.max(0,center-half),Math.min(1,center+half)];}
 function stats(rows){const wins=rows.filter(r=>r.outcome.status==='win').length,losses=rows.filter(r=>r.outcome.status==='loss').length,n=wins+losses;let units=0,priced=0;
  for(const r of rows){if(!['win','loss'].includes(r.outcome.status)||!num(r.americanOdds)||Math.abs(r.americanOdds)<100||!num(time(r.priceObservedAt))||time(r.priceObservedAt)>time(r.capturedAt)||time(r.priceObservedAt)>=time(r.startsAt))continue;priced++;units+=r.outcome.status==='loss'?-1:r.americanOdds>0?r.americanOdds/100:100/-r.americanOdds;}

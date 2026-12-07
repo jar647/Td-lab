@@ -243,3 +243,16 @@ for(const [stats,actual] of [[{'3PT':'0-7'},0],[{'3PT':'3-7'},3],[{'3PM':'3'},3]
 }
 const oldUnder=api.capture(null,[{...base,market:'threes',side:'under',line:2.5,label:'Old saved UNDER'}],now).ledger;
 const underOriginal=structuredClone(oldUnder.picks[0]);const oldGraded=api.grade(oldUnder,data,after);assert.equal(oldGraded.picks[0].outcome.status,'win');assert.equal(oldGraded.picks[0].side,'under');assert.equal(oldGraded.picks[0].capturedAt,underOriginal.capturedAt);assert.equal(oldGraded.picks[0].line,2.5);
+
+// Learning must not forget verified outcomes when a rolling source drops a final.
+{
+ const p={"sport":"NBA","board":"Best Props","gameId":"g","playerId":"p","team":"A","market":"points","side":"over","line":10.5,"modelVersion":"v","label":"Player points","capturedAt":"2026-12-07T12:00:00Z","startsAt":"2026-12-07T23:00:00Z","outcome":{"status":"pending"}},data={"nba":{"games":[{"id":"g","status":"STATUS_FINAL","players":[{"id":"p","team":"A","stats":{"MIN":"30:00","PTS":12}}]}]}},now=1796698800000,later=1796702400000;
+ const state=api.grade({picks:[p]},data,now),prior=state.picks[0].outcome;
+ assert.equal(prior.status,'win');
+ assert.deepEqual(api.grade(state,{nba:{games:[]}},later).picks[0].outcome,prior);
+ assert.deepEqual(api.grade(state,data,later).picks[0].outcome,prior);
+ const corrected=structuredClone(data);corrected.nba.games[0].players[0].stats.PTS=9;
+ const changed=api.grade(state,corrected,later).picks[0].outcome;assert.equal(changed.status,'loss');assert.equal(changed.checkedAt,new Date(later).toISOString());
+ assert.equal(api.grade({picks:[{...state.picks[0],capturedAt:p.startsAt}]},data,later).picks[0].outcome.status,'excluded');
+ const invalid={picks:[{...state.picks[0],outcome:{...prior,checkedAt:'2026-12-09T00:00:00Z'}}]};assert.equal(api.grade(invalid,{nba:{games:[]}},later).picks[0].outcome.status,'pending');
+}
