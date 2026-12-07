@@ -114,10 +114,11 @@ function script(sim,score){
  if(!sim||!Array.isArray(sim.teams)||sim.teams.length!==2)return {lines:['Game pace unavailable.'],score:null};
  const order=[...sim.teams].sort((a,b)=>a.team.localeCompare(b.team));
  const lines=order.map(t=>{
-  const pass=finite(t.estimatedPassAttempts),run=finite(t.estimatedRushAttempts);
-  const share=finite(t.passingShare);
+  const conditioned=!!sim.scoreScript;
+  const pass=finite(conditioned?t.scenarioAvgPasses:t.estimatedPassAttempts),run=finite(conditioned?t.scenarioAvgRushes:t.estimatedRushAttempts);
+  const share=conditioned&&pass!==null&&run!==null&&pass+run>0?100*pass/(pass+run):finite(t.passingShare);
   const style=share===null?'unknown pace':share>=58?'pass-leaning':share<=48?'run-leaning':'balanced';
-  return t.team+': ~'+t.estimatedPlays+' offensive plays, '+pass+' pass attempts and '+run+
+  return t.team+': ~'+(conditioned?t.scenarioAvgPlays:t.estimatedPlays)+' offensive plays, '+pass+' pass attempts and '+run+
    ' rush attempts ('+style+').';
  });
  const byTeam=Object.fromEntries(order.map(t=>[t.team,t]));
@@ -128,6 +129,8 @@ function script(sim,score){
    ' '+h.toFixed(1)+'. Projected total '+(h+a).toFixed(1)+
    ', margin '+score.home+' '+(h-a>=0?'+':'')+(h-a).toFixed(1)+'.');
  }
+ if(sim.scoreScript)lines.push('Score-conditioned simulation: projected scoring sets uncertain lead/trail situations by quarter. Trailing teams pass more; leading teams run more. These are experimental workload adjustments, not simulated final scores.');
+ else lines.push('No verified score conditioning used for these player outcomes; workload-only simulation.');
  for(const t of order)if(t.warning)lines.push(t.team+' model warning: '+t.warning);
  lines.push('Targets and carries compete within each offense; quarterback passing yards follow completed receiver outcomes. These assumptions are not calibrated.');
  return {lines,score:score||null,teams:byTeam};
