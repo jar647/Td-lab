@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),{restore}=require('./research_settlement_archive'),api=require('./parlay_ticket_learning'),ledger=require('./recommendation_ledger');
+const now=1796702400000,leg={"gameId":"g","playerId":"p","team":"A","market":"points","line":10.5,"side":"over","startsAt":"2026-12-07T23:00:00Z","probability":0.6,"outcome":{"status":"pending"}},t={"id":"t","capturedAt":"2026-12-07T12:00:00Z","version":"v","jointProbability":0.3,"legs":[{"gameId":"g","playerId":"p","team":"A","market":"points","line":10.5,"side":"over","startsAt":"2026-12-07T23:00:00Z","probability":0.6,"outcome":{"status":"pending"}}]},a={"id":"t","capturedAt":"2026-12-07T12:00:00Z","version":"v","jointProbability":0.3,"legs":[{"gameId":"g","playerId":"p","team":"A","market":"points","line":10.5,"side":"over","startsAt":"2026-12-07T23:00:00Z","probability":0.6,"outcome":{"status":"win","actual":12,"checkedAt":"2026-12-08T03:00:00Z"}}]};
+assert.equal(restore({tickets:[t]},{tickets:[a]},now).tickets[0].legs[0].outcome.status,'win');
+assert.equal(restore({tickets:[t]},{tickets:[{...a,legs:[{...a.legs[0],line:11.5}]}]},now).tickets[0].legs[0].outcome.status,'pending');
+assert.equal(restore({tickets:[t]},{tickets:[{...a,legs:[{...a.legs[0],outcome:{...a.legs[0].outcome,checkedAt:'2026-12-09T03:00:00Z'}}]}]},now).tickets[0].legs[0].outcome.status,'pending');
+const raw=api.freeze({sport:'NBA',mode:'same',scope:'g',version:'v',legs:[leg,{...leg,playerId:'q',market:'rebounds',line:5.5}],groups:[{gameId:'g',legs:2,count:100000,allWinCount:30000}],now:Date.parse(t.capturedAt)});
+assert.ok(raw);
+const graded=api.update({tickets:[raw]},[],{nba:{games:[{id:'g',status:'STATUS_FINAL',players:[{id:'p',team:'A',stats:{MIN:'30:00',PTS:12}},{id:'q',team:'A',stats:{MIN:'30:00',REB:7}}]}]}},ledger.gradeOne,now);
+assert.equal(graded.tickets[0].outcome.status,'win');
+const replay=api.update(restore({tickets:[raw]},graded,now+3600000),[],{nba:{games:[]}},ledger.gradeOne,now+3600000);
+assert.equal(replay.tickets[0].outcome.status,'win');assert.equal(replay.tickets[0].jointProbability,raw.jointProbability);
+console.log('Research settlement archive and official NBA grading passed');
