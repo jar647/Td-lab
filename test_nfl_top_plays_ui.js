@@ -27,7 +27,7 @@ function player(id,team='A',pos='RB',extra={}){
 const records=[player('rb'),player('wr','B','WR'),player('third','A','TE'),
  player('low','B','RB',{playerRushYards:44,playerCarries:5,defRushAttemptsAllowed:10,recent3Carries:5,
   playerTargets:0,playerRecYards:0,playerReceptions:0,defRecYardsAllowed:0,defReceptionsAllowed:0,defTargetsAllowed:0}),
- player('out','A','WR',{availability:'OUT'}),player('other','C','RB',{injuryReportStatus:'ACTIVE',playerTargets:0,playerRecYards:0,playerReceptions:0})];
+ player('out','A','WR',{availability:'OUT'}),player('other','C','RB',{injuryReportStatus:'ACTIVE',defenseOpponentRatio:{RUSH:1.3},defenseLeagueRanks:{RUSH:{rank:32,total:32,tied:1,games:5,lookback:5,value:100}},playerTargets:0,playerRecYards:0,playerReceptions:0})];
 function simulation(players){return {markets:players.flatMap(p=>top.defs.filter(d=>d.positions.includes(p.pos)).flatMap(d=>d.steps.map(line=>{const rate=.9-line*.0005;return {id:p.player_id,market:d.key,line,modeledMean:d.key==='receptions'?8:110,scenarioRate:rate,hits:Math.round(rate*10000)}})))}}
 function node(){return {innerHTML:'',textContent:'',listeners:{},addEventListener(e,f){this.listeners[e]=f},removeEventListener(e){delete this.listeners[e]}}}
 function mount(){
