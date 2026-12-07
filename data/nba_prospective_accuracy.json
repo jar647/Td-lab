@@ -1,34 +1,18 @@
 {
   "method": "Earliest archived pre-tip simulator forecast per game; only final ESPN box scores; no backfilled forecasts",
   "captured_forecasts": 167,
-  "awaiting_final_games": 7,
+  "awaiting_final_games": 6,
   "unusable_final_boxes": 0,
   "archive_snapshots": 240,
-  "candidate_locks": 1213,
-  "graded_games": 160,
-  "score_mae": 9.8321875,
-  "margin_mae": 10.988125,
-  "total_mae": 16.069374999999997,
-  "brier": 0.2384884699375,
-  "winner_accuracy": 0.6125,
+  "candidate_locks": 1218,
+  "graded_games": 161,
+  "score_mae": 9.792857142857143,
+  "margin_mae": 10.959627329192546,
+  "total_mae": 15.998136645962733,
+  "brier": 0.237836358757764,
+  "winner_accuracy": 0.6149068322981367,
   "validated_for_betting": false,
   "rows": [
-    {
-      "game_id": "401909967",
-      "tipoff": "2026-11-12T00:00Z",
-      "captured_at": "2026-11-10T22:24:41.675616+00:00",
-      "predicted_home": 116,
-      "predicted_away": 114.5,
-      "actual_home": 107.0,
-      "actual_away": 115.0,
-      "home_probability": 0.5295,
-      "score_mae": 4.75,
-      "margin_error": 9.5,
-      "total_error": 8.5,
-      "brier": 0.28037025,
-      "correct_winner": false,
-      "model": "nba-possession-audit-v3"
-    },
     {
       "game_id": "401909966",
       "tipoff": "2026-11-12T00:00Z",
@@ -59,6 +43,22 @@
       "total_error": 9.199999999999989,
       "brier": 0.08254129,
       "correct_winner": true,
+      "model": "nba-possession-audit-v3"
+    },
+    {
+      "game_id": "401909967",
+      "tipoff": "2026-11-12T00:00Z",
+      "captured_at": "2026-11-11T07:19:02.776282+00:00",
+      "predicted_home": 115.5,
+      "predicted_away": 113.3,
+      "actual_home": 107.0,
+      "actual_away": 115.0,
+      "home_probability": 0.5511,
+      "score_mae": 5.100000000000001,
+      "margin_error": 10.200000000000003,
+      "total_error": 6.800000000000011,
+      "brier": 0.30371121000000006,
+      "correct_winner": false,
       "model": "nba-possession-audit-v3"
     },
     {
@@ -2571,6 +2571,22 @@
       "total_error": 9.5,
       "brier": 0.258064,
       "correct_winner": false,
+      "model": "nba-possession-audit-v11-rebound-possession"
+    },
+    {
+      "game_id": "401937102",
+      "tipoff": "2026-12-07T02:00Z",
+      "captured_at": "2026-12-05T21:31:22.515381+00:00",
+      "predicted_home": 115.3,
+      "predicted_away": 108,
+      "actual_home": 115.0,
+      "actual_away": 102.0,
+      "home_probability": 0.6681,
+      "score_mae": 3.1499999999999986,
+      "margin_error": 5.700000000000003,
+      "total_error": 6.300000000000011,
+      "brier": 0.11015760999999998,
+      "correct_winner": true,
       "model": "nba-possession-audit-v11-rebound-possession"
     }
   ]
