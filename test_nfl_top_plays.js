@@ -63,13 +63,13 @@ const ranked=api.select({candidates:[{...built.candidates[0],p:{...full[0],playe
 assert.equal(ranked[0].key,'two','bounded matchup score takes precedence over line utility');
 
 // Exact score boundary stays independent of the old unbounded line-selection score.
-const boundary=player('boundary','RB','A',{playerRushYards:50,playerCarries:5,recent3RushYards:50,recent3Carries:5,defRushAttemptsAllowed:10,
+const boundary=player('boundary','RB','A',{playerRushYards:39,playerCarries:10,recent3RushYards:39,recent3Carries:10,defRushAttemptsAllowed:10,
  playerRecYards:null,playerReceptions:null,playerTargets:null,recent3Targets:null,
  last5GameStats:[40,50,60,70,0].map(rushYards=>({rushYards}))});
 assert.equal(goal.matchupScore(boundary,'RUSH'),60);
 const boundaryBuilt=api.build([boundary],fixture,simulation([boundary]),options);
 assert.equal(boundaryBuilt.candidates.length,1);assert.equal(boundaryBuilt.bestSingle.researchScore,60);
-const below={...boundary,playerRushYards:48};assert.equal(goal.matchupScore(below,'RUSH'),59);
+const below={...boundary,playerRushYards:38};assert.equal(goal.matchupScore(below,'RUSH'),59);
 assert.equal(api.build([below],fixture,simulation([below]),options).candidates.length,0);
 const alt=boundaryBuilt.bestSingle.alternatives;
 assert(alt.some(a=>a.default&&a.line===boundaryBuilt.bestSingle.line));

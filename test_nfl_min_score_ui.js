@@ -8,9 +8,9 @@ const section=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end,html.
 const nodes=new Map(),picks=[];
 const el=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',value:id==='gameFilter'?'A|B':'ALL',querySelectorAll:()=>[],prepend(){}});return nodes.get(id)};
 const high={player_id:'high',player:'Boundary qualifier',team:'A',opp:'B',pos:'RB',market:'ATD',availability:'ROSTER_ACTIVE',playerAppearancesVerified:true,games:5,
- playerRushYards:50,playerCarries:5,defRushYardsAllowed:100,defRushAttemptsAllowed:10,recent3Carries:5,recent3RushYards:50,
+ playerRushYards:39,playerCarries:10,defRushYardsAllowed:100,defRushAttemptsAllowed:10,recent3Carries:10,recent3RushYards:39,defenseOpponentRatio:{RUSH:1},
  last5GameStats:Array.from({length:5},()=>({rushYards:50})),tdallowed:1,rzallowed:4,playerRz:2,rzshare:40};
-const low={...high,player_id:'low',player:'Below minimum',playerRushYards:48,tdallowed:.1,rzallowed:.3,playerRz:.1,rzshare:1};
+const low={...high,player_id:'low',player:'Below minimum',playerRushYards:38,tdallowed:.1,rzallowed:.3,playerRz:.1,rzshare:1};
 assert.equal(goal.matchupScore(high,'RUSH'),60);assert.equal(goal.matchupScore(low,'RUSH'),59);
 assert(td.score(high)>=60);assert(td.score(low)<60,'TD uses its own observed role metrics, not the rushing-yard score');
 const roster=[low,high,

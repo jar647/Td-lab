@@ -51,7 +51,7 @@ function choose(p,d,scenarioLookup,options={}){
  if(d.key==='rushRecYards')p=withRushRec(p);
  if(p.qbRole==='BACKUP'||board.isReserveQuarterback(p)||!d.positions.includes(p.pos)||p.playerAppearancesVerified===false)return null;
  const sample=n(p.last5GamesPlayed)||0;if(sample<3)return null;
- const rating=goal.matchupRating(p,d.ratio),researchScore=rating?.score;
+ const rating=goal.matchupRating(p,d.ratio,options),researchScore=rating?.score;
  const cfg=goal.SPECS[d.ratio];
  if(!goal.qualifies(researchScore)||[cfg.def,cfg.volume,cfg.player,cfg.usage].some(k=>n(p[k])===null||n(p[k])<0))return null;
  const season=n(p[d.season]),recent=n(p[d.recent]),volume=n(p[d.volume]);
@@ -75,7 +75,7 @@ function choose(p,d,scenarioLookup,options={}){
  if(!['ROSTER_ACTIVE','QUESTIONABLE'].includes(availability)||/OUT|IR|PUP|SUSPENDED|INACTIVE|DOUBTFUL/.test(status+' '+availability))return null;
  const practice=String(p.injuryPracticeStatus||'NOT_REPORTED').toUpperCase(),practiceFlag=/DNP_PRACTICE|LIMITED_PRACTICE/.test(practice);
  const injuryFlag=/QUESTIONABLE|DOUBTFUL|LIMITED|UNVERIFIED|NOT_REPORTED/.test(status+' '+availability)||practiceFlag;
- const score=best.utility+best.scenarioRate*20+Math.min(1,sample/5)*8-(injuryFlag?12:0);
+ const score=researchScore; // No frequency, price, or threshold contributes to player ranking.
  const reasons=[`Game-first scenario frequency: ${(best.scenarioRate*100).toFixed(1)}% at this line (UNCALIBRATED).`,`Recent form: ${recent.toFixed(d.key==='receptions'?1:0)} ${d.label}/game over the latest three recorded games versus ${season.toFixed(d.key==='receptions'?1:0)} season average.`,`Cleared ${best.line}+ in ${best.hits} of the last ${last.length} recorded games.`,`Workload: ${volume.toFixed(1)} ${d.volumeLabel}.`];
  reasons.push(ratio!==null?`Opponent matchup factor: ${ratio.toFixed(2)}× its opponents' baseline in this category (${ratio>1.04?'favorable':ratio<.96?'challenging':'roughly neutral'}).`:'Opponent-adjusted category data unavailable; selection relies on production and workload.');
  reasons.push('Balanced alternate: supported meaningful line closest to 75% simulated frequency. Book availability and price require verification.');
@@ -84,7 +84,7 @@ function choose(p,d,scenarioLookup,options={}){
  if(practiceFlag)risks.push(`Practice report: ${practice.replace('_PRACTICE','')}. This is NOT an official game-day OUT designation.`);
  if(p.pos==='RB'&&Array.isArray(p.possibleReturningTeammates)&&p.possibleReturningTeammates.length)risks.push('Potential returning teammates could alter workload.');
  if(last.length<5)risks.push('Limited recent sample.');
- return {p,d,line:best.line,score,researchScore,reasons,risks,hits:best.hits,sample,injuryFlag,scenarioRate:best.scenarioRate,modeledMean:best.modeledMean};
+ return {p,d,line:best.line,score,researchScore,rating,reasons,risks,hits:best.hits,sample,injuryFlag,scenarioRate:best.scenarioRate,modeledMean:best.modeledMean};
 }
 function order(a,b){return (b.weatherRank??b.researchScore)-(a.weatherRank??a.researchScore)||b.score-a.score||String(a.key).localeCompare(String(b.key));}
 function selectionLimit(category){return category==='TD'?10:3}
@@ -142,9 +142,9 @@ function build(records,fixture,simulation,options={}){
  const candidates=[],parlayCandidates=[],weatherEffects=weather?.effects(verified,now);
  try{
   for(const d of defs){
-   const rows=board.rows(d.key==='rushRecYards'?records.map(withRushRec):records,d.ratio,{game:gameKey(verified),excluded:p=>excluded(options,p,d.ratio,'',d.key)});
+   const rows=board.rows(d.key==='rushRecYards'?records.map(withRushRec):records,d.ratio,{game:gameKey(verified),ratingFor:(p,c)=>goal.matchupRating(p,c,{fixture:verified,now}),excluded:p=>excluded(options,p,d.ratio,'',d.key)});
    for(const row of rows.filter(r=>r.recommendable)){
-    const c=choose(row.record,d,lookup),option=c||choose(row.record,d,lookup,{forParlay:true});
+    const c=choose(row.record,d,lookup,{fixture:verified,now}),option=c||choose(row.record,d,lookup,{forParlay:true,fixture:verified,now});
     if(option){const key=[fixtureId(verified),option.p.team,identity(option.p),d.key].join('|');if(!excluded(options,option.p,d.ratio,key,d.key))parlayCandidates.push({...option,key,market:d.key,category:d.ratio,side:'at_least',rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives:alternatives(option,lookup)});}
     if(!c)continue;
     const key=[fixtureId(verified),c.p.team,identity(c.p),d.key].join('|');if(excluded(options,c.p,d.ratio,key,d.key))continue;
