@@ -34,3 +34,7 @@ if(fs.existsSync(fullCandidateRaw)){
  const fullCandidateApi=require('../full_scale_candidate_learning'),restoredCandidates=fullCandidateApi.restore(JSON.parse(fs.readFileSync(fullCandidateRaw,'utf8')),fs.existsSync(fullCandidateArchive)?JSON.parse(fs.readFileSync(fullCandidateArchive,'utf8')):null,captureTime),fullCandidateState=candidateLearning.update(restoredCandidates,[],resultData,api.gradeOne,captureTime);
  for(const [name,value] of [['full_scale_candidate_settlements.json',fullCandidateState],['full_scale_candidate_report.json',fullCandidateApi.summarize(fullCandidateState,captureTime)]]){const target=path.join(dir,name),tmp=target+'.tmp';fs.writeFileSync(tmp,JSON.stringify(value,null,2)+'\n');fs.renameSync(tmp,target);}
 }
+
+const holdoutApi=require('../parlay_prospective_holdout'),holdoutFile=path.join(dir,'parlay_holdout_state.json');
+const holdout=holdoutApi.update(fs.existsSync(holdoutFile)?JSON.parse(fs.readFileSync(holdoutFile,'utf8')):null,experimentReport,combinedTickets.tickets,require('../parlay_weight_experiments').summarize,captureTime);
+for(const [name,value] of [['parlay_holdout_state.json',holdout.state],['parlay_holdout_report.json',holdout.report]]){const target=path.join(dir,name),tmp=target+'.tmp';fs.writeFileSync(tmp,JSON.stringify(value,null,2)+'\n');fs.renameSync(tmp,target);}
