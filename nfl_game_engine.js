@@ -211,10 +211,38 @@ function build(records,options={}){
   throw Error('Not enough position-verified offensive players for complete matchup');
  return {teams:league,players:entries,efficiencyProfile};
 }
+// Experimental score-conditioned workload model. Uses only pregame projected
+// scores; the sampled score trajectory is a proxy, not a simulated final score.
+function scoreScriptContext(fixture,teams){
+ if(!fixture||typeof fixture.model_version!=='string'||!fixture.model_version.trim()||
+    !Array.isArray(teams)||teams.length!==2||fixture.home===fixture.away||
+    !teams.includes(fixture.home)||!teams.includes(fixture.away))return null;
+ const home=fixture.projected_home_points,away=fixture.projected_away_points;
+ if(![home,away].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=60)||home+away<10||home+away>100)return null;
+ const margin=home-away,total=home+away;
+ if(fixture.projected_margin_home!=null&&(!Number.isFinite(fixture.projected_margin_home)||Math.abs(fixture.projected_margin_home-margin)>.2))return null;
+ if(fixture.projected_total!=null&&(!Number.isFinite(fixture.projected_total)||Math.abs(fixture.projected_total-total)>.2))return null;
+ return {method:'score-conditioned-quarter-proxy-v1',home:fixture.home,away:fixture.away,projectedHome:home,projectedAway:away,margin,total,sourceModel:fixture.model_version,calibrated:false};
+}
+function scoreScriptMargins(context,random){
+ const margins=[0];
+ // Independent score-state RNG: collecting more player markets never changes draws.
+ // Four-quarter proxy increments have uncertainty scaled by expected scoring.
+ const spread=Math.sqrt(context.total)*.85;
+ for(let q=1;q<4;q++)margins.push(margins[q-1]+context.margin/4+spread*normal(random));
+ return margins;
+}
+function scoreScriptPassDelta(margin,quarter){
+ if(quarter===0||margin===0)return 0;
+ // Positive margin means leading. Modest adjustments increase late in games.
+ return clamp(-margin*[0,.0025,.0045,.007][quarter],-.12,.12);
+}
 function simulate(records,count=10000,seed=1307,selected=[],options={}){
  if(!Number.isInteger(count)||count<1000||count>100000)throw Error('Simulation count must be 1,000 to 100,000');
  const model=build(records,options),random=rng(seed);
  const fixture=options.weatherFixture;
+ const scoreScript=options.scoreScript===false?null:scoreScriptContext(fixture,model.teams.map(t=>t.team));
+ const scriptRandom=scoreScript?rng((seed^0x51c0a7e9)>>>0):null;
  const weather=fixture&&model.teams.map(t=>t.team).sort().join('|')===[fixture.home,fixture.away].sort().join('|')
   ?propWeather?.effects(fixture,options.weatherNow??Date.now()):null;
  const {passShareDelta=0,catchFactor=1,receivingYardsFactor=1,rushingYardsFactor=1}=weather||{};
@@ -300,11 +328,20 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
   for(const p of model.players){p.output.passYards=0;p.output.rushYards=0;p.output.recYards=0;p.output.receptions=0;}
   const paceShock=normal(random)*.11;
   const scriptShock=normal(random);
+  const scoreMargins=scoreScript?scoreScriptMargins(scoreScript,scriptRandom):null;
   for(let ti=0;ti<model.teams.length;ti++){
    const t=model.teams[ti];
    const plays=clamp(Math.round(t.pace*Math.exp(paceShock+normal(random)*.07)),35,90);
    const passRate=clamp(t.passRate+passShareDelta+(ti===0?1:-1)*scriptShock*.032+normal(random)*.043,.33,.84);
-   const attempts=randCount(plays,passRate,random),rushes=plays-attempts;
+   let attempts=0;
+   if(scoreMargins){
+    const direction=t.team===scoreScript.home?1:-1;
+    for(let q=0;q<4;q++){
+     const quarterPlays=Math.floor(plays*(q+1)/4)-Math.floor(plays*q/4);
+     attempts+=randCount(quarterPlays,clamp(passRate+scoreScriptPassDelta(direction*scoreMargins[q],q),.33,.84),random);
+    }
+   }else attempts=randCount(plays,passRate,random);
+   const rushes=plays-attempts;
    let qbYards=0,knownReceiving=0,untrackedPassing=0;
    const teamRecFactor=clamp(Math.exp(normal(random)*.12),.68,1.42);
    const teamRushFactor=clamp(Math.exp(normal(random)*.14),.65,1.47);
@@ -384,12 +421,12 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
   scenarioAvgRushes:Math.round(sumScores[t.team].rushes/count*10)/10
  }));
  const baseVersion=model.efficiencyProfile==='legacy'?LEGACY_MODEL_VERSION:MODEL_VERSION;
- const outputVersion=(model.players.some(p=>p.targetMatchup)?baseVersion+'-receiver-target-scenario-v2':baseVersion)+(weather?'-weather-v1':'');
+ const outputVersion=(model.players.some(p=>p.targetMatchup)?baseVersion+'-receiver-target-scenario-v2':baseVersion)+(weather?'-weather-v1':'')+(scoreScript?'-score-script-v1':'');
  let fingerprint=2166136261;
- const evidence=(weather?JSON.stringify(weather):'')+JSON.stringify(model.players.map(p=>[p.id,p.team,p.pos,p.pass,p.targets,p.carries,p.catchRate,p.ypc,p.ypcarry,p.passMatch,p.recMatch,p.rushMatch,p.sourceAvailability,...(p.targetMatchup?[p.targetMatchup]:[])]));
+ const evidence=(weather?JSON.stringify(weather):'')+(scoreScript?JSON.stringify(scoreScript):'')+JSON.stringify(model.players.map(p=>[p.id,p.team,p.pos,p.pass,p.targets,p.carries,p.catchRate,p.ypc,p.ypcarry,p.passMatch,p.recMatch,p.rushMatch,p.sourceAvailability,...(p.targetMatchup?[p.targetMatchup]:[])]));
  for(let i=0;i<evidence.length;i++)fingerprint=Math.imul(fingerprint^evidence.charCodeAt(i),16777619);
  const outcomeSetId=[outputVersion,seed,count,(fingerprint>>>0).toString(16)].join('|');
- return {status:'RESEARCH_ONLY_UNCALIBRATED',modelVersion:outputVersion,...(weather?{weatherEffects:weather}:{}),efficiencyProfile:model.efficiencyProfile,inputAudit:model.players.map(p=>({id:p.id,name:p.name,team:p.team,games:p.gameCount,history:p.history,sourceAvailability:p.sourceAvailability,catchRate:p.catchRate,catchRateEvidence:p.catchRateEvidence,historicalPassingYards:p.historicalPassingYards,historicalPassAttempts:p.historicalPassAttempts,modeledPassAttempts:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?null:p.pass,...(p.targetMatchup?{targetMatchup:p.targetMatchup}:{}),passingMatchupFactor:p.passMatch,receivingMatchupFactor:p.recMatch,rushingMatchupFactor:p.rushMatch,participationAssumption:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?'Not selected as the modeled quarterback; named QB passing and rushing scenarios are unavailable. Game-day starting status is not confirmed.':'Assumes listed eligible player participates; game-day active status is not confirmed'})),audit:{passingReceivingConservation:true},
+ return {status:'RESEARCH_ONLY_UNCALIBRATED',modelVersion:outputVersion,...(scoreScript?{scoreScript}:{}),...(weather?{weatherEffects:weather}:{}),efficiencyProfile:model.efficiencyProfile,inputAudit:model.players.map(p=>({id:p.id,name:p.name,team:p.team,games:p.gameCount,history:p.history,sourceAvailability:p.sourceAvailability,catchRate:p.catchRate,catchRateEvidence:p.catchRateEvidence,historicalPassingYards:p.historicalPassingYards,historicalPassAttempts:p.historicalPassAttempts,modeledPassAttempts:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?null:p.pass,...(p.targetMatchup?{targetMatchup:p.targetMatchup}:{}),passingMatchupFactor:p.passMatch,receivingMatchupFactor:p.recMatch,rushingMatchupFactor:p.rushMatch,participationAssumption:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?'Not selected as the modeled quarterback; named QB passing and rushing scenarios are unavailable. Game-day starting status is not confirmed.':'Assumes listed eligible player participates; game-day active status is not confirmed'})),audit:{passingReceivingConservation:true},
   count,seed,teams:summary,markets,unavailableMarkets,
   ...(outcomeRows.size?{outcomeSetId,playerOutcomes:[...outcomeRows].map(([key,values])=>{const [id,market]=JSON.parse(key);return {id,market,values,outcomeSetId}})}:{}),
   ...(settlementBins?{settlements:[...settlementBins].map(([key,bins])=>{
@@ -406,9 +443,9 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
    pushOnlyRate:(parlayNonLoss-parlayAllWin)/count,lossRate:(count-parlayNonLoss)/count}}:{}),
   assumptions:['Generative team play volume and pass/rush split','Player targets and carries compete for team opportunities',
    'Receptions require target and completion','Quarterback passing yards derive from completed receiver outcomes',
-   'Pace/game script drive within-game dependencies','Distribution parameters and correlations are NOT calibrated']};
+   'Pace/game script drive within-game dependencies',...(scoreScript?['Projected score conditions uncertain quarter-level lead/trail play-calling; not a simulated drive-by-drive score']:[]),'Distribution parameters and correlations are NOT calibrated']};
 }
-const api={build,simulate,receiverTargetBaseline,receiverOpportunity,quietReceiverTargets,
+const api={build,simulate,scoreScriptContext,scoreScriptPassDelta,receiverTargetBaseline,receiverOpportunity,quietReceiverTargets,
  tightEndTargetBaseline:records=>receiverTargetBaseline(records,'TE'),
  tightEndOpportunity:(p,...args)=>p?.pos==='TE'?receiverOpportunity(p,...args):null,quietTightEndTargets:quietReceiverTargets,MARKETS,blocked,MODEL_VERSION};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;

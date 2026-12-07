@@ -88,6 +88,6 @@ let loaded,message,posted;
 const worker={importScripts:(...paths)=>{loaded=paths},PropVaultGameEngine:{simulate(...args){message=args;return {settlements:[settlement]}}},postMessage:value=>{posted=value}};
 vm.runInNewContext(fs.readFileSync('nfl_game_worker.js','utf8'),{...worker,self:worker});
 worker.onmessage({data:{players:lineup,count:10000,seed:982451653,selected:[],requestId:7,options:{collectSettlements:true,receiverMatchup:{id:'A-te',leagueTargets:7}}}});
-assert.deepEqual(loaded,['./nfl_prop_weather.js?v=rb-combo-v1','./nfl_game_engine.js?v=rb-combo-v1']);assert.equal(message[4].collectSettlements,true);assert.equal(message[4].receiverMatchup.id,'A-te');assert.equal(posted.requestId,7);
+assert.deepEqual(loaded,['./nfl_prop_weather.js?v=rb-combo-v1','./nfl_game_engine.js?v=score-script-v1']);assert.equal(message[4].collectSettlements,true);assert.equal(message[4].receiverMatchup.id,'A-te');assert.equal(posted.requestId,7);
 assert.equal(posted.result.settlements[0],settlement);
 console.log('NFL book review: exact OVER settlement, pushes, American odds, malformed-data safeguards and unchanged seeded simulations PASS');

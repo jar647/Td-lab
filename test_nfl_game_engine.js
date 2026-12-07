@@ -295,3 +295,34 @@ function run(){
 }
 run();
 
+
+
+ // Score script is opt-in through a supported same-game pregame score baseline.
+ {
+  const fixture=(homePoints,awayPoints)=>({home:'A',away:'B',model_version:'score-baseline-trust-v3',projected_home_points:homePoints,projected_away_points:awayPoints,projected_margin_home:homePoints-awayPoints,projected_total:homePoints+awayPoints});
+  const settings={weatherFixture:fixture(35,14),collectPlayerOutcomes:[{id:'a-wr',market:'recYards'},{id:'b-wr',market:'recYards'}]};
+  const legs=[{id:'a-wr',market:'recYards',line:70},{id:'b-wr',market:'recYards',line:70}];
+  const favorite=engine.simulate(lineup,4000,982451653,legs,settings);
+  const reversed=engine.simulate(lineup,4000,982451653,legs,{...settings,weatherFixture:fixture(14,35)});
+  const baseline=engine.simulate(lineup,4000,982451653,legs,{...settings,scoreScript:false});
+  const team=(sim,t)=>sim.teams.find(x=>x.team===t);
+  assert(favorite.modelVersion.endsWith('-score-script-v1'));
+  assert.equal(favorite.scoreScript.calibrated,false);
+  assert(team(favorite,'A').scenarioAvgPasses<team(reversed,'A').scenarioAvgPasses,'favorite passes less when expected to lead');
+  assert(team(favorite,'B').scenarioAvgPasses>team(reversed,'B').scenarioAvgPasses,'underdog passes more when expected to trail');
+  assert(team(favorite,'A').scenarioAvgRushes>team(reversed,'A').scenarioAvgRushes);
+  assert(team(favorite,'B').scenarioAvgRushes<team(reversed,'B').scenarioAvgRushes);
+  assert.notEqual(favorite.outcomeSetId,reversed.outcomeSetId);
+  assert.notEqual(favorite.outcomeSetId,baseline.outcomeSetId);
+  assert.deepEqual(favorite,engine.simulate(lineup,4000,982451653,legs,settings));
+  assert.equal(favorite.joint.hits,favorite.playerOutcomes[0].values.filter((x,i)=>x>=70&&favorite.playerOutcomes[1].values[i]>=70).length);
+  assert(favorite.audit.passingReceivingConservation);
+  for(const bad of [{...fixture(35,14),home:'X'},{...fixture(35,14),projected_total:88},{...fixture(35,14),projected_home_points:null}]){
+   const invalid=engine.simulate(lineup,4000,982451653,legs,{...settings,weatherFixture:bad});
+   assert.deepEqual(invalid,baseline,'invalid score baseline must preserve existing simulation exactly');
+  }
+  assert.equal(engine.scoreScriptPassDelta(14,0),0);
+  assert(engine.scoreScriptPassDelta(-14,3)>0);
+  assert(engine.scoreScriptPassDelta(14,3)<0);
+  console.log('NFL score-conditioned script: favorite/underdog workload direction, repeatability, joint frequency, legacy fallback and conservation PASS');
+ }
