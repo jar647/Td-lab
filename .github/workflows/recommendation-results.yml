@@ -47,6 +47,8 @@ on:
       - 'probability_calibration.js'
       - 'tests/test_probability_calibration.cjs'
       - 'nba_candidate_learning.js'
+      - 'nfl_candidate_learning.js'
+      - 'tests/test_nfl_candidate_learning.cjs'
       - 'tests/test_nba_candidate_learning.cjs'
       - 'scripts/update_continuous_learning.cjs'
       - 'tests/test_continuous_learning.cjs'
@@ -76,7 +78,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node test_recommendation_ledger.js && node test_daily_plays.js && node test_nba_selection_capture.js && node --test tests/test_nba_under_shadow.js && node scripts/update_nba_under_shadow.cjs --dry-run && node tests/test_continuous_learning.cjs && node tests/test_nba_candidate_learning.cjs && node tests/test_probability_calibration.cjs && node tests/test_parlay_weight_experiments.cjs && node tests/test_parlay_validation_gates.cjs
+      - run: node test_recommendation_ledger.js && node test_daily_plays.js && node test_nba_selection_capture.js && node --test tests/test_nba_under_shadow.js && node scripts/update_nba_under_shadow.cjs --dry-run && node tests/test_continuous_learning.cjs && node tests/test_nba_candidate_learning.cjs && node tests/test_probability_calibration.cjs && node tests/test_parlay_weight_experiments.cjs && node tests/test_parlay_validation_gates.cjs && node tests/test_nfl_candidate_learning.cjs
       - run: PYTHONPATH=. python3 tests/test_research_nfl_targets.py
   capture-and-grade:
     if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')

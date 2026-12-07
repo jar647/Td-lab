@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),api=require('../nfl_candidate_learning'),shared=require('../nba_candidate_learning'),ledger=require('../recommendation_ledger');
+const now=1796644800000,fixture={"game_id":"2026_14_A_B","kickoff_at":"2026-12-07T23:00:00Z"},c={"p":{"player_id":"p","player":"Player","team":"A"},"fixture":{"game_id":"2026_14_A_B","kickoff_at":"2026-12-07T23:00:00Z"},"market":"receptions","side":"at_least","line":3,"scenarioRate":0.85,"researchScore":80},sim={"count":10000,"markets":[{"id":"p","market":"receptions","line":3,"scenarioRate":0.85,"modeledMean":4.4}]},picks=[{"sport":"NFL","gameId":"2026_14_A_B","playerId":"p","market":"receptions","side":"at_least","line":3,"board":"Game top plays"}];
+const r=api.capture(fixture,[c],sim,picks,'v',now,()=>true);
+assert.equal(r.rows.length,1);assert.equal(r.rows[0].probability,.85);assert.equal(r.rows[0].issuedBoard,'Game top plays');
+assert.equal(api.capture(fixture,[{...c,scenarioRate:.9}],sim,picks,'v',now,()=>true).rows.length,0);
+assert.equal(api.capture(fixture,[c],sim,[],'v',now,()=>false).rows.length,0);
+assert.equal(api.capture(fixture,[c],sim,picks,'v',Date.parse(fixture.kickoff_at),()=>true).rows.length,0);
+const state=shared.update(null,r.rows,{},ledger.gradeOne,now),end=Date.parse(fixture.kickoff_at)+4*3600000,settled=shared.update(state,[],{nfl:{games:[{gameId:fixture.game_id,final:true,players:[{playerId:'p',team:'A',participationVerified:true,receptions:5}]}]}},ledger.gradeOne,end);
+assert.equal(settled.rows[0].outcome.status,'win');const report=api.summarize(settled,[],end);assert.equal(report.settled,1);assert.equal(report.projectionGroups[0].n,1);
+assert.equal(api.capture(fixture,[c],{...sim,count:100000},[],'v',now,()=>true).rows[0].issuedBoard,null);
+assert.notEqual(api.capture(fixture,[c],{...sim,count:100000},[],'v',now,()=>true).rows[0].id,r.rows[0].id);
+console.log('NFL candidate capture and official grading tests passed');
