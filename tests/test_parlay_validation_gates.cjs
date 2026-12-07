@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict'),{assess}=require('../parlay_validation_gates');
+const sample={"key":["NBA","model","b","same",2,[100000]],"settledPairs":210,"distinctGames":60,"days":35,"changedTickets":100,"controlSlots":230,"challengerSlots":230,"matched":220,"control":{"brier":0.22,"logLoss":0.62},"challenger":{"brier":0.19,"logLoss":0.58},"slateWinDelta95":[0.01,0.2],"slateBrierGain95":[0.005,0.06]};
+assert.equal(assess(sample).status,'ELIGIBLE_FOR_INDEPENDENT_HOLDOUT');assert.equal(assess(sample).promotionAllowed,false);
+assert.equal(assess({...sample,key:[...sample.key.slice(0,5),[1000]]}).status,'COLLECTING_EVIDENCE');
+assert.equal(assess({...sample,slateWinDelta95:[-.01,.2]}).status,'REJECT_OR_CONTINUE');
+assert.equal(assess({...sample,controlSlots:1000}).status,'COLLECTING_EVIDENCE');
+assert.equal(assess({...sample,changedTickets:0}).status,'COLLECTING_EVIDENCE');
+assert.equal(assess({...sample,challenger:{...sample.challenger,logLoss:.7}}).status,'REJECT_OR_CONTINUE');
+console.log('Parlay validation gate tests passed');

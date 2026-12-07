@@ -1,4 +1,5 @@
 'use strict';
+const validation=require('./parlay_validation_gates');
 function experimentModule(){
  const CONFIGS=Object.freeze({
   control:Object.freeze({simulation:.40,matchup:.30,stability:.15,consistency:.10,reliability:.05}),
@@ -59,15 +60,19 @@ function experimentModule(){
     g.matched.push({control,challenger});
    }
   }
+  const controlSlots=new Map();for(const {family,arms} of slots.values()){const t=arms.get('control');if(!t)continue;const k=JSON.stringify([t.sport,family,t.mode,t.legCount,t.groups.map(g=>g.count).sort((a,b)=>a-b)]);controlSlots.set(k,(controlSlots.get(k)||0)+1);}
   const reports=[...groups].map(([key,g])=>{
    const pairs=g.matched.filter(p=>settled(p.control)&&settled(p.challenger));
    const days=new Set(pairs.map(p=>p.control.day)).size;
    const metrics=arm=>({allWin:mean(pairs.map(p=>win(p[arm]))),meanForecast:mean(pairs.map(p=>p[arm].jointProbability)),brier:mean(pairs.map(p=>brier(p[arm]))),logLoss:mean(pairs.map(p=>ll(p[arm])))});
    const control=metrics('control'),challenger=metrics('challenger');
    const sameLegs=t=>JSON.stringify(t.legs.map(l=>JSON.stringify([l.gameId,l.playerId,l.market,l.side,l.line])).sort());
-   return {key,challengerSlots:g.challengerSlots,matched:g.matched.length,unmatched:g.unmatched,settledPairs:pairs.length,days,control,challenger,changedTickets:pairs.filter(p=>sameLegs(p.control)!==sameLegs(p.challenger)).length,winDelta:mean(pairs.map(p=>win(p.challenger)-win(p.control))),brierImprovement:mean(pairs.map(p=>brier(p.control)-brier(p.challenger))),slateWinDelta95:interval(pairs,p=>win(p.challenger)-win(p.control)),slateBrierGain95:interval(pairs,p=>brier(p.control)-brier(p.challenger)),status:'RESEARCH_ONLY'};
+   const [sport,family,arm,mode,legs,draws]=JSON.parse(key),controlCount=controlSlots.get(JSON.stringify([sport,family,mode,legs,draws]))||0;
+   const distinctGames=new Set(pairs.flatMap(p=>[...p.control.legs,...p.challenger.legs].map(l=>l.gameId))).size;
+   const report={key,controlSlots:controlCount,distinctGames,challengerSlots:g.challengerSlots,matched:g.matched.length,unmatched:g.unmatched,settledPairs:pairs.length,days,control,challenger,changedTickets:pairs.filter(p=>sameLegs(p.control)!==sameLegs(p.challenger)).length,winDelta:mean(pairs.map(p=>win(p.challenger)-win(p.control))),brierImprovement:mean(pairs.map(p=>brier(p.control)-brier(p.challenger))),slateWinDelta95:interval(pairs,p=>win(p.challenger)-win(p.control)),slateBrierGain95:interval(pairs,p=>brier(p.control)-brier(p.challenger)),status:'RESEARCH_ONLY'};
+   return {...report,releaseGate:validation.assess(report)};
   });
-  return {schema:1,generatedAt:new Date(now).toISOString(),mode:'SHADOW_ONLY',automaticPromotion:false,groups:reports,limits:['Matched exact capture timestamp, sport, model family, scope, mode, leg count and draw-count signature. Older unmatched tickets excluded from paired results.','All-win frequency measures selection outcome, Brier and log loss measure forecast quality on each algorithm’s own selected tickets. Neither establishes betting value.','Pushes are non-wins; voids and unresolved tickets excluded. Slate-block intervals require at least 20 settled dates and remain exploratory.','Only complete challenger slots are represented here; inspect ticket coverage for attempted and incomplete drafts. No automatic promotion.']};
+  return {schema:1,generatedAt:new Date(now).toISOString(),mode:'SHADOW_ONLY',automaticPromotion:false,releaseThresholds:validation.thresholds,groups:reports,limits:['Matched exact capture timestamp, sport, model family, scope, mode, leg count and draw-count signature. Older unmatched tickets excluded from paired results.','All-win frequency measures selection outcome, Brier and log loss measure forecast quality on each algorithm’s own selected tickets. Neither establishes betting value.','Pushes are non-wins; voids and unresolved tickets excluded. Slate-block intervals require at least 20 settled dates and remain exploratory.','Only complete slots are represented in matching coverage; inspect ticket coverage for attempted and incomplete drafts. Release gate requires 100k draws, sufficient matched evidence, and independent future holdout before manual approval. No automatic promotion.']};
  }
  return {CONFIGS,run,summarize};
 }
