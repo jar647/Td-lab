@@ -1,6 +1,12 @@
 name: Full-scale parlay research capture
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/full-scale-parlay-research.yml'
+      - 'scripts/capture_full_scale_tickets.cjs'
+      - 'full_scale_ticket_capture.js'
   schedule:
     - cron: '25 16 * * *'
 permissions:
