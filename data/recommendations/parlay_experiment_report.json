@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-07T18:47:54.099Z",
+  "generatedAt": "2026-12-07T19:09:23.495Z",
   "mode": "SHADOW_ONLY",
   "automaticPromotion": false,
   "releaseThresholds": {
@@ -879,6 +879,84 @@
           "Fewer than 30 settled slate dates",
           "Fewer than 50 changed settled tickets",
           "Insufficient matched complete-slot coverage"
+        ],
+        "promotionAllowed": false
+      }
+    },
+    {
+      "key": "[\"NBA\",\"nba-ticket-73cb62745194\",\"a\",\"same\",4,[1000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
+      "challengerSlots": 1,
+      "matched": 1,
+      "unmatched": 0,
+      "settledPairs": 0,
+      "days": 0,
+      "control": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "challenger": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "changedTickets": 0,
+      "winDelta": null,
+      "brierImprovement": null,
+      "slateWinDelta95": null,
+      "slateBrierGain95": null,
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
+    },
+    {
+      "key": "[\"NBA\",\"nba-ticket-73cb62745194\",\"b\",\"same\",4,[1000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
+      "challengerSlots": 1,
+      "matched": 1,
+      "unmatched": 0,
+      "settledPairs": 0,
+      "days": 0,
+      "control": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "challenger": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "changedTickets": 0,
+      "winDelta": null,
+      "brierImprovement": null,
+      "slateWinDelta95": null,
+      "slateBrierGain95": null,
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
         ],
         "promotionAllowed": false
       }
