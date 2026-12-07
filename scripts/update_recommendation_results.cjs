@@ -14,3 +14,6 @@ for(const [name,value] of [['nba_candidate_learning.json',researchState],['nba_c
 const ticketLearning=require('../parlay_ticket_learning'),ticketFile=path.join(dir,'parlay_ticket_learning.json');
 const ticketState=ticketLearning.update(fs.existsSync(ticketFile)?JSON.parse(fs.readFileSync(ticketFile,'utf8')):null,ticketRows,resultData,api.gradeOne,captureTime);
 for(const [name,value] of [['parlay_ticket_learning.json',ticketState],['parlay_ticket_report.json',ticketLearning.summarize(ticketState,ticketCoverage,captureTime)]]){const target=path.join(dir,name),tmp=target+'.tmp';fs.writeFileSync(tmp,JSON.stringify(value,null,2)+'\n');fs.renameSync(tmp,target);}
+
+const experimentReport=require('../parlay_weight_experiments').summarize(ticketState.tickets,captureTime);
+const experimentTarget=path.join(dir,'parlay_experiment_report.json');fs.writeFileSync(experimentTarget+'.tmp',JSON.stringify(experimentReport,null,2)+'\n');fs.renameSync(experimentTarget+'.tmp',experimentTarget);

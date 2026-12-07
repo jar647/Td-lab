@@ -1,0 +1,5 @@
+# NBA weight experiments and matched ticket evaluation
+
+Same 80/100 score gate, raw 50–60% probability band, supported markets and roles, distinct players, aligned outcomes and existing search. Control 40/30/15/10/5; A 50/20/15/5/10; B 55/20/15/0/10 (joint simulation/matchup/stability/history/reliability). These fixed alternatives are predeclared, not tuned on the outcomes. Scheduled 1k draws only. No production changes.
+
+Freeze three arms with distinct versions at the same real capture timestamp. Compare only complete, matched, settled tickets sharing sport/model family, scope, mode, leg count and draw-count signature. NFL beam vs greedy pairing supported by version. Earlier captures cannot be retroactively matched. Report wins, Brier, log loss, changed tickets, coverage gaps and exploratory slate-block intervals (20+ dates). Same selected lines do not prove improvement. Brier/log loss on different selected tickets is descriptive of forecast quality; hit rate measures the selection policy, not value. No odds, automatic promotion or engine change. Production-equivalent 100k trials and independent holdouts remain necessary.
