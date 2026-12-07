@@ -114,13 +114,28 @@ function captureSources(now=Date.now(),overrides={}){
    for(const [id,input] of nflResearchInputs)for(const count of [2,3,4,5])add(input.candidates,'same',id,count);
    const days=new Map();for(const c of nflDraftPool){const d=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(c.fixture.kickoff_at));if(!days.has(d))days.set(d,[]);days.get(d).push(c);}
    for(const [d,rows] of days)for(const count of [2,3,4,5])add(rows,'across',d,count);
+   const shadow=require('../nfl_parlay_shadow'),shadowVersion=version+'-beam-'+hash(['nfl_parlay_shadow.js']);
    const required=new Map();for(const plan of plans)for(const c of plan.draft.legs){const id=String(c.fixture.game_id??c.fixture.id);if(!required.has(id))required.set(id,new Map());required.get(id).set(JSON.stringify([c.p.player_id,c.market]),{id:String(c.p.player_id),market:c.market});}
+   // Capture all eligible standard markets for comparison, not just greedy selections.
+   for(const [id,input] of nflResearchInputs){
+    if(!required.has(id))required.set(id,new Map());
+    for(const c of input.candidates)if(parlay.eligible(c,now))required.get(id).set(JSON.stringify([c.p.player_id,c.market]),{id:String(c.p.player_id),market:c.market});
+   }
    const simulations=new Map();
    for(const [id,markets] of required){const input=nflResearchInputs.get(id);if(!input)continue;try{
     const next=engine.simulate(input.pool,10000,982451653,[],{collectPlayerOutcomes:[...markets.values()],weatherFixture:input.g,weatherNow:now});
     if(next.count===input.sim.count&&next.seed===input.sim.seed&&next.modelVersion===input.sim.modelVersion&&(!input.sim.outcomeSetId||next.outcomeSetId===input.sim.outcomeSetId))simulations.set(id,next);else ticketCoverage.push({sport:'NFL',scope:id,error:'Outcome batch mismatch'});
    }catch(e){ticketCoverage.push({sport:'NFL',scope:id,error:e.message});}}
    for(const plan of plans){const t=learning.nflDraft(plan.draft,simulations,{scope:plan.scope,mode:plan.mode,version,now});if(t)ticketRows.push(t);ticketCoverage.push({sport:'NFL',mode:plan.mode,scope:plan.scope,count:plan.count,captured:!!t});}
+   // Compare matched slots only; incomplete drafts are counted, never padded.
+   const compare=(rows,mode,scope,count)=>{
+    const draft=shadow.search(rows,simulations,{count,mode,gameId:mode==='same'?scope:undefined,now});
+    const t=learning.nflDraft(draft,simulations,{scope,mode,version:shadowVersion,now});
+    if(t)ticketRows.push(t);
+    ticketCoverage.push({sport:'NFL',algorithm:'beam-shadow',mode,scope,count,captured:!!t,coverage:draft.coverage||null,reason:draft.reason});
+   };
+   for(const [id,input] of nflResearchInputs)for(const count of [2,3,4,5])compare(input.candidates,'same',id,count);
+   for(const [d,rows] of days)for(const count of [2,3,4,5])compare(rows,'across',d,count);
   }catch(e){ticketCoverage.push({sport:'NFL',error:e.message});}
   const tdPrices=overrides.nflInputs?.tdPrices||read('data/hardrock_anytime_td.json');
   if(fresh(tdPrices.retrieved_at_utc,now,1)){

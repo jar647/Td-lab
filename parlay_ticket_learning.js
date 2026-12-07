@@ -41,7 +41,7 @@ function ticketModule(){
    let wins=0;for(let i=0;i<count;i++)if(samples.every(s=>s.values[i]>=s.line))wins++;
    groups.push({gameId,legs:cs.length,count,allWinCount:wins,outcomeSetId:sim.outcomeSetId});
   }
-  return freeze({sport:'NFL',mode,scope,version,legs,groups,now});
+  return freeze({sport:'NFL',mode,scope,version,legs,groups,weights:draft.weights||null,now});
  }
  function update(previous,incoming,data,gradeOne,now){
   const prior=previous?.tickets||[],seen=new Map(prior.map(t=>[t.id,t]));
