@@ -19,6 +19,8 @@ on:
       - 'nba_matchup_discovery.js'
       - 'recommendation_ledger.js'
       - 'results.html'
+      - 'learning.html'
+      - 'learning_center.js'
       - '.github/workflows/verify-live-nba-pages.yml'
       - 'scripts/nba_market_live_audit.cjs'
   push:
@@ -40,6 +42,8 @@ on:
       - 'nba_matchup_discovery.js'
       - 'recommendation_ledger.js'
       - 'results.html'
+      - 'learning.html'
+      - 'learning_center.js'
       - '.github/workflows/verify-live-nba-pages.yml'
   workflow_dispatch:
 
@@ -66,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           site='https://jar647.github.io/Td-lab'
-          assets=(nba.html quick_slip_smart.js research_slip.js nba_auto_alt_ui.js nba_book_compare.js nba_game_first.js nba_selection_ui.js nba_parlay_worker.js nba_possession_engine.js nba_prop_lines.js nba_matchup_discovery.js nba_prop_evidence.js nba_parlay.js nba_parlay_ui.js recommendation_ledger.js results.html results.js)
+          assets=(nba.html quick_slip_smart.js research_slip.js nba_auto_alt_ui.js nba_book_compare.js nba_game_first.js nba_selection_ui.js nba_parlay_worker.js nba_possession_engine.js nba_prop_lines.js nba_matchup_discovery.js nba_prop_evidence.js nba_parlay.js nba_parlay_ui.js recommendation_ledger.js results.html results.js learning.html learning_center.js)
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           for attempt in $(seq 1 24); do
@@ -87,7 +91,19 @@ jobs:
               fi
             done
             if [ "$ok" = 1 ]; then
-              echo 'PASS: Current NBA page, book comparison, worker, engine and results assets match the checked-out release byte for byte.'
+              # Reports change independently of code releases. Check their published
+              # contracts instead of requiring an exact match to an old snapshot.
+              for report in learning_report calibration_report nba_candidate_report nfl_candidate_report full_scale_candidate_report parlay_ticket_report parlay_experiment_report parlay_holdout_report; do
+                if ! curl --fail --location --silent --show-error --connect-timeout 10 --max-time 15 "${site}/data/recommendations/${report}.json?verify=${GITHUB_SHA}-${attempt}" -o "$tmp/report.json" ||
+                   ! node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const name=process.argv[2];const t=Date.parse(r.generatedAt);if(r.schema!==1||!Number.isFinite(t)||t>Date.now()+300000||Date.now()-t>86400000||!Array.isArray(name==="parlay_holdout_report"?r.cohorts:r.groups))process.exit(1)' "$tmp/report.json" "$report"; then
+                  echo "Public learning report unavailable, stale or invalid: $report"
+                  ok=0
+                  break
+                fi
+              done
+            fi
+            if [ "$ok" = 1 ]; then
+              echo 'PASS: Current NBA, results and Learning Center assets match the release; public learning reports are valid and fresh.'
               exit 0
             fi
             if [ "$attempt" -lt 24 ]; then sleep 10; fi
