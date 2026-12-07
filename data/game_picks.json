@@ -1,7 +1,7 @@
 {
   "season": 2026,
   "week": 13,
-  "generated_at": "2026-12-07T04:10:47.472687+00:00",
+  "generated_at": "2026-12-07T14:40:48.552763+00:00",
   "model_status": "AUDITED_BASELINE_UNCALIBRATED",
   "model_version": "score-baseline-trust-v3",
   "note": "Historical scoring research baseline; independently recomputed source rates; QB-led history separated; no unvalidated EPA point correction or verified betting recommendation.",
@@ -868,7 +868,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -1254,7 +1254,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -1281,7 +1281,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-07T04:10:43.961891+00:00",
+            "retrieved_at": "2026-12-07T14:40:44.126398+00:00",
             "season": 2026,
             "through_week": 12,
             "sources": [
@@ -1314,8 +1314,8 @@
         },
         "trust": {
           "source_status": "RECONCILED",
-          "source_sha256": "605966a4392b698c2866089a295dccfea41b7236604044a4ba41b989df03232b",
-          "checked_at": "2026-12-07T04:10:43.694970+00:00",
+          "source_sha256": "92e101c45ba3044632d2f89888e69fcc0214bac64acb820686ef09fef0ba115b",
+          "checked_at": "2026-12-07T14:40:43.763122+00:00",
           "through_week": 12,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -1358,11 +1358,11 @@
                 "offense": {
                   "games": 11,
                   "plays": 737,
-                  "epa_per_play": 0.07516649604926771,
+                  "epa_per_play": 0.07516649604926773,
                   "success_rate": 0.4993215739484396,
                   "explosive_rate": 0.08819538670284939,
                   "pass_rate": 0.5590230664857531,
-                  "pass_epa": 0.08599653449511704,
+                  "pass_epa": 0.08599653449511706,
                   "rush_epa": 0.061437339619452525,
                   "turnovers_per_game": 1.4545454545454546
                 },
@@ -1442,7 +1442,7 @@
                   "explosive_rate": 0.0783744557329463,
                   "pass_rate": 0.5689404934687954,
                   "pass_epa": -0.11768488296031794,
-                  "rush_epa": -0.04232530726458202,
+                  "rush_epa": -0.04232530726458203,
                   "sacks_per_game": 2.0
                 },
                 "recent_offense": {
@@ -1551,7 +1551,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v2",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-07T04:10:43.962382+00:00",
+          "generated_at": "2026-12-07T14:40:44.127123+00:00",
           "available": false,
           "quarterbacks": {
             "LA": {
@@ -1661,22 +1661,22 @@
             "available": true,
             "offense_games": 11,
             "defense_games": 11,
-            "offense_epa_per_play": -0.10694595507526558,
+            "offense_epa_per_play": -0.10694595507526557,
             "defense_epa_allowed_per_play": 0.0341147291435383,
             "offense_success_rate": 0.4157075364113258,
             "defense_success_allowed_rate": 0.45136150234741784,
             "offense_pass_rate": 0.5288455899123521,
             "defense_pass_rate_allowed": 0.6287089201877935,
             "expected_pass_rate": 0.5787772550500727,
-            "pass_epa_matchup_delta": -0.2985320061197109,
+            "pass_epa_matchup_delta": -0.29853200611971087,
             "rush_epa_matchup_delta": 0.045300480555825674,
             "recent_form_games": 4,
             "recent_form_weight": 0.4,
-            "epa_per_play_delta": -0.1537019422792821,
+            "epa_per_play_delta": -0.15370194227928208,
             "success_rate_delta": -0.03565396593609205,
             "explosive_rate_offense": 0.10719754977029096,
             "explosive_rate_defense_allowed": 0.09859154929577464,
-            "pass_epa_offense": -0.2541890062658791,
+            "pass_epa_offense": -0.25418900626587904,
             "pass_epa_defense_allowed": 0.044342999853831847,
             "rush_epa_offense": 0.05896836489303259,
             "rush_epa_defense_allowed": 0.013667884337206915,
@@ -1685,7 +1685,7 @@
             "defensive_sacks_per_game": 3.6363636363636362,
             "score_adjustment": 0.0,
             "warning": "Play-by-play matchup adjustment is experimental and not calibrated.",
-            "experimental_score_adjustment": -1.1963573026295151,
+            "experimental_score_adjustment": -1.196357302629515,
             "adjustment_applied": false
           },
           "away_offense_vs_home_defense": {
@@ -1710,7 +1710,7 @@
             "pass_epa_offense": 0.16569697987360976,
             "pass_epa_defense_allowed": 0.12696825514929927,
             "rush_epa_offense": 0.12815416418163839,
-            "rush_epa_defense_allowed": 0.0005976139609236118,
+            "rush_epa_defense_allowed": 0.0005976139609236084,
             "plays_per_game": 64.18181818181819,
             "turnovers_per_game": 0.7272727272727273,
             "defensive_sacks_per_game": 2.0,
@@ -1781,7 +1781,7 @@
                 "matchup_epa_estimate": -0.101227,
                 "matchup_relative_to_league": -0.121113,
                 "signal": "ADVERSE",
-                "recent_offense_epa": -0.37518026426641454,
+                "recent_offense_epa": -0.3751802642664145,
                 "recent_opponent_allowed_epa": -0.02742403651810569,
                 "rushing_yards": null,
                 "passing_yards": {
@@ -2518,7 +2518,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -2859,7 +2859,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -2886,7 +2886,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-07T04:10:44.213516+00:00",
+            "retrieved_at": "2026-12-07T14:40:44.421733+00:00",
             "season": 2026,
             "through_week": 12,
             "sources": [
@@ -2919,8 +2919,8 @@
         },
         "trust": {
           "source_status": "RECONCILED",
-          "source_sha256": "605966a4392b698c2866089a295dccfea41b7236604044a4ba41b989df03232b",
-          "checked_at": "2026-12-07T04:10:43.694970+00:00",
+          "source_sha256": "92e101c45ba3044632d2f89888e69fcc0214bac64acb820686ef09fef0ba115b",
+          "checked_at": "2026-12-07T14:40:43.763122+00:00",
           "through_week": 12,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -2979,13 +2979,13 @@
                   "explosive_rate": 0.10595065312046444,
                   "pass_rate": 0.5863570391872278,
                   "pass_epa": 0.06749060313811778,
-                  "rush_epa": -0.00972353315597603,
+                  "rush_epa": -0.009723533155976037,
                   "sacks_per_game": 2.0
                 },
                 "recent_offense": {
                   "games": 4,
                   "plays": 235,
-                  "epa_per_play": -0.15941377168794865,
+                  "epa_per_play": -0.1594137716879487,
                   "success_rate": 0.39148936170212767,
                   "explosive_rate": 0.1276595744680851,
                   "pass_rate": 0.5319148936170213,
@@ -3156,7 +3156,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v2",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-07T04:10:44.213982+00:00",
+          "generated_at": "2026-12-07T14:40:44.422370+00:00",
           "available": false,
           "quarterbacks": {
             "ATL": {
@@ -4069,7 +4069,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -4446,7 +4446,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -4473,7 +4473,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-07T04:10:44.456679+00:00",
+            "retrieved_at": "2026-12-07T14:40:44.716933+00:00",
             "season": 2026,
             "through_week": 12,
             "sources": [
@@ -4507,8 +4507,8 @@
         },
         "trust": {
           "source_status": "RECONCILED",
-          "source_sha256": "605966a4392b698c2866089a295dccfea41b7236604044a4ba41b989df03232b",
-          "checked_at": "2026-12-07T04:10:43.694970+00:00",
+          "source_sha256": "92e101c45ba3044632d2f89888e69fcc0214bac64acb820686ef09fef0ba115b",
+          "checked_at": "2026-12-07T14:40:43.763122+00:00",
           "through_week": 12,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -4562,12 +4562,12 @@
                 "defense": {
                   "games": 11,
                   "plays": 611,
-                  "epa_per_play": -0.021391126970154387,
+                  "epa_per_play": -0.021391126970154384,
                   "success_rate": 0.42225859247135844,
                   "explosive_rate": 0.09819967266775777,
                   "pass_rate": 0.6121112929623568,
                   "pass_epa": -0.05062778114934544,
-                  "rush_epa": 0.024746040384349632,
+                  "rush_epa": 0.024746040384349636,
                   "sacks_per_game": 3.0
                 },
                 "recent_offense": {
@@ -4744,7 +4744,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v2",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-07T04:10:44.457177+00:00",
+          "generated_at": "2026-12-07T14:40:44.717648+00:00",
           "available": false,
           "quarterbacks": {
             "CHI": {
@@ -4855,7 +4855,7 @@
             "offense_games": 11,
             "defense_games": 11,
             "offense_epa_per_play": -0.04877093227386366,
-            "defense_epa_allowed_per_play": 0.006489273794987652,
+            "defense_epa_allowed_per_play": 0.006489273794987654,
             "offense_success_rate": 0.4174157625196201,
             "defense_success_allowed_rate": 0.4353727910917453,
             "offense_pass_rate": 0.6224281933480746,
@@ -4893,7 +4893,7 @@
             "defense_pass_rate_allowed": 0.5436703937773456,
             "expected_pass_rate": 0.5855749443525191,
             "pass_epa_matchup_delta": 0.2967759494691474,
-            "rush_epa_matchup_delta": -0.024255570346559556,
+            "rush_epa_matchup_delta": -0.02425557034655954,
             "recent_form_games": 4,
             "recent_form_weight": 0.4,
             "epa_per_play_delta": 0.1637324440049277,
@@ -4901,9 +4901,9 @@
             "explosive_rate_offense": 0.09298780487804878,
             "explosive_rate_defense_allowed": 0.11470588235294117,
             "pass_epa_offense": 0.270033250248631,
-            "pass_epa_defense_allowed": -0.02674269922051644,
-            "rush_epa_offense": -0.023986090180360777,
-            "rush_epa_defense_allowed": 0.0002694801661987786,
+            "pass_epa_defense_allowed": -0.026742699220516437,
+            "rush_epa_offense": -0.02398609018036077,
+            "rush_epa_defense_allowed": 0.00026948016619876905,
             "plays_per_game": 59.63636363636363,
             "turnovers_per_game": 0.8181818181818182,
             "defensive_sacks_per_game": 3.0,
@@ -5150,7 +5150,7 @@
                 "matchup_relative_to_league": 0.170992,
                 "signal": "FAVORABLE",
                 "recent_offense_epa": 0.3237410801108356,
-                "recent_opponent_allowed_epa": -0.0316623248862462,
+                "recent_opponent_allowed_epa": -0.031662324886246186,
                 "rushing_yards": null,
                 "passing_yards": {
                   "offense_net_yards_per_play": 7.412888,
@@ -5240,7 +5240,7 @@
                 "matchup_relative_to_league": -0.033156,
                 "signal": "ADVERSE",
                 "recent_offense_epa": -0.015194657460578477,
-                "recent_opponent_allowed_epa": 0.017754666908850154,
+                "recent_opponent_allowed_epa": 0.017754666908850136,
                 "rushing_yards": {
                   "offense_yards_per_carry": 3.911392,
                   "opponent_yards_allowed_per_carry": 4.526846,
@@ -5684,7 +5684,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -6025,7 +6025,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -6052,7 +6052,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-07T04:10:44.692124+00:00",
+            "retrieved_at": "2026-12-07T14:40:45.014794+00:00",
             "season": 2026,
             "through_week": 12,
             "sources": [
@@ -6086,8 +6086,8 @@
         },
         "trust": {
           "source_status": "RECONCILED",
-          "source_sha256": "605966a4392b698c2866089a295dccfea41b7236604044a4ba41b989df03232b",
-          "checked_at": "2026-12-07T04:10:43.694970+00:00",
+          "source_sha256": "92e101c45ba3044632d2f89888e69fcc0214bac64acb820686ef09fef0ba115b",
+          "checked_at": "2026-12-07T14:40:43.763122+00:00",
           "through_week": 12,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -6145,7 +6145,7 @@
                   "success_rate": 0.4161764705882353,
                   "explosive_rate": 0.11470588235294117,
                   "pass_rate": 0.5617647058823529,
-                  "pass_epa": -0.023462948776696597,
+                  "pass_epa": -0.023462948776696593,
                   "rush_epa": -0.011387310995568818,
                   "sacks_per_game": 3.0
                 },
@@ -6167,8 +6167,8 @@
                   "success_rate": 0.4132231404958678,
                   "explosive_rate": 0.12396694214876033,
                   "pass_rate": 0.5165289256198347,
-                  "pass_epa": -0.0316623248862462,
-                  "rush_epa": 0.017754666908850168,
+                  "pass_epa": -0.03166232488624617,
+                  "rush_epa": 0.017754666908850154,
                   "sacks_per_game": 3.25
                 }
               }
@@ -6203,7 +6203,7 @@
                   "explosive_rate": 0.09298780487804878,
                   "pass_rate": 0.6387195121951219,
                   "pass_epa": 0.23422803034049466,
-                  "rush_epa": -0.029847045326882315,
+                  "rush_epa": -0.029847045326882312,
                   "turnovers_per_game": 0.8181818181818182
                 },
                 "defense": {
@@ -6231,11 +6231,11 @@
                 "recent_defense": {
                   "games": 4,
                   "plays": 243,
-                  "epa_per_play": 0.012366777735236681,
+                  "epa_per_play": 0.012366777735236688,
                   "success_rate": 0.4156378600823045,
                   "explosive_rate": 0.11522633744855967,
                   "pass_rate": 0.5967078189300411,
-                  "pass_epa": -0.03430586227677466,
+                  "pass_epa": -0.034305862276774644,
                   "rush_epa": 0.08142323489586568,
                   "sacks_per_game": 2.0
                 }
@@ -6323,7 +6323,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v2",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-07T04:10:44.692615+00:00",
+          "generated_at": "2026-12-07T14:40:45.015537+00:00",
           "available": false,
           "quarterbacks": {
             "CLE": {
@@ -6434,24 +6434,24 @@
             "offense_games": 11,
             "defense_games": 11,
             "offense_epa_per_play": -0.07568191898332499,
-            "defense_epa_allowed_per_play": -0.030270096369609666,
+            "defense_epa_allowed_per_play": -0.030270096369609673,
             "offense_success_rate": 0.40445665445665446,
             "defense_success_allowed_rate": 0.4468077214348639,
             "offense_pass_rate": 0.6247130647130648,
             "defense_pass_rate_allowed": 0.5662447387807881,
             "expected_pass_rate": 0.5954789017469264,
             "pass_epa_matchup_delta": -0.001154884151620239,
-            "rush_epa_matchup_delta": -0.11058588653950793,
+            "rush_epa_matchup_delta": -0.11058588653950792,
             "recent_form_games": 4,
             "recent_form_weight": 0.4,
-            "epa_per_play_delta": -0.045422033420503286,
+            "epa_per_play_delta": -0.04542203342050328,
             "success_rate_delta": -0.04235106697820945,
             "explosive_rate_offense": 0.06868131868131869,
             "explosive_rate_defense_allowed": 0.07702888583218707,
             "pass_epa_offense": -0.0552316458227828,
             "pass_epa_defense_allowed": -0.054076761671162564,
             "rush_epa_offense": -0.10981723558682101,
-            "rush_epa_defense_allowed": 0.0007686509526869225,
+            "rush_epa_defense_allowed": 0.0007686509526869147,
             "plays_per_game": 66.18181818181819,
             "turnovers_per_game": 1.6363636363636365,
             "defensive_sacks_per_game": 2.727272727272727,
@@ -6472,23 +6472,23 @@
             "defense_pass_rate_allowed": 0.5068957194405224,
             "expected_pass_rate": 0.5708990881642322,
             "pass_epa_matchup_delta": 0.054749536048991354,
-            "rush_epa_matchup_delta": -0.11622608855213057,
+            "rush_epa_matchup_delta": -0.11622608855213054,
             "recent_form_games": 4,
             "recent_form_weight": 0.4,
-            "epa_per_play_delta": -0.018616260369040002,
+            "epa_per_play_delta": -0.01861626036903999,
             "success_rate_delta": 0.005163216463712594,
             "explosive_rate_offense": 0.09800918836140889,
             "explosive_rate_defense_allowed": 0.10410557184750734,
             "pass_epa_offense": 0.07775455410400471,
             "pass_epa_defense_allowed": 0.02300501805501336,
-            "rush_epa_offense": -0.13969594731122142,
+            "rush_epa_offense": -0.1396959473112214,
             "rush_epa_defense_allowed": -0.023469858759090856,
             "plays_per_game": 59.36363636363637,
             "turnovers_per_game": 1.4545454545454546,
             "defensive_sacks_per_game": 2.727272727272727,
             "score_adjustment": 0.0,
             "warning": "Play-by-play matchup adjustment is experimental and not calibrated.",
-            "experimental_score_adjustment": -0.03112270428064888,
+            "experimental_score_adjustment": -0.03112270428064881,
             "adjustment_applied": false
           }
         },
@@ -6818,7 +6818,7 @@
                 "matchup_epa_estimate": -0.129485,
                 "matchup_relative_to_league": -0.125446,
                 "signal": "ADVERSE",
-                "recent_offense_epa": -0.1212656922169106,
+                "recent_offense_epa": -0.12126569221691055,
                 "recent_opponent_allowed_epa": -0.08636235108640124,
                 "rushing_yards": {
                   "offense_yards_per_carry": 3.273128,
@@ -7245,7 +7245,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -7622,7 +7622,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -7649,7 +7649,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-07T04:10:44.929765+00:00",
+            "retrieved_at": "2026-12-07T14:40:45.308223+00:00",
             "season": 2026,
             "through_week": 12,
             "sources": [
@@ -7682,8 +7682,8 @@
         },
         "trust": {
           "source_status": "RECONCILED",
-          "source_sha256": "605966a4392b698c2866089a295dccfea41b7236604044a4ba41b989df03232b",
-          "checked_at": "2026-12-07T04:10:43.694970+00:00",
+          "source_sha256": "92e101c45ba3044632d2f89888e69fcc0214bac64acb820686ef09fef0ba115b",
+          "checked_at": "2026-12-07T14:40:43.763122+00:00",
           "through_week": 12,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -7726,7 +7726,7 @@
                 "offense": {
                   "games": 11,
                   "plays": 728,
-                  "epa_per_play": -0.04744247673735889,
+                  "epa_per_play": -0.04744247673735887,
                   "success_rate": 0.41483516483516486,
                   "explosive_rate": 0.06868131868131869,
                   "pass_rate": 0.6263736263736264,
@@ -7737,12 +7737,12 @@
                 "defense": {
                   "games": 11,
                   "plays": 682,
-                  "epa_per_play": 0.03170222510623628,
+                  "epa_per_play": 0.03170222510623627,
                   "success_rate": 0.45161290322580644,
                   "explosive_rate": 0.10410557184750734,
                   "pass_rate": 0.5293255131964809,
-                  "pass_epa": 0.04347852860409109,
-                  "rush_epa": 0.01845846945911604,
+                  "pass_epa": 0.04347852860409108,
+                  "rush_epa": 0.018458469459116045,
                   "sacks_per_game": 2.727272727272727
                 },
                 "recent_offense": {
@@ -7794,7 +7794,7 @@
                 "offense": {
                   "games": 11,
                   "plays": 653,
-                  "epa_per_play": 0.0006000880856003688,
+                  "epa_per_play": 0.0006000880856003715,
                   "success_rate": 0.4119448698315467,
                   "explosive_rate": 0.09800918836140889,
                   "pass_rate": 0.6523736600306279,
@@ -7809,7 +7809,7 @@
                   "success_rate": 0.45254470426409904,
                   "explosive_rate": 0.07702888583218707,
                   "pass_rate": 0.5667125171939478,
-                  "pass_epa": -0.042377709357013606,
+                  "pass_epa": -0.0423777093570136,
                   "rush_epa": -0.012015430536602352,
                   "sacks_per_game": 2.727272727272727
                 },
@@ -7919,7 +7919,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v2",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-07T04:10:44.930267+00:00",
+          "generated_at": "2026-12-07T14:40:45.308888+00:00",
           "available": false,
           "quarterbacks": {
             "NO": {
@@ -8030,7 +8030,7 @@
             "offense_games": 11,
             "defense_games": 11,
             "offense_epa_per_play": 0.0008246153972736084,
-            "defense_epa_allowed_per_play": -0.036251312581859846,
+            "defense_epa_allowed_per_play": -0.03625131258185984,
             "offense_success_rate": 0.413448275862069,
             "defense_success_allowed_rate": 0.4294035087719298,
             "offense_pass_rate": 0.5680459770114943,
@@ -8931,7 +8931,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -9344,7 +9344,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -9371,7 +9371,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-07T04:10:45.167412+00:00",
+            "retrieved_at": "2026-12-07T14:40:45.604181+00:00",
             "season": 2026,
             "through_week": 12,
             "sources": [
@@ -9405,8 +9405,8 @@
         },
         "trust": {
           "source_status": "RECONCILED",
-          "source_sha256": "605966a4392b698c2866089a295dccfea41b7236604044a4ba41b989df03232b",
-          "checked_at": "2026-12-07T04:10:43.694970+00:00",
+          "source_sha256": "92e101c45ba3044632d2f89888e69fcc0214bac64acb820686ef09fef0ba115b",
+          "checked_at": "2026-12-07T14:40:43.763122+00:00",
           "through_week": 12,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -9464,8 +9464,8 @@
                   "success_rate": 0.42664670658682635,
                   "explosive_rate": 0.09281437125748503,
                   "pass_rate": 0.5673652694610778,
-                  "pass_epa": -0.030607723978769506,
-                  "rush_epa": 0.014999162428016813,
+                  "pass_epa": -0.0306077239787695,
+                  "rush_epa": 0.014999162428016806,
                   "sacks_per_game": 1.8181818181818181
                 },
                 "recent_offense": {
@@ -9532,7 +9532,7 @@
                   "success_rate": 0.43567251461988304,
                   "explosive_rate": 0.05701754385964912,
                   "pass_rate": 0.6198830409356725,
-                  "pass_epa": -0.006500407783180905,
+                  "pass_epa": -0.006500407783180901,
                   "rush_epa": -0.0740617438750277,
                   "sacks_per_game": 2.3636363636363638
                 },
@@ -9642,7 +9642,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v2",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-07T04:10:45.167879+00:00",
+          "generated_at": "2026-12-07T14:40:45.604891+00:00",
           "available": false,
           "quarterbacks": {
             "NYG": {
@@ -10573,7 +10573,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -10986,7 +10986,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -11013,7 +11013,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-07T04:10:45.406380+00:00",
+            "retrieved_at": "2026-12-07T14:40:45.903131+00:00",
             "season": 2026,
             "through_week": 12,
             "sources": [
@@ -11047,8 +11047,8 @@
         },
         "trust": {
           "source_status": "RECONCILED",
-          "source_sha256": "605966a4392b698c2866089a295dccfea41b7236604044a4ba41b989df03232b",
-          "checked_at": "2026-12-07T04:10:43.694970+00:00",
+          "source_sha256": "92e101c45ba3044632d2f89888e69fcc0214bac64acb820686ef09fef0ba115b",
+          "checked_at": "2026-12-07T14:40:43.763122+00:00",
           "through_week": 12,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -11107,7 +11107,7 @@
                   "explosive_rate": 0.08108108108108109,
                   "pass_rate": 0.6089030206677265,
                   "pass_epa": -0.09537490613194984,
-                  "rush_epa": 0.02835440463112239,
+                  "rush_epa": 0.028354404631122397,
                   "sacks_per_game": 1.8181818181818181
                 },
                 "recent_offense": {
@@ -11175,7 +11175,7 @@
                   "explosive_rate": 0.09370199692780339,
                   "pass_rate": 0.5253456221198156,
                   "pass_epa": 0.09471366346474767,
-                  "rush_epa": 0.015939901337090397,
+                  "rush_epa": 0.0159399013370904,
                   "sacks_per_game": 1.6363636363636365
                 },
                 "recent_offense": {
@@ -11284,7 +11284,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v2",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-07T04:10:45.406840+00:00",
+          "generated_at": "2026-12-07T14:40:45.903825+00:00",
           "available": false,
           "quarterbacks": {
             "TB": {
@@ -11394,31 +11394,31 @@
             "available": true,
             "offense_games": 11,
             "defense_games": 11,
-            "offense_epa_per_play": -0.01817455367779635,
+            "offense_epa_per_play": -0.01817455367779636,
             "defense_epa_allowed_per_play": 0.0011023320598352532,
             "offense_success_rate": 0.47213370311961855,
             "defense_success_allowed_rate": 0.4706358702740713,
             "offense_pass_rate": 0.5939782841191292,
             "defense_pass_rate_allowed": 0.6002846757135323,
             "expected_pass_rate": 0.5971314799163308,
-            "pass_epa_matchup_delta": -0.06768019082052436,
-            "rush_epa_matchup_delta": 0.05180689956651809,
+            "pass_epa_matchup_delta": -0.06768019082052434,
+            "rush_epa_matchup_delta": 0.05180689956651807,
             "recent_form_games": 4,
             "recent_form_weight": 0.4,
-            "epa_per_play_delta": -0.019542603547192942,
+            "epa_per_play_delta": -0.019542603547192946,
             "success_rate_delta": 0.0014978328455472756,
             "explosive_rate_offense": 0.07668231611893583,
             "explosive_rate_defense_allowed": 0.08321377331420372,
-            "pass_epa_offense": -0.06100202808763516,
+            "pass_epa_offense": -0.061002028087635156,
             "pass_epa_defense_allowed": 0.006678162732889195,
-            "rush_epa_offense": 0.04463857116524873,
+            "rush_epa_offense": 0.04463857116524871,
             "rush_epa_defense_allowed": -0.0071683284012693605,
             "plays_per_game": 58.09090909090909,
             "turnovers_per_game": 1.0909090909090908,
             "defensive_sacks_per_game": 2.0,
             "score_adjustment": 0.0,
             "warning": "Play-by-play matchup adjustment is experimental and not calibrated.",
-            "experimental_score_adjustment": -0.07973902358939741,
+            "experimental_score_adjustment": -0.07973902358939743,
             "adjustment_applied": false
           },
           "away_offense_vs_home_defense": {
@@ -11514,7 +11514,7 @@
                 "matchup_epa_estimate": -0.092317,
                 "matchup_relative_to_league": -0.112204,
                 "signal": "ADVERSE",
-                "recent_offense_epa": -0.021625626943858115,
+                "recent_offense_epa": -0.021625626943858105,
                 "recent_opponent_allowed_epa": -0.005537885271754311,
                 "rushing_yards": null,
                 "passing_yards": {
@@ -11604,7 +11604,7 @@
                 "matchup_epa_estimate": 0.027565,
                 "matchup_relative_to_league": 0.031605,
                 "signal": "FAVORABLE",
-                "recent_offense_epa": 0.09569052197565747,
+                "recent_offense_epa": 0.09569052197565744,
                 "recent_opponent_allowed_epa": -0.03730395522248859,
                 "rushing_yards": {
                   "offense_yards_per_carry": 4.38403,
@@ -12224,7 +12224,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -12664,7 +12664,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -12691,7 +12691,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-07T04:10:45.641481+00:00",
+            "retrieved_at": "2026-12-07T14:40:46.202674+00:00",
             "season": 2026,
             "through_week": 12,
             "sources": [
@@ -12725,8 +12725,8 @@
         },
         "trust": {
           "source_status": "RECONCILED",
-          "source_sha256": "605966a4392b698c2866089a295dccfea41b7236604044a4ba41b989df03232b",
-          "checked_at": "2026-12-07T04:10:43.694970+00:00",
+          "source_sha256": "92e101c45ba3044632d2f89888e69fcc0214bac64acb820686ef09fef0ba115b",
+          "checked_at": "2026-12-07T14:40:43.763122+00:00",
           "through_week": 12,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -12769,12 +12769,12 @@
                 "offense": {
                   "games": 11,
                   "plays": 639,
-                  "epa_per_play": -0.04697696130405143,
+                  "epa_per_play": -0.04697696130405142,
                   "success_rate": 0.4522691705790297,
                   "explosive_rate": 0.07668231611893583,
                   "pass_rate": 0.5884194053208138,
                   "pass_epa": -0.08725296218348653,
-                  "rush_epa": 0.010603937291642896,
+                  "rush_epa": 0.010603937291642893,
                   "turnovers_per_game": 1.0909090909090908
                 },
                 "defense": {
@@ -12791,11 +12791,11 @@
                 "recent_offense": {
                   "games": 4,
                   "plays": 259,
-                  "epa_per_play": 0.02502905776158634,
+                  "epa_per_play": 0.025029057761586336,
                   "success_rate": 0.5019305019305019,
                   "explosive_rate": 0.09266409266409266,
                   "pass_rate": 0.6023166023166023,
-                  "pass_epa": -0.021625626943858122,
+                  "pass_epa": -0.02162562694385811,
                   "rush_epa": 0.09569052197565747,
                   "turnovers_per_game": 1.0
                 },
@@ -12853,7 +12853,7 @@
                   "explosive_rate": 0.08321377331420372,
                   "pass_rate": 0.6025824964131994,
                   "pass_epa": 0.014822194735984881,
-                  "rush_epa": 0.012922089479543456,
+                  "rush_epa": 0.012922089479543462,
                   "sacks_per_game": 2.0
                 },
                 "recent_offense": {
@@ -12962,7 +12962,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v2",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-07T04:10:45.641949+00:00",
+          "generated_at": "2026-12-07T14:40:46.203385+00:00",
           "available": false,
           "quarterbacks": {
             "TEN": {
@@ -13928,7 +13928,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -14368,7 +14368,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -14395,7 +14395,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-07T04:10:45.877002+00:00",
+            "retrieved_at": "2026-12-07T14:40:46.502793+00:00",
             "season": 2026,
             "through_week": 12,
             "sources": [
@@ -14429,8 +14429,8 @@
         },
         "trust": {
           "source_status": "RECONCILED",
-          "source_sha256": "605966a4392b698c2866089a295dccfea41b7236604044a4ba41b989df03232b",
-          "checked_at": "2026-12-07T04:10:43.694970+00:00",
+          "source_sha256": "92e101c45ba3044632d2f89888e69fcc0214bac64acb820686ef09fef0ba115b",
+          "checked_at": "2026-12-07T14:40:43.763122+00:00",
           "through_week": 12,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -14479,7 +14479,7 @@
                   "explosive_rate": 0.05858854860186418,
                   "pass_rate": 0.6151797603195739,
                   "pass_epa": -0.08211450205220026,
-                  "rush_epa": -0.03506016010882909,
+                  "rush_epa": -0.0350601601088291,
                   "turnovers_per_game": 1.25
                 },
                 "defense": {
@@ -14500,7 +14500,7 @@
                   "success_rate": 0.4207920792079208,
                   "explosive_rate": 0.0594059405940594,
                   "pass_rate": 0.5841584158415841,
-                  "pass_epa": -0.2824707419219002,
+                  "pass_epa": -0.2824707419219001,
                   "rush_epa": -0.13135176434165063,
                   "turnovers_per_game": 1.75
                 },
@@ -14564,7 +14564,7 @@
                 "recent_offense": {
                   "games": 4,
                   "plays": 237,
-                  "epa_per_play": -0.11559407918442348,
+                  "epa_per_play": -0.11559407918442346,
                   "success_rate": 0.34177215189873417,
                   "explosive_rate": 0.08860759493670886,
                   "pass_rate": 0.5949367088607594,
@@ -14667,7 +14667,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v2",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-07T04:10:45.877497+00:00",
+          "generated_at": "2026-12-07T14:40:46.503551+00:00",
           "available": false,
           "quarterbacks": {
             "ARI": {
@@ -14785,7 +14785,7 @@
             "defense_pass_rate_allowed": 0.5236754304017083,
             "expected_pass_rate": 0.5544378147670301,
             "pass_epa_matchup_delta": -0.0856497349482464,
-            "rush_epa_matchup_delta": -0.001737263391802378,
+            "rush_epa_matchup_delta": -0.001737263391802371,
             "recent_form_games": 4,
             "recent_form_weight": 0.4,
             "epa_per_play_delta": -0.04826151075325777,
@@ -14794,7 +14794,7 @@
             "explosive_rate_defense_allowed": 0.10551181102362205,
             "pass_epa_offense": -0.03077316762927064,
             "pass_epa_defense_allowed": 0.054876567318975764,
-            "rush_epa_offense": -0.025962795900551845,
+            "rush_epa_offense": -0.02596279590055184,
             "rush_epa_defense_allowed": -0.024225532508749467,
             "plays_per_game": 59.45454545454545,
             "turnovers_per_game": 0.9090909090909091,
@@ -14816,7 +14816,7 @@
             "defense_pass_rate_allowed": 0.5883747320640524,
             "expected_pass_rate": 0.585851662292202,
             "pass_epa_matchup_delta": -0.23276615358258593,
-            "rush_epa_matchup_delta": -0.034169953162064844,
+            "rush_epa_matchup_delta": -0.034169953162064864,
             "recent_form_games": 4,
             "recent_form_weight": 0.4,
             "epa_per_play_delta": -0.15051786730334243,
@@ -14826,7 +14826,7 @@
             "pass_epa_offense": -0.19402010217253302,
             "pass_epa_defense_allowed": 0.03874605141005291,
             "rush_epa_offense": -0.0690839307396113,
-            "rush_epa_defense_allowed": -0.03491397757754646,
+            "rush_epa_defense_allowed": -0.03491397757754644,
             "plays_per_game": 57.36363636363637,
             "turnovers_per_game": 1.2727272727272727,
             "defensive_sacks_per_game": 2.909090909090909,
@@ -15163,7 +15163,7 @@
                 "matchup_relative_to_league": -0.017998,
                 "signal": "ADVERSE",
                 "recent_offense_epa": -0.13025892579690934,
-                "recent_opponent_allowed_epa": -0.09062036515394675,
+                "recent_opponent_allowed_epa": -0.09062036515394671,
                 "rushing_yards": {
                   "offense_yards_per_carry": 4.271429,
                   "opponent_yards_allowed_per_carry": 4.647651,
@@ -15571,7 +15571,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -15966,7 +15966,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -15993,7 +15993,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-07T04:10:46.112325+00:00",
+            "retrieved_at": "2026-12-07T14:40:46.797496+00:00",
             "season": 2026,
             "through_week": 12,
             "sources": [
@@ -16027,8 +16027,8 @@
         },
         "trust": {
           "source_status": "RECONCILED",
-          "source_sha256": "605966a4392b698c2866089a295dccfea41b7236604044a4ba41b989df03232b",
-          "checked_at": "2026-12-07T04:10:43.694970+00:00",
+          "source_sha256": "92e101c45ba3044632d2f89888e69fcc0214bac64acb820686ef09fef0ba115b",
+          "checked_at": "2026-12-07T14:40:43.763122+00:00",
           "through_week": 12,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -16076,7 +16076,7 @@
                   "explosive_rate": 0.0672782874617737,
                   "pass_rate": 0.5825688073394495,
                   "pass_epa": -0.03157102658061946,
-                  "rush_epa": -0.02107699268656564,
+                  "rush_epa": -0.021076992686565633,
                   "turnovers_per_game": 0.9090909090909091
                 },
                 "defense": {
@@ -16086,8 +16086,8 @@
                   "success_rate": 0.4091539528432732,
                   "explosive_rate": 0.09153952843273232,
                   "pass_rate": 0.5866851595006934,
-                  "pass_epa": -0.012633312714741248,
-                  "rush_epa": 0.0022236141400536944,
+                  "pass_epa": -0.012633312714741256,
+                  "rush_epa": 0.0022236141400537005,
                   "sacks_per_game": 2.909090909090909
                 },
                 "recent_offense": {
@@ -16161,7 +16161,7 @@
                 "recent_offense": {
                   "games": 4,
                   "plays": 234,
-                  "epa_per_play": -0.21378980000831305,
+                  "epa_per_play": -0.21378980000831307,
                   "success_rate": 0.3034188034188034,
                   "explosive_rate": 0.07692307692307693,
                   "pass_rate": 0.6239316239316239,
@@ -16264,7 +16264,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v2",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-07T04:10:46.112787+00:00",
+          "generated_at": "2026-12-07T14:40:46.798172+00:00",
           "available": false,
           "quarterbacks": {
             "DEN": {
@@ -16381,16 +16381,16 @@
             "offense_pass_rate": 0.5880447952487341,
             "defense_pass_rate_allowed": 0.619654737765112,
             "expected_pass_rate": 0.6038497665069231,
-            "pass_epa_matchup_delta": -0.1300865440677386,
+            "pass_epa_matchup_delta": -0.13008654406773862,
             "rush_epa_matchup_delta": -0.04675152744386411,
             "recent_form_games": 4,
             "recent_form_weight": 0.4,
-            "epa_per_play_delta": -0.09707335777404127,
+            "epa_per_play_delta": -0.09707335777404129,
             "success_rate_delta": -0.019863383705668092,
             "explosive_rate_offense": 0.09062003179650238,
             "explosive_rate_defense_allowed": 0.08169014084507042,
             "pass_epa_offense": -0.12786364649717008,
-            "pass_epa_defense_allowed": 0.002222897570568521,
+            "pass_epa_defense_allowed": 0.0022228975705685314,
             "rush_epa_offense": -0.04702401657562835,
             "rush_epa_defense_allowed": -0.00027248913176423917,
             "plays_per_game": 57.18181818181818,
@@ -16398,7 +16398,7 @@
             "defensive_sacks_per_game": 2.090909090909091,
             "score_adjustment": 0.0,
             "warning": "Play-by-play matchup adjustment is experimental and not calibrated.",
-            "experimental_score_adjustment": -0.7237273933382234,
+            "experimental_score_adjustment": -0.7237273933382236,
             "adjustment_applied": false
           },
           "away_offense_vs_home_defense": {
@@ -16406,7 +16406,7 @@
             "offense_games": 11,
             "defense_games": 11,
             "offense_epa_per_play": 0.07056292371547779,
-            "defense_epa_allowed_per_play": -0.04844463648395388,
+            "defense_epa_allowed_per_play": -0.048444636483953876,
             "offense_success_rate": 0.43109243697478994,
             "defense_success_allowed_rate": 0.41353197329519586,
             "offense_pass_rate": 0.5870214752567694,
@@ -17195,7 +17195,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -17572,7 +17572,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -17599,7 +17599,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-07T04:10:46.344658+00:00",
+            "retrieved_at": "2026-12-07T14:40:47.090580+00:00",
             "season": 2026,
             "through_week": 12,
             "sources": [
@@ -17632,8 +17632,8 @@
         },
         "trust": {
           "source_status": "RECONCILED",
-          "source_sha256": "605966a4392b698c2866089a295dccfea41b7236604044a4ba41b989df03232b",
-          "checked_at": "2026-12-07T04:10:43.694970+00:00",
+          "source_sha256": "92e101c45ba3044632d2f89888e69fcc0214bac64acb820686ef09fef0ba115b",
+          "checked_at": "2026-12-07T14:40:43.763122+00:00",
           "through_week": 12,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -17691,7 +17691,7 @@
                   "success_rate": 0.3987635239567233,
                   "explosive_rate": 0.09273570324574962,
                   "pass_rate": 0.5425038639876353,
-                  "pass_epa": -0.111102390777593,
+                  "pass_epa": -0.11110239077759297,
                   "rush_epa": -0.03281609930989998,
                   "sacks_per_game": 3.727272727272727
                 },
@@ -17869,7 +17869,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v2",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-07T04:10:46.345138+00:00",
+          "generated_at": "2026-12-07T14:40:47.091273+00:00",
           "available": false,
           "quarterbacks": {
             "MIN": {
@@ -18018,23 +18018,23 @@
             "defense_pass_rate_allowed": 0.5568873835340902,
             "expected_pass_rate": 0.526366008698467,
             "pass_epa_matchup_delta": -0.06422327540174652,
-            "rush_epa_matchup_delta": 0.15761904910954833,
+            "rush_epa_matchup_delta": 0.1576190491095483,
             "recent_form_games": 4,
             "recent_form_weight": 0.4,
-            "epa_per_play_delta": 0.040848790196147976,
+            "epa_per_play_delta": 0.04084879019614796,
             "success_rate_delta": 0.029080949949538193,
             "explosive_rate_offense": 0.12643678160919541,
             "explosive_rate_defense_allowed": 0.1062874251497006,
             "pass_epa_offense": 0.02964488562221205,
             "pass_epa_defense_allowed": 0.09386816102395856,
             "rush_epa_offense": 0.117032369058191,
-            "rush_epa_defense_allowed": -0.04058668005135731,
+            "rush_epa_defense_allowed": -0.0405866800513573,
             "plays_per_game": 63.27272727272727,
             "turnovers_per_game": 1.5454545454545454,
             "defensive_sacks_per_game": 2.6363636363636362,
             "score_adjustment": 0.0,
             "warning": "Play-by-play matchup adjustment is experimental and not calibrated.",
-            "experimental_score_adjustment": 0.5532153503751982,
+            "experimental_score_adjustment": 0.5532153503751981,
             "adjustment_applied": false
           }
         },
@@ -18818,7 +18818,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -19168,7 +19168,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -19195,7 +19195,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-07T04:10:46.579994+00:00",
+            "retrieved_at": "2026-12-07T14:40:47.385599+00:00",
             "season": 2026,
             "through_week": 12,
             "sources": [
@@ -19229,8 +19229,8 @@
         },
         "trust": {
           "source_status": "RECONCILED",
-          "source_sha256": "605966a4392b698c2866089a295dccfea41b7236604044a4ba41b989df03232b",
-          "checked_at": "2026-12-07T04:10:43.694970+00:00",
+          "source_sha256": "92e101c45ba3044632d2f89888e69fcc0214bac64acb820686ef09fef0ba115b",
+          "checked_at": "2026-12-07T14:40:43.763122+00:00",
           "through_week": 12,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -19278,7 +19278,7 @@
                   "explosive_rate": 0.11145038167938931,
                   "pass_rate": 0.5480916030534351,
                   "pass_epa": 0.05232867576880082,
-                  "rush_epa": 0.010094731527748696,
+                  "rush_epa": 0.010094731527748703,
                   "turnovers_per_game": 1.9090909090909092
                 },
                 "defense": {
@@ -19288,7 +19288,7 @@
                   "success_rate": 0.4416167664670659,
                   "explosive_rate": 0.1062874251497006,
                   "pass_rate": 0.5703592814371258,
-                  "pass_epa": 0.07226334755881937,
+                  "pass_epa": 0.07226334755881936,
                   "rush_epa": -0.03613780908425087,
                   "sacks_per_game": 2.6363636363636362
                 },
@@ -19311,7 +19311,7 @@
                   "explosive_rate": 0.12355212355212356,
                   "pass_rate": 0.5366795366795367,
                   "pass_epa": 0.12627538122166723,
-                  "rush_epa": -0.04725998650201698,
+                  "rush_epa": -0.047259986502016973,
                   "sacks_per_game": 3.0
                 }
               }
@@ -19352,12 +19352,12 @@
                 "defense": {
                   "games": 11,
                   "plays": 677,
-                  "epa_per_play": -0.02967129238890094,
+                  "epa_per_play": -0.02967129238890093,
                   "success_rate": 0.44165435745937964,
                   "explosive_rate": 0.0915805022156573,
                   "pass_rate": 0.6322008862629247,
                   "pass_epa": -0.04036525834935473,
-                  "rush_epa": -0.01128969628016912,
+                  "rush_epa": -0.011289696280169124,
                   "sacks_per_game": 2.1818181818181817
                 },
                 "recent_offense": {
@@ -19466,7 +19466,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v2",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-07T04:10:46.580485+00:00",
+          "generated_at": "2026-12-07T14:40:47.386251+00:00",
           "available": false,
           "quarterbacks": {
             "NE": {
@@ -19622,7 +19622,7 @@
             "success_rate_delta": 0.012059046631367365,
             "explosive_rate_offense": 0.10130246020260492,
             "explosive_rate_defense_allowed": 0.08408408408408409,
-            "pass_epa_offense": 0.14023206431896731,
+            "pass_epa_offense": 0.14023206431896734,
             "pass_epa_defense_allowed": -0.06016836839812646,
             "rush_epa_offense": -0.05988657221411569,
             "rush_epa_defense_allowed": -0.08153005792944251,
@@ -20415,7 +20415,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -20828,7 +20828,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -20843,7 +20843,7 @@
             "name": "Acrisure Stadium",
             "location": "Home",
             "roof": "outdoors",
-            "surface": "grass",
+            "surface": "",
             "temperature_f": null,
             "wind_mph": null
           },
@@ -20855,7 +20855,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-07T04:10:46.809996+00:00",
+            "retrieved_at": "2026-12-07T14:40:47.685983+00:00",
             "season": 2026,
             "through_week": 12,
             "sources": [
@@ -20889,8 +20889,8 @@
         },
         "trust": {
           "source_status": "RECONCILED",
-          "source_sha256": "605966a4392b698c2866089a295dccfea41b7236604044a4ba41b989df03232b",
-          "checked_at": "2026-12-07T04:10:43.694970+00:00",
+          "source_sha256": "92e101c45ba3044632d2f89888e69fcc0214bac64acb820686ef09fef0ba115b",
+          "checked_at": "2026-12-07T14:40:43.763122+00:00",
           "through_week": 12,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -21006,7 +21006,7 @@
                   "explosive_rate": 0.10130246020260492,
                   "pass_rate": 0.5991316931982634,
                   "pass_epa": 0.12235709216968443,
-                  "rush_epa": -0.059112688886030544,
+                  "rush_epa": -0.05911268888603055,
                   "turnovers_per_game": 0.5454545454545454
                 },
                 "defense": {
@@ -21126,7 +21126,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v2",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-07T04:10:46.810488+00:00",
+          "generated_at": "2026-12-07T14:40:47.686656+00:00",
           "available": false,
           "quarterbacks": {
             "PIT": {
@@ -21237,30 +21237,30 @@
             "offense_games": 11,
             "defense_games": 12,
             "offense_epa_per_play": -0.013086865488369449,
-            "defense_epa_allowed_per_play": 0.11385342812678323,
+            "defense_epa_allowed_per_play": 0.11385342812678324,
             "offense_success_rate": 0.43526002506265665,
             "defense_success_allowed_rate": 0.481625245752886,
             "offense_pass_rate": 0.5381422305764411,
             "defense_pass_rate_allowed": 0.5701870242476181,
             "expected_pass_rate": 0.5541646274120295,
             "pass_epa_matchup_delta": -0.1331930365387469,
-            "rush_epa_matchup_delta": -0.11080059962685611,
+            "rush_epa_matchup_delta": -0.1108005996268561,
             "recent_form_games": 4,
             "recent_form_weight": 0.4,
-            "epa_per_play_delta": -0.12320969608498145,
+            "epa_per_play_delta": -0.12320969608498143,
             "success_rate_delta": -0.04636522069022936,
             "explosive_rate_offense": 0.08928571428571429,
             "explosive_rate_defense_allowed": 0.10977242302543508,
             "pass_epa_offense": 0.034354383540648896,
             "pass_epa_defense_allowed": 0.1675474200793958,
             "rush_epa_offense": -0.06850182095857012,
-            "rush_epa_defense_allowed": 0.04229877866828599,
+            "rush_epa_defense_allowed": 0.04229877866828598,
             "plays_per_game": 61.09090909090909,
             "turnovers_per_game": 1.6363636363636365,
             "defensive_sacks_per_game": 2.6666666666666665,
             "score_adjustment": 0.0,
             "warning": "Play-by-play matchup adjustment is experimental and not calibrated.",
-            "experimental_score_adjustment": -1.1724311287076596,
+            "experimental_score_adjustment": -1.1724311287076594,
             "adjustment_applied": false
           },
           "away_offense_vs_home_defense": {
@@ -21274,15 +21274,15 @@
             "offense_pass_rate": 0.5793898046758054,
             "defense_pass_rate_allowed": 0.573827496200145,
             "expected_pass_rate": 0.5766086504379752,
-            "pass_epa_matchup_delta": 0.29615517081840514,
+            "pass_epa_matchup_delta": 0.2961551708184051,
             "rush_epa_matchup_delta": 0.13614408021202218,
             "recent_form_games": 4,
             "recent_form_weight": 0.4,
-            "epa_per_play_delta": 0.22840785922167722,
+            "epa_per_play_delta": 0.2284078592216772,
             "success_rate_delta": 0.10370993382106203,
             "explosive_rate_offense": 0.08953341740226986,
             "explosive_rate_defense_allowed": 0.061823802163833076,
-            "pass_epa_offense": 0.2190438542992525,
+            "pass_epa_offense": 0.21904385429925247,
             "pass_epa_defense_allowed": -0.07711131651915264,
             "rush_epa_offense": 0.09857075684257897,
             "rush_epa_defense_allowed": -0.03757332336944321,
@@ -21447,7 +21447,7 @@
                 "matchup_relative_to_league": -0.030851,
                 "signal": "ADVERSE",
                 "recent_offense_epa": -0.0435523378783866,
-                "recent_opponent_allowed_epa": 0.036439123572376324,
+                "recent_opponent_allowed_epa": 0.0364391235723763,
                 "rushing_yards": {
                   "offense_yards_per_carry": 4.097087,
                   "opponent_yards_allowed_per_carry": 5.24024,
@@ -21853,8 +21853,8 @@
                   "player": "Sam Darnold",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/26/depthcharts",
-                  "source_observed_at": "2026-12-07T04:10:29.194992+00:00",
-                  "source_updated_at": "2026-12-07T04:09:13+00:00",
+                  "source_observed_at": "2026-12-07T14:40:24.642701+00:00",
+                  "source_updated_at": "2026-12-07T14:38:33+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Sam Darnold starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -22041,13 +22041,13 @@
                       "athleteId": "3115312",
                       "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
                       "reportedAt": "2026-12-06T02:08:00+00:00",
-                      "observedAt": "2026-12-07T04:10:29.194992+00:00",
-                      "sourceUpdatedAt": "2026-12-07T04:09:06+00:00",
+                      "observedAt": "2026-12-07T14:40:24.642701+00:00",
+                      "sourceUpdatedAt": "2026-12-07T14:40:25+00:00",
                       "cached": false
                     },
                     "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                    "observed_at": "2026-12-07T04:10:29.194992+00:00",
-                    "source_document_updated_at": "2026-12-07T04:09:06+00:00",
+                    "observed_at": "2026-12-07T14:40:24.642701+00:00",
+                    "source_document_updated_at": "2026-12-07T14:40:25+00:00",
                     "cached": false
                   },
                   {
@@ -22181,13 +22181,13 @@
                       "athleteId": "4685512",
                       "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
                       "reportedAt": "2026-12-05T20:06:00+00:00",
-                      "observedAt": "2026-12-07T04:10:29.194992+00:00",
-                      "sourceUpdatedAt": "2026-12-07T04:09:06+00:00",
+                      "observedAt": "2026-12-07T14:40:24.642701+00:00",
+                      "sourceUpdatedAt": "2026-12-07T14:40:25+00:00",
                       "cached": false
                     },
                     "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                    "observed_at": "2026-12-07T04:10:29.194992+00:00",
-                    "source_document_updated_at": "2026-12-07T04:09:06+00:00",
+                    "observed_at": "2026-12-07T14:40:24.642701+00:00",
+                    "source_document_updated_at": "2026-12-07T14:40:25+00:00",
                     "cached": false
                   }
                 ],
@@ -22273,7 +22273,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 2,
                   "rejected_rows": 0
                 }
@@ -22428,8 +22428,8 @@
                   "player": "Dak Prescott",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/6/depthcharts",
-                  "source_observed_at": "2026-12-07T04:10:29.194992+00:00",
-                  "source_updated_at": "2026-12-07T04:10:01+00:00",
+                  "source_observed_at": "2026-12-07T14:40:24.642701+00:00",
+                  "source_updated_at": "2026-12-07T14:38:32+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Dak Prescott starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -22624,13 +22624,13 @@
                       "athleteId": "3676833",
                       "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
                       "reportedAt": "2026-12-04T23:55:00+00:00",
-                      "observedAt": "2026-12-07T04:10:29.194992+00:00",
-                      "sourceUpdatedAt": "2026-12-07T04:09:06+00:00",
+                      "observedAt": "2026-12-07T14:40:24.642701+00:00",
+                      "sourceUpdatedAt": "2026-12-07T14:40:25+00:00",
                       "cached": false
                     },
                     "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                    "observed_at": "2026-12-07T04:10:29.194992+00:00",
-                    "source_document_updated_at": "2026-12-07T04:09:06+00:00",
+                    "observed_at": "2026-12-07T14:40:24.642701+00:00",
+                    "source_document_updated_at": "2026-12-07T14:40:25+00:00",
                     "cached": false
                   },
                   {
@@ -22656,13 +22656,13 @@
                       "athleteId": "4242355",
                       "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
                       "reportedAt": "2026-12-05T21:52:00+00:00",
-                      "observedAt": "2026-12-07T04:10:29.194992+00:00",
-                      "sourceUpdatedAt": "2026-12-07T04:09:06+00:00",
+                      "observedAt": "2026-12-07T14:40:24.642701+00:00",
+                      "sourceUpdatedAt": "2026-12-07T14:40:25+00:00",
                       "cached": false
                     },
                     "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                    "observed_at": "2026-12-07T04:10:29.194992+00:00",
-                    "source_document_updated_at": "2026-12-07T04:09:06+00:00",
+                    "observed_at": "2026-12-07T14:40:24.642701+00:00",
+                    "source_document_updated_at": "2026-12-07T14:40:25+00:00",
                     "cached": false
                   },
                   {
@@ -22697,13 +22697,13 @@
                       "athleteId": "4426485",
                       "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
                       "reportedAt": "2026-12-06T01:38:00+00:00",
-                      "observedAt": "2026-12-07T04:10:29.194992+00:00",
-                      "sourceUpdatedAt": "2026-12-07T04:09:06+00:00",
+                      "observedAt": "2026-12-07T14:40:24.642701+00:00",
+                      "sourceUpdatedAt": "2026-12-07T14:40:25+00:00",
                       "cached": false
                     },
                     "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                    "observed_at": "2026-12-07T04:10:29.194992+00:00",
-                    "source_document_updated_at": "2026-12-07T04:09:06+00:00",
+                    "observed_at": "2026-12-07T14:40:24.642701+00:00",
+                    "source_document_updated_at": "2026-12-07T14:40:25+00:00",
                     "cached": false
                   },
                   {
@@ -22756,13 +22756,13 @@
                       "athleteId": "4870960",
                       "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
                       "reportedAt": "2026-12-06T02:20:00+00:00",
-                      "observedAt": "2026-12-07T04:10:29.194992+00:00",
-                      "sourceUpdatedAt": "2026-12-07T04:09:06+00:00",
+                      "observedAt": "2026-12-07T14:40:24.642701+00:00",
+                      "sourceUpdatedAt": "2026-12-07T14:40:25+00:00",
                       "cached": false
                     },
                     "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                    "observed_at": "2026-12-07T04:10:29.194992+00:00",
-                    "source_document_updated_at": "2026-12-07T04:09:06+00:00",
+                    "observed_at": "2026-12-07T14:40:24.642701+00:00",
+                    "source_document_updated_at": "2026-12-07T14:40:25+00:00",
                     "cached": false
                   },
                   {
@@ -22866,7 +22866,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
                   "accepted_reports": 4,
                   "rejected_rows": 0
                 }
@@ -22883,11 +22883,11 @@
             "roof": "outdoors",
             "surface": "fieldturf",
             "temperature_f": 50,
-            "wind_mph": 13.0,
+            "wind_mph": 10.0,
             "wind_direction": "S",
-            "precipitation_probability": 25,
-            "weather_condition": "Chance Light Rain",
-            "weather_updated_at": "2026-12-06T18:26:51+00:00"
+            "precipitation_probability": 22,
+            "weather_condition": "Slight Chance Light Rain",
+            "weather_updated_at": "2026-12-07T11:40:42+00:00"
           },
           "travel": {
             "available": true,
@@ -22897,7 +22897,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-07T04:10:47.201656+00:00",
+            "retrieved_at": "2026-12-07T14:40:48.216705+00:00",
             "season": 2026,
             "through_week": 12,
             "sources": [
@@ -22926,19 +22926,19 @@
             "available": true,
             "source": "National Weather Service hourly forecast",
             "forecast_time": "2026-12-07T17:00:00-08:00",
-            "updated_at": "2026-12-06T18:26:51+00:00",
+            "updated_at": "2026-12-07T11:40:42+00:00",
             "source_timestamp_field": "updateTime",
             "temperature_f": 50,
-            "wind_mph": 13.0,
+            "wind_mph": 10.0,
             "wind_direction": "S",
-            "precipitation_probability": 25,
-            "condition": "Chance Light Rain"
+            "precipitation_probability": 22,
+            "condition": "Slight Chance Light Rain"
           }
         },
         "trust": {
           "source_status": "RECONCILED",
-          "source_sha256": "605966a4392b698c2866089a295dccfea41b7236604044a4ba41b989df03232b",
-          "checked_at": "2026-12-07T04:10:43.694970+00:00",
+          "source_sha256": "92e101c45ba3044632d2f89888e69fcc0214bac64acb820686ef09fef0ba115b",
+          "checked_at": "2026-12-07T14:40:43.763122+00:00",
           "through_week": 12,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -22981,7 +22981,7 @@
                 "offense": {
                   "games": 11,
                   "plays": 672,
-                  "epa_per_play": -0.01831108727853388,
+                  "epa_per_play": -0.018311087278533884,
                   "success_rate": 0.4330357142857143,
                   "explosive_rate": 0.08928571428571429,
                   "pass_rate": 0.5401785714285714,
@@ -23014,11 +23014,11 @@
                 "recent_defense": {
                   "games": 4,
                   "plays": 241,
-                  "epa_per_play": -0.04022250521248783,
+                  "epa_per_play": -0.04022250521248782,
                   "success_rate": 0.4066390041493776,
                   "explosive_rate": 0.07883817427385892,
                   "pass_rate": 0.5767634854771784,
-                  "pass_epa": -0.05819096680902243,
+                  "pass_epa": -0.0581909668090224,
                   "rush_epa": -0.01573607225250437,
                   "sacks_per_game": 2.75
                 }
@@ -23054,7 +23054,7 @@
                   "success_rate": 0.4930643127364439,
                   "explosive_rate": 0.08953341740226986,
                   "pass_rate": 0.5939470365699874,
-                  "pass_epa": 0.17180213306323183,
+                  "pass_epa": 0.17180213306323186,
                   "rush_epa": 0.07061562824394349,
                   "turnovers_per_game": 0.9166666666666666
                 },
@@ -23066,7 +23066,7 @@
                   "explosive_rate": 0.10977242302543508,
                   "pass_rate": 0.5542168674698795,
                   "pass_epa": 0.16563052340211154,
-                  "rush_epa": 0.04620521539889241,
+                  "rush_epa": 0.046205215398892406,
                   "sacks_per_game": 2.6666666666666665
                 },
                 "recent_offense": {
@@ -23088,7 +23088,7 @@
                   "explosive_rate": 0.11297071129707113,
                   "pass_rate": 0.5941422594142259,
                   "pass_epa": 0.1704227650953223,
-                  "rush_epa": 0.0364391235723763,
+                  "rush_epa": 0.03643912357237629,
                   "sacks_per_game": 4.25
                 }
               }
@@ -23175,7 +23175,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v2",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-07T04:10:47.202125+00:00",
+          "generated_at": "2026-12-07T14:40:48.217382+00:00",
           "available": true,
           "quarterbacks": {
             "SEA": {
@@ -23183,8 +23183,8 @@
               "player": "Sam Darnold",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/26/depthcharts",
-              "source_observed_at": "2026-12-07T04:10:29.194992+00:00",
-              "source_updated_at": "2026-12-07T04:09:13+00:00",
+              "source_observed_at": "2026-12-07T14:40:24.642701+00:00",
+              "source_updated_at": "2026-12-07T14:38:33+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Sam Darnold starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -23194,8 +23194,8 @@
               "player": "Dak Prescott",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/6/depthcharts",
-              "source_observed_at": "2026-12-07T04:10:29.194992+00:00",
-              "source_updated_at": "2026-12-07T04:10:01+00:00",
+              "source_observed_at": "2026-12-07T14:40:24.642701+00:00",
+              "source_updated_at": "2026-12-07T14:38:32+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Dak Prescott starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -23249,13 +23249,13 @@
                     "athleteId": "3115312",
                     "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
                     "reportedAt": "2026-12-06T02:08:00+00:00",
-                    "observedAt": "2026-12-07T04:10:29.194992+00:00",
-                    "sourceUpdatedAt": "2026-12-07T04:09:06+00:00",
+                    "observedAt": "2026-12-07T14:40:24.642701+00:00",
+                    "sourceUpdatedAt": "2026-12-07T14:40:25+00:00",
                     "cached": false
                   },
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
-                  "source_document_updated_at": "2026-12-07T04:09:06+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
+                  "source_document_updated_at": "2026-12-07T14:40:25+00:00",
                   "cached": false
                 },
                 {
@@ -23389,13 +23389,13 @@
                     "athleteId": "4685512",
                     "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
                     "reportedAt": "2026-12-05T20:06:00+00:00",
-                    "observedAt": "2026-12-07T04:10:29.194992+00:00",
-                    "sourceUpdatedAt": "2026-12-07T04:09:06+00:00",
+                    "observedAt": "2026-12-07T14:40:24.642701+00:00",
+                    "sourceUpdatedAt": "2026-12-07T14:40:25+00:00",
                     "cached": false
                   },
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
-                  "source_document_updated_at": "2026-12-07T04:09:06+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
+                  "source_document_updated_at": "2026-12-07T14:40:25+00:00",
                   "cached": false
                 }
               ],
@@ -23404,7 +23404,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                "observed_at": "2026-12-07T14:40:24.642701+00:00",
                 "accepted_reports": 2,
                 "rejected_rows": 0
               },
@@ -23537,13 +23537,13 @@
                     "athleteId": "3676833",
                     "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
                     "reportedAt": "2026-12-04T23:55:00+00:00",
-                    "observedAt": "2026-12-07T04:10:29.194992+00:00",
-                    "sourceUpdatedAt": "2026-12-07T04:09:06+00:00",
+                    "observedAt": "2026-12-07T14:40:24.642701+00:00",
+                    "sourceUpdatedAt": "2026-12-07T14:40:25+00:00",
                     "cached": false
                   },
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
-                  "source_document_updated_at": "2026-12-07T04:09:06+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
+                  "source_document_updated_at": "2026-12-07T14:40:25+00:00",
                   "cached": false
                 },
                 {
@@ -23569,13 +23569,13 @@
                     "athleteId": "4242355",
                     "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
                     "reportedAt": "2026-12-05T21:52:00+00:00",
-                    "observedAt": "2026-12-07T04:10:29.194992+00:00",
-                    "sourceUpdatedAt": "2026-12-07T04:09:06+00:00",
+                    "observedAt": "2026-12-07T14:40:24.642701+00:00",
+                    "sourceUpdatedAt": "2026-12-07T14:40:25+00:00",
                     "cached": false
                   },
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
-                  "source_document_updated_at": "2026-12-07T04:09:06+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
+                  "source_document_updated_at": "2026-12-07T14:40:25+00:00",
                   "cached": false
                 },
                 {
@@ -23610,13 +23610,13 @@
                     "athleteId": "4426485",
                     "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
                     "reportedAt": "2026-12-06T01:38:00+00:00",
-                    "observedAt": "2026-12-07T04:10:29.194992+00:00",
-                    "sourceUpdatedAt": "2026-12-07T04:09:06+00:00",
+                    "observedAt": "2026-12-07T14:40:24.642701+00:00",
+                    "sourceUpdatedAt": "2026-12-07T14:40:25+00:00",
                     "cached": false
                   },
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
-                  "source_document_updated_at": "2026-12-07T04:09:06+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
+                  "source_document_updated_at": "2026-12-07T14:40:25+00:00",
                   "cached": false
                 },
                 {
@@ -23669,13 +23669,13 @@
                     "athleteId": "4870960",
                     "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
                     "reportedAt": "2026-12-06T02:20:00+00:00",
-                    "observedAt": "2026-12-07T04:10:29.194992+00:00",
-                    "sourceUpdatedAt": "2026-12-07T04:09:06+00:00",
+                    "observedAt": "2026-12-07T14:40:24.642701+00:00",
+                    "sourceUpdatedAt": "2026-12-07T14:40:25+00:00",
                     "cached": false
                   },
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-07T04:10:29.194992+00:00",
-                  "source_document_updated_at": "2026-12-07T04:09:06+00:00",
+                  "observed_at": "2026-12-07T14:40:24.642701+00:00",
+                  "source_document_updated_at": "2026-12-07T14:40:25+00:00",
                   "cached": false
                 },
                 {
@@ -23702,7 +23702,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-07T04:10:29.194992+00:00",
+                "observed_at": "2026-12-07T14:40:24.642701+00:00",
                 "accepted_reports": 4,
                 "rejected_rows": 0
               },
@@ -23805,7 +23805,7 @@
           "travel_miles": 1669,
           "roof": "outdoors",
           "temperature_f": 50,
-          "wind_mph": 13.0
+          "wind_mph": 10.0
         },
         "prior_games": 4.0,
         "league_points_prior": 22.0,
