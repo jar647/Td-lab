@@ -68,7 +68,7 @@ class FakeWorker{
  terminate(){}
 }
 function response(obj){return {ok:true,async json(){return obj}}}
-const context={document:{getElementById:el},Worker:FakeWorker,PropShopNFLTopPlays:topPlays,PropVaultGoal1:{...goal1,buildTicket(candidates,count){
+const context={document:{getElementById:el},Worker:FakeWorker,PropShopNFLTopPlays:topPlays,PropShopNFLBoard:require('./nfl_player_board.js'),PropVaultGoal1:{...goal1,buildTicket(candidates,count){
  const selected=goal1.buildTicket(candidates,count);tickets.push({candidates,selected,count});return selected;
 }},CookItUpQuickSlip:{button:()=>'<button class="quick-slip-add">Add to Quick Slip</button>'},
  setTimeout,Date,console,fetch:async url=>{

@@ -21,16 +21,17 @@ function el(id){
 }
 class LocalWorker{
  postMessage(data){setTimeout(()=>{
-  try{this.onmessage({data:{result:engine.simulate(data.players,data.count,data.seed,data.selected)}})}
+  try{this.onmessage({data:{result:engine.simulate(data.players,data.count,data.seed,data.selected,data.options)}})}
   catch(error){this.onmessage({data:{error:error.message}})}
  },0)}
  terminate(){}
 }
 const ok=x=>({ok:true,json:async()=>x});
-const context={document:{getElementById:el},Worker:LocalWorker,PropVaultGoal1:goal1,PropShopNFLTopPlays:topPlays,CookItUpQuickSlip:{button:()=>'<button class="quick-slip-add">Add to Quick Slip</button>'},setTimeout,console,Date,
+const context={document:{getElementById:el},Worker:LocalWorker,PropVaultGoal1:goal1,PropShopNFLTopPlays:topPlays,PropShopNFLBoard:require('./nfl_player_board.js'),CookItUpQuickSlip:{button:()=>'<button class="quick-slip-add">Add to Quick Slip</button>'},setTimeout,console,Date,
  fetch:async url=>{
   if(url.includes('matchups.json'))return ok(players);
   if(url.includes('status.json'))return ok(status);
+  if(url.includes('defense_stats_audit.json'))return ok(JSON.parse(fs.readFileSync('data/defense_stats_audit.json','utf8')));
   if(url.includes('game_first_capture_status'))return ok({fixtures:14,frozen_game_snapshots:13});
   if(url.includes('prop_probability_performance'))return ok({game_first_graded:0,current_model_graded:0,distinct_graded_weeks:0});
   if(url.includes('game_picks.json'))return ok(scores);

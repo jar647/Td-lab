@@ -93,7 +93,7 @@ function mount(records,manualInactives=[],games=[{home:'A',away:'B',kickoff_at:n
  assert.match(sparse.notice.textContent,/Only 3 of 10 legs passed the filters; no filler added/);
  await sparse.copy.emit('click');
  assert.match(sparse.state.copied,/3-LEG AUTO SGP/,'copy reports actual count when the requested size cannot be filled');
- const weak=player('low','A','RB',{playerRushYards:48,playerCarries:5,recent3Carries:5,defRushAttemptsAllowed:10,playerRecYards:30,playerReceptions:2,playerTargets:3,recent3Targets:3,defTargetsAllowed:9});
+ const weak=player('low','A','RB',{playerRushYards:44,playerCarries:5,recent3Carries:5,defRushAttemptsAllowed:10,playerRecYards:30,playerReceptions:2,playerTargets:3,recent3Targets:3,defTargetsAllowed:9});
  assert.equal(require('./nfl_goal1.js').matchupScore(weak,'RUSH'),59);
  const lowScore=mount([weak]);
  await lowScore.choose(10);assert.equal(lowScore.list.children.length,0,'raw research quality cannot bypass matchup score');

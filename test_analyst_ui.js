@@ -13,7 +13,7 @@ const html=fs.readFileSync('analyst.html','utf8');
 assert.match(html,/<script src="\.\/nfl_game_engine\.js\?v=rb-combo-v1"><\/script>/,
   'The analyst must load the current game-first simulator');
 assert.ok(html.includes("nfl_game_worker.js"),'Long simulations must run off the page thread');
-assert.match(html,/<script src="\.\/nfl_top_plays\.js\?v=rb-combo-v1"><\/script>/,'The analyst loads the same selection helper as the game page and capture');
+assert.match(html,/<script src="\.\/nfl_top_plays\.js\?v=matchup-first-v2"><\/script>/,'The analyst loads the same selection helper as the game page and capture');
 const inline=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
   .map(m=>m[1]).filter(s=>s.trim());
 assert.equal(inline.length,1,'Exactly one controller should exist');
@@ -28,7 +28,7 @@ const document={getElementById(id){
 }};
 const rosterOnlyQB={player_id:'roster-only-qb',player:'Current sourced QB',team:'A',opp:'B',pos:'QB',market:'ATD',availability:'ROSTER_ACTIVE',displayOnly:true,playerAppearancesVerified:false,games:0,last5GamesPlayed:0,seasonGameStats:[],last5GameStats:[],depthChart:{unit:'first',order:1,position:'QB',sourceStatus:'ok',source:'https://example.com/depth',observedAt:new Date().toISOString(),season:2026}};
 const context=vm.createContext({
- document,console,setTimeout,Date,PropVaultGameEngine:engine,PropVaultGoal1:goal1,PropShopNFLTopPlays:topPlays,CookItUpQuickSlip:{button:()=>'<button class="quick-slip-add">Add to Quick Slip</button>'},
+ document,console,setTimeout,Date,PropVaultGameEngine:engine,PropVaultGoal1:goal1,PropShopNFLTopPlays:topPlays,PropShopNFLBoard:require('./nfl_player_board.js'),CookItUpQuickSlip:{button:()=>'<button class="quick-slip-add">Add to Quick Slip</button>'},
  fetch:async url=>({ok:true,json:async()=>
   url.includes('matchups.json')?[]:
   url.includes('prop_probability_performance.json')?{graded:0,distinct_graded_weeks:0}:

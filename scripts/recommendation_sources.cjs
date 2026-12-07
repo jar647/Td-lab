@@ -80,7 +80,8 @@ function captureSources(now=Date.now(),overrides={}){
  attempt('NFL',()=>{
   const feed=overrides.nflInputs?.feed||read('data/matchups.json',[]),status=overrides.nflInputs?.status||read('data/status.json'),games=overrides.nflInputs?.games||read('data/game_picks.json');if(!fresh(status.generated_at,now,48)||!fresh(games.generated_at,now,48)){coverage.push({sport:'NFL',status:'stale',reason:'NFL feed older than 48 hours'});return;}
   const topPlays=require('../nfl_top_plays'),engine=overrides.nflEngine||require('../nfl_game_engine'),goal=require('../nfl_goal1');
-  const records=topPlays.mergeRecords(feed,status.rosterPlayers||[]);
+  const defenseAudit=overrides.nflInputs?overrides.nflInputs.defenseAudit??null:read('data/defense_stats_audit.json');
+  const records=require('../nfl_player_board').attachDefenseRanks(topPlays.mergeRecords(feed,status.rosterPlayers||[]),defenseAudit,status);
   const modelVersion='nfl-analyst-'+hash(['nfl_top_plays.js','nfl_goal1.js','nfl_game_engine.js','nfl_prop_weather.js']);
   const topPlaysVersion='nfl-top-plays-'+hash(['nfl_top_plays.js','nfl_goal1.js','nfl_player_board.js','nfl_td_matchup.js','nfl_game_engine.js','nfl_prop_weather.js']);
   const dateKey=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
@@ -90,9 +91,9 @@ function captureSources(now=Date.now(),overrides={}){
    let sim=null;
    try{
    sim=engine.simulate(pool,researchDraws,982451653,[],{collectSettlements:!fullScale,weatherFixture:g,weatherNow:now});const lookup=new Map(sim.markets.map(x=>[x.id+'|'+x.market+'|'+x.line,x]));
-   const candidates=pool.flatMap(p=>topPlays.defs.map(d=>topPlays.choose(p,d,lookup)).filter(Boolean)).sort((a,b)=>b.score-a.score);
+   const candidates=pool.flatMap(p=>topPlays.defs.map(d=>topPlays.choose(p,d,lookup,{fixture:g,now})).filter(Boolean)).sort((a,b)=>b.score-a.score);
    const selected=new Map([...goal.rankPlayers(candidates,3),...goal.buildTicket(candidates,4)].map(c=>[goal.marketId(c),c]));
-   for(const c of [...selected.values()].filter(c=>recommendationScore(c.researchScore,goal.MIN_SCORE)))picks.push({sport:'NFL',board:'Game analyst (top 3/default ticket)',gameId:g.game_id,startsAt:g.kickoff_at,playerId:String(c.p.player_id),player:c.p.player,team:c.p.team,market:c.d.key,side:'at_least',line:c.line,score:c.researchScore,scoreKind:'NFL matchup score /100',modelVersion,label:c.p.player+' '+c.line+'+ '+c.d.label,reason:c.reasons.join(' '),probability:c.scenarioRate,inputs:{feed:status.generated_at,games:games.generated_at,rawRank:c.score}});
+   for(const c of [...selected.values()].filter(c=>recommendationScore(c.researchScore,goal.MIN_SCORE)))picks.push({sport:'NFL',board:'Game analyst (top 3/default ticket)',gameId:g.game_id,startsAt:g.kickoff_at,playerId:String(c.p.player_id),player:c.p.player,team:c.p.team,market:c.d.key,side:'at_least',line:c.line,score:c.researchScore,scoreKind:'NFL matchup score /100',modelVersion,label:c.p.player+' '+c.line+'+ '+c.d.label,reason:c.reasons.join(' '),probability:c.scenarioRate,inputs:{feed:status.generated_at,games:games.generated_at,rawRank:c.score,rating:c.rating??null}});
 
    }catch(error){coverage.push({sport:'NFL',gameId:g.game_id,status:'partial',reason:'Game analyst withheld: '+error.message})}
    // The compact game page and this adapter share one default selection model.

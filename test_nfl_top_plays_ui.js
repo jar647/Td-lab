@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ui=require('./nfl_top_plays_ui.js'),top=require('./nfl_top_plays.js');
 const html=fs.readFileSync('index.html','utf8');
-assert(html.includes('src="./nfl_top_plays_ui.js?v=opponent-defense-rank-v1"'));
+assert(html.includes('src="./nfl_top_plays_ui.js?v=matchup-first-v2"'));
 for(const [rate,text]of [[0,'0.0%'],[.12345,'12.3%'],[1,'100.0%']])assert.equal(ui.simulationPercent(rate),text);
 for(const rate of [null,undefined,'0.8','',NaN,Infinity,-.1,1.01,false])assert.equal(ui.simulationPercent(rate),null,'missing or malformed rates are never displayed as zero');
 assert.match(html,/<button class="chip active" onclick="setMainCategory\('ALL',this\)">TOP PLAYS/);
@@ -25,9 +25,9 @@ function player(id,team='A',pos='RB',extra={}){
   last5GameStats:Array.from({length:5},()=>({rushYards:100,recYards:100,receptions:8,rushTDs:0,recTDs:0})),...extra};
 }
 const records=[player('rb'),player('wr','B','WR'),player('third','A','TE'),
- player('low','B','RB',{playerRushYards:48,playerCarries:5,defRushAttemptsAllowed:10,recent3Carries:5,
+ player('low','B','RB',{playerRushYards:44,playerCarries:5,defRushAttemptsAllowed:10,recent3Carries:5,
   playerTargets:0,playerRecYards:0,playerReceptions:0,defRecYardsAllowed:0,defReceptionsAllowed:0,defTargetsAllowed:0}),
- player('out','A','WR',{availability:'OUT'}),player('other','C','RB',{injuryReportStatus:'ACTIVE',playerTargets:0,playerRecYards:0,playerReceptions:0})];
+ player('out','A','WR',{availability:'OUT'}),player('other','C','RB',{injuryReportStatus:'ACTIVE',defenseOpponentRatio:{RUSH:1.3},defenseLeagueRanks:{RUSH:{rank:32,total:32,tied:1,games:5,lookback:5,value:100}},playerTargets:0,playerRecYards:0,playerReceptions:0})];
 function simulation(players){return {markets:players.flatMap(p=>top.defs.filter(d=>d.positions.includes(p.pos)).flatMap(d=>d.steps.map(line=>{const rate=.9-line*.0005;return {id:p.player_id,market:d.key,line,modeledMean:d.key==='receptions'?8:110,scenarioRate:rate,hits:Math.round(rate*10000)}})))}}
 function node(){return {innerHTML:'',textContent:'',listeners:{},addEventListener(e,f){this.listeners[e]=f},removeEventListener(e){delete this.listeners[e]}}}
 function mount(){
@@ -60,7 +60,7 @@ function mount(){
  assert.equal(view.picks[0].gameId,'CD');assert.equal(view.picks[0].game,'D @ C','all-game Quick Slip uses the selected play fixture');
  assert(view.picks[0].notes.includes('Cleared '+alternate.line+'+'));assert(view.picks[0].notes.includes((alternate.scenarioRate*100).toFixed(1)+'% at '+alternate.line+'+'));
  assert.equal(view.controller.setLine(row.key,9999),false);assert.equal(view.controller.add('unknown'),false);
- await view.controller.setCategory('ALL');assert.equal((view.host.innerHTML.match(/class="matchrow nfl-top-play"/g)||[]).length,2);assert.equal((view.host.innerHTML.match(/>BEST SINGLE<\/span>/g)||[]).length,2);assert.match(view.heading.textContent,/Best single from each game/);assert.match(view.host.innerHTML,/100<small>\/100/);assert.match(view.host.innerHTML,/Why this play/);
+ await view.controller.setCategory('ALL');assert.equal((view.host.innerHTML.match(/class="matchrow nfl-top-play"/g)||[]).length,2);assert.equal((view.host.innerHTML.match(/>BEST SINGLE<\/span>/g)||[]).length,2);assert.match(view.heading.textContent,/Best single from each game/);assert.match(view.host.innerHTML,/89<small>\/100/,'rank-32 fixture must show the new independently computed score');assert.doesNotMatch(view.host.innerHTML,/100<small>\/100/,'role and hit rates must not inflate scores to a perfect rating');assert.match(view.host.innerHTML,/Hit frequencies do not contribute to this score/);assert.match(view.host.innerHTML,/Why this play/);
  const scores=top.select(view.controller.getResult()).map(r=>r.researchScore);assert(scores.every((v,i)=>!i||v<=scores[i-1]));
  await view.controller.setCategory('REC');assert.equal(view.jobs.length,2,'completed game simulations are reused across categories');assert.doesNotMatch(view.host.innerHTML,/100\+ rushing yards/);
  await view.controller.setCategory('TD');assert.match(view.host.innerHTML,/PASS/);assert.equal((view.host.innerHTML.match(/data-top-add=/g)||[]).length,0);

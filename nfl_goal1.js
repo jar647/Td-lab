@@ -26,29 +26,48 @@ function qualifies(score){
  const value=finite(score);
  return value!==null&&value>=MIN_SCORE&&value<=100;
 }
-function matchupRating(r,category){
+const MATCHUP_SCORE_VERSION='nfl-matchup-first-v2';
+const MATCHUP_WEIGHTS=Object.freeze({defense:35,ability:30,workload:20,context:15});
+const bounded=x=>Math.max(0,Math.min(1,x));
+function matchupRating(r,category,context={}){
  const cfg=SPECS[category];
  if(!r||!cfg||[cfg.def,cfg.volume,cfg.player,cfg.usage].some(key=>finite(r[key])===null||Number(r[key])<0))return null;
- const cap=(v,m)=>Math.min(1,Math.max(0,Number(v)/m));
- const d=.6*cap(r[cfg.def],cfg.defCap)+.4*cap(r[cfg.volume],cfg.volumeCap);
- const o=.6*cap(r[cfg.player],cfg.playerCap)+.4*cap(r[cfg.usage],cfg.usageCap);
- const score=Math.round(100*(.5*d+.5*o));
+ const cap=(v,m)=>bounded(Number(v)/m);
+ const rank=r.defenseLeagueRanks?.[category],ratio=finite(r.defenseOpponentRatio?.[category]);
+ const fullRank=rank?.total===32&&Number.isInteger(rank.rank)&&rank.rank>=1&&rank.rank<=32&&Number.isInteger(rank.tied)&&rank.tied>=1&&rank.rank+rank.tied<=33&&Number.isInteger(rank.games)&&rank.games>=1&&Number.isInteger(rank.lookback)&&rank.lookback>=rank.games&&finite(rank.value)!==null&&Math.abs(rank.value-Number(r[cfg.def]))<=.05;
+ const adjusted=ratio!==null&&ratio>=0?bounded((ratio-.8)/.4):null;
+ // Rank 1 is toughest. Mid-rank handles ties. Short samples shrink toward neutral.
+ const percentile=fullRank?(rank.rank-1+(rank.tied-1)/2)/31:null;
+ const sampleWeight=fullRank?rank.games/(rank.games+2):0;
+ const relative=fullRank?.5+(percentile-.5)*sampleWeight:null;
+ // A missing league rank cannot manufacture an elite matchup. Absolute
+ // allowances are retained only as a conservative, explicitly labeled fallback.
+ const absolute=.6*cap(r[cfg.def],cfg.defCap)+.4*cap(r[cfg.volume],cfg.volumeCap);
+ const defense=fullRank?(adjusted===null?relative:.75*relative+.25*adjusted):Math.min(.65,.6*absolute+.4*(adjusted??.5));
+ const base=Number(r[cfg.usage]),production=Number(r[cfg.player]);
+ const efficiency=base>0?production/base:0;
+ const ability=.65*cap(efficiency,cfg.playerCap/cfg.usageCap)+.35*cap(production,cfg.playerCap);
  const trendKey={PTD:'recent3PassAttempts',PASS:'recent3PassAttempts',RUSH:'recent3Carries',RUSHREC:'recent3RushRecOpportunities',REC:'recent3Targets',CATCH:'recent3Targets'}[category];
- const trend=finite(r[trendKey]),base=Number(r[cfg.usage]);
- const trendRatio=trend!==null&&base>0?trend/base:null;
- const trendAdjustment=trendRatio===null?0:Math.max(-6,Math.min(6,Math.round((trendRatio-1)*20)));
- const snap=finite(r.snapShare),target=finite(r.playerTargetShare);
- const snapPct=snap!==null?(snap<=1?snap*100:snap):null;
- const roleBonus=(snapPct!==null?Math.max(-3,Math.min(3,(snapPct-65)/12)):0)
-   +((category==='REC'||category==='CATCH')&&target!==null?Math.max(-3,Math.min(3,(target-20)/7)):0);
- const air=finite(r.airYardsPerGame);
- const airBonus=category==='REC'&&air!==null&&air>0?Math.max(-2,Math.min(2,(air-55)/35)):0;
- const adjustedScore=Math.max(0,Math.min(100,Math.round(score+trendAdjustment+roleBonus+airBonus)));
- const playerRate=Number(r[cfg.player]),defenseRate=Number(r[cfg.def]);
- const matchupSupportsPrime=playerRate>0&&defenseRate>=playerRate;
- const matchupSupportsStrong=playerRate>0&&defenseRate>=playerRate*.9;
- const label=d>=.45&&o>=.45&&adjustedScore>=65&&matchupSupportsPrime?'🔥 PRIME MATCHUP':d>=.45&&o>=.45&&matchupSupportsStrong?'STRONG MATCHUP':o>=.45?'LEAN':'LOW PRIORITY';
- return {score:adjustedScore,trendRatio,defense:d,offense:o,label};
+ const recent=finite(r[trendKey]),recentUsage=recent!==null&&recent>=0?recent:base;
+ const trendRatio=base>0&&recent!==null&&recent>=0?recent/base:null;
+ const workload=.7*cap(base,cfg.usageCap)+.3*cap(recentUsage,cfg.usageCap);
+ // Pregame context is independent of chosen lines, clears and simulated outcomes.
+ const f=context.fixture,now=context.now??Date.now(),kickoff=Date.parse(f?.kickoff_at);
+ const matched=!!f&&f.home!==f.away&&((r.team===f.home&&r.opp===f.away)||(r.team===f.away&&r.opp===f.home))&&Number.isFinite(kickoff)&&kickoff>now;
+ const h=matched&&typeof f.projected_home_points==='number'?f.projected_home_points:NaN,a=matched&&typeof f.projected_away_points==='number'?f.projected_away_points:NaN;
+ const scoreSupported=matched&&typeof f.model_version==='string'&&f.model_version.length>0&&[h,a].every(x=>Number.isFinite(x)&&x>=0&&x<=60)&&h+a>=10&&h+a<=100;
+ const margin=scoreSupported?(r.team===f.home?h-a:a-h):null;
+ const passing=['PASS','PTD','REC','CATCH'].includes(category);
+ const script=margin===null?0:Math.max(-.25,Math.min(.25,(passing?-margin:category==='RUSH'?margin:0)/40));
+ const weather=matched?(typeof module==='object'&&module.exports?require('./nfl_prop_weather.js'):root.PropShopNFLPropWeather)?.effects(f,now):null;
+ const weatherPenalty=weather?(passing?Math.max(0,1-weather.receivingYardsFactor)*1.5:Math.max(0,1-weather.rushingYardsFactor)):0;
+ const status=[r.availability,r.injuryReportStatus,r.injuryPracticeStatus].join(' ').toUpperCase();
+ const injuryPenalty=/OUT|DOUBTFUL|INACTIVE|SUSPENDED/.test(status)?.5:/QUESTIONABLE|DNP|LIMITED/.test(status)?.2:0;
+ const contextFit=bounded(.5+script-weatherPenalty-injuryPenalty);
+ const points={defense:35*defense,ability:30*ability,workload:20*workload,context:15*contextFit};
+ const score=Math.round(Object.values(points).reduce((x,y)=>x+y,0));
+ const label=score>=80&&defense>=.6?'🔥 PRIME MATCHUP':score>=70&&defense>=.45?'STRONG MATCHUP':score>=MIN_SCORE?'LEAN':'LOW PRIORITY';
+ return {score,version:MATCHUP_SCORE_VERSION,trendRatio,defense,offense:ability,opponentScore:Math.round(100*defense),performanceScore:Math.round(100*ability),points,weights:MATCHUP_WEIGHTS,rankBasis:fullRank?'full league positional rank + supported opponent adjustment':'limited defensive evidence; no full league rank',defensiveRank:fullRank?rank.rank:null,rankSampleGames:fullRank?rank.games:null,opponentRatio:adjusted===null?null:ratio,contextEvidence:{scoreSupported,margin,weatherApplied:!!weather,injuryPenalty},label};
 }
 function propProjection(record,category){
  const cfg=SPECS[category];
@@ -63,12 +82,12 @@ function propProjection(record,category){
  const matchup=ratio!==null&&ratio>=0?Math.max(.85,Math.min(1.15,ratio)):1;
  return blend*(.75+.25*matchup);
 }
-function matchupScore(r,category){return matchupRating(r,category)?.score??null}
+function matchupScore(r,category,context){return matchupRating(r,category,context)?.score??null}
 function eligibleCandidate(c){return !!c&&qualifies(c.researchScore)}
 function identity(c){return String(c.p.player_id||c.p.team+'|'+c.p.player)}
 function marketId(c){return identity(c)+'|'+c.d.key}
 function rankPlayers(candidates,max=3){
- const ordered=candidates.filter(eligibleCandidate).sort((a,b)=>b.score-a.score);
+ const ordered=candidates.filter(eligibleCandidate).sort((a,b)=>b.researchScore-a.researchScore||String(marketId(a)).localeCompare(String(marketId(b))));
  const seen=new Set(),result=[];
  for(const c of ordered){
   const id=identity(c);
@@ -80,7 +99,7 @@ function buildTicket(candidates,count=4){
  const maximum=Math.max(1,Math.min(10,Math.trunc(count)||4));
  // One threshold per player/market; duplicate feed rows must not fill a ticket.
  const seenMarkets=new Set();
- const pool=candidates.filter(eligibleCandidate).sort((a,b)=>b.score-a.score).filter(c=>{
+ const pool=candidates.filter(eligibleCandidate).sort((a,b)=>b.researchScore-a.researchScore||String(marketId(a)).localeCompare(String(marketId(b)))).filter(c=>{
   const key=marketId(c);
   if(seenMarkets.has(key))return false;
   seenMarkets.add(key);return true;
@@ -96,7 +115,7 @@ function buildTicket(candidates,count=4){
    const sameMarket=chosen.filter(x=>x.d.key===c.d.key).length;
    // Prefer different players, but keep correlated exposure possible when
    // there aren't enough supported alternatives. No invented filler legs.
-   const value=c.score-samePlayer*22-passExposure*3-sameMarket*1.5;
+   const value=c.researchScore-samePlayer*22-passExposure*3-sameMarket*1.5;
    if(value>bestScore){bestAt=i;bestScore=value}
   }
   chosen.push(pool.splice(bestAt,1)[0]);
@@ -213,7 +232,7 @@ function gameMarketDraft(type,side,line,odds,game){
  return {ok:true,leg:{type:kind,side:direction,line:kind==='ML'?null:numeric,odds:String(odds||'').trim(),
   name,team,source:'USER_ENTERED_NOT_MODELED'}};
 }
-const api={MIN_ALT,LABEL,MIN_SCORE,SPECS,propProjection,matchupRating,matchupScore,qualifies,eligibleCandidate,rankPlayers,buildTicket,alternatives,applyAlternative,script,americanDecimal,singlePrice,priceReview,gameMarketDraft,marketId,identity};
+const api={MIN_ALT,LABEL,MIN_SCORE,SPECS,MATCHUP_SCORE_VERSION,MATCHUP_WEIGHTS,propProjection,matchupRating,matchupScore,qualifies,eligibleCandidate,rankPlayers,buildTicket,alternatives,applyAlternative,script,americanDecimal,singlePrice,priceReview,gameMarketDraft,marketId,identity};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.PropVaultGoal1=api;
 })(typeof self!=='undefined'?self:typeof globalThis!=='undefined'?globalThis:this);
