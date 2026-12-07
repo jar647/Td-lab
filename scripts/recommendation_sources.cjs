@@ -18,7 +18,7 @@ function nbaSelectionEvidence(row){
   defense:defense?{basis:text(defense.allowanceBasis),normalizedAllowed:number(defense.normalizedAllowed),normalizedLeagueAverage:number(defense.normalizedLeagueAverage),shrinkage:number(defense.shrinkage)}:null};
 }
 function captureSources(now=Date.now(),overrides={}){
- const picks=[],coverage=[],researchRows=[],researchCoverage=[];
+ const picks=[],coverage=[],researchRows=[],researchCoverage=[],ticketRows=[],ticketCoverage=[];
  const attempt=(sport,run)=>{if(overrides.onlySport&&overrides.onlySport!==sport)return;try{run()}catch(e){coverage.push({sport,status:'error',reason:e.message})}};
  attempt('NBA',()=>{
   const matchups=overrides.nbaMatchups||require('../nba_matchup_discovery'),gf=overrides.nbaGameFirst||require('../nba_game_first');
@@ -28,6 +28,7 @@ function captureSources(now=Date.now(),overrides={}){
   const competitiveVersion=nbaLinePolicy.COMPETITIVE_POLICY+'-'+hash(['nba_auto_alt_ui.js','nba_game_first.js',...selectionFiles]);
   const nowDay=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
   const games=(feed.games||[]).filter(g=>g.status==='STATUS_SCHEDULED'&&Date.parse(g.date)>now&&new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(g.date))===nowDay);
+  const nbaDraftPool=[];
   for(const g of games){const result=matchups.analyze(g,feed,rosters,injuries,now,{context});
    for(const r of (result.ready===true?result.candidates:[]).filter(r=>r.eligible===true&&['over','under'].includes(String(r.side||'over').toLowerCase())&&recommendationScore(r.researchScore,nbaMinimum(r.market))&&(r.side!=='under'||r.selectedLineEvidence?.side==='under'&&r.selectedLineEvidence.available===true&&Number.isFinite(r.recommendedOverLine))&&nbaLinePolicy.selectionMarket(r.market)))picks.push({sport:'NBA',board:'Best Props',gameId:String(g.id),startsAt:g.date,playerId:r.playerId,player:r.name,team:r.team,opponent:r.opponent,market:r.market,side:r.side==='under'?'under':'at_least',line:r.side==='under'?r.recommendedOverLine:r.baseline,score:r.researchScore,scoreKind:'Matchup score /100',modelVersion:version,label:r.name+' '+(r.side==='under'?'UNDER '+r.recommendedOverLine:r.baseline+'+')+' '+(matchups.labels[r.market]||r.market),reason:r.matchupRating.factors.map(f=>f.label+': '+f.points+'/'+f.max).join('; '),inputs:{recommendationScope:'best-props-visible',feed:r.roleEvidence?.inputTimes?.games||feed.generated_at,rosters:rosters.generated_at,injuries:injuries.generated_at,...r.roleEvidence?.inputTimes,context:context?.generated_at||null,selectionEvidence:nbaSelectionEvidence(r)}});
    if(!result.ready)coverage.push({sport:'NBA',gameId:String(g.id),status:'withheld',reason:result.reason});
@@ -37,6 +38,16 @@ function captureSources(now=Date.now(),overrides={}){
    const selected=new Map([...ticket.picks,...ticket.topThree,...(ticket.bestSingle?[ticket.bestSingle]:[])].map(p=>[p.key,p]));
    for(const r of [...selected.values()].filter(r=>['over','under'].includes(String(r.side||'over').toLowerCase())&&recommendationScore(r.score,nbaMinimum(r.market)))){if(picks.some(p=>p.sport==='NBA'&&p.gameId===String(g.id)&&String(p.playerId)===String(r.playerId)&&p.market===r.market))continue;picks.push({sport:'NBA',board:'Game-first recommendations',gameId:String(g.id),startsAt:g.date,playerId:r.playerId,player:r.name,team:r.team,market:r.market,side:r.side,line:r.line,score:r.score,probability:r.probability,scoreKind:'Matchup score /100',modelVersion:gameFirstVersion,label:r.name+' '+r.side.toUpperCase()+' '+r.line+' '+r.market,reason:r.reason,inputs:{recommendationScope:'game-first-visible',...analysis.inputTimes,context:context?.generated_at||null,selectionEvidence:nbaSelectionEvidence(r)}});}
    const candidates=typeof gf.candidate==='function'?(analysis.rows||[]).map(row=>gf.candidate(row)).filter(Boolean):[];
+   if(result.ready===true&&!analysis.reason){
+    try{
+     const parlay=require('../nba_parlay'),learning=require('../parlay_ticket_learning'),version='nba-ticket-'+hash(['nba_parlay.js','nba_game_first.js',...selectionFiles]);
+     nbaDraftPool.push(...candidates);
+     for(const count of [2,3,4,5]){
+      const draft=parlay.generate(candidates,{count,mode:'sgp',gameId:String(g.id),now}),t=learning.nbaDraft(draft,{scope:String(g.id),mode:'same',version,now});
+      if(t)ticketRows.push(t);ticketCoverage.push({sport:'NBA',mode:'same',scope:String(g.id),count,captured:!!t});
+     }
+    }catch(e){ticketCoverage.push({sport:'NBA',scope:String(g.id),error:e.message});}
+   }
    for(const r of nbaAuto.shortlist(candidates)){
     const research=nbaAuto.research(r,now),line=research.competitive;
     if(research.status!=='research-only'||!line)continue;
@@ -52,6 +63,10 @@ function captureSources(now=Date.now(),overrides={}){
     researchRows.push(...research.rows);researchCoverage.push({gameId:String(g.id),...research.coverage});
    }
   }
+  try{
+   const parlay=require('../nba_parlay'),learning=require('../parlay_ticket_learning'),version='nba-ticket-'+hash(['nba_parlay.js','nba_game_first.js',...selectionFiles]);
+   for(const count of [2,3,4,5]){const draft=parlay.generate(nbaDraftPool,{count,mode:'cross_game',now}),t=learning.nbaDraft(draft,{scope:nowDay,mode:'across',version,now});if(t)ticketRows.push(t);ticketCoverage.push({sport:'NBA',mode:'across',scope:nowDay,count,captured:!!t});}
+  }catch(e){ticketCoverage.push({sport:'NBA',mode:'across',error:e.message});}
   coverage.push({sport:'NBA',status:!fresh(feed.generated_at,now,12)?'stale':'ok',games:games.length,bestPropsCandidates:picks.filter(p=>p.sport==='NBA'&&p.board==='Best Props').length});
   for(const p of picks.filter(p=>p.sport==='NBA'))p.inputs.recommendationMinimum=nbaMinimum(p.market);
   const odds=overrides.nbaInputs?.odds||read('data/nba_market_odds.json');for(const p of picks.filter(p=>p.sport==='NBA')){const names={pr:'points_rebounds',pa:'points_assists',ra:'rebounds_assists',pra:'pra','Points + Rebounds':'points_rebounds','Points + Assists':'points_assists','Rebounds + Assists':'rebounds_assists',PRA:'pra','Steals + Blocks':'stocks'},side=p.side==='at_least'?'over':p.side,quoted=p.side==='at_least'?p.line-.5:p.line;const q=(odds.markets||[]).find(q=>String(q.game_id)===p.gameId&&String(q.player_id)===String(p.playerId)&&q.market===(names[p.market]||p.market)&&q.side===side&&q.line===quoted&&fresh(q.observed_at,now,1)&&Date.parse(q.observed_at)<=now&&Date.parse(q.observed_at)<Date.parse(p.startsAt)&&Number.isFinite(q.american_odds)&&Math.abs(q.american_odds)>=100);if(q){p.americanOdds=q.american_odds;p.priceObservedAt=q.observed_at;p.bookmaker=q.bookmaker;p.quotedLine=q.line;}}
@@ -63,6 +78,7 @@ function captureSources(now=Date.now(),overrides={}){
   const modelVersion='nfl-analyst-'+hash(['nfl_top_plays.js','nfl_goal1.js','nfl_game_engine.js','nfl_prop_weather.js']);
   const topPlaysVersion='nfl-top-plays-'+hash(['nfl_top_plays.js','nfl_goal1.js','nfl_player_board.js','nfl_td_matchup.js','nfl_game_engine.js','nfl_prop_weather.js']);
   const due=(games.games||[]).filter(g=>Date.parse(g.kickoff_at)>now&&Date.parse(g.kickoff_at)<now+7*86400000);
+  const nflDraftPool=[],nflResearchInputs=new Map();
   for(const g of due){const pool=records.filter(p=>[g.home,g.away].includes(p.team)&&[g.home,g.away].includes(p.opp));if(!pool.length)continue;
    let sim=null;
    try{
@@ -79,6 +95,10 @@ function captureSources(now=Date.now(),overrides={}){
    // its existing frozen records remain untouched in the append-only ledger.
    try{
     const displayed=topPlays.build(records,g,sim,{now,fixtures:games.games,feedGeneratedAt:status.generated_at,fixturesGeneratedAt:games.generated_at});
+    if(sim&&displayed.ready){
+     const poolCandidates=(displayed.parlayCandidates||[]).filter(c=>c.market!=='anytime_td').map(c=>({...c,fixture:displayed.fixture}));
+     nflDraftPool.push(...poolCandidates);nflResearchInputs.set(String(g.game_id),{g,pool,sim,candidates:poolCandidates});
+    }
     if(['pass','partial'].includes(displayed.status)&&displayed.reason)coverage.push({sport:'NFL',gameId:g.game_id,board:'Game top plays',status:displayed.status==='partial'?'partial':'withheld',reason:displayed.reason});
     for(const c of displayed.visible||[]){
      if(!recommendationScore(c.researchScore,goal.MIN_SCORE)||!['rushYards','recYards','rushRecYards','receptions','passYards','anytime_td'].includes(c.market)||!(c.market==='anytime_td'?c.side==='winner':c.side==='at_least'&&Number.isFinite(c.line)&&c.line>0))continue;
@@ -88,6 +108,20 @@ function captureSources(now=Date.now(),overrides={}){
     }
    }catch(error){coverage.push({sport:'NFL',gameId:g.game_id,status:'partial',reason:'Game top plays withheld: '+error.message})}
   }
+  try{
+   const parlay=require('../nfl_parlay'),learning=require('../parlay_ticket_learning'),version='nfl-ticket-'+hash(['nfl_parlay.js','nfl_game_engine.js','nfl_goal1.js','nfl_top_plays.js','nfl_prop_weather.js','nfl_player_board.js','nfl_td_matchup.js']),plans=[];
+   const add=(candidates,mode,scope,count)=>{const draft=parlay.generate(candidates,{count,mode:mode==='same'?'same':'across',gameId:mode==='same'?scope:undefined,now});if(!draft.shortfall&&draft.legs.length===count)plans.push({draft,mode,scope,count});else ticketCoverage.push({sport:'NFL',mode,scope,count,captured:false});};
+   for(const [id,input] of nflResearchInputs)for(const count of [2,3,4,5])add(input.candidates,'same',id,count);
+   const days=new Map();for(const c of nflDraftPool){const d=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(c.fixture.kickoff_at));if(!days.has(d))days.set(d,[]);days.get(d).push(c);}
+   for(const [d,rows] of days)for(const count of [2,3,4,5])add(rows,'across',d,count);
+   const required=new Map();for(const plan of plans)for(const c of plan.draft.legs){const id=String(c.fixture.game_id??c.fixture.id);if(!required.has(id))required.set(id,new Map());required.get(id).set(JSON.stringify([c.p.player_id,c.market]),{id:String(c.p.player_id),market:c.market});}
+   const simulations=new Map();
+   for(const [id,markets] of required){const input=nflResearchInputs.get(id);if(!input)continue;try{
+    const next=engine.simulate(input.pool,10000,982451653,[],{collectPlayerOutcomes:[...markets.values()],weatherFixture:input.g,weatherNow:now});
+    if(next.count===input.sim.count&&next.seed===input.sim.seed&&next.modelVersion===input.sim.modelVersion&&(!input.sim.outcomeSetId||next.outcomeSetId===input.sim.outcomeSetId))simulations.set(id,next);else ticketCoverage.push({sport:'NFL',scope:id,error:'Outcome batch mismatch'});
+   }catch(e){ticketCoverage.push({sport:'NFL',scope:id,error:e.message});}}
+   for(const plan of plans){const t=learning.nflDraft(plan.draft,simulations,{scope:plan.scope,mode:plan.mode,version,now});if(t)ticketRows.push(t);ticketCoverage.push({sport:'NFL',mode:plan.mode,scope:plan.scope,count:plan.count,captured:!!t});}
+  }catch(e){ticketCoverage.push({sport:'NFL',error:e.message});}
   const tdPrices=overrides.nflInputs?.tdPrices||read('data/hardrock_anytime_td.json');
   if(fresh(tdPrices.retrieved_at_utc,now,1)){
    const norm=name=>String(name||'').split(',').reverse().join(' ').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -116,7 +150,7 @@ function captureSources(now=Date.now(),overrides={}){
   }
   coverage.push({sport:'UFC',status:'ok',bouts:count});
  });
- return {picks,coverage,researchRows,researchCoverage};
+ return {picks,coverage,researchRows,researchCoverage,ticketRows,ticketCoverage};
 }
 function resultSources(){const nba=read('data/nba_games.json'),nfl=read('data/recommendations/nfl_results.json'),history=read('ufc_history_data.json'),schedule=read('ufc_schedule.json');const bouts=new Map();
  for(const p of Object.values(history.fighters||{}))for(const b of p.recent_fights||[])if(/final|complete|post/i.test(b.status||''))bouts.set(String(b.bout_id),b);
