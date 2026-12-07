@@ -204,3 +204,5 @@ assert(!newMinimumCapture.picks.some(p=>p.board==='Game-first recommendations'&&
 assert(newMinimumCapture.picks.filter(p=>p.sport==='NBA'&&p.market!=='first_basket').every(p=>p.inputs.recommendationMinimum===80));
 
 require('./test_parlay_ticket_learning');
+
+require('./tests/test_full_scale_ticket_capture.cjs');
