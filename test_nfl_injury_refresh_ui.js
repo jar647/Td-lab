@@ -24,8 +24,9 @@ function harness(){
   save(){},loadHardRockStatus(){},renderBestBets(){},renderGameSGP(){},
   renderBoard(){renders.push({records:context.autoRecords,meta:context.nflTopPlaysFeedMeta,gameFeed:context.propVaultGameFeed})},
   PropShopNFLTopPlays:{mergeRecords:(rows,roster)=>[...rows,...roster]},
+  PropShopNFLBoard:require('./nfl_player_board.js'),
   async loadGamePicks(options){gameLoads.push(options);context.propVaultGameFeed={generated_at:meta.generated_at,games:[{home:'A',away:'B'}]};return true},
-  async fetch(url,options){requests.push({url,options});if(url.includes('status.json')){if(statusGate){const gate=statusGate;statusGate=null;return gate.promise}return response(meta,!statusError)}if(url.includes('matchups.json'))return response(items);throw Error('Unexpected fetch '+url)},
+  async fetch(url,options){requests.push({url,options});if(url.includes('status.json')){if(statusGate){const gate=statusGate;statusGate=null;return gate.promise}return response(meta,!statusError)}if(url.includes('matchups.json'))return response(items);if(url.includes('defense_stats_audit.json'))return response(null,false);throw Error('Unexpected fetch '+url)},
   document:{visibilityState:'visible',addEventListener(name,fn){events.set(name,fn)}},
   setInterval(fn,delay){intervals.push({fn,delay});return intervals.length}
  };
@@ -35,6 +36,7 @@ function harness(){
 }
 (async()=>{
  const view=harness(),ctx=view.context;assert.equal(await ctx.loadAutoFeed(),true);
+ assert.deepEqual(ctx.autoRecords[0].defenseLeagueRanks,{},'unavailable optional audit never blocks injury feed');
  const status=view.element('nflInjuryStatus');assert(status.textContent.includes(new Date(beginning-60000).toLocaleString()));assert.match(status.textContent,/ESPN \+ nflverse/);assert.match(status.textContent,/OUT players excluded/);assert.match(status.textContent,/actives still require verification/);assert.doesNotMatch(status.className,/notice/);
  const originalRecords=ctx.autoRecords,originalRenders=view.renders.length,originalRequests=view.requests.length;
  assert.equal(await ctx.pollNFLInjuryStatus(),false);assert.equal(ctx.autoRecords,originalRecords,'unchanged publication preserves canonical object identity and cached simulations');assert.equal(view.renders.length,originalRenders,'unchanged status does not reset the player board or quotes');assert.equal(view.gameLoads.length,0);assert.equal(view.requests.length,originalRequests+1);assert(view.requests.every(r=>r.options?.cache==='no-store'));
@@ -54,7 +56,7 @@ function harness(){
  view.setError(false);const gate=deferred();view.setGate(gate);const pending=ctx.pollNFLInjuryStatus();assert.equal(ctx.pollNFLInjuryStatus(),pending,'overlapping polls share one in-flight operation');gate.resolve(response(newer));await pending;assert.doesNotMatch(status.textContent,/Could not refresh/);
  // Manual/startup data loads also share a request and reject an older response
  // rather than overwriting a newer feed already applied to the page.
- const guarded=harness(),oldGate=deferred();guarded.setGate(oldGate);const one=guarded.context.loadAutoFeed(),two=guarded.context.loadAutoFeed();assert.equal(one,two);assert.equal(guarded.requests.length,2);const future=clone(published);future.generated_at=new Date(beginning+60000).toISOString();guarded.context.nflTopPlaysFeedMeta=future;const heldRecords=guarded.context.autoRecords;oldGate.resolve(response(published));assert.equal(await one,false);assert.equal(guarded.context.nflTopPlaysFeedMeta,future);assert.equal(guarded.context.autoRecords,heldRecords,'older asynchronous response cannot replace the current player feed');
+ const guarded=harness(),oldGate=deferred();guarded.setGate(oldGate);const one=guarded.context.loadAutoFeed(),two=guarded.context.loadAutoFeed();assert.equal(one,two);await Promise.resolve();assert.equal(guarded.requests.length,3);const future=clone(published);future.generated_at=new Date(beginning+60000).toISOString();guarded.context.nflTopPlaysFeedMeta=future;const heldRecords=guarded.context.autoRecords;oldGate.resolve(response(published));assert.equal(await one,false);assert.equal(guarded.context.nflTopPlaysFeedMeta,future);assert.equal(guarded.context.autoRecords,heldRecords,'older asynchronous response cannot replace the current player feed');
  const loading=harness(),startupGate=deferred();loading.setGate(startupGate);const startup=loading.context.loadAutoFeed();loading.setMeta(newer);const pollDuringStartup=loading.context.pollNFLInjuryStatus();
  await Promise.resolve();await Promise.resolve();await Promise.resolve();assert.equal(loading.gameLoads.length,0,'poll waits for existing data loaders before applying a new publication');startupGate.resolve(response(published));await startup;
  assert.equal(await pollDuringStartup,true,'new injury publication is not lost by joining an older in-flight startup load');assert.equal(loading.context.nflTopPlaysFeedMeta.generated_at,newer.generated_at);assert.equal(loading.renders.at(-1).gameFeed.generated_at,newer.generated_at);

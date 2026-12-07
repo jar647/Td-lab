@@ -522,6 +522,7 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
                     raise RuntimeError(f'Defense audit mismatch: {defense} {position} {metric}')
                 record[metric+'_total']=direct
                 record[metric+'_per_game']=mean(direct/dg)
+            record['anytime_td_per_game']=mean(float(player_td.get((defense,position),0))/dg)
             audit_rows.append(record)
     if len(defense_games)!=32 or len(audit_rows)!=128:
         raise RuntimeError(f'Incomplete defense coverage: {len(defense_games)} teams / {len(audit_rows)} position records; refusing publication')

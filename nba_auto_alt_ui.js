@@ -29,6 +29,7 @@
   if(['assists','pa','ra','pra'].includes(m)&&finite(v.assistsPer36))parts.push(v.assistsPer36.toFixed(1)+' observed AST/36');
   return 'Workload: '+(parts.length?parts.join(' · '):'Unavailable')+'.';
  }
+ function defenseRankText(e){const r=e?.defenseRank;return r&&Number.isInteger(r.rank)&&Number.isInteger(r.total)&&r.rank>=1&&r.rank<=r.total&&r.total>=2?'Defensive rank #'+r.rank+'/'+r.total+(r.tied>1?' (tied)':'')+' vs '+e.position+' · last '+r.games+' covered games (1 = fewest allowed'+(r.total!==30?'; not league-wide':'')+')':'Defensive rank unavailable';}
  function lead(c,line,{badge='MATCHUP RESEARCH',frequency=null,alternateOnly=false}={}){
   const e=(c.matchupEvidence||[]).find(x=>policy.canonical(x.market)===policy.canonical(c.market)&&finite(x.allowed)&&finite(x.leagueAverage));
   const pos=c.position||e?.position||'Position unavailable',score=finite(c.score)?Math.max(0,Math.min(100,c.score)):0;
@@ -39,7 +40,7 @@
    '<p class="statsline">'+esc((c.game?.away||'')+' @ '+(c.game?.home||''))+'</p>'+
    '<p class="nba-top-selection" data-nba-primary-line>'+esc(selectionText(c,line))+'</p><div class="bar"><div style="width:'+score+'%"></div></div>'+
    '<div class="nba-evidence-grid">'+
-   '<div><span class="nba-evidence-label">Opponent defense</span><p class="statsline">'+esc(opposing)+'</p></div>'+
+   '<div><span class="nba-evidence-label">Opponent defense</span><p class="statsline">'+esc(opposing)+'</p><p class="statsline opponent-defense-rank"><strong>'+esc(defenseRankText(e))+'</strong></p></div>'+
    '<div><span class="nba-evidence-label">Player opportunities</span><p class="statsline">'+esc(workloadText(c))+'</p></div>'+
    '<div><span class="nba-evidence-label">Last five appearances</span><p class="statsline" data-nba-recent-clears>'+esc(recentText(c,line))+'</p></div>'+
    (projection?'<div><span class="nba-evidence-label">Model projection</span><p class="statsline">'+esc(projection)+'</p></div>':'')+'</div>'+

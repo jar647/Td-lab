@@ -99,7 +99,7 @@
     '<div data-parlay-legs>'+draft.map((c,i)=>{
      const q=quote(c,s);
      return '<section class="nfl-parlay-leg" data-parlay-key="'+esc(c.key)+'"><div class="row"><strong>Leg '+(i+1)+' · '+esc(c.p.player)+'</strong><span class="pill">'+c.researchScore+'/100</span></div>'+
-      '<p class="statsline">'+esc(c.fixture.away+' @ '+c.fixture.home)+' · '+esc(c.d.label)+'</p>'+
+      '<p class="statsline">'+esc(c.fixture.away+' @ '+c.fixture.home)+' · '+esc(c.d.label)+'</p><p class="statsline opponent-defense-rank"><strong>'+esc(c.opponentContext?.defensiveRankLabel||'Defensive rank unavailable')+'</strong></p>'+
       (isTD(c)?'<p class="statsline">Anytime TD research pick · matchup score only.</p>':(
       (optimized?'<p class="statsline"><strong>Selected book OVER '+esc(c.bookLine)+' '+esc(c.d.label)+'</strong> · '+percent(c.scenarioRate)+' simulated.</p><p class="statsline">'+esc(c.selectionReason)+'</p>':'<p class="statsline">Research target: '+c.line+'+ · '+percent(c.scenarioRate)+' simulated. Availability at your book is unconfirmed.</p>')+
       '<div class="grid"><label>Book OVER line<input type="number" min="0" max="10000" step="0.5" inputmode="decimal" data-parlay-line="'+esc(c.key)+'" value="'+esc(q.line)+'"'+(optimized?' readonly':'')+' aria-label="Parlay book OVER line for '+esc(c.p.player)+'"></label>'+

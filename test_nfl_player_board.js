@@ -128,7 +128,7 @@ const defenses=[player('A-RB','RB',{opp:'B',tdallowed:1}),player('A-RB-duplicate
  player('different-position','TE',{team:'G',opp:'H',tdallowed:10})];
 const context=board.opponentContext(defenses,defenses[0],'TD');
 assert.equal(context.total,3,'teammate copies and different positions do not distort ranks');
-assert.equal(context.rank,2);assert.equal(context.easeScore,50);assert.equal(context.value,1);
+assert.equal(context.rank,2);assert.match(context.defensiveRankLabel,/#2\/3 covered teams/);assert.equal(context.easeScore,50);assert.equal(context.value,1);
 assert.match(context.label,/#2 of 3 feed defenses vs RB/);
 assert.equal(board.opponentContext(defenses,defenses[2],'TD').easeScore,100);
 assert.equal(board.opponentContext(defenses,defenses[3],'TD').easeScore,0);
@@ -152,3 +152,12 @@ const browser={PropVaultGoal1:goal};vm.createContext(browser);vm.runInContext(fs
 assert.equal(typeof browser.PropShopNFLBoard.rows,'function');
 assert.equal(browser.PropShopNFLBoard.rows([ratingRow],'RUSH')[0].score,goal.matchupScore(ratingRow,'RUSH'));
 console.log('NFL complete boards retain all players, enforce recommendations separately, identify sourced roles and rank position matchups correctly');
+
+// Full league rank is independent of which games are on the slate.
+{const audit={season:2026,week:13,lookback_games:5,source:'nflverse PBP',rows:Array.from({length:32},(_,i)=>({defense:'D'+i,position:'WR',games:5,rec_yards_per_game:80+i}))};
+const r={...player('ranked','WR'),opp:'D26',defRecYardsAllowed:106};
+const [ranked]=board.attachDefenseRanks([r],audit,{season:2026,week:13});
+const ctx=board.opponentContext([ranked],ranked,'REC');
+assert.equal(ctx.leagueRank.rank,27);assert.match(ctx.defensiveRankLabel,/#27\/32/);
+assert.equal(board.attachDefenseRanks([r],audit,{season:2026,week:14})[0].defenseLeagueRanks.REC,undefined);
+assert.equal(board.attachDefenseRanks([r],{...audit,rows:audit.rows.slice(1)},{season:2026,week:13})[0].defenseLeagueRanks.REC,undefined);}

@@ -215,7 +215,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
      // evidence card. Never substitute simulated frequencies for observed hits.
      const matchupEvidence=supported?evidenceRows.map(r=>({
       market:r.market,position:r.position,opponent:r.opponent,componentScore:r.researchScore,
-      allowed:r.weakness.allowed,leagueAverage:r.weakness.leagueAverage,
+      allowed:r.weakness.allowed,leagueAverage:r.weakness.leagueAverage,defenseRank:r.weakness.defenseRank,
       opponentGames:r.weakness.games,playerAverage:r.playerAverage,
       peerAverage:r.peerAverage,projectedProduction:r.projectedProduction,matchupEstimateApplied:false,peerProduction:r.peerProduction,productionBasis:r.productionBasis,playerGames:r.history.length,baseline:r.baseline,
       last5:r.last5,last10:r.last10,normalizedAllowed:r.weakness.normalizedAllowed,normalizedLeagueAverage:r.weakness.normalizedLeagueAverage,
