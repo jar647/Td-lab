@@ -18,7 +18,7 @@ function nbaSelectionEvidence(row){
   defense:defense?{basis:text(defense.allowanceBasis),normalizedAllowed:number(defense.normalizedAllowed),normalizedLeagueAverage:number(defense.normalizedLeagueAverage),shrinkage:number(defense.shrinkage)}:null};
 }
 function captureSources(now=Date.now(),overrides={}){
- const picks=[],coverage=[];
+ const picks=[],coverage=[],researchRows=[],researchCoverage=[];
  const attempt=(sport,run)=>{if(overrides.onlySport&&overrides.onlySport!==sport)return;try{run()}catch(e){coverage.push({sport,status:'error',reason:e.message})}};
  attempt('NBA',()=>{
   const matchups=overrides.nbaMatchups||require('../nba_matchup_discovery'),gf=overrides.nbaGameFirst||require('../nba_game_first');
@@ -46,6 +46,10 @@ function captureSources(now=Date.now(),overrides={}){
      label:r.name+' '+r.side.toUpperCase()+' '+line.line+' '+r.market,reason:r.reason,
      inputs:{recommendationScope:'competitive-props-visible',...analysis.inputTimes,context:context?.generated_at||null,
       selectionEvidence:nbaSelectionEvidence({...r,selectedLineEvidence:line})}});
+   }
+   if(result.ready===true&&!analysis.reason){
+    const research=require('../nba_candidate_learning').candidates(g,analysis,picks,gameFirstVersion,now);
+    researchRows.push(...research.rows);researchCoverage.push({gameId:String(g.id),...research.coverage});
    }
   }
   coverage.push({sport:'NBA',status:!fresh(feed.generated_at,now,12)?'stale':'ok',games:games.length,bestPropsCandidates:picks.filter(p=>p.sport==='NBA'&&p.board==='Best Props').length});
@@ -112,7 +116,7 @@ function captureSources(now=Date.now(),overrides={}){
   }
   coverage.push({sport:'UFC',status:'ok',bouts:count});
  });
- return {picks,coverage};
+ return {picks,coverage,researchRows,researchCoverage};
 }
 function resultSources(){const nba=read('data/nba_games.json'),nfl=read('data/recommendations/nfl_results.json'),history=read('ufc_history_data.json'),schedule=read('ufc_schedule.json');const bouts=new Map();
  for(const p of Object.values(history.fighters||{}))for(const b of p.recent_fights||[])if(/final|complete|post/i.test(b.status||''))bouts.set(String(b.bout_id),b);

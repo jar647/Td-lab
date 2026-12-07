@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict'),{candidates,update,summarize}=require('../nba_candidate_learning');
+const now=1796644800000,game={"id":"g","date":"2026-12-07T23:00:00Z"},row={"playerId":"p","team":"A","name":"Player","market":"points","side":"over","forecast":20,"minutes":30,"samples":[10,20,30,40],"selectedLineEvidence":{"line":19.5,"policy":"test"},"eligible":true,"matchupRating":{"score":90}},issued={"gameId":"g","playerId":"p","market":"points","side":"at_least","line":30,"board":"Best Props"};
+const c=candidates(game,{rows:[row,{...row,playerId:'q',eligible:false},{...row,playerId:'z',selectedLineEvidence:null}]},[issued],'v',now);
+assert.equal(c.rows.length,2);assert.equal(c.rows[0].probability,.5);assert.equal(c.rows[0].line,30);assert.equal(c.rows[0].issuedBoard,'Best Props');assert.equal(c.rows[1].probability,.75);assert.equal(c.rows[1].issuedBoard,null);assert.equal(c.coverage.missingLine,1);
+assert.equal(candidates(game,{rows:[row]},[],'v',Date.parse(game.date)).rows.length,0);
+const first=update(null,c.rows,{},()=>({status:'win',actual:30}),now),later=update(first,[],{},()=>({status:'pending'}),now+1);assert.equal(later.rows[0].outcome.status,'win');
+const same=update(first,[{...c.rows[0],probability:.99}],{},()=>({status:'pending'}),now+1);assert.equal(same.rows[0].probability,.5);
+const report=summarize(later,c.coverage,now);assert.equal(report.issued,1);assert.equal(report.unissued,1);assert.equal(report.settled,2);assert.equal(report.projectionGroups[0].mae,10);
+console.log('NBA candidate learning tests passed');
