@@ -23,6 +23,8 @@ on:
       - 'tests/test_nba_under_shadow.js'
       - 'nba_parlay.js'
       - 'parlay_weight_experiments.js'
+      - 'parlay_validation_gates.js'
+      - 'tests/test_parlay_validation_gates.cjs'
       - 'tests/test_parlay_weight_experiments.cjs'
       - 'nba_first_basket.js'
       - 'nfl_game_engine.js'
@@ -71,7 +73,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node test_recommendation_ledger.js && node test_daily_plays.js && node test_nba_selection_capture.js && node --test tests/test_nba_under_shadow.js && node scripts/update_nba_under_shadow.cjs --dry-run && node tests/test_continuous_learning.cjs && node tests/test_nba_candidate_learning.cjs && node tests/test_probability_calibration.cjs && node tests/test_parlay_weight_experiments.cjs
+      - run: node test_recommendation_ledger.js && node test_daily_plays.js && node test_nba_selection_capture.js && node --test tests/test_nba_under_shadow.js && node scripts/update_nba_under_shadow.cjs --dry-run && node tests/test_continuous_learning.cjs && node tests/test_nba_candidate_learning.cjs && node tests/test_probability_calibration.cjs && node tests/test_parlay_weight_experiments.cjs && node tests/test_parlay_validation_gates.cjs
   capture-and-grade:
     if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     needs: validate
