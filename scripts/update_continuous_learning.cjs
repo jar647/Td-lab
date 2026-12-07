@@ -11,3 +11,13 @@ for(const [name,value] of [['learning_state.json',state],['learning_report.json'
   fs.writeFileSync(tmp,JSON.stringify(value,null,2)+'\n');fs.renameSync(tmp,target);
 }
 console.log('Learning report:',JSON.stringify(report.sports.map(s=>({sport:s.sport,tracked:s.tracked,probabilitySample:s.probabilitySample}))));
+
+const calibration=require('../probability_calibration');
+const candidateFile=path.join(dir,'nba_candidate_learning.json'),calibrationFile=path.join(dir,'calibration_state.json');
+const inputs=fs.existsSync(candidateFile)?read('nba_candidate_learning.json').rows:[];
+const advanced=calibration.run(activePicks(read('ledger.json').picks),inputs,fs.existsSync(calibrationFile)?read('calibration_state.json'):null,Date.now());
+for(const [name,value] of [['calibration_state.json',advanced.state],['calibration_report.json',advanced.report]]) {
+  const target=path.join(dir,name),tmp=target+'.tmp';
+  fs.writeFileSync(tmp,JSON.stringify(value,null,2)+'\n');fs.renameSync(tmp,target);
+}
+console.log('Prospective calibration:',JSON.stringify({usableRows:advanced.report.usableRows,groups:advanced.report.groups.length,frozen:advanced.state.forecasts.length,review:advanced.report.groups.filter(g=>g.status==='REVIEW_CANDIDATE').length}));

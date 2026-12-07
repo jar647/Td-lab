@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict'),api=require('../probability_calibration');
+const now=Date.parse('2026-12-07T12:00:00Z');
+const past=Array.from({length:600},(_,i)=>{const d=new Date(Date.UTC(2026,9,1+Math.floor(i/40),23)),t=d.getTime();return {id:'p'+i,sport:'NBA',board:'NBA candidate research',gameId:'g'+Math.floor(i/10),playerId:'player'+i,market:'points',modelVersion:'v1',side:'over',line:19.5,probability:.75,simulationDraws:1000,eligible:true,reviewRequired:false,issuedBoard:null,startsAt:d.toISOString(),capturedAt:new Date(t-3600000).toISOString(),outcome:{status:i%2?'win':'loss',checkedAt:new Date(t+14400000).toISOString()}}});
+const future={...past[0],id:'future',gameId:'future',startsAt:'2026-12-07T23:00:00Z',capturedAt:'2026-12-07T11:00:00Z',outcome:{status:'pending'}};
+const r=api.run([],past.concat(future),null,now);assert.equal(r.state.forecasts.length,1);assert.ok(r.state.forecasts[0].adjusted<.75);assert.equal(r.report.automaticPromotion,false);
+assert.equal(api.run([],past.concat({...future,simulationDraws:100000}),null,now).state.forecasts.length,0);
+assert.equal(api.run([],past.concat({...future,reviewRequired:true}),null,now).state.forecasts.length,0);
+assert.equal(api.run([],past.concat({...future,side:'under'}),null,now).state.forecasts.length,0);
+assert.equal(api.run([],past.concat({...future,sport:'NFL'}),null,now).state.forecasts.length,0);
+assert.equal(api.run([],past.concat({...future,line:20}),null,now).state.forecasts.length,0);
+assert.equal(api.run([],past.map(x=>({...x,outcome:{...x.outcome,checkedAt:'2026-12-08T11:00:00Z'}})).concat(future),null,now).state.forecasts.length,0);
+assert.equal(api.run([],past.concat({...future,startsAt:'2026-12-07T11:30:00Z'}),null,now).state.forecasts.length,0);
+const next=api.run([],past.concat(future),r.state,now+60000);assert.deepEqual(next.state,r.state);
+const final={...future,outcome:{status:'loss',checkedAt:'2026-12-08T11:00:00Z'}},g=api.run([],past.concat(final),r.state,Date.parse('2026-12-08T12:00:00Z'));assert.equal(g.report.groups[0].validation.rows,1);assert.ok(g.report.groups[0].adjusted.brier<g.report.groups[0].raw.brier);assert.notEqual(g.report.groups[0].status,'REVIEW_CANDIDATE');
+const m=api.metrics([{gameId:'g',raw:.8,y:1},{gameId:'g',raw:.2,y:0}],'raw');assert.ok(Math.abs(m.brier-.04)<1e-10);assert.ok(Math.abs(m.logLoss+Math.log(.8))<1e-10);assert.ok(Math.abs(m.ece-.2)<1e-10);
+console.log('Prospective logistic calibration tests passed');

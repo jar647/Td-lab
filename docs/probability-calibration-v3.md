@@ -1,0 +1,9 @@
+# V3 prospective calibration (research only)
+ 
+The existing public recommendation and NBA candidate research ledgers feed a separate regularized logistic challenger. No sportsbook prices or live model modifications. Public rows and research candidates remain separate to avoid silently treating overlapping selections as independent. The group key retains sport, source, selection scope, version, market, side and recorded draw count. Unknown draw counts are never treated as 100,000. Only valid binary settlement semantics qualify; no TD, held candidate or integer strict-line calibration.
+
+Fit: monotone logistic map of raw log odds, with equal game weights and an L2 prior toward the identity map. Minimum 500 rows, 50 distinct games, 10 distinct game days, 50 of each outcome. At each actual scheduled pregame run only already checked outcomes on earlier Eastern dates enter training. Freeze the challenger and parameters before tipoff/kickoff; never backfill missing challenger predictions using retrospective results.
+
+Review: at least 200 prospective trials, 30 games and 10 dates; at least 3% relative improvement in game-weighted Brier, non-worse game-weighted log loss and descriptive ECE, and positive lower bound on an exploratory slate-block bootstrap interval for Brier improvement. Review candidates require independent validation; no automatic promotion. Raw and adjusted probabilities remain separate. The current production model and joint simulation are untouched.
+
+Next steps: capture immutable generated tickets and settlement; validate game-level joint probabilities before using adjusted marginals in any parlay search; separate 100k production-equivalent captures; test NFL search and NBA weights in shadow mode. No model improvement has been demonstrated by synthetic tests alone.
