@@ -18,6 +18,9 @@ function nbaSelectionEvidence(row){
   defense:defense?{basis:text(defense.allowanceBasis),normalizedAllowed:number(defense.normalizedAllowed),normalizedLeagueAverage:number(defense.normalizedLeagueAverage),shrinkage:number(defense.shrinkage)}:null};
 }
 function captureSources(now=Date.now(),overrides={}){
+ const fullScale=overrides.fullScaleResearch===true;
+ if(fullScale&&!['NBA','NFL'].includes(overrides.onlySport))throw Error('Full-scale research must explicitly scope one sport');
+ const researchDraws=fullScale?100000:10000;
  const picks=[],coverage=[],researchRows=[],researchCoverage=[],ticketRows=[],ticketCoverage=[];
  const attempt=(sport,run)=>{if(overrides.onlySport&&overrides.onlySport!==sport)return;try{run()}catch(e){coverage.push({sport,status:'error',reason:e.message})}};
  attempt('NBA',()=>{
@@ -32,7 +35,7 @@ function captureSources(now=Date.now(),overrides={}){
   for(const g of games){const result=matchups.analyze(g,feed,rosters,injuries,now,{context});
    for(const r of (result.ready===true?result.candidates:[]).filter(r=>r.eligible===true&&['over','under'].includes(String(r.side||'over').toLowerCase())&&recommendationScore(r.researchScore,nbaMinimum(r.market))&&(r.side!=='under'||r.selectedLineEvidence?.side==='under'&&r.selectedLineEvidence.available===true&&Number.isFinite(r.recommendedOverLine))&&nbaLinePolicy.selectionMarket(r.market)))picks.push({sport:'NBA',board:'Best Props',gameId:String(g.id),startsAt:g.date,playerId:r.playerId,player:r.name,team:r.team,opponent:r.opponent,market:r.market,side:r.side==='under'?'under':'at_least',line:r.side==='under'?r.recommendedOverLine:r.baseline,score:r.researchScore,scoreKind:'Matchup score /100',modelVersion:version,label:r.name+' '+(r.side==='under'?'UNDER '+r.recommendedOverLine:r.baseline+'+')+' '+(matchups.labels[r.market]||r.market),reason:r.matchupRating.factors.map(f=>f.label+': '+f.points+'/'+f.max).join('; '),inputs:{recommendationScope:'best-props-visible',feed:r.roleEvidence?.inputTimes?.games||feed.generated_at,rosters:rosters.generated_at,injuries:injuries.generated_at,...r.roleEvidence?.inputTimes,context:context?.generated_at||null,selectionEvidence:nbaSelectionEvidence(r)}});
    if(!result.ready)coverage.push({sport:'NBA',gameId:String(g.id),status:'withheld',reason:result.reason});
-   const analysis=gf.analyze(g,feed,injuries,rosters,context,now),ticket=gf.build((analysis.rows||[]).filter(row=>nbaLinePolicy.selectionMarket(row.market)));
+   const analysis=fullScale?gf.analyze(g,feed,injuries,rosters,context,now,{count:100000,recommendationRowsOnly:true}):gf.analyze(g,feed,injuries,rosters,context,now),ticket=gf.build((analysis.rows||[]).filter(row=>nbaLinePolicy.selectionMarket(row.market)));
    // Track only the game-first best single, top three, or actual ticket, not every simulation candidate.
    // Alternate-line menus are research options, not independently recommended plays.
    const selected=new Map([...ticket.picks,...ticket.topThree,...(ticket.bestSingle?[ticket.bestSingle]:[])].map(p=>[p.key,p]));
@@ -71,6 +74,7 @@ function captureSources(now=Date.now(),overrides={}){
   }catch(e){ticketCoverage.push({sport:'NBA',mode:'across',error:e.message});}
   coverage.push({sport:'NBA',status:!fresh(feed.generated_at,now,12)?'stale':'ok',games:games.length,bestPropsCandidates:picks.filter(p=>p.sport==='NBA'&&p.board==='Best Props').length});
   for(const p of picks.filter(p=>p.sport==='NBA'))p.inputs.recommendationMinimum=nbaMinimum(p.market);
+  if(fullScale)return;
   const odds=overrides.nbaInputs?.odds||read('data/nba_market_odds.json');for(const p of picks.filter(p=>p.sport==='NBA')){const names={pr:'points_rebounds',pa:'points_assists',ra:'rebounds_assists',pra:'pra','Points + Rebounds':'points_rebounds','Points + Assists':'points_assists','Rebounds + Assists':'rebounds_assists',PRA:'pra','Steals + Blocks':'stocks'},side=p.side==='at_least'?'over':p.side,quoted=p.side==='at_least'?p.line-.5:p.line;const q=(odds.markets||[]).find(q=>String(q.game_id)===p.gameId&&String(q.player_id)===String(p.playerId)&&q.market===(names[p.market]||p.market)&&q.side===side&&q.line===quoted&&fresh(q.observed_at,now,1)&&Date.parse(q.observed_at)<=now&&Date.parse(q.observed_at)<Date.parse(p.startsAt)&&Number.isFinite(q.american_odds)&&Math.abs(q.american_odds)>=100);if(q){p.americanOdds=q.american_odds;p.priceObservedAt=q.observed_at;p.bookmaker=q.bookmaker;p.quotedLine=q.line;}}
  });
  attempt('NFL',()=>{
@@ -79,12 +83,13 @@ function captureSources(now=Date.now(),overrides={}){
   const records=topPlays.mergeRecords(feed,status.rosterPlayers||[]);
   const modelVersion='nfl-analyst-'+hash(['nfl_top_plays.js','nfl_goal1.js','nfl_game_engine.js','nfl_prop_weather.js']);
   const topPlaysVersion='nfl-top-plays-'+hash(['nfl_top_plays.js','nfl_goal1.js','nfl_player_board.js','nfl_td_matchup.js','nfl_game_engine.js','nfl_prop_weather.js']);
-  const due=(games.games||[]).filter(g=>Date.parse(g.kickoff_at)>now&&Date.parse(g.kickoff_at)<now+7*86400000);
+  const dateKey=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+  const due=(games.games||[]).filter(g=>Date.parse(g.kickoff_at)>now&&Date.parse(g.kickoff_at)<now+7*86400000&&(!fullScale||dateKey(g.kickoff_at)===dateKey(now)));
   const nflDraftPool=[],nflResearchInputs=new Map();
   for(const g of due){const pool=records.filter(p=>[g.home,g.away].includes(p.team)&&[g.home,g.away].includes(p.opp));if(!pool.length)continue;
    let sim=null;
    try{
-   sim=engine.simulate(pool,10000,982451653,[],{collectSettlements:true,weatherFixture:g,weatherNow:now});const lookup=new Map(sim.markets.map(x=>[x.id+'|'+x.market+'|'+x.line,x]));
+   sim=engine.simulate(pool,researchDraws,982451653,[],{collectSettlements:!fullScale,weatherFixture:g,weatherNow:now});const lookup=new Map(sim.markets.map(x=>[x.id+'|'+x.market+'|'+x.line,x]));
    const candidates=pool.flatMap(p=>topPlays.defs.map(d=>topPlays.choose(p,d,lookup)).filter(Boolean)).sort((a,b)=>b.score-a.score);
    const selected=new Map([...goal.rankPlayers(candidates,3),...goal.buildTicket(candidates,4)].map(c=>[goal.marketId(c),c]));
    for(const c of [...selected.values()].filter(c=>recommendationScore(c.researchScore,goal.MIN_SCORE)))picks.push({sport:'NFL',board:'Game analyst (top 3/default ticket)',gameId:g.game_id,startsAt:g.kickoff_at,playerId:String(c.p.player_id),player:c.p.player,team:c.p.team,market:c.d.key,side:'at_least',line:c.line,score:c.researchScore,scoreKind:'NFL matchup score /100',modelVersion,label:c.p.player+' '+c.line+'+ '+c.d.label,reason:c.reasons.join(' '),probability:c.scenarioRate,inputs:{feed:status.generated_at,games:games.generated_at,rawRank:c.score}});
@@ -125,7 +130,7 @@ function captureSources(now=Date.now(),overrides={}){
    }
    const simulations=new Map();
    for(const [id,markets] of required){const input=nflResearchInputs.get(id);if(!input)continue;try{
-    const next=engine.simulate(input.pool,10000,982451653,[],{collectPlayerOutcomes:[...markets.values()],weatherFixture:input.g,weatherNow:now});
+    const next=engine.simulate(input.pool,researchDraws,982451653,[],{collectPlayerOutcomes:[...markets.values()],weatherFixture:input.g,weatherNow:now});
     if(next.count===input.sim.count&&next.seed===input.sim.seed&&next.modelVersion===input.sim.modelVersion&&(!input.sim.outcomeSetId||next.outcomeSetId===input.sim.outcomeSetId))simulations.set(id,next);else ticketCoverage.push({sport:'NFL',scope:id,error:'Outcome batch mismatch'});
    }catch(e){ticketCoverage.push({sport:'NFL',scope:id,error:e.message});}}
    for(const plan of plans){const t=learning.nflDraft(plan.draft,simulations,{scope:plan.scope,mode:plan.mode,version,now});if(t)ticketRows.push(t);ticketCoverage.push({sport:'NFL',mode:plan.mode,scope:plan.scope,count:plan.count,captured:!!t});}
@@ -139,6 +144,7 @@ function captureSources(now=Date.now(),overrides={}){
    for(const [id,input] of nflResearchInputs)for(const count of [2,3,4,5])compare(input.candidates,'same',id,count);
    for(const [d,rows] of days)for(const count of [2,3,4,5])compare(rows,'across',d,count);
   }catch(e){ticketCoverage.push({sport:'NFL',error:e.message});}
+  if(fullScale)return;
   const tdPrices=overrides.nflInputs?.tdPrices||read('data/hardrock_anytime_td.json');
   if(fresh(tdPrices.retrieved_at_utc,now,1)){
    const norm=name=>String(name||'').split(',').reverse().join(' ').toLowerCase().replace(/[^a-z0-9]/g,'');
