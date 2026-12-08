@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const engine=require('../nba_possession_engine');
 const strength=require('../nba_spread_strength');
 const testStrength=process.env.NBA_REPLAY_STRENGTH==='1';
+const testPace=testStrength&&process.env.NBA_REPLAY_PACE==='1';
 const {games}=JSON.parse(fs.readFileSync('/tmp/prop-shop-nba-archive.json','utf8'));
 const sorted=games.sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||String(a.id).localeCompare(String(b.id)));
 const fields={minutes:'MIN',points:'PTS',rebounds:'REB',assists:'AST'};
@@ -14,6 +15,7 @@ const candidateRows=[],candidateGames=[],candidateFailures=[];
 const roleRows=[],roleGames=[],roleFailures=[],rateDiagnostics=[];
 const reboundRoleRows=[],reboundRoleGames=[],reboundRoleFailures=[],probabilityRows=[];
 const strengthRows=[],strengthGames=[],strengthFailures=[],strengthMarketRows=[],strengthScoringEvents=[];
+const paceRows=[],paceGames=[],paceMarketRows=[],paceFailures=[];
 const thresholds={points:[10,15,20,25,30],rebounds:[4,6,8,10,12],assists:[2,4,6,8,10]};
 const recencyRows=[],recencyGames=[],recencyFailures=[];
 const eventBudgetRows=[],eventBudgetFailures=[];
@@ -42,6 +44,37 @@ function scoringEvents(forecast,game){
    ftEfficiency:predicted.ftm-actual.ftm-ftVolume,possessions:predicted.possessions,
    ...Object.fromEntries(Object.keys(actual).map(k=>[k+'Error',predicted[k]-actual[k]]))};
  });
+}
+// Both candidates use pregame historical team and opponent shot budgets only.
+function priorShotBudget(prior,team){
+ const history=prior.filter(g=>g.home===team||g.away===team).slice(0,12),own=[],allowed=[];
+ for(const g of history){
+  const side=t=>{
+   const ps=g.players.filter(p=>p.team===t&&!p.didNotPlay);
+   const rows=ps.map(p=>({m:num(p.stats?.MIN),fga:Number(p.stats?.FG?.split('-')[1])}));
+   if(rows.some(r=>r.m===null||!Number.isFinite(r.fga)||r.fga<0))return null;
+   const minutes=rows.reduce((s,r)=>s+r.m,0),periods=Math.max(0,Math.round((minutes-240)/25));
+   if(Math.abs(minutes-(240+25*periods))>6)return null;
+   return rows.reduce((s,r)=>s+r.fga,0)*48/(48+5*periods);
+  };
+  const h=side(team),a=side(g.home===team?g.away:g.home);
+  if(h!==null&&a!==null){own.push(h);allowed.push(a)}
+ }
+ if(own.length<6)throw Error('Insufficient prior shot-volume evidence');
+ return {own:mean(own),allowed:mean(allowed),games:own.length};
+}
+function volumePaceModel(model,prior,forecast,share){
+ const m=JSON.parse(JSON.stringify(model)),h=priorShotBudget(prior,m.game.home),a=priorShotBudget(prior,m.game.away);
+ const target=(h.own+h.allowed+a.own+a.allowed)/4;
+ const audits=[m.game.home,m.game.away].map(t=>forecast.reboundAudit[t]);
+ const attempts=mean(audits.map(x=>x.fga)),possessions=mean(audits.map(x=>x.possessions));
+ // Remove expected OT exposure before comparing regulation-normalized budgets.
+ const regulationFactor=48/(48+5*forecast.overtimePeriods);
+ const perPoss=attempts/possessions,regAttempts=attempts*regulationFactor;
+ if(![target,regAttempts,perPoss].every(Number.isFinite)||perPoss<=0)throw Error('Invalid shot budget');
+ const change=Math.max(-4,Math.min(4,(target-regAttempts)/perPoss));
+ m.pace=Math.max(75,Math.min(120,m.pace+share*change));
+ return {model:m,target,regAttempts,change:m.pace-model.pace};
 }
 function allocationModel(candidate,prior){
  const m=JSON.parse(JSON.stringify(candidate));
@@ -282,6 +315,39 @@ for(const g of selected){
       const prob=f=>(f.home.reduce((n,h,i)=>n+Number(fn(h,f.away[i])>cutoff),0)+.5)/(draws+1);
       marketRows.push({game:g.id,season:g.season,market,line,outcome:Number(actual>cutoff),original:prob(forecast),control:prob(rf),candidate:prob(sf)});
      }
+     if(testPace)try{
+      const trial={game:g.id,season:g.season},localRows=[],localMarkets=[];
+      for(const [name,share] of [['half',.5],['full',1]]){
+       const adj=volumePaceModel(anchored.model,prior,sf,share);
+       const pf=engine.draws(adj.model,draws,seed,{collectPlayerOutcomes:true,collectReboundAudit:true});
+       const pe=scoringEvents(pf,g);
+       const ph=mean(pf.home),pa=mean(pf.away);
+       const pm=new Map(pf.players.map(x=>[x.team+':'+x.id,x]));
+       trial[name]={margin:ph-pa-am,total:ph+pa-st,paceChange:adj.change,shotTarget:adj.target,baselineRegFGA:adj.regAttempts,fgaError:mean(pe.map(x=>x.fgaError)),scoreError:mean(pe.map(x=>x.scoreError))};
+       for(const row of sr){
+        const actual=starters.find(p=>p.id===row.player),proj=actual&&pm.get(actual.team+':'+actual.id);
+        if(!proj)throw Error('Missing pace paired player');
+        const rec={game:g.id,season:g.season,player:row.player,candidate:name};
+        for(const [k,field] of Object.entries(fields)){rec['control_'+k]=row['strength_'+k];rec[k]=proj[k]-num(actual.stats[field]);}
+        for(const [k,lines] of Object.entries(thresholds)){
+         const vals=pf.playerOutcomes?.[row.player]?.[k];
+         if(vals?.length!==draws)throw Error('Missing pace outcomes');
+         rec['control_'+k+'_brier']=row['strength_'+k+'_brier'];
+         rec[k+'_brier']=mean(lines.map(line=>((vals.reduce((s,v)=>s+Number(v>=line),0)+.5)/(draws+1)-Number(num(actual.stats[fields[k]])>=line))**2));
+        }
+        if(Object.values(rec).some(v=>typeof v==='number'&&!Number.isFinite(v)))throw Error('Invalid pace player comparison');
+        localRows.push(rec);
+       }
+       for(const [market,lines,fn,actual] of specs)for(const line of lines){
+        const cutoff=market==='moneyline'?0:line+.5;
+        const prob=f=>(f.home.reduce((n,h,i)=>n+Number(fn(h,f.away[i])>cutoff),0)+.5)/(draws+1);
+        localMarkets.push({game:g.id,season:g.season,market,line,outcome:Number(actual>cutoff),candidate:name,control:prob(sf),adjusted:prob(pf)});
+       }
+      }
+      trial.controlMargin=sh-sa-am;trial.controlTotal=sh+sa-st;
+      trial.controlFGAError=mean(eventRows.map(x=>x.fgaError));trial.controlScoreError=mean(eventRows.map(x=>x.scoreError));
+      paceRows.push(...localRows);paceMarketRows.push(...localMarkets);paceGames.push(trial);
+     }catch(e){paceFailures.push({game:g.id,reason:String(e.message||e)})}
      strengthMarketRows.push(...marketRows);
      strengthScoringEvents.push(...eventRows);
      strengthRows.push(...sr);
@@ -361,6 +427,7 @@ const probabilityMetrics=(a,k)=>{
 const probabilityCalibration={matched:probabilityRows.length,markets:Object.fromEntries(Object.keys(thresholds).map(k=>{const a=probabilityRows.filter(r=>r.market===k);return [k,{starterFirst:probabilityMetrics(a,'control'),reboundRole:probabilityMetrics(a,'candidate')}]})),method:'Fixed integer thresholds, at-least outcomes, half-count smoothing; matched historical starters, no sportsbook prices or independent holdout.'};
 const strengthReport=testStrength?{games:strengthGames.length,playerPairs:strengthRows.length,player:Object.fromEntries(Object.keys(fields).map(k=>[k,{original:stats(strengthRows,k),reboundRole:stats(strengthRows,'reboundRole_'+k),strength:stats(strengthRows,'strength_'+k)}])),game:{originalMargin:stats(strengthGames,'originalMargin'),controlMargin:stats(strengthGames,'controlMargin'),margin:stats(strengthGames,'margin'),originalTotal:stats(strengthGames,'originalTotal'),controlTotal:stats(strengthGames,'controlTotal'),total:stats(strengthGames,'total'),originalBrier:mean(strengthGames.map(g=>g.originalBrier)),controlBrier:mean(strengthGames.map(g=>g.controlBrier)),brier:mean(strengthGames.map(g=>g.brier))},failures:strengthFailures,method:'Existing prior-only opponent strength anchor applied to frozen starter/rebound candidate through shot event probabilities, not posthoc score edits.'}:null;
 const report={strength:strengthReport,probabilityCalibration,reboundRole:reboundRoleReport,allocation:allocationReport,sampleMode,selectedGameIds:selected.map(g=>g.id),eventBudgets:eventBudgetReport,recency:recencyReport,decomposition,roleRates:roleReport,candidate: candidateReport,requested:selected.length,successful:gameRows.length,draws,playerPairs:rows.length,coverage,failures,player:summarize(rows),bySeason:Object.fromEntries([...new Set(sorted.map(g=>g.season))].map(s=>[s,summarize(rows.filter(r=>r.season===s))])),game:{margin:stats(gameRows,'margin'),total:stats(gameRows,'total'),baselineMargin:stats(gameRows,'baselineMargin'),baselineTotal:stats(gameRows,'baselineTotal'),brier:mean(gameRows.map(r=>r.brier))},limitations:['Retrospective exploratory stratified sample; not holdout','Actual starter labels used only for grading, not selection; conditional paired player coverage reported','Historical availability unknown; four-hour completion proxy','No historical market lines; no price-based validation','1000 research draws','Simple prior-score comparator, not the production score baseline']};
-fs.writeFileSync('research_lab/local/nba_player_archive_replay'+(sampleMode==='original'?'':'_'+sampleMode)+'.json',JSON.stringify({...report,rows,gameRows,candidateRows,candidateGames,roleRows,roleGames,rateDiagnostics,recencyRows,recencyGames,eventBudgetRows,allocationRows,allocationGames,reboundRoleRows,reboundRoleGames,probabilityRows,strengthRows,strengthGames,strengthMarketRows,strengthScoringEvents},null,2));
+fs.writeFileSync('research_lab/local/nba_player_archive_replay'+(sampleMode==='original'?'':'_'+sampleMode)+'.json',JSON.stringify({...report,rows,gameRows,candidateRows,candidateGames,roleRows,roleGames,rateDiagnostics,recencyRows,recencyGames,eventBudgetRows,allocationRows,allocationGames,reboundRoleRows,reboundRoleGames,probabilityRows,strengthRows,strengthGames,strengthMarketRows,strengthScoringEvents,paceRows,paceGames,paceMarketRows,paceFailures},null,2));
 console.log(JSON.stringify({...report,coverage:undefined,failures:failures.slice(0,20)},null,2));
+if(testPace&&(paceGames.length<.90*selected.length||paceMarketRows.length!==42*paceGames.length)){console.error(JSON.stringify({paceFailures:paceFailures.slice(0,20)}));process.exitCode=1;}
 if(gameRows.length<.90*selected.length||rows.length<.65*10*selected.length||probabilityRows.length<.90*rows.length*15||reboundRoleGames.length<.90*selected.length||(['validation','strength-validation'].includes(sampleMode)&&selected.length!==294)||(testStrength&&(strengthGames.length<.90*selected.length||strengthMarketRows.length!==21*strengthGames.length)))process.exitCode=1;
