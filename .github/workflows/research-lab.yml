@@ -45,6 +45,8 @@ jobs:
           OPENBLAS_NUM_THREADS: '1'
         run: python -m research_lab.nfl_qb_replay
       - if: matrix.sport == 'nfl'
+        run: python -m research_lab.nfl_probability_replay
+      - if: matrix.sport == 'nfl'
         env:
           OPENBLAS_NUM_THREADS: '1'
         run: python -m research_lab.nfl_epa_replay
