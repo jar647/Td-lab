@@ -2,7 +2,7 @@
 import unittest
 import numpy as np
 import pandas as pd
-from research_lab.nfl_drive_outcome_archive import reconstruct, regulation, OUTCOMES
+from research_lab.nfl_drive_outcome_archive import reconstruct, regulation, drive_templates, OUTCOMES
 from research_lab.nfl_generative_drive_replay import simulate, team_rates, tilt, overtime
 from research_lab.nfl_joint_score_replay import scores
 
@@ -53,6 +53,18 @@ class DriveTests(unittest.TestCase):
         self.assertTrue(np.array_equal(result,simulate(p,paired,"H","A",1000,647)))
         self.assertTrue(np.all(result.sum(axis=1)==67))
         self.assertTrue(np.all(result[:,0]-result[:,1]==7))
+    def test_drive_template_reconciliation(self):
+        f=self.fixture().assign(qtr=4,game_seconds_remaining=600,posteam_score=7,defteam_score=14)
+        summary,ledger=reconstruct(f,"H","A",{"H":14,"A":3},return_drives=True)
+        rows=drive_templates(f,ledger)
+        self.assertEqual(len(rows),6)
+        self.assertEqual(sum(r["points"] for r in rows),10)
+        self.assertEqual(sum(r["scrimmage_plays"] for r in rows),6)
+        self.assertTrue(all(r["start_margin"]==-7 and r["seconds_remaining"]==600 for r in rows))
+        f.loc[0,"game_seconds_remaining"]=np.nan
+        with self.assertRaisesRegex(ValueError,"pre-drive score state"):
+            drive_templates(f,ledger)
+
     def test_regulation_boundary(self):
         frame=self.fixture().assign(qtr=4,total_home_score=14,total_away_score=3)
         self.assertEqual(regulation(frame,"H","A",{"H":14,"A":3}),reconstruct(frame,"H","A",{"H":14,"A":3}))
