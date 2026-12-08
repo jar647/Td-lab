@@ -192,11 +192,13 @@ function alternatives(candidate,lookup){
  }catch{return empty('Player eligibility or exclusion evidence is unavailable.');}
  candidates.sort(order);
  const result={ready:true,status:simulationAvailable?'ok':'partial',reason:null,candidates,parlayCandidates,topThree:[],bestSingle:null,visible:[],fixture:verified};
- if(options.includeUnderResearch===true)result.underResearch=underResearch(records,verified,simulation,{...options,now});
+ if(options.includeUnderResearch!==false){
+   try{const unders=underResearch(records,verified,simulation,{...options,now});result.underResearch=unders;candidates.push(...unders);parlayCandidates.push(...unders);candidates.sort(order);}catch(e){result.underResearchError=String(e?.message||e);}
+  }
   result.topThree=select(result);result.bestSingle=result.topThree[0]||null;
  const visible=new Map();for(const category of categories)for(const c of select(result,category))visible.set(c.key,c);result.visible=[...visible.values()].sort(order);
  if(!simulationAvailable)result.reason=candidates.length?'Simulated yardage and reception lines are unavailable; independently supported anytime-TD plays remain.':'Simulations are unavailable and no supported anytime-TD play meets the 60/100 minimum.';
- else if(!candidates.length){result.status='pass';result.reason='No supported OVER or anytime-TD play meets the score, usage and availability requirements.';}
+ else if(!candidates.length){result.status='pass';result.reason='No supported OVER, UNDER or anytime-TD play meets the score, usage and availability requirements.';}
  return result;
 }
 function slate(records,fixtures,simulations,options={}){
@@ -231,7 +233,7 @@ function slate(records,fixtures,simulations,options={}){
   result.status='partial';
   result.reason='Player simulations are pending or unavailable for '+(result.games.length-available)+' of '+result.games.length+' games'+(result.candidates.length?'; showing supported research from available inputs.':'.');
  }else if(result.candidates.length){result.status='ok';result.reason=null}
- else result.reason='No supported OVER or anytime-TD play meets the score, usage and availability requirements.';
+ else result.reason='No supported OVER, UNDER or anytime-TD play meets the score, usage and availability requirements.';
  return result;
 }
 return {defs,choose,build,slate,select,selectionLimit,categories,mergeRecords};
