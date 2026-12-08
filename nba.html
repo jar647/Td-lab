@@ -612,6 +612,7 @@ function nbaPropGroups(rows){
   const q=row.quote||{},r=row.result||{};
   const hasLine=q.line!==undefined&&q.line!==null&&String(q.line).trim()!==''&&Number.isFinite(Number(q.line));
   const hasOdds=['over','under'].some(side=>q[side]!==undefined&&q[side]!==null&&String(q[side]).trim()!=='');
+  if((r.candidate||row.target?.side)==='UNDER'){passed.push(row);continue;} // Legacy price-card path has no independently verified UNDER rating. Use game-first cards.
   if(!hasLine||!hasOdds){if(nbaQualifiedScore(r.rating?.score,row.market,String(r.candidate||row.target?.side||'OVER').toLowerCase()))awaiting.push(row);else passed.push(row);}
   else if(['LEAN','PLAY'].includes(r.decision)&&['OVER','UNDER'].includes(r.candidate)&&nbaQualifiedScore(r.rating?.score,row.market,r.candidate.toLowerCase()))qualified.push(row);
   else passed.push(row);
