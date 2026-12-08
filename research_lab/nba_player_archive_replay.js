@@ -10,7 +10,8 @@ const mean=xs=>xs.length?xs.reduce((s,v)=>s+v,0)/xs.length:null;
 const rows=[],gameRows=[],failures=[],coverage=[];
 const candidateRows=[],candidateGames=[],candidateFailures=[];
 const roleRows=[],roleGames=[],roleFailures=[],rateDiagnostics=[];
-const reboundRoleRows=[],reboundRoleGames=[],reboundRoleFailures=[];
+const reboundRoleRows=[],reboundRoleGames=[],reboundRoleFailures=[],probabilityRows=[];
+const thresholds={points:[10,15,20,25,30],rebounds:[4,6,8,10,12],assists:[2,4,6,8,10]};
 const recencyRows=[],recencyGames=[],recencyFailures=[];
 const eventBudgetRows=[],eventBudgetFailures=[];
 const allocationRows=[],allocationGames=[],allocationFailures=[];
@@ -121,7 +122,7 @@ for(const g of selected){
   coverage.push({game:g.id,season:g.season,actualStarters:starters.length,covered,paired});
   try{
    const candidate=inferredStarterModel(model,prior);
-   const result=engine.draws(candidate,draws,seed);
+   const result=engine.draws(candidate,draws,seed,{collectPlayerOutcomes:true});
    const ch=mean(result.home),ca=mean(result.away),cp=mean(result.home.map((v,i)=>Number(v>result.away[i])));
    if(![ch,ca,cp].every(Number.isFinite))throw Error('Nonfinite candidate game forecast');
    const map=new Map(result.players.map(p=>[p.team+':'+p.id,p]));
@@ -179,7 +180,7 @@ for(const g of selected){
    candidateRows.push(...pairedRows);
    try{
     const rebModel=roleRateModel(candidate,prior,true);
-    const rf=engine.draws(rebModel,draws,seed);
+    const rf=engine.draws(rebModel,draws,seed,{collectPlayerOutcomes:true});
     const rh=mean(rf.home),ra=mean(rf.away),rp=mean(rf.home.map((v,i)=>Number(v>rf.away[i])));
     if(![rh,ra,rp].every(Number.isFinite))throw Error('Nonfinite rebound-role forecast');
     const rm=new Map(rf.players.map(x=>[x.team+':'+x.id,x])),rr=[];
@@ -193,6 +194,22 @@ for(const g of selected){
      }
      rr.push(record);
     }
+    const probabilities=[];
+    for(const row of rr){
+     const actual=starters.find(p=>p.id===row.player);
+     const control=result.playerOutcomes?.[row.player],challenger=rf.playerOutcomes?.[row.player];
+     if(!actual||!control||!challenger)throw Error('Missing paired probability outcomes');
+     for(const [key,lines] of Object.entries(thresholds)){
+      if(control[key]?.length!==draws||challenger[key]?.length!==draws)throw Error('Invalid NBA outcome sample length');
+      const observed=num(actual.stats[fields[key]]);
+      if(observed===null)throw Error('Missing observed NBA outcome');
+      for(const line of lines){
+       const probability=a=>(a.reduce((s,v)=>s+Number(v>=line),0)+.5)/(draws+1);
+       probabilities.push({game:g.id,season:g.season,player:row.player,market:key,line,outcome:Number(observed>=line),control:probability(control[key]),candidate:probability(challenger[key])});
+      }
+     }
+    }
+    probabilityRows.push(...probabilities);
     reboundRoleRows.push(...rr);
     reboundRoleGames.push({id:g.id,season:g.season,margin:rh-ra-am,total:rh+ra-st,controlMargin:ch-ca-am,controlTotal:ch+ca-st,brier:(rp-Number(am>0))**2,controlBrier:(cp-Number(am>0))**2});
    }catch(e){reboundRoleFailures.push({game:g.id,reason:String(e.message||e)})}
@@ -260,7 +277,13 @@ const recencyReport={games:recencyGames.length,playerPairs:recencyRows.length,st
 const eventBudgetReport={teamGames:eventBudgetRows.length,failures:eventBudgetFailures,metrics:Object.fromEntries(['points','rebounds','assists'].map(k=>[k,{teamError:stats(eventBudgetRows,k+'_team_error'),actualStarterCohortError:stats(eventBudgetRows,k+'_starter_error'),eventVolumeComponent:stats(eventBudgetRows,k+'_volume'),allocationComponent:stats(eventBudgetRows,k+'_allocation'),starterShareError:stats(eventBudgetRows,k+'_share_error')} ])),method:'Post-simulation attribution of actual starter cohort error to total modeled event volume and share allocated to those players. Uses actual starter membership only for grading. Rebounds are credited player rebounds, not team/dead-ball rebounds. Not causal.'};
 const allocationReport={games:allocationGames.length,playerPairs:allocationRows.length,player:Object.fromEntries(Object.keys(fields).map(k=>[k,{starterFirst:stats(allocationRows,'candidate_'+k),allocation:stats(allocationRows,'allocation_'+k)}])),game:{controlMargin:stats(allocationGames,'controlMargin'),margin:stats(allocationGames,'margin'),controlTotal:stats(allocationGames,'controlTotal'),total:stats(allocationGames,'total'),controlBrier:mean(allocationGames.map(g=>g.controlBrier)),brier:mean(allocationGames.map(g=>g.brier))},failures:allocationFailures,method:'Shrink inferred starter group event shares halfway toward prior 12 team games; conserve projected minutes-weighted team event rate sums for FGA, FTA, OREB, DREB and AST; scale 3PA with FGA. Actual team realized output may change due to efficiencies and game context.'};
 const reboundRoleReport={games:reboundRoleGames.length,playerPairs:reboundRoleRows.length,player:Object.fromEntries(Object.keys(fields).map(k=>[k,{starterFirst:stats(reboundRoleRows,'candidate_'+k),reboundRole:stats(reboundRoleRows,'reboundRole_'+k)}])),game:{controlMargin:stats(reboundRoleGames,'controlMargin'),margin:stats(reboundRoleGames,'margin'),controlTotal:stats(reboundRoleGames,'controlTotal'),total:stats(reboundRoleGames,'total'),controlBrier:mean(reboundRoleGames.map(g=>g.controlBrier)),brier:mean(reboundRoleGames.map(g=>g.brier))},failures:reboundRoleFailures,method:'Isolate prior same-role OREB/DREB rate adjustment; leave shooting, free throws, assists and turnovers unchanged; paired seeds and projected lineups.'};
-const report={reboundRole:reboundRoleReport,allocation:allocationReport,sampleMode,selectedGameIds:selected.map(g=>g.id),eventBudgets:eventBudgetReport,recency:recencyReport,decomposition,roleRates:roleReport,candidate: candidateReport,requested:selected.length,successful:gameRows.length,draws,playerPairs:rows.length,coverage,failures,player:summarize(rows),bySeason:Object.fromEntries([...new Set(sorted.map(g=>g.season))].map(s=>[s,summarize(rows.filter(r=>r.season===s))])),game:{margin:stats(gameRows,'margin'),total:stats(gameRows,'total'),baselineMargin:stats(gameRows,'baselineMargin'),baselineTotal:stats(gameRows,'baselineTotal'),brier:mean(gameRows.map(r=>r.brier))},limitations:['Retrospective exploratory stratified sample; not holdout','Actual starter labels used only for grading, not selection; conditional paired player coverage reported','Historical availability unknown; four-hour completion proxy','No historical market lines; no price-based validation','1000 research draws','Simple prior-score comparator, not the production score baseline']};
-fs.writeFileSync('research_lab/local/nba_player_archive_replay'+(sampleMode==='extension'?'_extension':'')+'.json',JSON.stringify({...report,rows,gameRows,candidateRows,candidateGames,roleRows,roleGames,rateDiagnostics,recencyRows,recencyGames,eventBudgetRows,allocationRows,allocationGames,reboundRoleRows,reboundRoleGames},null,2));
+const probabilityMetrics=(a,k)=>{
+ const bins=Array.from({length:10},(_,i)=>({lo:i/10,n:0,p:0,y:0}));
+ for(const r of a){const b=bins[Math.min(9,Math.floor(r[k]*10))];b.n++;b.p+=r[k];b.y+=r.outcome;}
+ return {n:a.length,brier:mean(a.map(r=>(r[k]-r.outcome)**2)),logloss:mean(a.map(r=>-(r.outcome*Math.log(r[k])+(1-r.outcome)*Math.log(1-r[k])))),ece:a.length?bins.reduce((v,b)=>v+Math.abs(b.p-b.y),0)/a.length:null,calibration:bins.filter(b=>b.n).map(b=>({lo:b.lo,n:b.n,predicted:b.p/b.n,observed:b.y/b.n}))};
+};
+const probabilityCalibration={matched:probabilityRows.length,markets:Object.fromEntries(Object.keys(thresholds).map(k=>{const a=probabilityRows.filter(r=>r.market===k);return [k,{starterFirst:probabilityMetrics(a,'control'),reboundRole:probabilityMetrics(a,'candidate')}]})),method:'Fixed integer thresholds, at-least outcomes, half-count smoothing; matched historical starters, no sportsbook prices or independent holdout.'};
+const report={probabilityCalibration,reboundRole:reboundRoleReport,allocation:allocationReport,sampleMode,selectedGameIds:selected.map(g=>g.id),eventBudgets:eventBudgetReport,recency:recencyReport,decomposition,roleRates:roleReport,candidate: candidateReport,requested:selected.length,successful:gameRows.length,draws,playerPairs:rows.length,coverage,failures,player:summarize(rows),bySeason:Object.fromEntries([...new Set(sorted.map(g=>g.season))].map(s=>[s,summarize(rows.filter(r=>r.season===s))])),game:{margin:stats(gameRows,'margin'),total:stats(gameRows,'total'),baselineMargin:stats(gameRows,'baselineMargin'),baselineTotal:stats(gameRows,'baselineTotal'),brier:mean(gameRows.map(r=>r.brier))},limitations:['Retrospective exploratory stratified sample; not holdout','Actual starter labels used only for grading, not selection; conditional paired player coverage reported','Historical availability unknown; four-hour completion proxy','No historical market lines; no price-based validation','1000 research draws','Simple prior-score comparator, not the production score baseline']};
+fs.writeFileSync('research_lab/local/nba_player_archive_replay'+(sampleMode==='extension'?'_extension':'')+'.json',JSON.stringify({...report,rows,gameRows,candidateRows,candidateGames,roleRows,roleGames,rateDiagnostics,recencyRows,recencyGames,eventBudgetRows,allocationRows,allocationGames,reboundRoleRows,reboundRoleGames,probabilityRows},null,2));
 console.log(JSON.stringify({...report,coverage:undefined,failures:failures.slice(0,20)},null,2));
-if(gameRows.length<.90*selected.length||rows.length<.65*10*selected.length)process.exitCode=1;
+if(gameRows.length<.90*selected.length||rows.length<.65*10*selected.length||probabilityRows.length<.90*rows.length*15)process.exitCode=1;
