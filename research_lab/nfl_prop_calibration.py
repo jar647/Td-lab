@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from research_lab.nba_paired_uncertainty import probability_delta
 
 def sigmoid(x):
     return 1/(1+np.exp(-np.clip(x,-35,35)))
@@ -54,6 +55,8 @@ def main():
             prior=g[(g.season<season)|((g.season==season)&(g.week<week))]
             if prior.game.nunique()<30 or len(prior)<300:continue
             beta=fit(prior)
+            # Explicitly verify target labels do not enter the training set.
+            if set(prior.game)&set(batch.game):raise ValueError("Calibration target leakage")
             b=batch.copy()
             b["calibrated"]=sigmoid(beta[0]+beta[1]*logits(b.control))
             b["training_games"]=prior.game.nunique()
@@ -63,9 +66,11 @@ def main():
         a=pd.concat(rows,ignore_index=True)
         y=a.outcome.to_numpy(dtype=float)
         reports[market]={"observations":len(a),"games":int(a.game.nunique()),"control":scores(y,a.control.to_numpy()),"calibrated":scores(y,a.calibrated.to_numpy()),"by_season":{str(s):{"games":int(z.game.nunique()),"control":scores(z.outcome.to_numpy(dtype=float),z.control.to_numpy()),"calibrated":scores(z.outcome.to_numpy(dtype=float),z.calibrated.to_numpy())} for s,z in a.groupby("season")}}
+        reports[market]["paired_uncertainty"]={metric:probability_delta(a[["game","season","outcome","control","calibrated"]].to_dict("records"),"control","calibrated",metric) for metric in ("brier","logloss")}
+        reports[market]["season_robustness"]={metric:{"improved_seasons":sum(v["calibrated"][metric]<v["control"][metric] for v in reports[market]["by_season"].values()),"evaluated_seasons":len(reports[market]["by_season"])} for metric in ("brier","logloss","ece")}
         outputs.append(a)
     pd.concat(outputs,ignore_index=True).to_parquet(root/"nfl_prop_calibration.parquet",index=False)
-    result={"markets":reports,"limitations":["Exploratory chronological calibration on previously inspected seasons; not independent holdout","Conditional matched players and fixed engine thresholds, not sportsbook prices","Marginal postprocessing only; must not be used to price correlated parlays or replace shared draws","Fixed ridge penalty and 30-game minimum chosen for research"]}
+    result={"markets":reports,"limitations":["Exploratory chronological calibration on previously inspected seasons; not independent holdout","Conditional matched players and fixed engine thresholds, not sportsbook prices","Marginal postprocessing only; must not be used to price correlated parlays or replace shared draws","Fixed ridge penalty and 30-game minimum chosen for research; game-cluster intervals exploratory, do not account for all temporal dependence"]}
     (root/"nfl_prop_calibration.json").write_text(json.dumps(result,indent=2))
     print(json.dumps(result,indent=2))
 if __name__=="__main__":main()
