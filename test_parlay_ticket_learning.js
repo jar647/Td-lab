@@ -19,3 +19,8 @@ console.log('Parlay ticket learning tests passed');
 require('./test_nfl_parlay_shadow');
 
 require('./test_research_settlement_archive');
+
+const u={...b,side:'under',line:4,scenarioRate:.5};
+const mixed=api.nflDraft({legs:[a,u],shortfall:0},new Map([['g',sim]]),options);
+assert(mixed);assert.equal(mixed.jointProbability,.15);assert.equal(mixed.legs[1].side,'under');
+assert.equal(api.nflDraft({legs:[a,{...u,scenarioRate:0}],shortfall:0},new Map([['g',sim]]),options),null);
