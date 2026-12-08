@@ -71,11 +71,15 @@ jobs:
       - if: matrix.sport == 'nba-box' && steps.initial_box_integrity.outcome == 'failure'
         run: python -m research_lab.nba_recover_boxes
       - if: matrix.sport == 'nba-box'
+        id: final_box_integrity
+        continue-on-error: true
         run: python -m research_lab.nba_box_integrity
       - if: matrix.sport == 'nba-box'
         run: python -m research_lab.nba_archive_adapter
       - if: matrix.sport == 'nba-box'
         run: node research_lab/nba_player_archive_replay.js
+      - if: matrix.sport == 'nba-box' && always() && steps.final_box_integrity.outcome != 'success'
+        run: exit 1
       - if: always()
         uses: actions/upload-artifact@v4
         with:
