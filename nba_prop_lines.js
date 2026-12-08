@@ -33,7 +33,7 @@
  }
  const SELECTION_MARKETS=Object.freeze(['points','rebounds','assists','pr','pa','ra','pra']);
  function selectionMarket(market){return SELECTION_MARKETS.includes(canonical(market));}
- function recommendationAllowed(market,side='over'){return String(side).toLowerCase()==='over'&&selectionMarket(market);}
+ function recommendationAllowed(market,side='over'){return ['over','under'].includes(String(side).toLowerCase())&&selectionMarket(market);}
  function researchLineIssue(market,line,frequency){
   const floor=minimum(market);
   if(floor===null||!finite(line)||line<floor-.5)return 'Research line is below the conventional market floor.';
@@ -44,7 +44,7 @@
   if(!['over','under'].includes(side))return {available:false,reason:'Unsupported prop direction.',count:0,wins:0,pushes:0,losses:0,winFrequency:null,pushFrequency:null,lossFrequency:null};
   const empty=reason=>({available:false,reason,count:0,wins:0,pushes:0,losses:0,winFrequency:null,pushFrequency:null,lossFrequency:null});
   if(!validNumbers(samples,0,Infinity)||!samples.length)return empty('A complete finite, nonnegative outcome sample is required.');
-  if(!finite(line)||line<.5||line>400)return empty('Enter a valid strict OVER line from 0.5 to 400.');
+  if(!finite(line)||line<.5||line>400)return empty('Enter a valid strict player-prop line from 0.5 to 400.');
   let wins=0,pushes=0;for(const value of samples){if(side==='under'?value<line:value>line)wins++;else if(value===line)pushes++;}
   const count=samples.length,losses=count-wins-pushes;
   return {available:true,reason:null,count,wins,pushes,losses,winFrequency:wins/count,pushFrequency:pushes/count,lossFrequency:losses/count};
