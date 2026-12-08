@@ -1,0 +1,35 @@
+name: NFL shared game scale audit
+on:
+  push:
+    branches: [prop-shop-research-lab]
+    paths:
+      - '.github/workflows/research-nfl-scale.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pandas numpy pyarrow
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48179971559
+          name: nfl-offensive-drive-research
+          path: research_lab/local
+      - run: python -m research_lab.nfl_script_scale_audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nfl-script-scale-audit
+          path: research_lab/local/nfl_script_scale_audit.json
+          if-no-files-found: warn
