@@ -49,7 +49,7 @@
   const originalValid=typeof recommendedLine==='number'&&validLine(String(recommendedLine))&&(under?recommendedLine>offered&&recommendedLine<=maximum+1e-9:recommendedLine<offered&&recommendedLine>=minimum-1e-9);
   if(originalValid){
    const result=settleSummary(summary,recommendedLine,direction),frequency=result.wins/result.count,improvement=frequency-baseFrequency;
-   if(frequency>=.75)return {status:'keep_original',line:recommendedLine,frequency,baseFrequency,improvement,offered:false,calibrated:false,text:'Keep the original suggested '+direction+' '+recommendedLine+' · '+pct(frequency)+' simulated clears vs '+pct(baseFrequency)+' at Hard Rock '+direction+' '+offered+'. Already meets the 75% planning target; no need to make it easier. Check that Hard Rock offers this exact alternative and enter its own price before considering value.'};
+   if(frequency>=.75)return {status:'keep_original',line:recommendedLine,frequency,baseFrequency,improvement,offered:false,calibrated:false,text:'Keep the original suggested '+direction+' '+recommendedLine+' · '+pct(frequency)+' simulated clears vs '+pct(baseFrequency)+' at Hard Rock '+direction+' '+offered+'. Already meets the 75% planning target; no need to '+(under?'raise':'lower')+' it further. Check that Hard Rock offers this exact alternative and enter its own price before considering value.'};
   }
   if(baseFrequency>=.75)return {...hold('already_meets','The entered line already meets the 75% simulated planning target. An easier line is not necessary for that target.'),baseFrequency};
   // Whole-number book lines are allowed; hypothetical alternatives are
