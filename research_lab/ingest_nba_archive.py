@@ -20,6 +20,12 @@ def main():
         required={"game_id","season","season_type","status_type_completed","game_date","home_id","away_id","home_score","away_score"}
         if not required<=set(df.columns):raise ValueError(f"{year} missing fields {required-set(df.columns)}")
         games=df[(df.season==year)&(df.season_type==2)&df.status_type_completed.eq(True)].copy()
+        # ESPN NBA franchise IDs 1–30 verified in the 2019 archive (82 games each).
+        franchise_ids=set(range(1,31))
+        eligible=pd.to_numeric(games.home_id,errors="coerce").isin(franchise_ids)&pd.to_numeric(games.away_id,errors="coerce").isin(franchise_ids)
+        excluded=games.loc[~eligible,["game_id","home_id","away_id","home_display_name","away_display_name","notes_headline"]]
+        print("NON_FRANCHISE_ROWS:",excluded.to_json(orient="records"),flush=True)
+        games=games.loc[eligible].copy()
         if games.game_id.duplicated().any():raise ValueError(f"{year} duplicate game IDs")
         valid=games[["game_id","game_date","home_id","away_id","home_score","away_score"]].notna().all(axis=1)&(games.home_id!=games.away_id)&(games.home_score>0)&(games.away_score>0)&(games.home_score!=games.away_score)
         if not valid.all():raise ValueError(f"{year} invalid completed game rows")
@@ -27,7 +33,7 @@ def main():
             teams=pd.concat([games.home_id,games.away_id]).value_counts()
             print(json.dumps({"season":year,"expected":expected,"observed":len(games),"team_counts":{str(k):int(v) for k,v in teams.items()},"columns":list(games.columns)},default=str),flush=True)
             suspects=teams[teams>82].index
-            fields=[c for c in ["game_id","game_date","home_id","away_id","home_score","away_score","season_type","season_slug","status_type_name","notes","neutral_site"] if c in games]
+            fields=[c for c in ["game_id","game_date","home_id","away_id","home_score","away_score","season_type","season_slug","status_type_name","notes_headline","neutral_site"] if c in games]
             duplicate=games.duplicated(["game_date","home_id","away_id"],keep=False)
             odd=games[duplicate|games.home_id.isin(suspects)|games.away_id.isin(suspects)]
             print("DUPLICATE MATCHUP/DATE:",games.loc[duplicate,fields].to_json(orient="records",date_format="iso"),flush=True)
@@ -35,7 +41,7 @@ def main():
             raise ValueError(f"{year} unexpected regular season coverage {len(games)} vs {expected}")
         cols=["game_id","season","game_date","home_id","away_id","home_score","away_score"]
         frames.append(games[cols].rename(columns={"home_id":"home_team","away_id":"away_team"}))
-        manifest.append({"season_end":year,"games":len(games),"expected":expected,"url":url,"sha256":hashlib.sha256(raw).hexdigest()})
+        manifest.append({"season_end":year,"games":len(games),"expected":expected,"excluded_non_franchise":len(excluded),"url":url,"sha256":hashlib.sha256(raw).hexdigest()})
     data=pd.concat(frames,ignore_index=True)
     if data.game_id.duplicated().any():raise ValueError("Duplicate cross-season game IDs")
     data["game_date"]=pd.to_datetime(data.game_date).dt.strftime("%Y-%m-%d")
