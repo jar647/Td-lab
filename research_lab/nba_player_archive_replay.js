@@ -8,6 +8,23 @@ const num=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(
 const usable=p=>p&&!p.didNotPlay&&num(p.stats?.MIN)>0&&Object.values(fields).every(k=>num(p.stats?.[k])!==null);
 const mean=xs=>xs.length?xs.reduce((s,v)=>s+v,0)/xs.length:null;
 const rows=[],gameRows=[],failures=[],coverage=[];
+const candidateRows=[],candidateGames=[],candidateFailures=[];
+function inferredStarterModel(model,prior){
+ const m=JSON.parse(JSON.stringify(model));
+ for(const [team,t] of Object.entries(m.teams)){
+  const recent=prior.filter(g=>g.home===team||g.away===team).slice(0,5);
+  const rank=t.players.map(p=>{const appearances=recent.map(g=>g.players.find(q=>q.team===team&&String(q.id)===String(p.id)));const starts=appearances.reduce((s,q,i)=>s+(q?.starter&&usable(q)?5-i:0),0);return {p,starts};}).sort((a,b)=>b.starts-a.starts||b.p.weight-a.p.weight||String(a.p.id).localeCompare(String(b.p.id)));
+  if(rank.length<6||rank[4].starts<=0)throw Error('Insufficient prior starter evidence');
+  const ids=new Set(rank.slice(0,5).map(x=>x.p.id));
+  for(const p of t.players)p.starting=ids.has(p.id);
+  t.starters=[...ids];
+  const plan=engine.starterFirstMinutes(t.players,Object.fromEntries(t.players.map(p=>[p.id,p.weight])));
+  if(!plan||Math.abs(Object.values(plan).reduce((a,b)=>a+b,0)-240)>1e-6)throw Error('Starter plan failed minute budget');
+  t.minutes=plan;t.starterFirst=true;
+  for(const p of t.players)p.weight=plan[p.id];
+ }
+ return m;
+}
 const draws=1000,seed=6472026;
 const selected=[];
 for(const season of new Set(sorted.map(g=>g.season))){
@@ -49,11 +66,29 @@ for(const g of selected){
    rows.push(record);paired++;
   }
   coverage.push({game:g.id,season:g.season,actualStarters:starters.length,covered,paired});
+  try{
+   const candidate=inferredStarterModel(model,prior);
+   const result=engine.draws(candidate,draws,seed);
+   const ch=mean(result.home),ca=mean(result.away),cp=mean(result.home.map((v,i)=>Number(v>result.away[i])));
+   if(![ch,ca,cp].every(Number.isFinite))throw Error('Nonfinite candidate game forecast');
+   const map=new Map(result.players.map(p=>[p.team+':'+p.id,p]));
+   const pairedRows=[];
+   for(const player of starters){
+    const base=rows.find(x=>x.game===g.id&&x.player===player.id),proj=map.get(player.team+':'+player.id);
+    if(!base||!proj)continue;
+    const row={...base};
+    for(const [key,field] of Object.entries(fields)){if(!Number.isFinite(proj[key]))throw Error('Nonfinite candidate player forecast');row['candidate_'+key]=proj[key]-num(player.stats[field]);}
+    pairedRows.push(row);
+   }
+   candidateRows.push(...pairedRows);
+   candidateGames.push({id:g.id,season:g.season,margin:ch-ca-am,total:ch+ca-st,controlMargin:h-a-am,controlTotal:h+a-st,brier:(cp-Number(am>0))**2,controlBrier:(p-Number(am>0))**2,starterRecall:starters.filter(q=>candidate.teams[q.team]?.players.some(x=>x.id===q.id&&x.starting)).length,actualStarters:starters.length});
+  }catch(e){candidateFailures.push({game:g.id,reason:String(e.message||e)})}
  }catch(e){failures.push({game:g.id,season:g.season,reason:String(e.message||e)})}
 }
 const stats=(xs,k)=>({n:xs.length,bias:mean(xs.map(x=>x[k])),mae:mean(xs.map(x=>Math.abs(x[k]))),rmse:xs.length?Math.sqrt(mean(xs.map(x=>x[k]**2))):null});
 const summarize=xs=>Object.fromEntries(Object.keys(fields).map(k=>[k,{engine:stats(xs,k),prior5:stats(xs,'baseline_'+k)}]));
-const report={requested:selected.length,successful:gameRows.length,draws,playerPairs:rows.length,coverage,failures,player:summarize(rows),bySeason:Object.fromEntries([...new Set(sorted.map(g=>g.season))].map(s=>[s,summarize(rows.filter(r=>r.season===s))])),game:{margin:stats(gameRows,'margin'),total:stats(gameRows,'total'),baselineMargin:stats(gameRows,'baselineMargin'),baselineTotal:stats(gameRows,'baselineTotal'),brier:mean(gameRows.map(r=>r.brier))},limitations:['Retrospective exploratory stratified sample; not holdout','Actual starter labels used only for grading, not selection; conditional paired player coverage reported','Historical availability unknown; four-hour completion proxy','No historical market lines; no price-based validation','1000 research draws','Simple prior-score comparator, not the production score baseline']};
-fs.writeFileSync('research_lab/local/nba_player_archive_replay.json',JSON.stringify({...report,rows,gameRows},null,2));
+const candidateReport={games:candidateGames.length,playerPairs:candidateRows.length,starterRecall:candidateGames.reduce((n,g)=>n+g.starterRecall,0)/candidateGames.reduce((n,g)=>n+g.actualStarters,0),player:Object.fromEntries(Object.keys(fields).map(k=>[k,{control:stats(candidateRows,k),candidate:stats(candidateRows,'candidate_'+k)}])),game:{controlMargin:stats(candidateGames,'controlMargin'),margin:stats(candidateGames,'margin'),controlTotal:stats(candidateGames,'controlTotal'),total:stats(candidateGames,'total'),controlBrier:mean(candidateGames.map(g=>g.controlBrier)),brier:mean(candidateGames.map(g=>g.brier))},failures:candidateFailures,method:'Infer five starters solely from prior five team games, invoke existing starter-first allocation, no target lineup inputs'};
+const report={candidate: candidateReport,requested:selected.length,successful:gameRows.length,draws,playerPairs:rows.length,coverage,failures,player:summarize(rows),bySeason:Object.fromEntries([...new Set(sorted.map(g=>g.season))].map(s=>[s,summarize(rows.filter(r=>r.season===s))])),game:{margin:stats(gameRows,'margin'),total:stats(gameRows,'total'),baselineMargin:stats(gameRows,'baselineMargin'),baselineTotal:stats(gameRows,'baselineTotal'),brier:mean(gameRows.map(r=>r.brier))},limitations:['Retrospective exploratory stratified sample; not holdout','Actual starter labels used only for grading, not selection; conditional paired player coverage reported','Historical availability unknown; four-hour completion proxy','No historical market lines; no price-based validation','1000 research draws','Simple prior-score comparator, not the production score baseline']};
+fs.writeFileSync('research_lab/local/nba_player_archive_replay.json',JSON.stringify({...report,rows,gameRows,candidateRows,candidateGames},null,2));
 console.log(JSON.stringify({...report,coverage:undefined,failures:failures.slice(0,20)},null,2));
 if(gameRows.length<.90*selected.length||rows.length<.65*10*selected.length)process.exitCode=1;
