@@ -19,6 +19,17 @@ def compare(root):
     g["week"]=g.game_id.str.extract(r"^\d{4}_(\d{2})_")[0].astype(int)
     raw=json.loads((root/"nfl_regulation_anchor_replay.json").read_text())["rows"]
     candidates={r["game_id"]:r for r in raw}
+    corrected=root/"nfl_total_residual_replay.json"
+    names=["script","regulation","regulation_bias"]
+    if corrected.exists():
+        latest=json.loads(corrected.read_text())["rows"]
+        index={r["game_id"]:r for r in latest}
+        if len(index)!=len(latest) or set(index)!=set(candidates):raise ValueError("Corrected replay identity mismatch")
+        for gid,r in candidates.items():
+            z=index[gid]
+            if (r["season"],r["week"])!=(z["season"],z["week"]):raise ValueError("Corrected replay metadata mismatch")
+            r["total_residual"]=z["score"]
+        names.append("total_residual")
     if len(candidates)!=len(raw):raise ValueError("Duplicate candidate forecasts")
     rows=[]
     for (season,week),batch in g.groupby(["season","week"],sort=True):
@@ -31,7 +42,7 @@ def compare(root):
             if (c["season"],c["week"])!=(season,week):raise ValueError("Inconsistent game identity")
             actual_margin=r.home_score-r.away_score
             actual_total=r.home_score+r.away_score
-            rows.append({"game_id":r.game_id,"season":int(season),"week":int(week),"published":{"margin_error":h-a-actual_margin,"total_error":h+a-actual_total,"home_error":h-r.home_score,"away_error":a-r.away_score},"regulation":c["regulation"],"regulation_bias":c["regulation_bias"],"script":c["control"]})
+            rows.append({"game_id":r.game_id,"season":int(season),"week":int(week),"published":{"margin_error":h-a-actual_margin,"total_error":h+a-actual_total,"home_error":h-r.home_score,"away_error":a-r.away_score},"regulation":c["regulation"],"regulation_bias":c["regulation_bias"],"script":c["control"],**({"total_residual":c["total_residual"]} if "total_residual" in c else {})})
     if len(rows)!=len(raw) or len(rows)<1900:raise ValueError("Incomplete common game coverage")
     def comparison(name,k):
         a=np.asarray([r["published"][k] for r in rows],float)
@@ -41,7 +52,7 @@ def compare(root):
         blocks=pd.DataFrame({"delta":delta,"season":[r["season"] for r in rows],"week":[r["week"] for r in rows]}).groupby(["season","week"]).delta.agg(["sum","count"]).to_numpy()
         q=blocks[np.random.default_rng(647).integers(0,len(blocks),(3000,len(blocks)))].sum(axis=1)
         return {"published_mae":float(np.abs(a).mean()),"candidate_mae":float(np.abs(b).mean()),"published_bias":float(a.mean()),"candidate_bias":float(b.mean()),"delta":float(delta.mean()),"weekly_block_95":np.quantile(q[:,0]/q[:,1],[.025,.975]).tolist()}
-    return {"games":len(rows),"published_source_blob":blob,"comparisons":{name:{k:comparison(name,k) for k in ("margin_error","total_error","home_error","away_error")} for name in ("script","regulation","regulation_bias")},"limitations":["Exact published score baseline functions, not full live availability/context or player engine","Same completed historical games, earlier dates and weeks only; no certified historical availability timestamps","Retrospective, not independent prospective validation","Point errors only; published baseline probabilities are not reconstructed here"]}
+    return {"games":len(rows),"published_source_blob":blob,"comparisons":{name:{k:comparison(name,k) for k in ("margin_error","total_error","home_error","away_error")} for name in names},"limitations":["Exact published score baseline functions, not full live availability/context or player engine","Same completed historical games, earlier dates and weeks only; no certified historical availability timestamps","Retrospective, not independent prospective validation","Point errors only; published baseline probabilities are not reconstructed here"]}
 
 def main():
     root=Path("research_lab/local")
