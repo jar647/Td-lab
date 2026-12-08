@@ -53,11 +53,11 @@ const old={key:'late|player|rebounds',game:late,gameId:'late',playerId:'player',
  evaluate('nbaAutoAltView={render:()=>""};nbaSelectionController={refreshInputs:async()=>({ready:true}),getCandidates:async()=>verification}');
  await evaluate('scanNBAMatchups()');
  assert.match(element('nba-board-audit').innerHTML,/Audit: 2\/2 games/);
- assert.match(element('slate-results').innerHTML,/PASS · No supported OVER clears all current model requirements/);
+ assert.match(element('slate-results').innerHTML,/PASS · No supported OVER or UNDER clears all current model requirements/);
  context.verification={...verification,diagnostics:{...verification.diagnostics,gamesAnalyzed:1}};
  await evaluate('scanNBAMatchups()');
  assert.match(element('slate-results').innerHTML,/INCOMPLETE CHECK/);
- assert(!element('slate-results').innerHTML.includes('PASS · No supported OVER clears all'),'Never turn an incomplete scan into a clean PASS');
+ assert(!element('slate-results').innerHTML.includes('PASS · No supported OVER or UNDER clears all'),'Never turn an incomplete scan into a clean PASS');
 
  // The page starts in All qualifying props, including multiple markets for one player.
  assert.match(source,/<select id="nba-prop-view"><option value="all" selected>All qualifying props<\/option>/);
