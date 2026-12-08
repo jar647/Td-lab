@@ -7,7 +7,14 @@ from research_lab.nba_box_integrity import parse_minutes
 def main():
     root=Path("research_lab/local")
     audit=pd.read_parquet(root/"nba_box_integrity.parquet")
-    accepted=set(audit.loc[audit.accepted,"game_id"])
+    coverage=audit.groupby("season").accepted.mean()
+    eligible=set(coverage[coverage>=.98].index)
+    excluded=sorted(int(s) for s in set(coverage.index)-eligible)
+    if not eligible:raise ValueError("No season satisfies the original 98% gate")
+    accepted=set(audit.loc[audit.accepted & audit.season.isin(eligible),"game_id"])
+    scope={"mode":"validated-season exploratory replay","eligible_seasons":sorted(int(s) for s in eligible),"excluded_seasons":excluded,"accepted_games":len(accepted),"season_threshold":.98,"full_archive_cleared":not excluded}
+    (root/"nba_archive_replay_scope.json").write_text(json.dumps(scope,indent=2))
+    print(json.dumps(scope),flush=True)
     games=pd.read_parquet(root/"nba_games.parquet")
     teams=pd.read_parquet(root/"nba_team_box_archive.parquet")
     players=pd.read_parquet(root/"nba_player_box_archive.parquet")
