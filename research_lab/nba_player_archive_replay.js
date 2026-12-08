@@ -9,7 +9,7 @@ const usable=p=>p&&!p.didNotPlay&&num(p.stats?.MIN)>0&&Object.values(fields).eve
 const mean=xs=>xs.length?xs.reduce((s,v)=>s+v,0)/xs.length:null;
 const rows=[],gameRows=[],failures=[],coverage=[];
 const candidateRows=[],candidateGames=[],candidateFailures=[];
-const roleRows=[],roleGames=[],roleFailures=[];
+const roleRows=[],roleGames=[],roleFailures=[],rateDiagnostics=[];
 function roleRateModel(candidate,prior){
  const m=JSON.parse(JSON.stringify(candidate));
  const mappings={fga:q=>Number(q.stats.FG.split('-')[1]),tpa:q=>Number(q.stats['3PT'].split('-')[1]),fta:q=>Number(q.stats.FT.split('-')[1]),orb:q=>num(q.stats.OREB),drb:q=>num(q.stats.DREB),ast:q=>num(q.stats.AST),to:q=>num(q.stats.TO)};
@@ -99,6 +99,22 @@ for(const g of selected){
     for(const [key,field] of Object.entries(fields)){if(!Number.isFinite(proj[key]))throw Error('Nonfinite candidate player forecast');row['candidate_'+key]=proj[key]-num(player.stats[field]);}
     pairedRows.push(row);
    }
+   // Diagnostic only: target realized minutes are read AFTER simulation, never supplied to model or RNG.
+   for(const row of pairedRows){
+    const actual=starters.find(q=>q.id===row.player);
+    const projected=actual&&map.get(actual.team+':'+actual.id);
+    if(!actual||!projected||!(projected.minutes>=5))continue;
+    const actualMinutes=num(actual.stats.MIN);
+    const d={game:g.id,season:g.season,player:row.player,projectedStarter:candidate.teams[actual.team].players.some(q=>q.id===actual.id&&q.starting),actualMinutes,projectedMinutes:projected.minutes};
+    for(const key of ['points','rebounds','assists']){
+     const observed=num(actual.stats[fields[key]]),predicted=projected[key],rate=predicted/projected.minutes;
+     d[key+'_total']=predicted-observed;
+     d[key+'_minute']=rate*(projected.minutes-actualMinutes);
+     d[key+'_rate']=rate*actualMinutes-observed;
+     if(Math.abs(d[key+'_total']-d[key+'_minute']-d[key+'_rate'])>1e-8)throw Error('Error decomposition identity failed');
+    }
+    rateDiagnostics.push(d);
+   }
    candidateRows.push(...pairedRows);
    candidateGames.push({id:g.id,season:g.season,margin:ch-ca-am,total:ch+ca-st,controlMargin:h-a-am,controlTotal:h+a-st,brier:(cp-Number(am>0))**2,controlBrier:(p-Number(am>0))**2,starterRecall:starters.filter(q=>candidate.teams[q.team]?.players.some(x=>x.id===q.id&&x.starting)).length,actualStarters:starters.length});
    try{
@@ -122,7 +138,9 @@ const stats=(xs,k)=>({n:xs.length,bias:mean(xs.map(x=>x[k])),mae:mean(xs.map(x=>
 const summarize=xs=>Object.fromEntries(Object.keys(fields).map(k=>[k,{engine:stats(xs,k),prior5:stats(xs,'baseline_'+k)}]));
 const candidateReport={games:candidateGames.length,playerPairs:candidateRows.length,starterRecall:candidateGames.reduce((n,g)=>n+g.starterRecall,0)/candidateGames.reduce((n,g)=>n+g.actualStarters,0),player:Object.fromEntries(Object.keys(fields).map(k=>[k,{control:stats(candidateRows,k),candidate:stats(candidateRows,'candidate_'+k)}])),game:{controlMargin:stats(candidateGames,'controlMargin'),margin:stats(candidateGames,'margin'),controlTotal:stats(candidateGames,'controlTotal'),total:stats(candidateGames,'total'),controlBrier:mean(candidateGames.map(g=>g.controlBrier)),brier:mean(candidateGames.map(g=>g.brier))},failures:candidateFailures,method:'Infer five starters solely from prior five team games, invoke existing starter-first allocation, no target lineup inputs'};
 const roleReport={games:roleGames.length,playerPairs:roleRows.length,player:Object.fromEntries(Object.keys(fields).map(k=>[k,{starterFirst:stats(roleRows,'candidate_'+k),roleRates:stats(roleRows,'role_'+k)}])),game:{controlMargin:stats(roleGames,'controlMargin'),margin:stats(roleGames,'margin'),controlTotal:stats(roleGames,'controlTotal'),total:stats(roleGames,'total'),controlBrier:mean(roleGames.map(g=>g.controlBrier)),brier:mean(roleGames.map(g=>g.brier))},failures:roleFailures,method:'Blend prior same-role counting rates with existing per-minute rates, shrink by 200 minutes; no target game inputs'};
-const report={roleRates:roleReport,candidate: candidateReport,requested:selected.length,successful:gameRows.length,draws,playerPairs:rows.length,coverage,failures,player:summarize(rows),bySeason:Object.fromEntries([...new Set(sorted.map(g=>g.season))].map(s=>[s,summarize(rows.filter(r=>r.season===s))])),game:{margin:stats(gameRows,'margin'),total:stats(gameRows,'total'),baselineMargin:stats(gameRows,'baselineMargin'),baselineTotal:stats(gameRows,'baselineTotal'),brier:mean(gameRows.map(r=>r.brier))},limitations:['Retrospective exploratory stratified sample; not holdout','Actual starter labels used only for grading, not selection; conditional paired player coverage reported','Historical availability unknown; four-hour completion proxy','No historical market lines; no price-based validation','1000 research draws','Simple prior-score comparator, not the production score baseline']};
-fs.writeFileSync('research_lab/local/nba_player_archive_replay.json',JSON.stringify({...report,rows,gameRows,candidateRows,candidateGames,roleRows,roleGames},null,2));
+const rateSummary=xs=>Object.fromEntries(['points','rebounds','assists'].map(k=>[k,{total:stats(xs,k+'_total'),minutesComponent:stats(xs,k+'_minute'),actualMinutesRateComponent:stats(xs,k+'_rate')}]));
+const decomposition={n:rateDiagnostics.length,excludedLowProjectedMinutes:candidateRows.length-rateDiagnostics.length,all:rateSummary(rateDiagnostics),predictedStarters:rateSummary(rateDiagnostics.filter(r=>r.projectedStarter)),unexpectedStarters:rateSummary(rateDiagnostics.filter(r=>!r.projectedStarter)),bySeason:Object.fromEntries([...new Set(rateDiagnostics.map(r=>r.season))].map(s=>[s,rateSummary(rateDiagnostics.filter(r=>r.season===s))])),method:'Post-simulation arithmetic decomposition using observed minutes strictly as a diagnostic; not a deployable forecast or a causal estimate. Excludes projected minutes below five to avoid unstable division.'};
+const report={decomposition,roleRates:roleReport,candidate: candidateReport,requested:selected.length,successful:gameRows.length,draws,playerPairs:rows.length,coverage,failures,player:summarize(rows),bySeason:Object.fromEntries([...new Set(sorted.map(g=>g.season))].map(s=>[s,summarize(rows.filter(r=>r.season===s))])),game:{margin:stats(gameRows,'margin'),total:stats(gameRows,'total'),baselineMargin:stats(gameRows,'baselineMargin'),baselineTotal:stats(gameRows,'baselineTotal'),brier:mean(gameRows.map(r=>r.brier))},limitations:['Retrospective exploratory stratified sample; not holdout','Actual starter labels used only for grading, not selection; conditional paired player coverage reported','Historical availability unknown; four-hour completion proxy','No historical market lines; no price-based validation','1000 research draws','Simple prior-score comparator, not the production score baseline']};
+fs.writeFileSync('research_lab/local/nba_player_archive_replay.json',JSON.stringify({...report,rows,gameRows,candidateRows,candidateGames,roleRows,roleGames,rateDiagnostics},null,2));
 console.log(JSON.stringify({...report,coverage:undefined,failures:failures.slice(0,20)},null,2));
 if(gameRows.length<.90*selected.length||rows.length<.65*10*selected.length)process.exitCode=1;
