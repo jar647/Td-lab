@@ -48,14 +48,14 @@ function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.leng
    overroundChange:after.overround-before.overround,noVigOverChange:after.noVigOver-before.noVigOver,
    currentQuoteAgeMinutes:(asOf-later)/60000};
  }
- function candidate(row,excluded=[],lines={}){
+ function candidate(row,excluded=[],lines={},options={}){
  if(row)row={...row,side:String(row.side||'over').toLowerCase()};
  if(row?.matchupRating?.side&&row.matchupRating.side!==row.side)return null;
  if(!row)return null;
  // Reject unsupported scores before touching large outcome arrays.
  const matchupQuality=row.matchupRating?.score;if(!Number.isFinite(matchupQuality)||matchupQuality<propLines.minimumScore(row.market,row.side)||matchupQuality>100)return null;
  if(row?.roleEvidence&&!supportedRole(row.roleEvidence,row.playerId,row.team))return null;
- if(!row||!propLines.recommendationAllowed(row.market,row.side)||excluded.includes(row.market)||row.reviewRequired||row.eligible!==true||!(Number(row.matchupGames)>=3)||!Number.isFinite(row.forecast)||row.forecast<0||!Array.isArray(row.samples)||!row.samples.length||!row.samples.every(x=>Number.isFinite(x)&&x>=0)||!Number.isFinite(row.matchupBoost))return null;
+ if(!row||!(propLines.recommendationAllowed(row.market,row.side)||options.includeUnderResearch===true&&row.side==='under'&&propLines.selectionMarket(row.market)&&row.matchupRating?.side==='under'&&row.matchupRating?.method==='matchup_first_under_v1'&&row.selectedLineEvidence?.side==='under')||excluded.includes(row.market)||row.reviewRequired||row.eligible!==true||!(Number(row.matchupGames)>=3)||!Number.isFinite(row.forecast)||row.forecast<0||!Array.isArray(row.samples)||!row.samples.length||!row.samples.every(x=>Number.isFinite(x)&&x>=0)||!Number.isFinite(row.matchupBoost))return null;
  // A negative defensive/projection boost is already priced into the forecast; only non-finite boosts are invalid.
  const minimum=row.side==='under'?0:({points:8,rebounds:3,assists:3,threes:1,steals:.2,blocks:.2,stocks:.3,ra:5}[canonical(row.market)]??10);if(row.forecast<minimum)return null;
  const lineSamples=row.roleEvidence?.selectionSamples?.[canonical(row.market)]||row.selectionSamples||row.samples;
@@ -108,12 +108,12 @@ function build(rows,options={}){
  const minScore=Number.isFinite(Number(options.minScore))?clamp(Number(options.minScore),80,100):80;
  const rank=(a,b)=>b.score-a.score||b.matchupBoost-a.matchupBoost||a.key.localeCompare(b.key);
  const ranked=(rows||[]).map(raw=>{
-  const original=candidate(raw,excluded,options.lines||{});
+  const original=candidate(raw,excluded,options.lines||{},options);
   if(!original||!options.competitivePrimary)return original;
   if(Object.prototype.hasOwnProperty.call(options.lines||{},raw.key))return {...original,primaryLineKind:'manual'};
   const competitive=propLines.competitive(original);
   if(!competitive||competitive.line<propLines.minimum(original.market)-.5)return {...original,primaryLineKind:'alternate_only'};
-  const primary=candidate(raw,excluded,{[raw.key]:competitive.line});
+  const primary=candidate(raw,excluded,{[raw.key]:competitive.line},options);
   if(!primary)return {...original,primaryLineKind:'alternate_only'};
   return {...primary,primaryLineKind:'competitive',linePolicy:competitive.policy,selectedLineEvidence:{...competitive,available:true,offered:false},saferAlternate:(original.side==='under'?original.line>primary.line:original.line<primary.line)&&original.probability>primary.probability?{line:original.line,frequency:original.probability}:null};
  }).filter(r=>r&&r.score>=minScore).sort(rank);
@@ -149,7 +149,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
  try{
   const model=possessions.build(game,feed,injuries,rosters,now,{context,propRecentRates:true,propLongRunRates:true,propRecentWorkloadWithAbsences:true});
   const simulation=possessions.draws(model,options.count||1000,6472026,{collectPlayerOutcomes:true,playerWorkloadVariation:true,onProgress:options.onProgress});
-  const positional=matchups.analyze(game,feed,rosters,injuries,now,{model,simulation,context,reuseHistory:true,includeResearchCandidates:true});
+  const positional=matchups.analyze(game,feed,rosters,injuries,now,{model,simulation,context,reuseHistory:true,includeResearchCandidates:true,includeUnderResearch:options.includeUnderResearch===true});
   const ratings=new Map((positional.researchCandidates||positional.candidates).map(r=>[r.playerId+'|'+r.market+'|'+(r.side||'over'),r]));
   const rows=[],playerReviews=new Map();
   for(const team of [game.away,game.home]){
@@ -181,7 +181,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
      // Deep user-facing prop scans may omit non-recommendable rows. The
      // default remains the full diagnostic view, including both directions.
      // Simulation and matchup discovery above are identical in either mode.
-     if(options.recommendationRowsOnly===true&&!propLines.recommendationAllowed(market,side))continue;
+     if(options.recommendationRowsOnly===true&&!propLines.recommendationAllowed(market,side)&&!(options.includeUnderResearch===true&&side==='under'&&propLines.selectionMarket(market)))continue;
      const ks=fields(market);if(!ks.every(k=>validComponents.has(k)&&samples[k].length===samples[ks[0]].length))continue;const forecast=ks.reduce((s,k)=>s+projected[k],0),defense=mean(ks.map(k=>boosts[k]));
      const boost=(side==='under'?-defense:defense)+.35*paceBoost+.35*clamp(minuteBoost,-.2,.2);
      const recorded=historical.filter(x=>ks.every(k=>Number.isFinite(x[k]))).map(x=>ks.reduce((s,k)=>s+x[k],0)),baseline=mean(recorded),observedMax=recorded.length?Math.max(...recorded):null;
