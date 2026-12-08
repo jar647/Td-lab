@@ -78,7 +78,7 @@
    const at=now(),byGame=new Map(fixtures(inputs.feed,at).map(g=>[String(g.id),g]));
    return (Array.isArray(rows)?rows:[]).flatMap(row=>{
     let c;try{c=gf?.candidate?.(row)}catch(_){return []}
-    const g=byGame.get(String(c?.gameId)),r=c?.roleEvidence;if(!c||!lines.recommendationAllowed(c.market,c.side)||!g||!r||r.eligible!==true||r.roleStatus!=='SUPPORTED'||!Array.isArray(c.samples)||c.samples.length<1000||c.samples.length>100000||lines.researchLineIssue(c.market,c.line,c.probability)||c.score<gf.minimumScore(c.market,c.side)||c.reviewRequired||c.eligible!==true)return [];
+    const g=byGame.get(String(c?.gameId)),r=c?.roleEvidence;if(!c||!lines.recommendationSupported(c)||!g||!r||r.eligible!==true||r.roleStatus!=='SUPPORTED'||!Array.isArray(c.samples)||c.samples.length<1000||c.samples.length>100000||lines.researchLineIssue(c.market,c.line,c.probability)||c.score<gf.minimumScore(c.market,c.side)||c.reviewRequired||c.eligible!==true)return [];
     if(!c.game||String(c.game.id)!==String(g.id)||c.game.home!==g.home||c.game.away!==g.away||time(c.game.date)!==time(g.date))return [];
     const statuses=['NOT LISTED','ACTIVE','AVAILABLE','PROBABLE'];if(!statuses.includes(String(r.status||'').toUpperCase())||c.status!==undefined&&!statuses.includes(String(c.status).toUpperCase())||![g.home,g.away].includes(c.team)||c.opponent!==undefined&&c.opponent!==(c.team===g.home?g.away:g.home)||!Array.isArray(inputs.rosters.teams[c.team])||!inputs.rosters.teams[c.team].map(String).includes(String(c.playerId)))return [];
     for(const [key,value]of [['games',inputs.feed],['rosters',inputs.rosters],['injuries',inputs.injuries]])if(time(c.inputTimes?.[key])!==stamp(value))return [];
