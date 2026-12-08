@@ -28,6 +28,7 @@ jobs:
       - env:
           NBA_REPLAY_SAMPLE: strength-validation
           NBA_REPLAY_STRENGTH: '1'
+          NBA_REPLAY_PACE: '1'
         run: node research_lab/nba_player_archive_replay.js
       - name: Paired strength comparison
         run: |
@@ -54,6 +55,16 @@ jobs:
           event_keys=[k for k in events[0] if k.endswith("Error") or k in parts or k=="possessions"]
           scoring={k:sum(x[k] for x in events)/len(events) for k in event_keys}
           report={"scoring_event_means_per_team":scoring,"games":len(g),"matched_players":len(r),"comparisons":out,"limitations":["Disjoint target games from prior three player-replay samples, but seasons previously studied; not independent temporal holdout","Approved archive seasons and inferred lineups; 1000 research draws; fixed half-point thresholds, not historical bookmaker quotes"]}
+          pg=v["paceGames"];pr=v["paceRows"];pm=v["paceMarketRows"]
+          if len(pg)<265 or len(pm)!=42*len(pg): raise ValueError("Insufficient matched pace trials")
+          pace={}
+          for name in ("half","full"):
+              flat=[{"game":x["game"],"season":x["season"],"controlMargin":x["controlMargin"],"controlTotal":x["controlTotal"],**x[name]} for x in pg]
+              player=[x for x in pr if x["candidate"]==name]
+              market=[x for x in pm if x["candidate"]==name]
+              pace[name]={"games":len(flat),"players":len(player),"mean_pace_change":sum(x["paceChange"] for x in flat)/len(flat),"control_fga_bias":sum(x["controlFGAError"] for x in pg)/len(pg),"adjusted_fga_bias":sum(x["fgaError"] for x in flat)/len(flat),"control_score_bias":sum(x["controlScoreError"] for x in pg)/len(pg),"adjusted_score_bias":sum(x["scoreError"] for x in flat)/len(flat),"game":{k:delta(flat,"game",control,k) for k,control in (("margin","controlMargin"),("total","controlTotal"))},"player":{k:delta(player,"game","control_"+k,k) for k in ("minutes","points","rebounds","assists","points_brier","rebounds_brier","assists_brier")},"market_probabilities":{k:{metric:probability_delta([x for x in market if x["market"]==k],"control","adjusted",metric) for metric in ("brier","logloss")} for k in ("moneyline","spread","total","homeTotal","awayTotal")}}
+          report["pace_experiment"]=pace
+          report["limitations"].append("Pace candidates use prior-only shot budgets but replay the scoring-diagnostic sample; exploratory, not fresh validation")
           (root/"nba_strength_uncertainty.json").write_text(json.dumps(report,indent=2))
           print(json.dumps(report,indent=2))
           PY
