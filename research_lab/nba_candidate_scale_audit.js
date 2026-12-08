@@ -22,7 +22,7 @@ for(const id of selected){
  const pilot=engine.draws(anchored.model,1000,seed,{collectPlayerOutcomes:true,collectReboundAudit:true});
  const adj=volumePaceModel(anchored.model,prior,pilot,1),model=adj.model;
  for(const team of [g.home,g.away])assert.ok(Math.abs(Object.values(model.teams[team].minutes).reduce((s,x)=>s+x,0)-240)<1e-6);
- const run=(s,n)=>engine.draws(model,n,s,{collectPlayerOutcomes:true,collectReboundAudit:true});
+ const run=(s,n)=>engine.draws(model,n,s,{collectPlayerOutcomes:true,collectPlayerMinutes:true,collectReboundAudit:true});
  const start=Date.now(),full=run(seed,100000),seconds=(Date.now()-start)/1000;
  assert.equal(full.runCount,100000);assert.equal(full.home.length,100000);assert.equal(full.away.length,100000);
  const summarize=f=>{
