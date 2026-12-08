@@ -125,6 +125,5 @@ jobs:
           exit 1
 
       - name: Run read-only live NBA market attrition audit
-        if: github.event_name != 'pull_request'
         shell: bash
         run: node scripts/nba_market_live_audit.cjs

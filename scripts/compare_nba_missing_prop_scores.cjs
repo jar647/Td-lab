@@ -10,10 +10,10 @@ if(!game||game.status!=='STATUS_SCHEDULED'||Date.parse(game.date)<=now)throw Err
 const sourcePath=require.resolve('../nba_matchup_discovery'),gfPath=require.resolve('../nba_game_first');
 const source=fs.readFileSync(sourcePath,'utf8');
 const anchor='    if(!rating)continue;';
-const trace="    options.onRatingAudit?.({player:player.name,market,production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays,score:rating?.score??null});\n"+anchor;
+const trace="    if(side==='over')options.onRatingAudit?.({player:player.name,market,production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays,score:rating?.score??null});\n"+anchor;
 if(!source.includes(anchor))throw Error('Rating audit anchor changed');
-const current='const rating=matchupFirstScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays});';
-const old='const rating=nflStyleScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,exposure:leagueExposure>0?opponentExposure/leagueExposure:NaN,trend:earlierAverage>0?playerAverage/earlierAverage:1,minutes:role.projectedMinutes});';
+const current='if(side==='over')rating=matchupFirstScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays});';
+const old='if(side==='over')rating=nflStyleScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,exposure:leagueExposure>0?opponentExposure/leagueExposure:NaN,trend:earlierAverage>0?playerAverage/earlierAverage:1,minutes:role.projectedMinutes});';
 const gate=' if(allowance<=1||advantage<0.5||production<0.8||opportunity<0.8||minutes<20)return null;';
 if(!source.includes(old)||!source.includes(gate))throw Error('Scoring comparison anchors changed');
 const policy=require('../nba_prop_lines');
@@ -22,7 +22,7 @@ for(const [name,variant] of [['current',source.replace(old,current)],['legacy_sc
  const gf=require(gfPath),audit=[];
  const original=m.exports.analyze;
  m.exports.analyze=(g,f,r,i,t,o)=>original(g,f,r,i,t,{...o,onRatingAudit:x=>audit.push(x)});
- const result=gf.analyze(game,feed,injuries,rosters,context,now,{count:gf.BOARD_RUNS||2000,recommendationRowsOnly:true});
+ const result=gf.analyze(game,feed,injuries,rosters,context,now,{count:gf.BOARD_RUNS||2000,recommendationRowsOnly:true,includeUnderResearch:false});
  if(result.reason)throw Error(name+': '+result.reason);
  const rows=result.rows||[],accepted=rows.map(r=>gf.candidate(r)).filter(Boolean).filter(r=>!policy.researchLineIssue(r.market,r.line,r.probability));
  const active=audit.filter(r=>policy.recommendationAllowed(r.market,'over'));
