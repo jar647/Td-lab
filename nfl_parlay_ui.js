@@ -190,7 +190,7 @@
      const base=byKey.get(c.key),offer=selected.find(o=>o.id===c.offerId&&o.candidateKey===c.key&&o.line===c.bookLine);
      const settlement=base?results.get(gameId(base))?.settlements?.find(r=>r.id===playerId(base)&&r.market===base.market):null;
      if(provisional){
-      const alt=[base,...(base?.alternatives||[])].find(a=>a&&a.line-.5===c.bookLine&&Math.abs(a.scenarioRate-c.scenarioRate)<=.000051),sim=base?results.get(gameId(base)):null;
+      const alt=[base,...(base?.alternatives||[])].find(a=>a&&(base.side==='under'?a.line:a.line-.5)===c.bookLine&&Math.abs(a.scenarioRate-c.scenarioRate)<=.000051),sim=base?results.get(gameId(base)):null;
       const rows=sim?.playerOutcomes?.filter(r=>String(r.id)===playerId(base)&&r.market===base.market&&r.outcomeSetId===sim.outcomeSetId);
       return !base||!selected.some(o=>o.candidateKey===c.key)||!alt||rows?.length!==1||rows[0].values.length!==sim.count||Math.abs(rows[0].values.filter(v=>v>=alt.line).length/sim.count-c.scenarioRate)>1e-10;
      }
