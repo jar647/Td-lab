@@ -55,6 +55,13 @@ for(const [market,whole]of [['recYards',50],['receptions',4],['rushYards',50]]){
  assert.equal(over.parlay.pushOnlyCount,bucket(id,market,v=>v===whole));
  assert.equal(over.parlay.lossCount,bucket(id,market,v=>v<whole));partition(over);
  assert(over.parlay.pushOnlyCount>0,'whole-number lines retain actual push outcomes');
+ const under=run([leg(id,market,whole,'under')]);
+ assert.equal(under.parlay.allWinCount,bucket(id,market,v=>v<whole));
+ assert.equal(under.parlay.pushOnlyCount,bucket(id,market,v=>v===whole));
+ assert.equal(under.parlay.lossCount,bucket(id,market,v=>v>whole));partition(under);
+ const underHalf=run([leg(id,market,whole+.5,'under')]);
+ assert.equal(underHalf.parlay.allWinCount,under.parlay.allWinCount+under.parlay.pushOnlyCount);
+ assert.equal(underHalf.parlay.pushOnlyCount,0);partition(underHalf);
  const atLeast=run([leg(id,market,whole)]);
  assert.equal(atLeast.parlay.allWinCount,over.parlay.allWinCount+over.parlay.pushOnlyCount);
  assert.equal(atLeast.parlay.pushOnlyCount,0);partition(atLeast);
@@ -88,7 +95,7 @@ const valid=leg('A-wr','recYards',50,'over');
 for(const malformed of [null,false,'legs',{},[],[valid,valid],Array(1),Array(5).fill(valid),[null],[[]],[false],
  [{...valid,id:null}],[{...valid,id:''}],[{...valid,id:true}],[{...valid,id:{toString(){return 'A-wr'}}}],
  [{...valid,market:'anytime_td'}],[{...valid,market:'moneyline'}],[{...valid,market:'__proto__'}],
- [{...valid,side:'under'}],[{...valid,side:'OVER'}],[{...valid,side:null}],
+ [{...valid,side:'below'}],[{...valid,side:'OVER'}],[{...valid,side:null}],
  ...[null,undefined,'',' ',true,false,{},[],NaN,Infinity,-.5,.25,10000.5,'1e2','0x40','50x','+50','50.'].map(line=>[{...valid,line}]),
  [leg('A-wr','recYards',0)],
  [valid,leg('A-wr','recYards',40)],
