@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sport: [nfl, nba, nba-box]
+        sport: [nfl, nba, nba-box, nfl-player]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -28,11 +28,13 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install pandas pyarrow numpy
-      - if: matrix.sport == 'nfl'
+      - if: matrix.sport == 'nfl' || matrix.sport == 'nfl-player'
         run: python -m research_lab.ingest_nfl
-      - if: matrix.sport != 'nfl'
+      - if: matrix.sport == 'nfl-player'
+        run: python -m research_lab.nfl_player_archive
+      - if: matrix.sport == 'nba' || matrix.sport == 'nba-box'
         run: python -m research_lab.ingest_nba_archive
-      - if: matrix.sport != 'nba-box'
+      - if: matrix.sport == 'nfl' || matrix.sport == 'nba'
         run: python -m research_lab.rolling_baseline --sport ${{ matrix.sport }}
       - if: matrix.sport == 'nfl'
         run: python -m research_lab.nfl_production_replay
