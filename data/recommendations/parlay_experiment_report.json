@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-07T21:10:37.330Z",
+  "generatedAt": "2026-12-08T00:43:29.947Z",
   "mode": "SHADOW_ONLY",
   "automaticPromotion": false,
   "releaseThresholds": {
@@ -1860,6 +1860,84 @@
     },
     {
       "key": "[\"NFL\",\"nfl-ticket-4d9e44862ca8\",\"beam-f256c5609213\",\"same\",5,[10000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
+      "challengerSlots": 1,
+      "matched": 1,
+      "unmatched": 0,
+      "settledPairs": 0,
+      "days": 0,
+      "control": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "challenger": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "changedTickets": 0,
+      "winDelta": null,
+      "brierImprovement": null,
+      "slateWinDelta95": null,
+      "slateBrierGain95": null,
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
+    },
+    {
+      "key": "[\"NBA\",\"nba-ticket-2427b5cee783\",\"a\",\"same\",5,[1000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
+      "challengerSlots": 1,
+      "matched": 1,
+      "unmatched": 0,
+      "settledPairs": 0,
+      "days": 0,
+      "control": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "challenger": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "changedTickets": 0,
+      "winDelta": null,
+      "brierImprovement": null,
+      "slateWinDelta95": null,
+      "slateBrierGain95": null,
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Production-equivalent 100,000-draw trials required",
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
+    },
+    {
+      "key": "[\"NBA\",\"nba-ticket-2427b5cee783\",\"b\",\"same\",5,[1000]]",
       "controlSlots": 1,
       "distinctGames": 0,
       "challengerSlots": 1,
