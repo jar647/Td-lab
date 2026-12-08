@@ -55,7 +55,7 @@ self.onmessage=function(event){
    const rows=sourceRows.map(row=>CookNBAGameFirst.candidate(row)).filter(Boolean);
    diagnostics.qualifiedRows+=rows.length;
    candidates.push(...rows);
-   if(!rows.length)held.push({gameId:String(game.id),reason:result.reason||'No supported OVER matchup meets 80/100.'});
+   if(!rows.length)held.push({gameId:String(game.id),reason:result.reason||'No supported OVER or UNDER matchup meets 80/100.'});
    self.postMessage({type:'progress',requestId,completed:index+1,total:games.length});
   });
   diagnostics.marketStages=stages;
