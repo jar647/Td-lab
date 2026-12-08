@@ -2,8 +2,9 @@
 import unittest
 import numpy as np
 import pandas as pd
-from research_lab.nfl_drive_outcome_archive import reconstruct, OUTCOMES
-from research_lab.nfl_generative_drive_replay import simulate, team_rates, tilt
+from research_lab.nfl_drive_outcome_archive import reconstruct, regulation, OUTCOMES
+from research_lab.nfl_generative_drive_replay import simulate, team_rates, tilt, overtime
+from research_lab.nfl_joint_score_replay import scores
 
 class DriveTests(unittest.TestCase):
     def fixture(self):
@@ -52,6 +53,28 @@ class DriveTests(unittest.TestCase):
         self.assertTrue(np.array_equal(result,simulate(p,paired,"H","A",1000,647)))
         self.assertTrue(np.all(result.sum(axis=1)==67))
         self.assertTrue(np.all(result[:,0]-result[:,1]==7))
+    def test_regulation_boundary(self):
+        frame=self.fixture().assign(qtr=4,total_home_score=14,total_away_score=3)
+        self.assertEqual(regulation(frame,"H","A",{"H":14,"A":3}),reconstruct(frame,"H","A",{"H":14,"A":3}))
+        frame.loc[8,"qtr"]=5
+        with self.assertRaisesRegex(ValueError,"Invalid regulation"):
+            regulation(frame,"H","A",{"H":14,"A":3})
+
+    def test_overtime_opening_touchdown_rule(self):
+        old=np.full((100000,2),20);modern=old.copy()
+        touchdowns=np.array([0.,0.,0.,1.,0.])
+        overtime(old,[touchdowns,touchdowns],2024,np.random.default_rng(647))
+        overtime(modern,[touchdowns,touchdowns],2025,np.random.default_rng(647))
+        self.assertTrue(np.all(np.sort(old,axis=1)==[20,26]))
+        self.assertTrue(np.all(np.sort(modern,axis=1)==[27,33]))
+        self.assertEqual(scores(modern,np.array([27,33]),None,np.random.default_rng(647))["tie_probability"],0.)
+
+    def test_overtime_field_goal_response(self):
+        final=np.array([[20,20],[24,17]])
+        field_goal=np.array([0.,1.,0.,0.,0.])
+        overtime(final,[field_goal,field_goal],2024,np.random.default_rng(647))
+        np.testing.assert_array_equal(final,[[26,23],[24,17]])
+
     def test_probability_tilt(self):
         p=np.array([.6,.2,.05,.1,.05])
         a=tilt(p,3.5)

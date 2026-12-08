@@ -13,11 +13,36 @@ const rows=[],gameRows=[],failures=[],coverage=[];
 const candidateRows=[],candidateGames=[],candidateFailures=[];
 const roleRows=[],roleGames=[],roleFailures=[],rateDiagnostics=[];
 const reboundRoleRows=[],reboundRoleGames=[],reboundRoleFailures=[],probabilityRows=[];
-const strengthRows=[],strengthGames=[],strengthFailures=[],strengthMarketRows=[];
+const strengthRows=[],strengthGames=[],strengthFailures=[],strengthMarketRows=[],strengthScoringEvents=[];
 const thresholds={points:[10,15,20,25,30],rebounds:[4,6,8,10,12],assists:[2,4,6,8,10]};
 const recencyRows=[],recencyGames=[],recencyFailures=[];
 const eventBudgetRows=[],eventBudgetFailures=[];
 const allocationRows=[],allocationGames=[],allocationFailures=[];
+function scoringEvents(forecast,game){
+ return [game.home,game.away].map((team,index)=>{
+  const predicted=forecast.reboundAudit[team];
+  const actual={fga:0,fgm:0,tpa:0,tpm:0,fta:0,ftm:0,turnovers:0,orb:0};
+  for(const player of game.players.filter(p=>p.team===team&&usable(p))){
+   for(const [stat,made,attempts] of [['FG','fgm','fga'],['3PT','tpm','tpa'],['FT','ftm','fta']]){
+    const [m,a]=player.stats[stat].split('-').map(Number);
+    actual[made]+=m;actual[attempts]+=a;
+   }
+   actual.turnovers+=Number(player.stats.TO);
+   actual.orb+=Number(player.stats.OREB);
+  }
+  const observed=index?game.official_away_score:game.official_home_score;
+  const simulated=mean(index?forecast.away:forecast.home);
+  const fieldPoints=x=>2*x.fgm+x.tpm;
+  if(fieldPoints(actual)+actual.ftm!==observed||Math.abs(fieldPoints(predicted)+predicted.ftm-simulated)>1e-8)
+   throw Error('Scoring event reconciliation failed');
+  const fgVolume=(predicted.fga-actual.fga)*fieldPoints(actual)/Math.max(1,actual.fga);
+  const ftVolume=(predicted.fta-actual.fta)*actual.ftm/Math.max(1,actual.fta);
+  return {game:game.id,team,scoreError:simulated-observed,fgVolume,
+   fgEfficiency:fieldPoints(predicted)-fieldPoints(actual)-fgVolume,ftVolume,
+   ftEfficiency:predicted.ftm-actual.ftm-ftVolume,possessions:predicted.possessions,
+   ...Object.fromEntries(Object.keys(actual).map(k=>[k+'Error',predicted[k]-actual[k]]))};
+ });
+}
 function allocationModel(candidate,prior){
  const m=JSON.parse(JSON.stringify(candidate));
  for(const [team,t] of Object.entries(m.teams)){
@@ -233,7 +258,8 @@ for(const g of selected){
     if(testStrength)try{
      const anchored=strength.anchor(target,{games:prior},engine,rebModel,rf,tip-1);
      if(!anchored.model.strengthAnchor||!Number.isFinite(anchored.model.strengthAnchor.ratingMargin))throw Error('Missing strength anchor');
-     const sf=engine.draws(anchored.model,draws,seed,{collectPlayerOutcomes:true});
+     const sf=engine.draws(anchored.model,draws,seed,{collectPlayerOutcomes:true,collectReboundAudit:true});
+     const eventRows=scoringEvents(sf,g);
      const sh=mean(sf.home),sa=mean(sf.away),sp=mean(sf.home.map((v,i)=>Number(v>sf.away[i])));
      if(![sh,sa,sp].every(Number.isFinite))throw Error('Invalid anchored forecast');
      const sm=new Map(sf.players.map(p=>[p.team+':'+p.id,p]));
@@ -257,6 +283,7 @@ for(const g of selected){
       marketRows.push({game:g.id,season:g.season,market,line,outcome:Number(actual>cutoff),original:prob(forecast),control:prob(rf),candidate:prob(sf)});
      }
      strengthMarketRows.push(...marketRows);
+     strengthScoringEvents.push(...eventRows);
      strengthRows.push(...sr);
      strengthGames.push({id:g.id,season:g.season,margin:sh-sa-am,total:sh+sa-st,controlMargin:rh-ra-am,controlTotal:rh+ra-st,originalMargin:h-a-am,originalTotal:h+a-st,brier:(sp-Number(am>0))**2,controlBrier:(rp-Number(am>0))**2,originalBrier:(p-Number(am>0))**2});
     }catch(e){strengthFailures.push({game:g.id,reason:String(e.message||e)})}
@@ -334,6 +361,6 @@ const probabilityMetrics=(a,k)=>{
 const probabilityCalibration={matched:probabilityRows.length,markets:Object.fromEntries(Object.keys(thresholds).map(k=>{const a=probabilityRows.filter(r=>r.market===k);return [k,{starterFirst:probabilityMetrics(a,'control'),reboundRole:probabilityMetrics(a,'candidate')}]})),method:'Fixed integer thresholds, at-least outcomes, half-count smoothing; matched historical starters, no sportsbook prices or independent holdout.'};
 const strengthReport=testStrength?{games:strengthGames.length,playerPairs:strengthRows.length,player:Object.fromEntries(Object.keys(fields).map(k=>[k,{original:stats(strengthRows,k),reboundRole:stats(strengthRows,'reboundRole_'+k),strength:stats(strengthRows,'strength_'+k)}])),game:{originalMargin:stats(strengthGames,'originalMargin'),controlMargin:stats(strengthGames,'controlMargin'),margin:stats(strengthGames,'margin'),originalTotal:stats(strengthGames,'originalTotal'),controlTotal:stats(strengthGames,'controlTotal'),total:stats(strengthGames,'total'),originalBrier:mean(strengthGames.map(g=>g.originalBrier)),controlBrier:mean(strengthGames.map(g=>g.controlBrier)),brier:mean(strengthGames.map(g=>g.brier))},failures:strengthFailures,method:'Existing prior-only opponent strength anchor applied to frozen starter/rebound candidate through shot event probabilities, not posthoc score edits.'}:null;
 const report={strength:strengthReport,probabilityCalibration,reboundRole:reboundRoleReport,allocation:allocationReport,sampleMode,selectedGameIds:selected.map(g=>g.id),eventBudgets:eventBudgetReport,recency:recencyReport,decomposition,roleRates:roleReport,candidate: candidateReport,requested:selected.length,successful:gameRows.length,draws,playerPairs:rows.length,coverage,failures,player:summarize(rows),bySeason:Object.fromEntries([...new Set(sorted.map(g=>g.season))].map(s=>[s,summarize(rows.filter(r=>r.season===s))])),game:{margin:stats(gameRows,'margin'),total:stats(gameRows,'total'),baselineMargin:stats(gameRows,'baselineMargin'),baselineTotal:stats(gameRows,'baselineTotal'),brier:mean(gameRows.map(r=>r.brier))},limitations:['Retrospective exploratory stratified sample; not holdout','Actual starter labels used only for grading, not selection; conditional paired player coverage reported','Historical availability unknown; four-hour completion proxy','No historical market lines; no price-based validation','1000 research draws','Simple prior-score comparator, not the production score baseline']};
-fs.writeFileSync('research_lab/local/nba_player_archive_replay'+(sampleMode==='original'?'':'_'+sampleMode)+'.json',JSON.stringify({...report,rows,gameRows,candidateRows,candidateGames,roleRows,roleGames,rateDiagnostics,recencyRows,recencyGames,eventBudgetRows,allocationRows,allocationGames,reboundRoleRows,reboundRoleGames,probabilityRows,strengthRows,strengthGames,strengthMarketRows},null,2));
+fs.writeFileSync('research_lab/local/nba_player_archive_replay'+(sampleMode==='original'?'':'_'+sampleMode)+'.json',JSON.stringify({...report,rows,gameRows,candidateRows,candidateGames,roleRows,roleGames,rateDiagnostics,recencyRows,recencyGames,eventBudgetRows,allocationRows,allocationGames,reboundRoleRows,reboundRoleGames,probabilityRows,strengthRows,strengthGames,strengthMarketRows,strengthScoringEvents},null,2));
 console.log(JSON.stringify({...report,coverage:undefined,failures:failures.slice(0,20)},null,2));
 if(gameRows.length<.90*selected.length||rows.length<.65*10*selected.length||probabilityRows.length<.90*rows.length*15||reboundRoleGames.length<.90*selected.length||(['validation','strength-validation'].includes(sampleMode)&&selected.length!==294)||(testStrength&&(strengthGames.length<.90*selected.length||strengthMarketRows.length!==21*strengthGames.length)))process.exitCode=1;

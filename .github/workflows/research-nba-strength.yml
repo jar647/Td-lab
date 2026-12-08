@@ -4,6 +4,8 @@ on:
     branches: [prop-shop-research-lab]
     paths:
       - '.github/workflows/research-nba-strength.yml'
+      - 'nba_possession_engine.js'
+      - 'research_lab/nba_player_archive_replay.js'
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,7 +47,13 @@ jobs:
           if v["sampleMode"]!="strength-validation" or len(set(v["selectedGameIds"]))!=294 or len(m)!=21*len(g): raise ValueError("Invalid fresh validation coverage")
           for name,_,_,_ in [("original","","originalMargin","originalTotal"),("rebound","reboundRole_","controlMargin","controlTotal")]:
               out[name]["marketProbabilities"]={k:{metric:probability_delta([x for x in m if x["market"]==k],"original" if name=="original" else "control","candidate",metric) for metric in ("brier","logloss")} for k in ("moneyline","spread","total","homeTotal","awayTotal")}
-          report={"games":len(g),"matched_players":len(r),"comparisons":out,"limitations":["Disjoint target games from prior three player-replay samples, but seasons previously studied; not independent temporal holdout","Approved archive seasons and inferred lineups; 1000 research draws; fixed half-point thresholds, not historical bookmaker quotes"]}
+          events=v["strengthScoringEvents"]
+          parts=("fgVolume","fgEfficiency","ftVolume","ftEfficiency")
+          if len(events)!=2*len(g) or any(abs(sum(x[k] for k in parts)-x["scoreError"])>1e-8 for x in events):
+              raise ValueError("Invalid paired scoring event attribution")
+          event_keys=[k for k in events[0] if k.endswith("Error") or k in parts or k=="possessions"]
+          scoring={k:sum(x[k] for x in events)/len(events) for k in event_keys}
+          report={"scoring_event_means_per_team":scoring,"games":len(g),"matched_players":len(r),"comparisons":out,"limitations":["Disjoint target games from prior three player-replay samples, but seasons previously studied; not independent temporal holdout","Approved archive seasons and inferred lineups; 1000 research draws; fixed half-point thresholds, not historical bookmaker quotes"]}
           (root/"nba_strength_uncertainty.json").write_text(json.dumps(report,indent=2))
           print(json.dumps(report,indent=2))
           PY

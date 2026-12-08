@@ -14,7 +14,7 @@ def scores(draws,actual,tie,rng):
     tied=draws[:,0]==draws[:,1]
     # Reweight final ties only when the sample contains both groups.
     w=np.full(len(draws),1/len(draws))
-    if tied.any() and not tied.all():
+    if tie is not None and tied.any() and not tied.all():
         w[tied]=tie/tied.sum();w[~tied]=(1-tie)/(~tied).sum()
     if abs(w.sum()-1)>1e-9 or (draws<0).any():raise ValueError("Invalid score distribution")
     h,a=draws.T
