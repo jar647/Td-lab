@@ -1,0 +1,31 @@
+name: NFL offensive drive research
+on:
+  push:
+    branches: [prop-shop-research-lab]
+    paths:
+      - '.github/workflows/research-nfl-offensive-drive.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offensive-drive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pandas pyarrow numpy
+      - run: python -m research_lab.ingest_nfl
+      - run: python -m research_lab.nfl_qb_replay
+      - run: python -m research_lab.nfl_drive_scoring_audit
+      - run: python -m research_lab.nfl_offensive_drive_replay
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfl-offensive-drive-research
+          path: research_lab/local/
+          if-no-files-found: error
