@@ -192,7 +192,7 @@
    let c=raw;
    // An UNDER alternate may be easier than the intended draft band. Choose
    // a competitive strict line from the same draws, never change its rating.
-   if(c?.side==='under'&&c.matchupRating?.method==='matchup_first_under_v1'&&c.selectedLineEvidence?.side==='under'){
+   if(lines.underEvidence(c)){
     const exact=lines.evaluateSide(c.samples,c.line,c.side);
     if(exact.available&&exact.winFrequency>MAX_DRAFT_FREQUENCY){
      const target=lines.competitive(c);
