@@ -291,7 +291,7 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
      history,playerAverage,peerAverage,projectedProduction,starterBaseline,matchupEstimate:{...matchupEstimate,applied:false},starterHistoryGames:starterRows.length,peerProduction,productionBasis:'Starter-conditioned observed production per minute when at least five starts are available; otherwise supported appearance history. Opponent allowance is descriptive ranking evidence only; the experimental multiplier is not applied to this production estimate.',peerMinutes,peerPlayers:peers.length,recentMinutes,projectedMinutes:role.projectedMinutes,restDays,backToBack,venueAverage,venueGames:venueRows.length,paceEstimate,
      researchScore,matchupRating,status,baseline:side==='under'?selected.line:threshold,recommendedOverLine:selected.line,linePolicy:selected.policy,selectedLineEvidence:selected,roleEvidence:role,
      opportunityRelativeToPeers:opportunityRatio,opportunityBasis:'Observed shooting attempts; minutes-adjusted recorded assists, rebounds, steals and blocks are role proxies, not official tracking chances.',
-     last5:rate(history,side==='under'?selected.line:threshold,5,side),last10:rate(history,side==='under'?selected.line:threshold,10,side),thresholds:[...new Set([...thresholds(history,market),threshold])].sort((a,b)=>a-b),
+     last5:rate(history,side==='under'?selected.line:threshold,5,side),last10:rate(history,side==='under'?selected.line:threshold,10,side),thresholds:side==='under'?lineAPI.ladder({market,samples,side}).map(x=>x.line):[...new Set([...thresholds(history,market),threshold])].sort((a,b)=>a-b),
      weakness,priority:(side===defensiveSide?1:-1)*weakness.excess*opportunityRatio,eligible:true});
     }
    }
