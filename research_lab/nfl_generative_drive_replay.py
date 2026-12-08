@@ -27,7 +27,9 @@ def simulate(p,paired,home,away,n=1000,seed=6472026):
     league=counts/counts.sum()
     # Sample a shared historical game pace and nonoffensive scoring pair.
     # Prior pairing preserves observed correlation in these components.
-    weights=paired.w.to_numpy(float);weights/=weights.sum()
+    weights=paired.w.to_numpy(dtype=float,copy=True)
+    if not np.isfinite(weights).all() or (weights<0).any() or weights.sum()<=0:raise ValueError("Invalid historical sampling weights")
+    weights=weights/weights.sum()
     ix=rng.choice(len(paired),n,p=weights)
     drive_counts=paired[["home_drives","away_drives"]].to_numpy(int)[ix]
     nonoff=paired[["home_non","away_non"]].to_numpy(int)[ix]
