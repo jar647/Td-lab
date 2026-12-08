@@ -6,6 +6,7 @@ import pandas as pd
 from research_lab.nfl_generative_drive_replay import VALUES,COLS,team_rates,tilt,overtime
 from research_lab.nfl_drive_scoring_audit import norm
 from research_lab.nfl_joint_score_replay import scores
+from research_lab.nfl_player_workload_bridge import build_evidence,evaluate
 
 PHASES=("first_half","third","fourth")
 STATES=("trail8","within7","lead8")
@@ -83,11 +84,17 @@ def main():
     root=Path("research_lab/local")
     t=pd.read_parquet(root/"nfl_drive_templates.parquet");t.gameday=pd.to_datetime(t.gameday)
     p=pd.read_parquet(root/"nfl_drive_outcomes.parquet");p.gameday=pd.to_datetime(p.gameday)
+    reg_points=p.reg_nonoffensive_points+sum(int(v)*p["reg_n"+str(v)] for v in VALUES)
+    regulation_scores=p.assign(reg_points=reg_points).pivot(index="game_id",columns="side",values="reg_points")
+    non_ot=set(regulation_scores.index[regulation_scores.home.ne(regulation_scores.away)])
+    players=pd.read_parquet(root/"nfl_player_archive.parquet")
+    players["gameday"]=pd.to_datetime(players.gameday)
+    players["player_id"]=players.player_id.astype(str)
     p=p.drop(columns=["drives","nonoffensive_points",*COLS]).rename(columns={"reg_"+k:k for k in ["drives","nonoffensive_points",*COLS]})
     g=pd.read_parquet(root/"nfl_games.parquet");g.gameday=pd.to_datetime(g.gameday)
     f=pd.read_parquet(root/"nfl_qb_forecasts.parquet").merge(g[["game_id","gameday","home_team","away_team","home_score","away_score"]],on="game_id",validate="one_to_one")
     observed=t.groupby(["game_id","team"])[["run_plays","pass_plays"]].sum()
-    rows=[]
+    rows=[];player_rows=[];player_games=[]
     for (season,week),batch in f.groupby(["season","week"],sort=True):
         cutoff=batch.gameday.min()
         def prior(x):return x[(x.gameday<cutoff)&(((x.season==season)&(x.week<week))|(x.season==season-1))].copy()
@@ -96,6 +103,10 @@ def main():
         if reg.game_id.nunique()<100 or len(templates)<2000:continue
         reg["w"]=np.where(reg.season==season,1.,.25);templates["current_season"]=templates.season==season
         table=pools(templates)
+        earlier_players=prior(players)
+        earlier_players=earlier_players[earlier_players.game_id.isin(non_ot)]
+        earlier_drives=templates[templates.game_id.isin(non_ot)]
+        evidence={team:build_evidence(earlier_players,earlier_drives,team) for team in reg.team.unique()}
         h=reg[reg.side=="home"][["game_id","drives","nonoffensive_points","w"]].rename(columns={"drives":"home_drives","nonoffensive_points":"home_non"})
         a=reg[reg.side=="away"][["game_id","drives","nonoffensive_points"]].rename(columns={"drives":"away_drives","nonoffensive_points":"away_non"})
         paired=h.merge(a,on="game_id",validate="one_to_one")
@@ -109,6 +120,17 @@ def main():
                 e=draws.mean(axis=0)-actual
                 game[name]={"run_mae":float(abs(e[:,0]).mean()),"pass_mae":float(abs(e[:,1]).mean()),"plays_mae":float(abs(e.sum(axis=1)).mean()),"run_bias":float(e[:,0].mean()),"pass_bias":float(e[:,1].mean())}
             rows.append(game)
+            # Target overtime status is a grading-cohort condition only; team
+            # forecasts above do not consume any target observed state.
+            if r.game_id in non_ot:
+                actual_players=players[players.game_id==r.game_id]
+                matched=[]
+                for i,team in enumerate((home,away)):
+                    ev=evidence.get(team)
+                    if ev is not None:
+                        matched.extend(evaluate(neutral[:,i,:],script[:,i,:],ev,actual_players,team,r.game_id,season))
+                if matched:
+                    player_rows.extend(matched);player_games.append(r.game_id)
     if len(rows)<1900:raise ValueError("Insufficient script replay coverage")
     def comparison(k):
         d=np.array([r["script"][k]-r["neutral"][k] for r in rows])
@@ -116,5 +138,11 @@ def main():
         b=blocks[np.random.default_rng(647).integers(0,len(blocks),(3000,len(blocks)))].sum(axis=1)
         return {"neutral":float(np.mean([r["neutral"][k] for r in rows])),"script":float(np.mean([r["script"][k] for r in rows])),"delta":float(d.mean()),"weekly_block_95":np.quantile(b[:,0]/b[:,1],[.025,.975]).tolist()}
     report={"games":len(rows),"workload":{k:comparison(k) for k in ("run_mae","pass_mae","plays_mae","run_bias","pass_bias")},"score_metrics":{k:float(np.mean([r["score"][k] for r in rows])) for k in ("energy","win_brier","margin_brier","total_brier","team_total_brier")},"limitations":["Regulation workload only, not player-level projections or official pass attempts","State influences workload conditional on scoring outcome; no feedback from workload to scoring probabilities yet","Drive-slot clock and nonoffensive scoring timing proxies, not play clock","1,000 historical draws; previously inspected seasons, not independent holdout"]}
-    (root/"nfl_script_replay.json").write_text(json.dumps({**report,"rows":rows},indent=2));print(json.dumps(report,indent=2))
+    if len(player_games)<.75*len(rows) or len(player_rows)<10000:raise ValueError("Insufficient player-workload replay coverage")
+    from research_lab.nba_paired_uncertainty import delta
+    report["player_workload"]={"games":len(player_games),"matched":len(player_rows),"markets":{},"limitations":["Regulation-only grading excludes actual overtime games after forecasting; prior bridge ratios trained on non-OT games","Matched observed participants only, no inferred zero-stat absences","Untracked allocation retained in residual bucket; no yards or TD allocation yet","State-neutral and script candidates share scores; no production prop engine comparison yet"]}
+    for k in ("attempts","carries","targets","receptions"):
+        a=[r for r in player_rows if r["market"]==k]
+        report["player_workload"]["markets"][k]={"control_mae":float(np.mean([abs(r["control"]) for r in a])),"script_mae":float(np.mean([abs(r["script"]) for r in a])),"paired":delta(a,"game","control","script")}
+    (root/"nfl_script_replay.json").write_text(json.dumps({**report,"rows":rows,"player_rows":player_rows},indent=2));print(json.dumps(report,indent=2))
 if __name__=="__main__":main()
