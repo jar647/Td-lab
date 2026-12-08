@@ -26,8 +26,9 @@ def main():
     for p in players.itertuples(index=False):
         # Match the integrity gate and the existing engine nonparticipant rule.
         zero_fields=("field_goals_made","field_goals_attempted","three_point_field_goals_made","three_point_field_goals_attempted","free_throws_made","free_throws_attempted","points","offensive_rebounds","defensive_rebounds","assists","rebounds","turnovers")
-        placeholder=str(p.minutes).strip()=="--" and not boolean(p.starter) and all(pd.notna(getattr(p,k)) and float(getattr(p,k))==0 for k in zero_fields)
-        dnp=boolean(p.did_not_play) or placeholder
+        placeholder=(pd.isna(p.minutes) or str(p.minutes).strip()=="--") and not boolean(p.starter) and all(pd.notna(getattr(p,k)) and float(getattr(p,k))==0 for k in zero_fields)
+        if placeholder:continue # Unknown participation; do not turn into a confirmed DNP.
+        dnp=boolean(p.did_not_play)
         row={"id":str(int(p.athlete_id)),"team":str(int(p.team_id)),"name":str(p.athlete_display_name),"starter":boolean(p.starter),"didNotPlay":dnp}
         if not dnp:
             row["stats"]={"MIN":parse_minutes(p.minutes),"FG":pair(p.field_goals_made,p.field_goals_attempted),"3PT":pair(p.three_point_field_goals_made,p.three_point_field_goals_attempted),"FT":pair(p.free_throws_made,p.free_throws_attempted),"OREB":count(p.offensive_rebounds),"DREB":count(p.defensive_rebounds),"REB":count(p.rebounds),"AST":count(p.assists),"TO":count(p.turnovers),"PTS":count(p.points),"STL":count(p.steals) if pd.notna(p.steals) else None,"BLK":count(p.blocks) if pd.notna(p.blocks) else None}
