@@ -54,6 +54,21 @@ function nflStyleScore({production,opportunity,allowance,exposure,trend,minutes}
  return {score:Math.round(clamp(factors.reduce((sum,f)=>sum+f.points,0)+trendAdjustment+roleAdjustment,0,100)),factors,trendAdjustment,roleAdjustment,method:'nfl_style_v1'};
 }
 // Provisional research score, not a calibrated probability. No line or hit-rate inputs.
+// Direction-specific UNDER research. No odds, line, or historical clears enter this rating.
+// Require supported defensive suppression; compare workload to the player's own role.
+function underMatchupScore({allowance,advantage,rank,production,opportunity,minutesRatio,scenarioSpread,paceRatio}){
+ const inputs=[allowance,advantage,production,opportunity,minutesRatio,scenarioSpread,paceRatio];
+ if(inputs.some(v=>!Number.isFinite(v)||v<0)||allowance>=1||advantage<.5||!Number.isInteger(rank?.rank)||rank.rank<1||rank.rank>rank.total||rank.total!==30||rank.rank>15)return null;
+ const fit=(v,scale)=>clamp(.5+(1-v)/scale);
+ const defenseFit=.55*clamp(advantage/1.5)+.45*(1-(rank.rank-1)/29);
+ const factors=[
+  {label:'Opponent positional suppression and league rank',points:35*defenseFit,max:35},
+  {label:'Player production relative to supported personal baseline',points:30*fit(production,.35),max:30},
+  {label:'Opportunity and minutes relative to usual role',points:20*(.7*fit(opportunity,.35)+.3*fit(minutesRatio,.25)),max:20},
+  {label:'Pace and supported rotation uncertainty',points:15*(.65*fit(paceRatio,.18)+.35*clamp(1-scenarioSpread/12)),max:15}
+ ];
+ return {score:Math.round(factors.reduce((n,f)=>n+f.points,0)),factors,trendAdjustment:0,roleAdjustment:0,method:'matchup_first_under_v1'};
+}
 function matchupFirstScore({production,opportunity,allowance,advantage,minutes,scenarioSpread,paceEstimate,restDays}){
  if([production,opportunity,allowance,advantage,minutes,scenarioSpread,paceEstimate,restDays].some(v=>!Number.isFinite(v)))return null;
  if(allowance<=1||advantage<0.5||production<0.8||opportunity<0.8||minutes<20)return null;
@@ -280,5 +295,5 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
   roleSummary:{ready:roleEvidence.ready===true,reason:roleEvidence.reason||null,heldPlayers:Object.values(roles).filter(r=>r.eligible!==true).length},roleEvidence,
   method:'ESPN primary positions with verified box-score possessions and positional minutes. Defensive rates are normalized per 100 possessions and 48 positional minutes, adjusted for supported earlier opponent production and shrunk toward league average. Raw per-game totals remain descriptive. Shared rotation evidence supplies minutes and observed opportunity proxies; unknown official tracking is not invented. Recorded hit rates are historical; role-adjusted line samples are not observed hits or calibrated probabilities.'};
 }
-return {matchupFirstScore,nflStyleScore,productionProjection,matchupProjection,dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence,defenseRank};
+return {underMatchupScore,matchupFirstScore,nflStyleScore,productionProjection,matchupProjection,dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence,defenseRank};
 });
