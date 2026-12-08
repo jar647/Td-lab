@@ -1,0 +1,32 @@
+name: NFL script score comparison
+on:
+  push:
+    branches: [prop-shop-research-lab]
+    paths:
+      - '.github/workflows/research-nfl-script-comparison.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pandas numpy
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48179971559
+          name: nfl-offensive-drive-research
+          path: research_lab/local
+      - run: python -m research_lab.nfl_script_score_comparison
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nfl-script-score-comparison
+          path: research_lab/local/nfl_script_score_comparison.json
+          if-no-files-found: error
