@@ -24,7 +24,7 @@ jobs:
         run: python -m research_lab.nba_box_integrity
       - run: python -m research_lab.nba_archive_adapter
       - env:
-          NBA_REPLAY_SAMPLE: validation
+          NBA_REPLAY_SAMPLE: strength-validation
           NBA_REPLAY_STRENGTH: '1'
         run: node research_lab/nba_player_archive_replay.js
       - name: Paired strength comparison
@@ -32,16 +32,20 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
-          from research_lab.nba_paired_uncertainty import delta
+          from research_lab.nba_paired_uncertainty import delta, probability_delta
           root=Path("research_lab/local")
-          v=json.loads((root/"nba_player_archive_replay_validation.json").read_text())
+          v=json.loads((root/"nba_player_archive_replay_strength-validation.json").read_text())
           r,g=v["strengthRows"],v["strengthGames"]
           if len(g)<265 or len(r)<2500: raise ValueError("Insufficient paired strength sample")
           if len({x["id"] for x in g})!=len(g): raise ValueError("Duplicate game comparisons")
           out={}
           for name,prefix,margin,total in [("original","","originalMargin","originalTotal"),("rebound","reboundRole_","controlMargin","controlTotal")]:
               out[name]={"player":{k:delta(r,"game",prefix+k,"strength_"+k) for k in ("minutes","points","rebounds","assists")},"game":{k:delta(g,"id",control,k) for k,control in [("margin",margin),("total",total)]}}
-          report={"games":len(g),"matched_players":len(r),"comparisons":out,"limitations":["Reuses previous validation targets to diagnose game-score regression; exploratory, not untouched holdout","Approved archive seasons and inferred lineups; 1000 research draws"]}
+          m=v["strengthMarketRows"]
+          if v["sampleMode"]!="strength-validation" or len(set(v["selectedGameIds"]))!=294 or len(m)!=21*len(g): raise ValueError("Invalid fresh validation coverage")
+          for name,_,_,_ in [("original","","originalMargin","originalTotal"),("rebound","reboundRole_","controlMargin","controlTotal")]:
+              out[name]["marketProbabilities"]={k:{metric:probability_delta([x for x in m if x["market"]==k],"original" if name=="original" else "control","candidate",metric) for metric in ("brier","logloss")} for k in ("moneyline","spread","total","homeTotal","awayTotal")}
+          report={"games":len(g),"matched_players":len(r),"comparisons":out,"limitations":["Disjoint target games from prior three player-replay samples, but seasons previously studied; not independent temporal holdout","Approved archive seasons and inferred lineups; 1000 research draws; fixed half-point thresholds, not historical bookmaker quotes"]}
           (root/"nba_strength_uncertainty.json").write_text(json.dumps(report,indent=2))
           print(json.dumps(report,indent=2))
           PY
