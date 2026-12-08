@@ -78,7 +78,7 @@ function underMatchupRating(r,category,context={}){
  if(String(r.availability).toUpperCase()!=='ROSTER_ACTIVE'||/OUT|DOUBTFUL|QUESTIONABLE|INACTIVE|SUSPENDED|DNP|LIMITED/.test(status))return null;
  const recentKey={PTD:'recent3PassTDs',PASS:'recent3PassYards',RUSH:'recent3RushYards',RUSHREC:'recent3RushRecYards',REC:'recent3RecYards',CATCH:'recent3Receptions'}[category];
  const base=finite(r[cfg.player]),recent=finite(r[recentKey]),usageRatio=over.trendRatio;
- if(base===null||base<=0||recent===null||recent<0||!Number.isFinite(usageRatio)||usageRatio<=0||Number(r.games)<3)return null;
+ if(base===null||base<=0||recent===null||recent<0||!Number.isFinite(usageRatio)||usageRatio<=0||!Number.isFinite(Number(r.seasonGamesPlayed??r.games))||Number(r.seasonGamesPlayed??r.games)<3)return null;
  const efficiencyRatio=(recent/base)/usageRatio;
  const fit=(v,scale)=>bounded(.5+(1-v)/scale);
  const passing=['PASS','PTD','REC','CATCH'].includes(category);
