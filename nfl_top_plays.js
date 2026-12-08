@@ -119,7 +119,8 @@ function alternatives(candidate,lookup){
 }
 // Opt-in research only until direction-aware cards, generator and ledger are validated.
  function underResearch(records,fixture,simulation,options={}){
-  if(!book?.settleLine||!Array.isArray(simulation?.settlements))return [];
+  const reviewer=book||globalThis.PropShopNFLBookReview;
+  if(!reviewer?.settleLine||!Array.isArray(simulation?.settlements))return [];
   const result=[];
   for(const d of defs){
    const rows=board.rows(d.key==='rushRecYards'?records.map(withRushRec):records,d.ratio,{game:gameKey(fixture),ratingFor:p=>goal.underMatchupRating(p,d.ratio,{fixture,now:options.now}),excluded:p=>excluded(options,p,d.ratio,'',d.key)});
@@ -131,7 +132,7 @@ function alternatives(candidate,lookup){
     const history=(Array.isArray(p.last5GameStats)?p.last5GameStats:[]).filter(x=>x&&x.didNotPlay!==true&&x.played!==false).map(x=>n(x?.[d.key])).filter(x=>x!==null&&x>=0);
     if(history.length<3)continue;
     const alternatives=d.steps.filter(x=>x>=goal.MIN_ALT[d.key]).map(x=>{
-     const line=x-.5,settled=book.settleLine(matching[0],line,'under');
+     const line=x-.5,settled=reviewer.settleLine(matching[0],line,'under');
      if(!settled)return null;
      const modeledMean=matching[0].bins.reduce((sum,[value,count])=>sum+value*count,0)/settled.count;
      return {line,hits:history.filter(v=>v<line).length,sample:history.length,scenarioRate:settled.winRate,pushRate:settled.pushRate,modeledMean};
