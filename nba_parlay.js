@@ -48,7 +48,7 @@
    typeof c.name!=='string'||!c.name.trim()||!['over','under'].includes(c.side)||c.eligible!==true||c.reviewRequired||c.parlayEligible===false||
    !finite(c.score)||c.score<lines.minimumScore(c.market,c.side)||c.score>100||!finite(c.line)||c.line<.5||c.line>400||
    c.matchupRating?.score!==undefined&&c.matchupRating.score!==c.score||
-   c.side==='under'&&(c.matchupRating?.side!=='under'||c.matchupRating?.method!=='matchup_first_under_v1'||c.selectedLineEvidence?.side!=='under'))return reject('Unsupported selection, matchup rating, or line.');
+   c.side==='under'&&!lines.underEvidence(c))return reject('Unsupported selection, matchup rating, or line.');
   if(g.status!=='STATUS_SCHEDULED'||typeof g.home!=='string'||!g.home.trim()||typeof g.away!=='string'||!g.away.trim()||g.home===g.away||
    ![g.home,g.away].includes(c.team)||c.opponent!==undefined&&c.opponent!==(c.team===g.home?g.away:g.home))return reject('Fixture or team identity could not be verified.');
   const tip=time(g.date);if(!Number.isFinite(tip)||tip<=now||tip-now>7*86400000)return reject('Fixture is outside the upcoming window.');
