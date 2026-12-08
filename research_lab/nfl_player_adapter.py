@@ -17,7 +17,7 @@ def main():
             g=gs.iloc[ix]
             home=ALIASES.get(g.home_team,g.home_team);away=ALIASES.get(g.away_team,g.away_team)
             earlier=p[(p.season==season)&(p.gameday<g.gameday)]
-            records=[]
+            records=[];team_budgets={}
             for team,opp in [(home,away),(away,home)]:
                 teamhist=earlier[earlier.team==team]
                 recent=teamhist.game_id.drop_duplicates().tail(4)
@@ -31,10 +31,15 @@ def main():
                     record={"player_id":str(pid),"player":str(last["name"]),"team":team,"opp":opp,"pos":str(last.position),"season":int(season),"seasonGameStats":history}
                     if np.isfinite(passes) and 12<=passes<=65:record["teamPassAttemptsPerGame"]=passes
                     records.append(record)
+                # Team-wide history includes players excluded from the candidate roster.
+                recent_team=teamhist[teamhist.game_id.isin(teamhist.game_id.drop_duplicates().tail(8))]
+                totals=recent_team[["attempts","targets","receptions","receiving_yards"]].sum()
+                if totals.attempts>0 and totals.targets<=totals.attempts and totals.receptions<=totals.targets:
+                    team_budgets[team]={"attempts":int(totals.attempts),"targets":int(totals.targets),"receptions":int(totals.receptions),"receivingYards":int(totals.receiving_yards)}
             actual=p[p.game_id==g.game_id]
             outcomes=[{"id":str(x.player_id),"team":x.team,"pos":x.position,"passYards":int(x.passing_yards),"rushYards":int(x.rushing_yards),"recYards":int(x.receiving_yards),"receptions":int(x.receptions),"rushRecYards":int(x.rushing_yards+x.receiving_yards)} for x in actual.itertuples(index=False)]
             if any(h["gameId"]==g.game_id for r in records for h in r["seasonGameStats"]):raise ValueError("Target leakage")
-            cases.append({"game":g.game_id,"season":int(season),"records":records,"outcomes":outcomes})
+            cases.append({"game":g.game_id,"season":int(season),"records":records,"teamBudgets":team_budgets,"outcomes":outcomes})
     (root/"nfl_player_replay_inputs.json").write_text(json.dumps(cases,allow_nan=False))
     print("Prepared prior-only NFL replay cases:",len(cases))
 if __name__=="__main__":main()
