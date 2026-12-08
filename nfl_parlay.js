@@ -16,9 +16,9 @@
  const time=value=>typeof value==='string'&&/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value)?Date.parse(value):NaN;
  function eligible(candidate,now){
   const c=candidate,p=c?.p,g=c?.fixture,market=c?.market;
-  if(!p||!g||!markets.has(market)||c.side!=='at_least'||!id(p.player_id)||p.playerAppearancesVerified!==true||
+  if(!p||!g||!markets.has(market)||!['at_least','under'].includes(c.side)||c.side==='under'&&(c.rating?.side!=='under'||c.rating?.score!==c.researchScore)||!id(p.player_id)||p.playerAppearancesVerified!==true||
    !finite(c.researchScore)||c.researchScore<60||c.researchScore>100||!finite(c.score)||
-   !finite(c.line)||c.line<(goal?.MIN_ALT?.[market]??Infinity)||!finite(c.scenarioRate)||c.scenarioRate<0||c.scenarioRate>1||
+   !finite(c.line)||c.line<(goal?.MIN_ALT?.[market]??Infinity)-(c.side==='under'?.5:0)||!finite(c.scenarioRate)||c.scenarioRate<0||c.scenarioRate>1||
    !positions[market].includes(p.pos)||String(p.availability).toUpperCase()!=='ROSTER_ACTIVE'||String(p.qbRole).toUpperCase()==='BACKUP')return false;
   const injury=[p.injuryReportStatus,p.injuryPracticeStatus].map(s=>String(s||'').toUpperCase()).join(' ');
   if(/(?:^|[^A-Z])(?:OUT|DOUBTFUL|QUESTIONABLE|Q|IR|PUP|INACTIVE|SUSPENDED|DNP)(?:$|[^A-Z])|INJURED_RESERVE|DID[\s_]+NOT[\s_]+PARTICIPATE/.test(injury))return false;
@@ -32,8 +32,8 @@
  }
  function draftCandidate(c,now){
   if(!eligible(c,now))return null;
-  const valid=a=>Number.isSafeInteger(a?.line)&&a.line>=goal.MIN_ALT[c.market]&&finite(a.scenarioRate)&&a.scenarioRate>=MIN_DRAFT_FREQUENCY&&a.scenarioRate<=MAX_DRAFT_FREQUENCY;
-  const options=[c,...(Array.isArray(c.alternatives)?c.alternatives:[])].filter(valid).sort((a,b)=>b.scenarioRate-a.scenarioRate||b.line-a.line);
+  const valid=a=>(c.side==='under'?finite(a?.line)&&Number.isSafeInteger(a.line*2):Number.isSafeInteger(a?.line))&&a.line>=goal.MIN_ALT[c.market]-(c.side==='under'?.5:0)&&finite(a.scenarioRate)&&a.scenarioRate>=MIN_DRAFT_FREQUENCY&&a.scenarioRate<=MAX_DRAFT_FREQUENCY;
+  const options=[c,...(Array.isArray(c.alternatives)?c.alternatives:[])].filter(valid).sort((a,b)=>b.scenarioRate-a.scenarioRate||(c.side==='under'?a.line-b.line:b.line-a.line));
   const best=options[0];if(!best)return null;if(best===c)return c;
   return {...c,line:best.line,scenarioRate:best.scenarioRate,hits:best.hits??c.hits,sample:best.sample??c.sample,modeledMean:best.modeledMean??c.modeledMean};
  }
