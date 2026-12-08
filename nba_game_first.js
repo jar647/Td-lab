@@ -28,8 +28,8 @@ function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.leng
   if(over===null||under===null)return null;
   const {pushFrequency,lossFrequency}=row.riskEvidence,win=row.probability;
   if(![win,pushFrequency,lossFrequency].every(x=>Number.isFinite(x)&&x>=0&&x<=1)||Math.abs(win+pushFrequency+lossFrequency-1)>1e-8||win+lossFrequency<=0)return null;
-  const fair=over/(over+under),conditionalWin=win/(win+lossFrequency),profit=quote.over<0?100/-quote.over:quote.over/100;
-  return {book:quote.book,observedAt:quote.observedAt,line:quote.line,overOdds:quote.over,underOdds:quote.under,noVigOver:fair,overround:over+under-1,conditionalWin,edge:conditionalWin-fair,expectedReturn:win*profit-lossFrequency};
+  const fair=over/(over+under),conditionalWin=win/(win+lossFrequency),isUnder=row.side==='under',sideFair=isUnder?1-fair:fair,price=isUnder?quote.under:quote.over,profit=price<0?100/-price:price/100;
+  return {book:quote.book,observedAt:quote.observedAt,line:quote.line,overOdds:quote.over,underOdds:quote.under,noVigOver:fair,noVigSide:sideFair,overround:over+under-1,conditionalWin,edge:conditionalWin-sideFair,expectedReturn:win*profit-lossFrequency};
  }
  // Compare observed quotes only for the same recommendation, book and line.
  // A change in the overround is distinct from a change in fair probability.
@@ -66,8 +66,8 @@ function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.leng
  let chosen=target;
  if(override===undefined&&row.roleEvidence&&chance(row,target.line)<.5){
   const historical=propLines.ladder({market:canonical(row.market),samples:lineSamples,sampleKind:row.roleEvidence.sampleKind,side:row.side});
-  const supported=historical.filter(x=>x.line<=target.line&&x.frequency>=.5).map(x=>({history:x,sim:propLines.evaluateSide(row.samples,x.line,row.side)})).filter(x=>x.sim.available&&x.sim.winFrequency>=.5);
-  supported.sort((a,b)=>Math.abs(a.sim.winFrequency-propLines.TARGET)-Math.abs(b.sim.winFrequency-propLines.TARGET)||b.history.line-a.history.line);
+  const supported=historical.filter(x=>(row.side==='under'?x.line>=target.line:x.line<=target.line)&&x.frequency>=.5).map(x=>({history:x,sim:propLines.evaluateSide(row.samples,x.line,row.side)})).filter(x=>x.sim.available&&x.sim.winFrequency>=.5);
+  supported.sort((a,b)=>Math.abs(a.sim.winFrequency-propLines.TARGET)-Math.abs(b.sim.winFrequency-propLines.TARGET)||(row.side==='under'?a.history.line-b.history.line:b.history.line-a.history.line));
   if(!supported.length)return null;
   const best=supported[0];
   chosen={...best.history,reason:'Conventional alternate supported by both role history and independent simulated outcomes; book availability unverified.',simulationFrequency:best.sim.winFrequency,simulationSampleCount:best.sim.count,originalHistoryLine:target.line};
@@ -78,19 +78,20 @@ function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.leng
  const lineConfidence=Math.round(clamp(probability*100,0,100));
  const score=matchupQuality; // Matchup-only research rank: never use odds, value, or chosen line.
  const settlement=override===undefined?null:propLines.evaluateSide(row.samples,line,row.side);if(settlement&&!settlement.available)return null;
- const exact=override===undefined?chosen:{...settlement,market:canonical(row.market),line,milestone:Number.isInteger(line+.5)?line+.5:null,frequency:probability,sampleCount:row.samples.length,sampleKind:'simulation_outcomes',policy:'manual-exact-over-v1',settlement:row.side==='under'?'strict_under':'strict_over',side:row.side,offered:false,calibrated:false};
+ const exact=override===undefined?chosen:{...settlement,market:canonical(row.market),line,milestone:Number.isInteger(line+.5)?line+.5:null,frequency:probability,sampleCount:row.samples.length,sampleKind:'simulation_outcomes',policy:row.side==='under'?'manual-exact-under-v1':'manual-exact-over-v1',settlement:row.side==='under'?'strict_under':'strict_over',side:row.side,offered:false,calibrated:false};
  const pushFrequency=row.samples.reduce((n,x)=>n+Number(x===line),0)/row.samples.length;
- const riskEvidence={overFrequency:probability,pushFrequency,lossFrequency:Math.max(0,1-probability-pushFrequency),nonWinFrequency:1-probability,medianMargin:Number.isFinite(row.median)?row.median-line:null,lowerTailMargin:Number.isFinite(row.distribution?.p10)?row.distribution.p10-line:null,minutesCV:row.volumeEvidence?.minutesCV??null,reviewReasons:row.reviewReasons||[],pricingVerified:false};
+ const riskEvidence={overFrequency:probability,pushFrequency,lossFrequency:Math.max(0,1-probability-pushFrequency),nonWinFrequency:1-probability,medianMargin:Number.isFinite(row.median)?(row.side==='under'?line-row.median:row.median-line):null,lowerTailMargin:row.side==='under'?(Number.isFinite(row.distribution?.p90)?line-row.distribution.p90:null):(Number.isFinite(row.distribution?.p10)?row.distribution.p10-line:null),minutesCV:row.volumeEvidence?.minutesCV??null,reviewReasons:row.reviewReasons||[],pricingVerified:false};
  // Descriptive risk flags are not calibrated trap predictions or rating bonuses.
  const trapFlags=[];
  const belowReference=Number.isFinite(target?.line)&&line<target.line;
- if(belowReference)trapFlags.push({code:'LOWER_THAN_RESEARCH_LINE',detail:'Selected line is below the independently selected research line; higher frequency alone does not establish value.'});
+ const easierReference=Number.isFinite(target?.line)&&(row.side==='under'?line>target.line:belowReference);
+ if(easierReference)trapFlags.push({code:row.side==='under'?'HIGHER_THAN_RESEARCH_LINE':'LOWER_THAN_RESEARCH_LINE',detail:'Selected line is easier than the independently selected research line; higher frequency alone does not establish value.'});
  if(Number.isFinite(riskEvidence.lowerTailMargin)&&riskEvidence.lowerTailMargin<=0)trapFlags.push({code:'DOWNSIDE_EXPOSURE',detail:'The simulated 10th percentile does not clear this line.'});
  if(Number.isFinite(riskEvidence.minutesCV)&&riskEvidence.minutesCV>=.20)trapFlags.push({code:'VARIABLE_MINUTES',detail:'Recent minutes standard deviation is at least 20% of the mean.'});
  if(row.roleEvidence&&Number.isFinite(row.roleEvidence.minutesHigh)&&Number.isFinite(row.roleEvidence.minutesLow)&&row.roleEvidence.minutesHigh-row.roleEvidence.minutesLow>=4)trapFlags.push({code:'ROLE_RANGE',detail:'Supported rotation scenarios span at least four minutes.'});
- if(belowReference&&probability>=.8)trapFlags.push({code:'HIGH_FREQUENCY_UNPRICED',detail:'Lower alternate has high simulated frequency, but its actual price and edge remain unknown.'});
- const trapEvidence={flags:trapFlags,referenceLine:Number.isFinite(target?.line)?target.line:null,belowReference,pricingStatus:'UNPRICED',calibrated:false};
- const overCase=[row.reason, 'Simulated strict-over frequency: '+(100*probability).toFixed(1)+'%.'].filter(Boolean);
+ if(easierReference&&probability>=.8)trapFlags.push({code:'HIGH_FREQUENCY_UNPRICED',detail:'Easier alternate has high simulated frequency, but its actual price and edge remain unknown.'});
+ const trapEvidence={flags:trapFlags,referenceLine:Number.isFinite(target?.line)?target.line:null,belowReference,easierReference,pricingStatus:'UNPRICED',calibrated:false};
+ const overCase=[row.reason, 'Simulated strict-'+row.side+' frequency: '+(100*probability).toFixed(1)+'%.'].filter(Boolean);
  const split=row.teammateSplit;
  if(split)overCase.push('Projection conditions opportunity rates on '+split.name+' being '+split.state+' ('+split.presentGames+' observed present / '+split.absentGames+' absent games in comparable roles); historical split is blended with the baseline, not assumed to be causal.');
  const underRisks=['Simulated loss frequency: '+(100*riskEvidence.lossFrequency).toFixed(1)+'%.'];
@@ -114,7 +115,7 @@ function build(rows,options={}){
   if(!competitive||competitive.line<propLines.minimum(original.market)-.5)return {...original,primaryLineKind:'alternate_only'};
   const primary=candidate(raw,excluded,{[raw.key]:competitive.line});
   if(!primary)return {...original,primaryLineKind:'alternate_only'};
-  return {...primary,primaryLineKind:'competitive',linePolicy:competitive.policy,selectedLineEvidence:{...competitive,available:true,offered:false},saferAlternate:original.line<primary.line&&original.probability>primary.probability?{line:original.line,frequency:original.probability}:null};
+  return {...primary,primaryLineKind:'competitive',linePolicy:competitive.policy,selectedLineEvidence:{...competitive,available:true,offered:false},saferAlternate:(original.side==='under'?original.line>primary.line:original.line<primary.line)&&original.probability>primary.probability?{line:original.line,frequency:original.probability}:null};
  }).filter(r=>r&&r.score>=minScore).sort(rank);
  // A conservative milestone is not a competitive primary recommendation.
  // Keep it visible for explicit research; never silently promote it.
