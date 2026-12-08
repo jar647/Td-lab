@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "method": "logistic-game-balanced-v1",
-  "generatedAt": "2026-12-08T14:20:10.486Z",
+  "generatedAt": "2026-12-08T15:11:15.251Z",
   "mode": "SHADOW_ONLY",
   "automaticPromotion": false,
   "thresholds": {
@@ -17,13 +17,13 @@
   },
   "inventory": {
     "public": 4430,
-    "candidates": 1553,
+    "candidates": 1878,
     "invalid": 0,
     "unsupported": 1617,
-    "held": 776,
+    "held": 934,
     "duplicate": 0
   },
-  "usableRows": 3590,
+  "usableRows": 3757,
   "groups": [
     {
       "key": "[\"NFL\",\"public\",\"Game analyst (top 3/default ticket)\",\"nfl-analyst-2f3343b893f3\",\"receptions\",\"at_least\",null]",
@@ -10479,6 +10479,1254 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-d9dab51ccf12\",\"points_rebounds\",\"over\",1000]",
+      "tracked": 1,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"points\",\"at_least\",1000]",
+      "tracked": 8,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"points\",\"under\",1000]",
+      "tracked": 2,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"rebounds\",\"over\",1000]",
+      "tracked": 3,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"rebounds\",\"under\",1000]",
+      "tracked": 2,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"assists\",\"at_least\",1000]",
+      "tracked": 9,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"assists\",\"over\",1000]",
+      "tracked": 2,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"assists\",\"under\",1000]",
+      "tracked": 8,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"threes\",\"over\",1000]",
+      "tracked": 10,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"steals\",\"over\",1000]",
+      "tracked": 10,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"stocks\",\"over\",1000]",
+      "tracked": 13,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"points_rebounds\",\"at_least\",1000]",
+      "tracked": 9,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"points_rebounds\",\"under\",1000]",
+      "tracked": 3,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"points_assists\",\"at_least\",1000]",
+      "tracked": 9,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"points_assists\",\"under\",1000]",
+      "tracked": 2,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"rebounds_assists\",\"at_least\",1000]",
+      "tracked": 9,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"rebounds_assists\",\"under\",1000]",
+      "tracked": 6,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"pra\",\"at_least\",1000]",
+      "tracked": 9,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"pra\",\"under\",1000]",
+      "tracked": 3,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"rebounds\",\"at_least\",1000]",
+      "tracked": 8,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"points\",\"over\",1000]",
+      "tracked": 5,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"steals\",\"under\",1000]",
+      "tracked": 5,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"stocks\",\"under\",1000]",
+      "tracked": 2,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"points_rebounds\",\"over\",1000]",
+      "tracked": 4,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"points_assists\",\"over\",1000]",
+      "tracked": 5,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"rebounds_assists\",\"over\",1000]",
+      "tracked": 5,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"pra\",\"over\",1000]",
+      "tracked": 4,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"points_assists\",\"over\",1000]",
+      "tracked": 1,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"blocks\",\"over\",1000]",
+      "tracked": 3,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"points\",\"over\",1000]",
+      "tracked": 3,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"assists\",\"over\",1000]",
+      "tracked": 3,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"threes\",\"under\",1000]",
+      "tracked": 1,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"rebounds\",\"over\",1000]",
       "tracked": 1,
       "training": {
         "rows": 0,
