@@ -25,6 +25,7 @@ def main():
                 h,a=predict(model,r.home_team,r.away_team,neutral=name!="control" and str(r.location).lower()=="neutral")
                 rows[name].append(dict(game_id=r.game_id,season=int(season),week=int(week),margin_error=h-a-r.home_score+r.away_score,total_error=h+a-r.home_score-r.away_score,home_error=h-r.home_score,away_error=a-r.away_score,market_margin_error=b.market_margin_error,market_total_error=b.market_total_error))
     frames={k:pd.DataFrame(v).set_index("game_id") for k,v in rows.items()}
+    frames["qb_and_venue"].reset_index().to_parquet(out/"nfl_qb_forecasts.parquet",index=False)
     def paired(a,b):
         results={}
         for metric in ("margin_error","total_error"):
