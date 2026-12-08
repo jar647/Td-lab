@@ -45,8 +45,9 @@ const page=require('node:fs').readFileSync('nba.html','utf8');
 assert.doesNotMatch(page,/data-nba-market="(?:steals|blocks|stocks|threes)"/);
 
 assert.equal(parlay.evaluateResearch([row('points',80)],{now}).available,true);
-const underTicket=row('points',80,'under');underTicket.selectedLineEvidence={available:true,side:'under',line:underTicket.line};
+const underTicket=row('points',80,'under');underTicket.matchupRating={...underTicket.matchupRating,method:'matchup_first_under_v1'};underTicket.selectedLineEvidence={available:true,side:'under',line:underTicket.line};
 assert.equal(parlay.evaluateResearch([underTicket],{now}).available,true,'Real UNDER evidence must be present for the correlated ticket');
+assert.equal(parlay.evaluateResearch([{...underTicket,matchupRating:{score:80,side:'under'}}],{now}).available,false,'A direction label alone is not an independent rating');
 assert.equal(parlay.evaluateResearch([row('threes',79.99)],{now}).available,false);
 assert.equal(parlay.evaluateResearch([row('threes',80)],{now}).available,false);
 const draft=parlay.generate([{...row('points',85),samples:Array.from({length:1000},(_,i)=>i<600?20:0)},underTicket],{mode:'sgp',gameId:'g',count:2,now});
@@ -67,4 +68,4 @@ assert.equal(captured.ledger.picks[0].revisions.length,1,'Later model updates ar
 const under={...over,market:'stocks',side:'under',line:2.5,label:'Player UNDER 2.5 stocks',score:80,playerId:'another'};
 assert.equal(ledger.capture(original,[under],now+1000).added,1,'Track the exact recommended UNDER for defensive stocks');
 assert.equal(require('./nfl_goal1').MIN_SCORE,60,'NFL requirements must not change');
-console.log('NBA seven selectable stat markets, 80/100 OVER recommendations, frozen lines and unchanged NFL 60 PASS');
+console.log('NBA seven selectable stat markets, 80/100 directional recommendations, frozen lines and unchanged NFL 60 PASS');
