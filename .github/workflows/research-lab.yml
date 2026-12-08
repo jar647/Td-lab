@@ -40,6 +40,19 @@ jobs:
         run: python -m research_lab.nfl_paired_uncertainty
       - if: matrix.sport == 'nfl-player'
         run: python -m research_lab.nfl_prop_calibration
+      - if: matrix.sport == 'nfl-player'
+        env:
+          NFL_REPLAY_SAMPLE: validation
+        run: |
+          cp research_lab/local/nfl_player_replay.json /tmp/nfl_player_replay_original.json
+          cp research_lab/local/nfl_player_replay_inputs.json /tmp/nfl_player_replay_inputs_original.json
+          python -m research_lab.nfl_player_adapter
+          node research_lab/nfl_player_replay.js
+          mv research_lab/local/nfl_player_replay.json research_lab/local/nfl_player_replay_validation.json
+          mv research_lab/local/nfl_player_replay_inputs.json research_lab/local/nfl_player_replay_inputs_validation.json
+          cp /tmp/nfl_player_replay_original.json research_lab/local/nfl_player_replay.json
+          cp /tmp/nfl_player_replay_inputs_original.json research_lab/local/nfl_player_replay_inputs.json
+          python -m research_lab.nfl_prop_calibration --validation
       - if: matrix.sport == 'nba' || matrix.sport == 'nba-box' || matrix.sport == 'nba-validation'
         run: python -m research_lab.ingest_nba_archive
       - if: matrix.sport == 'nfl' || matrix.sport == 'nba'
