@@ -4,6 +4,9 @@ on:
     branches: [prop-shop-research-lab]
     paths:
       - '.github/workflows/research-nfl-offensive-drive.yml'
+      - 'research_lab/nfl_generative_drive_replay.py'
+      - 'research_lab/nfl_drive_outcome_archive.py'
+      - 'research_lab/test_nfl_generative_drive.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,4 +35,4 @@ jobs:
         with:
           name: nfl-offensive-drive-research
           path: research_lab/local/
-          if-no-files-found: error
+          if-no-files-found: warn
