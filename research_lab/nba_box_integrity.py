@@ -43,8 +43,9 @@ def main():
     unknown=p[~dnp.isin(["true","1","false","0"])].groupby(KEY).size().rename("unknown_dnp")
     ps=numeric(active,SHOOT+["points","offensive_rebounds","defensive_rebounds","assists","rebounds","turnovers"])
     # Only explicitly all-zero nonstarters with source placeholder minutes can be excluded as nonparticipants.
-    zero_placeholder=active.minutes.astype(str).str.strip().eq("--")&active.starter.astype(str).str.lower().isin(["false","0"])&ps.eq(0).all(axis=1)
+    zero_placeholder=(active.minutes.isna()|active.minutes.astype(str).str.strip().eq("--"))&active.starter.astype(str).str.lower().isin(["false","0"])&ps.eq(0).all(axis=1)
     print("ZERO_STAT_PLACEHOLDER_COUNT:",int(zero_placeholder.sum()),flush=True)
+    # Unresolved nonparticipants are omitted only from numeric aggregation; both teams must still reconcile.
     active=active.loc[~zero_placeholder].copy();ps=ps.loc[active.index]
     active["player_valid"]=shooting(ps[SHOOT])&ps.notna().all(axis=1)&(ps>=0).all(axis=1)&active.parsed_minutes.between(0,75)&(ps%1==0).all(axis=1)&(ps.rebounds==ps.offensive_rebounds+ps.defensive_rebounds)&(2*ps.field_goals_made+ps.three_point_field_goals_made+ps.free_throws_made==ps.points)
     print("INVALID_PLAYER_SAMPLES:",active.loc[~active.player_valid,["game_id","team_id","athlete_id","minutes","starter","did_not_play"]+list(ps.columns)].head(25).to_json(orient="records"),flush=True)
