@@ -20,8 +20,11 @@ def scores(draws,actual,tie,rng):
     h,a=draws.T
     margin=h-a;total=h+a
     assert np.all((total-margin)%2==0)
+    actual=np.asarray(actual,dtype=float)
+    if actual.shape!=(2,) or not np.isfinite(actual).all() or (actual<0).any() or (actual!=np.floor(actual)).any():raise ValueError("Invalid observed final score")
+    actual=actual.astype(int)
     am=actual[0]-actual[1];at=actual.sum()
-    outcome=np.sign(am)+1
+    outcome=int(np.sign(am))+1
     p=np.array([w[margin<0].sum(),w[margin==0].sum(),w[margin>0].sum()])
     brier=float(np.sum((p-np.eye(3)[outcome])**2))
     logloss=float(-np.log(max(1e-6,p[outcome])))
