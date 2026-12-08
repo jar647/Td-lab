@@ -1,0 +1,59 @@
+"""Synthetic scoring fixtures: fail closed on invalid drive or score accounting."""
+import unittest
+import numpy as np
+import pandas as pd
+from research_lab.nfl_drive_outcome_archive import reconstruct, OUTCOMES
+from research_lab.nfl_generative_drive_replay import simulate, team_rates
+
+class DriveTests(unittest.TestCase):
+    def fixture(self):
+        rows=[]
+        def play(team,drive,kind,**fields):
+            rows.append(dict(play_id=len(rows)+1,posteam=team,defteam="A" if team=="H" else "H",fixed_drive=drive,play_type=kind,touchdown=0,td_team=None,field_goal_result=None,extra_point_result=None,two_point_conv_result=None,safety=0,defensive_two_point_conv=0)|fields)
+        play("H",1,"run",touchdown=1,td_team="H")
+        play("H",1,"extra_point",extra_point_result="good")
+        play("A",2,"pass")
+        play("A",2,"field_goal",field_goal_result="made")
+        play("H",3,"pass")
+        play("A",4,"pass",touchdown=1,td_team="H")
+        play("H",4,"extra_point",extra_point_result="good")
+        play("H",5,"run")
+        play("A",6,"pass")
+        play("A",6,"no_play",touchdown=1,td_team="A")
+        return pd.DataFrame(rows)
+    def test_drive_ledger(self):
+        result=reconstruct(self.fixture(),"H","A",{"H":14,"A":3})
+        self.assertEqual(result["H"]["n7"],1)
+        self.assertEqual(result["H"]["n0"],2)
+        self.assertEqual(result["H"]["nonoffensive_points"],7)
+        self.assertEqual(result["A"]["n3"],1)
+        self.assertEqual(result["A"]["n0"],2)
+        for t in ("H","A"):
+            self.assertEqual(sum(result[t]["n"+str(v)] for v in OUTCOMES),result[t]["drives"])
+    def test_invalid_score_rejected(self):
+        with self.assertRaises(ValueError):
+            reconstruct(self.fixture(),"H","A",{"H":13,"A":3})
+    def test_missing_touchdown_rejected(self):
+        f=self.fixture()
+        f.loc[0,"touchdown"]=0
+        with self.assertRaises(ValueError):
+            reconstruct(f,"H","A",{"H":14,"A":3})
+    def test_safety_reconciliation(self):
+        f=self.fixture()
+        f.loc[8,"safety"]=1
+        result=reconstruct(f,"H","A",{"H":16,"A":3})
+        self.assertEqual(result["H"]["nonoffensive_points"],9)
+    def test_shared_score_trials(self):
+        # Deterministic fixture: every drive scores a field goal.
+        p=pd.DataFrame([{"team":t,"opp":o,"drives":d,"w":1.0,"n0":0,"n3":d,"n6":0,"n7":0,"n8":0} for t,o,d in [("H","A",10),("A","H",10)]])
+        paired=pd.DataFrame({"w":[1.0],"home_drives":[10],"away_drives":[10],"home_non":[7],"away_non":[0]})
+        result=simulate(p,paired,"H","A",1000,647)
+        self.assertTrue(np.all(result==[37,30]))
+        self.assertTrue(np.array_equal(result,simulate(p,paired,"H","A",1000,647)))
+        self.assertTrue(np.all(result.sum(axis=1)==67))
+        self.assertTrue(np.all(result[:,0]-result[:,1]==7))
+    def test_invalid_count_rejected(self):
+        with self.assertRaises(ValueError):
+            simulate(None,None,"H","A",999,647)
+
+if __name__=="__main__":unittest.main()
