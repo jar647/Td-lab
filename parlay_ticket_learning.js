@@ -32,13 +32,13 @@ function ticketModule(){
    const samples=[];
    for(const c of cs){
     const playerId=String(c.p?.player_id??''),matches=sim.playerOutcomes.filter(r=>String(r.id)===playerId&&r.market===c.market&&r.outcomeSetId===sim.outcomeSetId);
-    if(c.side!=='at_least'||!Number.isInteger(c.line)||matches.length!==1||!Array.isArray(matches[0].values)||matches[0].values.length!==count||matches[0].values.some(x=>!finite(x)))return null;
-    const values=matches[0].values,rate=values.reduce((n,v)=>n+Number(v>=c.line),0)/count;
+    if(!['at_least','under'].includes(c.side)||!(c.side==='under'?Number.isInteger(c.line*2):Number.isInteger(c.line))||matches.length!==1||!Array.isArray(matches[0].values)||matches[0].values.length!==count||matches[0].values.some(x=>!finite(x)))return null;
+    const values=matches[0].values,rate=values.reduce((n,v)=>n+Number(c.side==='under'?Math.floor(v)<c.line:v>=c.line),0)/count;
     if(!prob(c.scenarioRate)||Math.abs(rate-c.scenarioRate)>.000051)return null; // identical seed/model/line required
-    samples.push({values,line:c.line});
+    samples.push({values,line:c.line,side:c.side});
     legs.push({gameId,playerId,player:c.p.player,team:c.p.team,market:c.market,side:c.side,line:c.line,score:c.researchScore,probability:rate,startsAt:c.fixture.kickoff_at,outcomeSetId:sim.outcomeSetId});
    }
-   let wins=0;for(let i=0;i<count;i++)if(samples.every(s=>s.values[i]>=s.line))wins++;
+   let wins=0;for(let i=0;i<count;i++)if(samples.every(s=>s.side==='under'?Math.floor(s.values[i])<s.line:s.values[i]>=s.line))wins++;
    groups.push({gameId,legs:cs.length,count,allWinCount:wins,outcomeSetId:sim.outcomeSetId});
   }
   return freeze({sport:'NFL',mode,scope,version,legs,groups,weights:draft.weights||null,now});

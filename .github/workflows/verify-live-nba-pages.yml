@@ -76,7 +76,7 @@ jobs:
           set -euo pipefail
           node test_nba_book_compare.js
           node test_nba_smart_slip_joint.js
-          node -e 'const p=require("./nba_prop_lines.js"); if(!p.recommendationAllowed("points","over")||p.recommendationAllowed("points","under")||p.recommendationAllowed("threes","over")||!p.qualifiesScore(80,"points","over")||p.qualifiesScore(79,"points","over"))process.exit(1)'
+          node -e 'const p=require("./nba_prop_lines.js"); if(!p.recommendationAllowed("points","over")||!p.recommendationAllowed("points","under")||p.recommendationSupported({market:"points",side:"under",score:100})||p.recommendationAllowed("threes","over")||!p.qualifiesScore(80,"points","over")||p.qualifiesScore(79,"points","over"))process.exit(1)'
       - name: Verify actual public assets match current release
         if: github.event_name != 'pull_request'
         shell: bash

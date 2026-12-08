@@ -48,7 +48,7 @@
    typeof c.name!=='string'||!c.name.trim()||!['over','under'].includes(c.side)||c.eligible!==true||c.reviewRequired||c.parlayEligible===false||
    !finite(c.score)||c.score<lines.minimumScore(c.market,c.side)||c.score>100||!finite(c.line)||c.line<.5||c.line>400||
    c.matchupRating?.score!==undefined&&c.matchupRating.score!==c.score||
-   c.side==='under'&&(c.matchupRating?.side!=='under'||c.selectedLineEvidence?.side!=='under'))return reject('Unsupported selection, matchup rating, or line.');
+   c.side==='under'&&!lines.underEvidence(c))return reject('Unsupported selection, matchup rating, or line.');
   if(g.status!=='STATUS_SCHEDULED'||typeof g.home!=='string'||!g.home.trim()||typeof g.away!=='string'||!g.away.trim()||g.home===g.away||
    ![g.home,g.away].includes(c.team)||c.opponent!==undefined&&c.opponent!==(c.team===g.home?g.away:g.home))return reject('Fixture or team identity could not be verified.');
   const tip=time(g.date);if(!Number.isFinite(tip)||tip<=now||tip-now>7*86400000)return reject('Fixture is outside the upcoming window.');
@@ -188,8 +188,18 @@
   if(!finite(now)||!Array.isArray(candidates)||typeof lines?.evaluate!=='function')return fail('Current supported NBA outcomes are unavailable.');
   const exclusions=new Map(),prepared=[];
   const exclude=(c,reason)=>exclusions.set(String(c?.key||''),{key:String(c?.key||''),name:String(c?.name||'Player'),market:String(c?.market||''),score:finite(c?.score)?c.score:null,reason});
-  for(const c of candidates){
-   if(!lines.recommendationAllowed(c?.market,c?.side)){exclude(c,'Only active OVER player-prop markets are eligible.');continue;}
+  for(const raw of candidates){
+   let c=raw;
+   // An UNDER alternate may be easier than the intended draft band. Choose
+   // a competitive strict line from the same draws, never change its rating.
+   if(lines.underEvidence(c)){
+    const exact=lines.evaluateSide(c.samples,c.line,c.side);
+    if(exact.available&&exact.winFrequency>MAX_DRAFT_FREQUENCY){
+     const target=lines.competitive(c);
+     if(target&&target.line>=lines.minimum(c.market)-.5)c={...c,line:target.line,probability:target.frequency,linePolicy:target.policy,selectedLineEvidence:{...target,available:true,offered:false}};
+    }
+   }
+   if(!lines.recommendationAllowed(c?.market,c?.side)){exclude(c,'Only active player-prop markets and supported directions are eligible.');continue;}
    const p=prepare(c,now,reason=>exclude(c,reason));
    if(p)prepared.push(p);
   }
@@ -266,7 +276,7 @@
    }
   }
   const explanations=[...exclusions.values()].sort((a,b)=>(b.score??-1)-(a.score??-1)||a.key.localeCompare(b.key));
-  if(!best)return {...fail('No compatible qualifying OVER props are available.'),exclusions:explanations};
+  if(!best)return {...fail('No compatible qualifying player props are available.'),exclusions:explanations};
   const legs=describe(best.combo,best.result),shortfall=requested-legs.length;
   if(shortfall){return {...empty('Only '+legs.length+' compatible qualified '+(legs.length===1?'leg is':'legs are')+' available; no filler was added and no complete-ticket percentage is supplied.',{requested,legs,mode,gameId:selectedGame}),
    exclusions:explanations,objective:best.objective,

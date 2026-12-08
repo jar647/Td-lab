@@ -62,7 +62,7 @@
    let html='<strong>'+(allEntered?'Exact book lines':'Unverified research targets')+' · all legs win: '+percent(rates.jointFrequency)+' simulated</strong>'+
     '<p class="muted">'+(rates.independentGames?'Separate games are assumed independent. Any same-game outcomes are counted together.':'The legs are counted together in the same simulated games; individual hit rates are not multiplied.')+' Uncalibrated model frequency, not a verified win probability.</p>';
    if(allEntered&&Number(rates.pushFrequency)>0)html+='<p class="muted">No losing leg with at least one push: '+percent(rates.pushFrequency)+'. The book’s reduced-ticket and void rules determine settlement.</p>';
-   if(!allEntered)return html+'<p>Enter each exact OVER line your book offers before reviewing its full-ticket payout. Default alternate lines are unverified book offerings.</p>';
+   if(!allEntered)return html+'<p>Enter each exact OVER or UNDER line your book offers before reviewing its full-ticket payout. Default alternate lines are unverified book offerings.</p>';
    html+='<p class="muted">These exact lines are evaluated for the selected players. Editing a line does not rerank the board.</p>';
    const raw=String(combinedOdds).trim(),price=raw?pricing.quote(raw):null;
    if(raw&&!price)return html+'<p>Enter valid combined American odds, such as +500.</p>';
@@ -89,7 +89,7 @@
    if(destroyed)return;
    const fixtures=games(),exact=evaluation();
    if(!fixtures.some(g=>g.id===game))game=fixtures[0]?.id||'';
-   host.innerHTML='<p class="muted">Build an OVER research ticket from supported 80/100+ NBA matchups. Individual simulated hit frequency must be 50–60%. Ranking weighs joint simulation, matchup quality, role stability, consistency and data coverage.</p>'+
+   host.innerHTML='<p class="muted">Build an OVER/UNDER research ticket from supported 80/100+ NBA matchups. Individual simulated hit frequency must be 50–60%. Ranking weighs joint simulation, matchup quality, role stability, consistency and data coverage.</p>'+
     '<div class="grid"><label>Legs<select data-nba-parlay-count aria-label="NBA parlay leg count">'+[2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+' legs</option>').join('')+'</select></label>'+
     '<label>Ticket type<select data-nba-parlay-mode aria-label="NBA parlay ticket type"><option value="cross_game"'+(mode==='cross_game'?' selected':'')+'>Different games</option><option value="multi_game"'+(mode==='multi_game'?' selected':'')+'>Mix legs across games</option><option value="sgp"'+(mode==='sgp'?' selected':'')+'>Same game</option></select></label></div>'+
     (mode==='sgp'?'<label>Matchup<select data-nba-parlay-game aria-label="NBA parlay matchup">'+(fixtures.length?fixtures.map(g=>'<option value="'+esc(g.id)+'"'+(g.id===game?' selected':'')+'>'+esc(g.label)+'</option>').join(''):'<option value="">Load current matchups with Generate</option>')+'</select></label>':'')+
@@ -185,7 +185,7 @@
   function setGame(value){return configure(()=>{game=String(value||'')})}
   async function add(){
    if(destroyed||pending)return false;
-   if(draft.length!==count||!checkedLegs()||!complete(evaluation())){message='Enter every actual book OVER line for a complete current draft before saving.';update();return false}
+   if(draft.length!==count||!checkedLegs()||!complete(evaluation())){message='Enter every actual book line for a complete current draft before saving.';update();return false}
    if(draft.some(c=>String(quote(c).odds).trim()&&!pricing.quote(quote(c).odds))||String(combinedOdds).trim()&&!pricing.quote(combinedOdds)){message='Check the entered American odds before saving.';update();return false}
    const id=++operation,edit=edits,previousSignature=signature;pending=true;update();
    try{

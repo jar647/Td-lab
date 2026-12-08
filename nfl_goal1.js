@@ -69,6 +69,28 @@ function matchupRating(r,category,context={}){
  const label=score>=80&&defense>=.6?'🔥 PRIME MATCHUP':score>=70&&defense>=.45?'STRONG MATCHUP':score>=MIN_SCORE?'LEAN':'LOW PRIORITY';
  return {score,version:MATCHUP_SCORE_VERSION,trendRatio,defense,offense:ability,opponentScore:Math.round(100*defense),performanceScore:Math.round(100*ability),points,weights:MATCHUP_WEIGHTS,rankBasis:fullRank?'full league positional rank + supported opponent adjustment':'limited defensive evidence; no full league rank',defensiveRank:fullRank?rank.rank:null,rankSampleGames:fullRank?rank.games:null,opponentRatio:adjusted===null?null:ratio,contextEvidence:{scoreSupported,margin,weatherApplied:!!weather,injuryPenalty},label};
 }
+// UNDER research uses the player's own established role, not a low absolute
+// production total or an inverted OVER score. Injury uncertainty is not upside.
+function underMatchupRating(r,category,context={}){
+ const cfg=SPECS[category],over=matchupRating(r,category,context);
+ if(!cfg||!over||over.defensiveRank===null||over.defensiveRank>16||over.rankSampleGames<3||over.opponentRatio===null||over.opponentRatio>=1||!over.contextEvidence.scoreSupported)return null;
+ const status=[r.availability,r.injuryReportStatus,r.injuryPracticeStatus].join(' ').toUpperCase();
+ if(String(r.availability).toUpperCase()!=='ROSTER_ACTIVE'||/OUT|DOUBTFUL|QUESTIONABLE|INACTIVE|SUSPENDED|DNP|LIMITED/.test(status))return null;
+ const recentKey={PTD:'recent3PassTDs',PASS:'recent3PassYards',RUSH:'recent3RushYards',RUSHREC:'recent3RushRecYards',REC:'recent3RecYards',CATCH:'recent3Receptions'}[category];
+ const base=finite(r[cfg.player]),recent=finite(r[recentKey]),usageRatio=over.trendRatio;
+ if(base===null||base<=0||recent===null||recent<0||!Number.isFinite(usageRatio)||usageRatio<=0||!Number.isFinite(Number(r.seasonGamesPlayed??r.games))||Number(r.seasonGamesPlayed??r.games)<3)return null;
+ const efficiencyRatio=(recent/base)/usageRatio;
+ const fit=(v,scale)=>bounded(.5+(1-v)/scale);
+ const passing=['PASS','PTD','REC','CATCH'].includes(category);
+ const margin=over.contextEvidence.margin;
+ const script=Math.max(-.25,Math.min(.25,(passing?margin:category==='RUSH'?-margin:0)/40));
+ const weather=(typeof module==='object'&&module.exports?require('./nfl_prop_weather.js'):root.PropShopNFLPropWeather)?.effects(context.fixture,context.now??Date.now());
+ const weatherFit=weather?(passing?Math.max(0,1-weather.receivingYardsFactor)*1.5:Math.max(0,1-weather.rushingYardsFactor)):0;
+ const defense=1-over.defense,ability=fit(efficiencyRatio,.5),workload=fit(usageRatio,.5),contextFit=bounded(.5+script+weatherFit);
+ const points={defense:35*defense,ability:30*ability,workload:20*workload,context:15*contextFit};
+ const score=Math.round(Object.values(points).reduce((x,y)=>x+y,0));
+ return {...over,side:'under',score,version:'nfl-matchup-under-v1',defense,offense:ability,opponentScore:Math.round(100*defense),performanceScore:Math.round(100*ability),points,rankBasis:'Verified league positional rank and opponent suppression; own role and efficiency',label:score>=80?'PRIME UNDER MATCHUP':score>=70?'STRONG UNDER MATCHUP':score>=MIN_SCORE?'UNDER LEAN':'LOW PRIORITY'};
+}
 function propProjection(record,category){
  const cfg=SPECS[category];
  if(!cfg||!record||record.playerAppearancesVerified!==true)return null;
@@ -232,7 +254,7 @@ function gameMarketDraft(type,side,line,odds,game){
  return {ok:true,leg:{type:kind,side:direction,line:kind==='ML'?null:numeric,odds:String(odds||'').trim(),
   name,team,source:'USER_ENTERED_NOT_MODELED'}};
 }
-const api={MIN_ALT,LABEL,MIN_SCORE,SPECS,MATCHUP_SCORE_VERSION,MATCHUP_WEIGHTS,propProjection,matchupRating,matchupScore,qualifies,eligibleCandidate,rankPlayers,buildTicket,alternatives,applyAlternative,script,americanDecimal,singlePrice,priceReview,gameMarketDraft,marketId,identity};
+const api={MIN_ALT,LABEL,MIN_SCORE,SPECS,MATCHUP_SCORE_VERSION,MATCHUP_WEIGHTS,propProjection,matchupRating,underMatchupRating,matchupScore,qualifies,eligibleCandidate,rankPlayers,buildTicket,alternatives,applyAlternative,script,americanDecimal,singlePrice,priceReview,gameMarketDraft,marketId,identity};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.PropVaultGoal1=api;
 })(typeof self!=='undefined'?self:typeof globalThis!=='undefined'?globalThis:this);

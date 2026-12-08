@@ -11,3 +11,13 @@ assert.equal(settled.rows[0].outcome.status,'win');const report=api.summarize(se
 assert.equal(api.capture(fixture,[c],{...sim,count:100000},[],'v',now,()=>true).rows[0].issuedBoard,null);
 assert.notEqual(api.capture(fixture,[c],{...sim,count:100000},[],'v',now,()=>true).rows[0].id,r.rows[0].id);
 console.log('NFL candidate capture and official grading tests passed');
+
+const u={...c,side:'under',line:3.5,scenarioRate:.6};
+const us={...sim,settlements:[{id:'p',market:'receptions',count:10000,bins:[[2,6000],[8,4000]]}]};
+const ur=api.capture(fixture,[u],us,[{...picks[0],side:'under',line:3.5}],'v',now,()=>true);
+assert.equal(ur.rows.length,1);assert.equal(ur.rows[0].side,'under');assert.equal(ur.rows[0].line,3.5);assert.equal(ur.rows[0].probability,.6);assert.equal(ur.rows[0].issuedBoard,'Game top plays');
+assert.equal(api.capture(fixture,[u],sim,[],'v',now,()=>true).rows.length,0);
+const ustate=shared.update(null,ur.rows,{},ledger.gradeOne,now);
+const graded=shared.update(ustate,[],{nfl:{games:[{gameId:fixture.game_id,final:true,players:[{playerId:'p',team:'A',participationVerified:true,receptions:5}]}]}},ledger.gradeOne,end);
+assert.equal(graded.rows[0].outcome.status,'loss');
+assert.equal(api.summarize({rows:[...settled.rows,...graded.rows]},[],end).groups.length,2);

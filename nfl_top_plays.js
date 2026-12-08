@@ -1,9 +1,9 @@
 /* Shared NFL game-first player research. Matchup scores never use prices. */
 (function(root,factory){
  const node=typeof module==='object'&&module.exports;
- const api=factory(node?require('./nfl_goal1.js'):root.PropVaultGoal1,node?require('./nfl_player_board.js'):root.PropShopNFLBoard,node?require('./nfl_td_matchup.js'):root.PropShopNFLTD,node?require('./nfl_prop_weather.js'):root.PropShopNFLPropWeather);
+ const api=factory(node?require('./nfl_goal1.js'):root.PropVaultGoal1,node?require('./nfl_player_board.js'):root.PropShopNFLBoard,node?require('./nfl_td_matchup.js'):root.PropShopNFLTD,node?require('./nfl_prop_weather.js'):root.PropShopNFLPropWeather,node?require('./nfl_book_review.js'):root.PropShopNFLBookReview);
  if(node)module.exports=api;root.PropShopNFLTopPlays=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(goal,board,td,weather){
+})(typeof globalThis!=='undefined'?globalThis:this,function(goal,board,td,weather,book){
 'use strict';
 const categories=['ALL','PASS','RUSH','RUSHREC','REC','CATCH','TD'];
 const defs=[
@@ -95,7 +95,7 @@ function select(result,category='ALL',limit=selectionLimit(category)){
  if(!count)return [];
  const seen=new Set(),out=[];
  for(const c of (Array.isArray(result?.candidates)?result.candidates:[]).filter(c=>c&&c.p&&Number.isFinite(c.researchScore)&&Number.isFinite(c.score)).sort(order)){
-  if(!goal.qualifies(c.researchScore)||!['at_least','winner'].includes(c.side)||category!=='ALL'&&c.category!==category)continue;
+  if(!goal.qualifies(c.researchScore)||!['at_least','under','winner'].includes(c.side)||c.side==='under'&&(c.rating?.side!=='under'||c.rating?.score!==c.researchScore)||category!=='ALL'&&c.category!==category)continue;
   const id=c.p.team+'|'+identity(c.p);if(seen.has(id))continue;seen.add(id);out.push(c);if(out.length===count)break;
  }
  return out;
@@ -117,7 +117,34 @@ function alternatives(candidate,lookup){
  }
  return values.sort((a,b)=>a.line-b.line);
 }
-function build(records,fixture,simulation,options={}){
+// Opt-in research only until direction-aware cards, generator and ledger are validated.
+ function underResearch(records,fixture,simulation,options={}){
+  const reviewer=book||globalThis.PropShopNFLBookReview;
+  if(!reviewer?.settleLine||!Array.isArray(simulation?.settlements))return [];
+  const result=[];
+  for(const d of defs){
+   const rows=board.rows(d.key==='rushRecYards'?records.map(withRushRec):records,d.ratio,{game:gameKey(fixture),ratingFor:p=>goal.underMatchupRating(p,d.ratio,{fixture,now:options.now}),excluded:p=>excluded(options,p,d.ratio,'',d.key)});
+   for(const row of rows.filter(r=>r.recommendable)){
+    const p=row.record,id=identity(p),key=[fixtureId(fixture),p.team,id,d.key,'under'].join('|');
+    if(excluded(options,p,d.ratio,key,d.key)||!d.positions.includes(p.pos))continue;
+    const matching=simulation.settlements.filter(x=>x.id===id&&x.market===d.key);
+    if(matching.length!==1)continue;
+    const history=(Array.isArray(p.last5GameStats)?p.last5GameStats:[]).filter(x=>x&&x.didNotPlay!==true&&x.played!==false).map(x=>n(x?.[d.key])).filter(x=>x!==null&&x>=0);
+    if(history.length<3)continue;
+    const alternatives=d.steps.filter(x=>x>=goal.MIN_ALT[d.key]).map(x=>{
+     const line=x-.5,settled=reviewer.settleLine(matching[0],line,'under');
+     if(!settled)return null;
+     const modeledMean=matching[0].bins.reduce((sum,[value,count])=>sum+value*count,0)/settled.count;
+     return {line,hits:history.filter(v=>v<line).length,sample:history.length,scenarioRate:settled.winRate,pushRate:settled.pushRate,modeledMean};
+    }).filter(x=>x&&x.modeledMean>0&&x.scenarioRate>=.5&&x.scenarioRate<=.75);
+    const best=[...alternatives].sort((a,b)=>Math.abs(a.scenarioRate-.65)-Math.abs(b.scenarioRate-.65)||a.line-b.line)[0];
+    if(!best)continue;
+    result.push({...best,p,d,key,market:d.key,category:d.ratio,side:'under',score:row.score,researchScore:row.score,rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives,researchOnly:true,priceVerified:false,reasons:['Verified opponent suppression and player role/efficiency; simulated outcomes evaluated strictly below the research line.'],risks:['Actual sportsbook line and price not verified.']});
+   }
+  }
+  return result.sort(order);
+ }
+ function build(records,fixture,simulation,options={}){
  const empty=reason=>({ready:false,status:'pass',reason,candidates:[],topThree:[],bestSingle:null,visible:[],fixture:fixture||null});
  const now=options.now===undefined?Date.now():options.now;
  if(typeof now!=='number'||!Number.isFinite(now)||!Array.isArray(records))return empty('Player feed or current time is unavailable.');
@@ -166,10 +193,13 @@ function build(records,fixture,simulation,options={}){
  }catch{return empty('Player eligibility or exclusion evidence is unavailable.');}
  candidates.sort(order);
  const result={ready:true,status:simulationAvailable?'ok':'partial',reason:null,candidates,parlayCandidates,topThree:[],bestSingle:null,visible:[],fixture:verified};
- result.topThree=select(result);result.bestSingle=result.topThree[0]||null;
+ if(options.includeUnderResearch!==false){
+   try{const unders=underResearch(records,verified,simulation,{...options,now});result.underResearch=unders;candidates.push(...unders);parlayCandidates.push(...unders);candidates.sort(order);}catch(e){result.underResearchError=String(e?.message||e);}
+  }
+  result.topThree=select(result);result.bestSingle=result.topThree[0]||null;
  const visible=new Map();for(const category of categories)for(const c of select(result,category))visible.set(c.key,c);result.visible=[...visible.values()].sort(order);
  if(!simulationAvailable)result.reason=candidates.length?'Simulated yardage and reception lines are unavailable; independently supported anytime-TD plays remain.':'Simulations are unavailable and no supported anytime-TD play meets the 60/100 minimum.';
- else if(!candidates.length){result.status='pass';result.reason='No supported OVER or anytime-TD play meets the score, usage and availability requirements.';}
+ else if(!candidates.length){result.status='pass';result.reason='No supported OVER, UNDER or anytime-TD play meets the score, usage and availability requirements.';}
  return result;
 }
 function slate(records,fixtures,simulations,options={}){
@@ -204,7 +234,7 @@ function slate(records,fixtures,simulations,options={}){
   result.status='partial';
   result.reason='Player simulations are pending or unavailable for '+(result.games.length-available)+' of '+result.games.length+' games'+(result.candidates.length?'; showing supported research from available inputs.':'.');
  }else if(result.candidates.length){result.status='ok';result.reason=null}
- else result.reason='No supported OVER or anytime-TD play meets the score, usage and availability requirements.';
+ else result.reason='No supported OVER, UNDER or anytime-TD play meets the score, usage and availability requirements.';
  return result;
 }
 return {defs,choose,build,slate,select,selectionLimit,categories,mergeRecords};

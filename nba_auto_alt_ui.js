@@ -12,10 +12,10 @@
   if(!recent.length||recent.some(r=>!r||!keys.every(k=>finite(r[k])&&r[k]>=0)))return null;
   const totals=recent.map(r=>keys.reduce((sum,k)=>sum+r[k],0));
   const sorted=[...totals].sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);
-  return {hits:totals.filter(n=>n>line).length,games:totals.length,totals,mean:totals.reduce((a,b)=>a+b,0)/totals.length,median:sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2};
+  return {hits:totals.filter(n=>c.side==='under'?n<line:n>line).length,games:totals.length,totals,mean:totals.reduce((a,b)=>a+b,0)/totals.length,median:sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2};
  }
- function selectionText(c,line){return 'OVER '+line+' '+label(policy.canonical(c.market)||c.market);}
- function recentText(c,line){const r=recentClears(c,line);return r?'Recent clears '+r.hits+'/'+r.games+' at OVER '+line+' · actual results '+r.totals.join(', ')+' · Recent mean '+r.mean.toFixed(1)+' · Recent median '+r.median.toFixed(1):'Recent exact-line results unavailable';}
+ function selectionText(c,line){return String(c.side||'over').toUpperCase()+' '+line+' '+label(policy.canonical(c.market)||c.market);}
+ function recentText(c,line){const r=recentClears(c,line);return r?'Recent clears '+r.hits+'/'+r.games+' at '+String(c.side||'over').toUpperCase()+' '+line+' · actual results '+r.totals.join(', ')+' · Recent mean '+r.mean.toFixed(1)+' · Recent median '+r.median.toFixed(1):'Recent exact-line results unavailable';}
  function workloadText(c){
   const role=c.roleEvidence||{},v=c.volumeEvidence||{},m=policy.canonical(c.market),parts=[];
   const minutes=c.minutes??role.projectedMinutes;
@@ -44,11 +44,11 @@
    '<div><span class="nba-evidence-label">Player opportunities</span><p class="statsline">'+esc(workloadText(c))+'</p></div>'+
    '<div><span class="nba-evidence-label">Last five appearances</span><p class="statsline" data-nba-recent-clears>'+esc(recentText(c,line))+'</p></div>'+
    (projection?'<div><span class="nba-evidence-label">Model projection</span><p class="statsline">'+esc(projection)+'</p></div>':'')+'</div>'+
-   (finite(frequency)?'<p class="statsline" data-nba-lead-frequency><strong>'+esc((100*frequency).toFixed(1)+'% simulated at OVER '+line)+'</strong> · uncalibrated</p>':'');
+   (finite(frequency)?'<p class="statsline" data-nba-lead-frequency><strong>'+esc((100*frequency).toFixed(1)+'% simulated at '+String(c.side||'over').toUpperCase()+' '+line)+'</strong> · uncalibrated</p>':'');
  }
  function shortlist(rows,{game='all',market='all',limit=3,allQualified=false}={}){
   const games=new Map(),out=[];
-  const ranked=rows.filter(c=>policy.recommendationAllowed(c.market,c.side)&&(game==='all'||String(c.gameId)===game)&&(market==='all'||policy.canonical(c.market)===market)&&c.eligible===true&&policy.qualifiesScore(c.score,c.market,c.side)&&!c.reviewRequired)
+  const ranked=rows.filter(c=>policy.recommendationSupported(c)&&(game==='all'||String(c.gameId)===game)&&(market==='all'||policy.canonical(c.market)===market)&&c.eligible===true&&policy.qualifiesScore(c.score,c.market,c.side)&&!c.reviewRequired)
    .map(c=>({c,competitive:!!policy.competitive(c)}))
    .sort((a,b)=>Number(b.competitive)-Number(a.competitive)||b.c.score-a.c.score||a.c.key.localeCompare(b.c.key));
   if(allQualified)return ranked.map(({c})=>c);
@@ -75,7 +75,7 @@
    const competitive=[],alternates=[],unavailable=[];
    for(const [index,c] of selected.entries()){const data=research(c,now());if(data.status!=='research-only'){unavailable.push('<p class="warn">PASS · '+esc(data.reason)+'</p>');continue;}const primary=data.competitive?.line??c.line,selectedLine=chosen.get(c.key)??primary,line=data.lines.some(r=>r.line===selectedLine)?selectedLine:primary;chosen.set(c.key,line);
     const factors=(c.matchupRating?.factors||[]).map(f=>esc(f.label)+': '+f.points+'/'+f.max).join(' · '),role=c.roleEvidence||{},evidence=c.matchupEvidence||[];
-    const evidenceForOpportunity=opportunityEvidence?.(c);
+    const evidenceForOpportunity=c.side==='under'?null:opportunityEvidence?.(c);
     const opportunity=evidenceForOpportunity?'<details><summary>Matchup-driven opportunity</summary><p>Recent '+esc(label(c.market))+' per 36: '+
      evidenceForOpportunity.recentPer36.toFixed(1)+' vs '+evidenceForOpportunity.priorPer36.toFixed(1)+
      ' earlier. Test a '+Math.round(evidenceForOpportunity.increase*100)+'% increase in event weight against this opponent.</p>'+
@@ -85,7 +85,7 @@
      lead(c,line,{badge:filters?.limit===1&&!filters?.allQualified?'BEST SINGLE':'#'+(index+1),alternateOnly:!data.competitive,frequency:exact?.probability})+
      (data.competitive?'<p class="muted">Competitive model line · book availability unverified</p>':'<p class="notice">No competitive model line qualified. Alternate research only.</p>')+
      '<label>Alternate line<select data-auto-line="'+esc(c.key)+'">'+data.lines.map(r=>'<option value="'+r.line+'"'+(r.line===line?' selected':'')+'>'+esc(selectionText(c,r.line))+' · '+(100*r.probability).toFixed(1)+'% simulated</option>').join('')+'</select></label>'+
-     '<p class="statsline" data-auto-probability="'+esc(c.key)+'">'+(100*exact.probability).toFixed(1)+'% simulated at OVER '+line+'</p>'+
+     '<p class="statsline" data-auto-probability="'+esc(c.key)+'">'+(100*exact.probability).toFixed(1)+'% simulated at '+String(c.side||'over').toUpperCase()+' '+line+'</p>'+
      cards.html(data,{line,historyGames:role.historyGames,caveats:c.availabilitySensitivity?.players?.length?['Uncertain teammate participation: '+c.availabilitySensitivity.players.join(', ')+'.']:[]})+
      (bookComparison?.render?.({...c,line:primary},{context:'nba-auto',expanded:false})||'<details><summary>Optional sportsbook odds for this line</summary><input data-auto-odds="'+esc(c.key)+'" aria-label="Optional American odds for '+esc(c.name)+'" placeholder="-110 or +150"><p data-auto-price="'+esc(c.key)+'">Unpriced research only. No EV or priced PLAY.</p></details>')+
      '<button class="primary" data-auto-add="'+esc(c.key)+'">Add to Quick Slip</button>'+
@@ -95,7 +95,7 @@
    const main=competitive.join('')||(alternates.length?'<p>No competitive lines qualified. Enter your sportsbook line in a card below to check that exact number.</p>':'');
    return main+(alternates.length?'<details class="nba-alternate-only"><summary>Alternate-line research · '+alternates.length+'</summary>'+alternates.join('')+'</details>':'')+unavailable.join('');
   }
-  async function add(key){const original=rows.get(key),line=chosen.get(key);if(!original)return false;const payload=await getCandidates();sourceKey=payload.signature||'';const fresh=payload.ready&&payload.candidates.find(r=>r.key===key);if(!fresh||!policy.recommendationAllowed(fresh.market,fresh.side)||!policy.qualifiesScore(fresh.score,fresh.market,fresh.side))return false;const data=research(fresh,now()),exact=data.lines.find(r=>r.line===line);if(data.status!=='research-only'||!exact)return false;
+  async function add(key){const original=rows.get(key),line=chosen.get(key);if(!original)return false;const payload=await getCandidates();sourceKey=payload.signature||'';const fresh=payload.ready&&payload.candidates.find(r=>r.key===key);if(!fresh||!policy.recommendationSupported(fresh)||!policy.qualifiesScore(fresh.score,fresh.market,fresh.side))return false;const data=research(fresh,now()),exact=data.lines.find(r=>r.line===line);if(data.status!=='research-only'||!exact)return false;
    quickSlip.add({sport:'NBA',game:fresh.game.away+' @ '+fresh.game.home,gameId:fresh.gameId,playerId:String(fresh.playerId),player:fresh.name,team:fresh.team,opponent:fresh.opponent,position:fresh.position,market:fresh.market,line,side:fresh.side,recommendation:fresh.side.toUpperCase()+' '+line+' '+label(fresh.market),researchMethod:'unpriced-side-alt-v2',researchScore:fresh.score,matchupConfidence:fresh.score,scenarioRate:exact.probability,probabilityCalibrated:false,sourceUpdatedAt:data.sourceUpdatedAt,startsAt:fresh.game.date,sourceSignature:sourceKey,sportsbookAvailable:null,sampleSize:data.sampleSize,notes:'Unpriced side-aware research. Shared model draws; not a calibrated probability or verified betting edge.'});return true;
   }
   document?.addEventListener('click',async e=>{const b=e.target.closest?.('[data-auto-add]');if(b){b.disabled=true;try{b.textContent=await add(b.dataset.autoAdd)?'Added ✓':'Unavailable after fresh source check. Refresh research.'}catch{b.textContent='Source check failed. Refresh research.'}finally{b.disabled=false}}});
@@ -114,7 +114,7 @@
    }catch(error){output.textContent=error.message||'Scenario unavailable.';}
    finally{button.disabled=false;}
   });
-  document?.addEventListener('change',e=>{const key=e.target.dataset?.autoLine;if(!key)return;const row=rows.get(key),line=Number(e.target.value),data=row&&research(row,now());if(!data||!data.lines.some(r=>r.line===line))return;chosen.set(key,line);for(const article of document.querySelectorAll('.auto-nba-prop'))if(article.dataset.autoKey===key){const title=article.querySelector('[data-nba-primary-line]'),recent=article.querySelector('[data-nba-recent-clears]'),frequency=article.querySelector('[data-nba-lead-frequency]');if(title)title.textContent=selectionText(row,line);if(recent)recent.textContent=recentText(row,line);if(frequency)frequency.textContent=(100*data.lines.find(r=>r.line===line).probability).toFixed(1)+'% simulated at OVER '+line+' · uncalibrated';const current=article.querySelector('.auto-alt-evidence > p');if(current)current.innerHTML='<strong>Unpriced research target</strong> · <strong>'+(100*data.lines.find(r=>r.line===line).probability).toFixed(1)+'% simulated probability at '+row.side.toUpperCase()+' '+line+'</strong>';}for(const node of document.querySelectorAll('[data-auto-probability]'))if(node.dataset.autoProbability===key)node.textContent=(100*data.lines.find(r=>r.line===line).probability).toFixed(1)+'% simulated at '+row.side.toUpperCase()+' '+line;for(const n of document.querySelectorAll('[data-auto-odds]'))if(n.dataset.autoOdds===key)n.value='';for(const n of document.querySelectorAll('[data-auto-price]'))if(n.dataset.autoPrice===key)n.textContent='Line changed. Odds are optional; re-enter any price for this exact line.';});
+  document?.addEventListener('change',e=>{const key=e.target.dataset?.autoLine;if(!key)return;const row=rows.get(key),line=Number(e.target.value),data=row&&research(row,now());if(!data||!data.lines.some(r=>r.line===line))return;chosen.set(key,line);for(const article of document.querySelectorAll('.auto-nba-prop'))if(article.dataset.autoKey===key){const title=article.querySelector('[data-nba-primary-line]'),recent=article.querySelector('[data-nba-recent-clears]'),frequency=article.querySelector('[data-nba-lead-frequency]');if(title)title.textContent=selectionText(row,line);if(recent)recent.textContent=recentText(row,line);if(frequency)frequency.textContent=(100*data.lines.find(r=>r.line===line).probability).toFixed(1)+'% simulated at '+String(row.side||'over').toUpperCase()+' '+line+' · uncalibrated';const current=article.querySelector('.auto-alt-evidence > p');if(current)current.innerHTML='<strong>Unpriced research target</strong> · <strong>'+(100*data.lines.find(r=>r.line===line).probability).toFixed(1)+'% simulated probability at '+row.side.toUpperCase()+' '+line+'</strong>';}for(const node of document.querySelectorAll('[data-auto-probability]'))if(node.dataset.autoProbability===key)node.textContent=(100*data.lines.find(r=>r.line===line).probability).toFixed(1)+'% simulated at '+row.side.toUpperCase()+' '+line;for(const n of document.querySelectorAll('[data-auto-odds]'))if(n.dataset.autoOdds===key)n.value='';for(const n of document.querySelectorAll('[data-auto-price]'))if(n.dataset.autoPrice===key)n.textContent='Line changed. Odds are optional; re-enter any price for this exact line.';});
   document?.addEventListener('input',e=>{const key=e.target.dataset?.autoOdds;if(!key)return;const c=rows.get(key),data=c&&research(c,now()),q=pricing.quote(e.target.value),line=chosen.get(key),r=data?.lines.find(r=>r.line===line);for(const n of document.querySelectorAll('[data-auto-price]'))if(n.dataset.autoPrice===key)n.textContent=q&&r?'User-entered price requires '+(100*q.implied).toFixed(1)+'% resolved wins; model '+(100*(r.pushProbability<1?r.probability/(1-r.pushProbability):0)).toFixed(1)+'% among resolved outcomes; '+(100*r.pushProbability).toFixed(1)+'% pushes. Uncalibrated comparison; no verified EV or edge.':'Unpriced research only. Leave blank or enter valid American odds.';});
   return {render,add};
  }

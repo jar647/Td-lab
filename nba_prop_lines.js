@@ -33,7 +33,9 @@
  }
  const SELECTION_MARKETS=Object.freeze(['points','rebounds','assists','pr','pa','ra','pra']);
  function selectionMarket(market){return SELECTION_MARKETS.includes(canonical(market));}
- function recommendationAllowed(market,side='over'){return String(side).toLowerCase()==='over'&&selectionMarket(market);}
+ function recommendationAllowed(market,side='over'){return ['over','under'].includes(String(side).toLowerCase())&&selectionMarket(market);}
+ function underEvidence(row){return row?.side==='under'&&row.matchupRating?.side==='under'&&row.matchupRating?.method==='matchup_first_under_v1'&&qualifiesScore(row.matchupRating.score,row.market,'under')&&row.matchupRating.score===(row.score??row.researchScore??row.matchupRating.score)&&row.selectedLineEvidence?.side==='under'&&row.selectedLineEvidence?.available===true;}
+ function recommendationSupported(row){return !!row&&recommendationAllowed(row.market,row.side)&& (row.side!=='under'||underEvidence(row));}
  function researchLineIssue(market,line,frequency){
   const floor=minimum(market);
   if(floor===null||!finite(line)||line<floor-.5)return 'Research line is below the conventional market floor.';
@@ -44,7 +46,7 @@
   if(!['over','under'].includes(side))return {available:false,reason:'Unsupported prop direction.',count:0,wins:0,pushes:0,losses:0,winFrequency:null,pushFrequency:null,lossFrequency:null};
   const empty=reason=>({available:false,reason,count:0,wins:0,pushes:0,losses:0,winFrequency:null,pushFrequency:null,lossFrequency:null});
   if(!validNumbers(samples,0,Infinity)||!samples.length)return empty('A complete finite, nonnegative outcome sample is required.');
-  if(!finite(line)||line<.5||line>400)return empty('Enter a valid strict OVER line from 0.5 to 400.');
+  if(!finite(line)||line<.5||line>400)return empty('Enter a valid strict player-prop line from 0.5 to 400.');
   let wins=0,pushes=0;for(const value of samples){if(side==='under'?value<line:value>line)wins++;else if(value===line)pushes++;}
   const count=samples.length,losses=count-wins-pushes;
   return {available:true,reason:null,count,wins,pushes,losses,winFrequency:wins/count,pushFrequency:pushes/count,lossFrequency:losses/count};
@@ -101,5 +103,5 @@
  function minimumScore(market,side='over'){if(!['over','under'].includes(side))return 101;return canonical(market)?80:101;}
  function qualifiesScore(score,market,side='over'){return Number.isFinite(score)&&score>=minimumScore(market,side)&&score<=100;}
  function minimum(market){const key=canonical(market);return key?GRIDS[key][0]:null;}
- return {minimumScore,qualifiesScore,POLICY,MIN_SAMPLES,TARGET,COMPETITIVE_POLICY,competitive,canonical,SELECTION_MARKETS,selectionMarket,recommendationAllowed,researchLineIssue,minimum,select,ladder,evaluate,evaluateSide};
+ return {minimumScore,qualifiesScore,POLICY,MIN_SAMPLES,TARGET,COMPETITIVE_POLICY,competitive,canonical,SELECTION_MARKETS,selectionMarket,recommendationAllowed,underEvidence,recommendationSupported,researchLineIssue,minimum,select,ladder,evaluate,evaluateSide};
 });

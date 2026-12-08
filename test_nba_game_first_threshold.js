@@ -81,3 +81,35 @@ test('3PM is excluded in both directions and invalid draws are rejected',()=>{
  }
 });
 console.log('NBA uniform 80 OVER candidate, alternate lines, shared ticket checks PASS');
+
+test('paired quotes use the actual direction and price for UNDER',()=>{
+ const quote={book:'test',observedAt:'2026-01-01T00:00:00Z',line:10,over:-150,under:120};
+ const row={line:10,side:'under',probability:.6,riskEvidence:{pushFrequency:.1,lossFrequency:.3}};
+ const value=api.marketValue(row,quote);
+ assert(value);
+ assert(Math.abs(value.noVigSide-(1-value.noVigOver))<1e-12);
+ assert(Math.abs(value.expectedReturn-(.6*1.2-.3))<1e-12);
+ assert(Math.abs(value.edge-(.6/.9-value.noVigSide))<1e-12);
+});
+
+test('independently rated UNDERs compete at the same 80 threshold and preserve pushes',()=>{
+ const raw=row('verified-under','rebounds','under',85,.2);
+ const under={...raw,matchupRating:{score:85,side:'under',method:'matchup_first_under_v1'},selectedLineEvidence:{available:true,side:'under',line:10,policy:'nba-balanced-alt-v1',frequency:.375}};
+ const c=api.candidate(under,[],{[under.key]:10});
+ assert(c);assert.equal(c.score,85);assert.equal(c.probability,3/8);
+ assert.equal(c.riskEvidence.pushFrequency,1/8);
+ assert.equal(api.candidate(under,[],{}, {includeUnderResearch:false}),null);
+ assert.equal(api.candidate({...under,matchupRating:{...under.matchupRating,score:79}}),null);
+ assert.equal(api.candidate({...under,matchupRating:{...under.matchupRating,method:'nfl_style_v1'}}),null);
+ assert.equal(api.build([under],{lines:{[under.key]:10}}).bestSingle.side,'under');
+});
+
+test('adverse percentile and risk text follow the selection direction',()=>{
+ const over={...row('risk-over'),distribution:{p10:4,p90:14}};
+ const under={...row('risk-under','rebounds','under',85,.2),distribution:{p10:4,p90:14},matchupRating:{score:85,side:'under',method:'matchup_first_under_v1'},selectedLineEvidence:{available:true,side:'under',line:10}};
+ for(const [raw,percentile,tail] of [[over,'10th','Lower'],[under,'90th','Upper']]){
+  const c=api.candidate(raw,[],{[raw.key]:10});assert(c);
+  assert(c.trapEvidence.flags.some(f=>f.code==='DOWNSIDE_EXPOSURE'&&f.detail.includes(percentile)));
+  assert(c.underRisks.some(t=>t.startsWith(tail+'-tail')));
+ }
+});

@@ -35,3 +35,16 @@ test('historical projection replay keeps target results and unfinished games out
  assert.deepEqual(result.failures,[]);
  assert(result.teams.maxMinuteBudgetError<1e-6);
 });
+
+const {underMatchupScore}=require('../nba_matchup_discovery');
+test('NBA under rating requires defensive suppression and independent role evidence',()=>{
+ const base={allowance:.8,advantage:1.8,rank:{rank:4,total:30},production:.75,opportunity:.75,minutesRatio:.9,scenarioSpread:3,paceRatio:.94};
+ const supported=underMatchupScore(base);
+ assert(supported&&supported.score>=80);
+ assert.deepEqual(supported,underMatchupScore({...base,last5:1,line:100,scenarioRate:0}));
+ assert.equal(underMatchupScore({...base,allowance:1}),null);
+ assert.equal(underMatchupScore({...base,rank:{rank:24,total:30}}),null);
+ assert.equal(underMatchupScore({...base,rank:{rank:1,total:12}}),null);
+ assert.equal(underMatchupScore({...base,minutesRatio:null}),null);
+ assert(underMatchupScore({...base,opportunity:1.2,production:1.15}).score<supported.score);
+});

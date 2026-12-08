@@ -309,8 +309,8 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
    const raw=leg.line;
    const numeric=typeof raw==='number'||typeof raw==='string'&&/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(raw.trim());
    const line=numeric?Number(raw):NaN;
-   if(!id||typeof leg.market!=='string'||!Object.hasOwn(MARKETS,leg.market)||!['over','at_least'].includes(leg.side))
-    throw Error('Parlay legs require an exact player identity, supported player market and over or at_least side');
+   if(!id||typeof leg.market!=='string'||!Object.hasOwn(MARKETS,leg.market)||!['over','under','at_least'].includes(leg.side))
+    throw Error('Parlay legs require an exact player identity, supported player market and over, under or at_least side');
    if(!Number.isFinite(line)||line<0||line>10000||!Number.isInteger(line*2)||leg.side==='at_least'&&line===0)
     throw Error('Parlay lines must be finite whole or half thresholds; at_least thresholds must be positive');
    const key=marketKey(id,leg.market);
@@ -394,8 +394,8 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
    let allWin=true,nonLoss=true;
    for(const leg of parlayLegs){
     const value=Math.floor(leg.p.output[leg.market]);
-    if(value<leg.line){allWin=false;nonLoss=false;break}
-    if(leg.side==='over'&&value===leg.line)allWin=false;
+    if(leg.side==='under'?value>leg.line:value<leg.line){allWin=false;nonLoss=false;break}
+    if(leg.side!=='at_least'&&value===leg.line)allWin=false;
    }
    if(allWin)parlayAllWin++;
    if(nonLoss)parlayNonLoss++;

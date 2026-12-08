@@ -38,3 +38,17 @@ assert.deepEqual(score.rankPlayers(candidates,3).map(c=>c.p.player_id),['strong'
 assert.deepEqual(score.buildTicket(candidates,10).map(c=>c.p.player_id),['strong','boundary']);
 assert.equal(score.eligibleCandidate(null),false);
 console.log('NFL shared matchup rating and minimum-score gate passed');
+
+const underPlayer={...lamb,games:8,availability:'ROSTER_ACTIVE',recent3RecYards:62,recent3Targets:8};
+const underFixture={...fixture,projected_home_points:14,projected_away_points:35};
+const underContext={fixture:underFixture,now};
+const under=score.underMatchupRating(underPlayer,'REC',underContext);
+assert(under&&under.score>=60);
+assert.equal(under.side,'under');
+assert.equal(under.defensiveRank,5);
+assert.deepEqual(under,score.underMatchupRating({...underPlayer,hitRate:1,line:200,scenarioRate:0},'REC',underContext));
+assert.equal(score.underMatchupRating({...underPlayer,defenseLeagueRanks:{REC:{...underPlayer.defenseLeagueRanks.REC,rank:30}}},'REC',underContext),null);
+assert.equal(score.underMatchupRating({...underPlayer,injuryReportStatus:'QUESTIONABLE'},'REC',underContext),null);
+assert.equal(score.underMatchupRating({...underPlayer,recent3RecYards:undefined},'REC',underContext),null);
+assert.equal(score.underMatchupRating(underPlayer,'REC',{}),null);
+assert(under.score>score.underMatchupRating(underPlayer,'REC',{fixture,now}).score);

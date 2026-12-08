@@ -53,3 +53,26 @@ const tenSims=new Map(tenPool.map(p=>[p.fixture.game_id,simulation([[p,values(60
 const ten=api.optimize(tenPool,tenPool.map(p=>offer(p)),tenSims,{count:10,mode:"across",now});
 assert(ten.available);assert.equal(ten.legs.length,10);assert(Math.abs(ten.jointFrequency-Math.pow(.6,10))<1e-12);
 assert.equal(api.optimize(tenPool,tenPool.map(p=>offer(p)),tenSims,{count:11,now}).available,false);
+
+const u={...c,key:c.key+'|under',side:'under',line:50,score:84,researchScore:84,rating:{side:'under',score:84}};
+const underValues=Array.from({length:1000},(_,i)=>i<550?20:i<650?50:80);
+const mixedSims=new Map([['AB',simulation([[b,values(600)],[u,underValues]])]]);
+const mixed=api.optimize([b,u],[offer(b),offer(u,50)],mixedSims,{count:2,mode:'same',gameId:'AB',now});
+assert(mixed.available,mixed.reason);
+assert.equal(mixed.jointFrequency,.55);
+assert.equal(mixed.groups[0].parlay.pushOnlyCount,50);
+assert.equal(mixed.legs.find(x=>x.side==='under').scenarioRate,.55);
+assert(mixed.legs.find(x=>x.side==='under').selectionReason.includes('UNDER 50'));
+assert.equal(api.optimize([b,{...u,rating:{side:'over',score:84}}],[offer(b),offer(u,50)],mixedSims,{count:2,mode:'same',gameId:'AB',now}).available,false);
+
+{
+ const fs=require('node:fs'),path=require('node:path'),read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
+ const page=read('index.html'),worker=read('nfl_parlay_optimizer_worker.js');
+ for(const name of ['nfl_goal1','nfl_book_review','nfl_parlay','nfl_parlay_optimizer']){
+  const version=page.match(new RegExp(name+'\\.js\\?v=([\\w-]+)'))?.[1];
+  assert(version&&worker.includes(name+'.js?v='+version),name+' worker and page must load identical versions');
+ }
+ for(const name of ['nfl_game_worker','nfl_parlay_optimizer_worker']){
+  assert(page.includes(name+'.js?v=two-sided-props-v1'),name+' must use the new release cache key');
+ }
+}
