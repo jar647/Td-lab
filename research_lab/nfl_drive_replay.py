@@ -15,13 +15,21 @@ def load_drives(games):
         a=p.groupby(["game_id","posteam"]).fixed_drive.nunique().rename("drives").reset_index().rename(columns={"posteam":"team"})
         frames.append(a)
     d=pd.concat(frames,ignore_index=True)
+    # Normalize historical franchise abbreviations only on the join keys.
+    aliases={"OAK":"LV","SD":"LAC","STL":"LA","LAR":"LA","JAC":"JAX","WSH":"WAS"}
+    d["join_team"]=d.team.replace(aliases)
+    if d.duplicated(["game_id","join_team"]).any():raise ValueError("Ambiguous drive team aliases")
     home=games[["game_id","season","week","gameday","home_team","home_score","away_team","away_score"]].rename(columns={"home_team":"team","home_score":"points","away_team":"opp","away_score":"allowed"})
     away=games[["game_id","season","week","gameday","away_team","away_score","home_team","home_score"]].rename(columns={"away_team":"team","away_score":"points","home_team":"opp","home_score":"allowed"})
     teams=pd.concat([home,away],ignore_index=True)
-    teams=teams.merge(d,on=["game_id","team"],how="left",validate="one_to_one")
-    teams=teams.merge(d.rename(columns={"team":"opp","drives":"opp_drives"}),on=["game_id","opp"],how="left",validate="many_to_one")
+    teams["join_team"]=teams.team.replace(aliases)
+    teams["join_opp"]=teams.opp.replace(aliases)
+    keys=d[["game_id","join_team","drives"]]
+    teams=teams.merge(keys,on=["game_id","join_team"],how="left",validate="one_to_one")
+    teams=teams.merge(keys.rename(columns={"join_team":"join_opp","drives":"opp_drives"}),on=["game_id","join_opp"],how="left",validate="many_to_one")
     valid=teams.drives.between(3,30)&teams.opp_drives.between(3,30)
     coverage=float(valid.mean())
+    print("DRIVE COVERAGE:",coverage,"INVALID ROWS:",teams.loc[~valid,["game_id","team","opp","drives","opp_drives"]].to_json(orient="records"),flush=True)
     if coverage<.98:raise ValueError(f"Insufficient drive coverage: {coverage}")
     return teams[valid].copy(),coverage
 
