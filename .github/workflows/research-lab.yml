@@ -2,6 +2,8 @@ name: Research Lab validation
 on:
   push:
     branches: [prop-shop-research-lab]
+    paths-ignore:
+      - '.github/workflows/research-nba-strength.yml'
   workflow_dispatch:
 permissions:
   contents: read
