@@ -1,5 +1,6 @@
 """Prepare historical NFL prop inputs without using target participation to select players."""
 import json
+import os
 from pathlib import Path
 import pandas as pd
 import numpy as np
@@ -10,10 +11,18 @@ def main():
     games=pd.read_parquet(root/"nfl_games.parquet").sort_values(["gameday","game_id"])
     p=pd.read_parquet(root/"nfl_player_archive.parquet").sort_values(["gameday","game_id"])
     cases=[]
+    validation=os.environ.get('NFL_REPLAY_SAMPLE')=='validation'
     fields={"passAttempts":"attempts","passYards":"passing_yards","rushAttempts":"carries","rushYards":"rushing_yards","targets":"targets","receptions":"receptions","recYards":"receiving_yards"}
     for season,gs in games.groupby("season"):
         gs=gs.reset_index(drop=True)
-        for ix in np.linspace(.35*(len(gs)-1),.98*(len(gs)-1),12).astype(int):
+        original=np.linspace(.35*(len(gs)-1),.98*(len(gs)-1),12).astype(int)
+        if validation:
+            eligible=[i for i in range(int(.35*(len(gs)-1)),int(.98*(len(gs)-1))+1) if i not in set(original)]
+            if len(eligible)<30:raise ValueError('Insufficient disjoint validation targets')
+            indices=[eligible[int((j+.5)*len(eligible)/30)] for j in range(30)]
+            if len(set(indices))!=30 or set(indices)&set(original):raise ValueError('Validation overlap')
+        else:indices=original
+        for ix in indices:
             g=gs.iloc[ix]
             home=ALIASES.get(g.home_team,g.home_team);away=ALIASES.get(g.away_team,g.away_team)
             earlier=p[(p.season==season)&(p.gameday<g.gameday)]
@@ -50,6 +59,7 @@ def main():
             outcomes=[{"id":str(x.player_id),"team":x.team,"pos":x.position,"passYards":int(x.passing_yards),"rushYards":int(x.rushing_yards),"recYards":int(x.receiving_yards),"receptions":int(x.receptions),"rushRecYards":int(x.rushing_yards+x.receiving_yards)} for x in actual.itertuples(index=False)]
             if any(h["gameId"]==g.game_id for r in records for h in r["seasonGameStats"]):raise ValueError("Target leakage")
             cases.append({"game":g.game_id,"season":int(season),"records":records,"teamBudgets":team_budgets,"outcomes":outcomes})
+    if validation and len(cases)!=300:raise ValueError("Unexpected validation game count")
     (root/"nfl_player_replay_inputs.json").write_text(json.dumps(cases,allow_nan=False))
     print("Prepared prior-only NFL replay cases:",len(cases))
 if __name__=="__main__":main()
