@@ -23,6 +23,7 @@ jobs:
       - run: python -m research_lab.nfl_qb_replay
       - run: python -m research_lab.nfl_drive_scoring_audit
       - run: python -m research_lab.nfl_offensive_drive_replay
+      - run: python -m research_lab.nfl_direct_drive_replay
       - if: always()
         uses: actions/upload-artifact@v4
         with:
