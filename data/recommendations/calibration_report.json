@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "method": "logistic-game-balanced-v1",
-  "generatedAt": "2026-12-08T17:04:47.016Z",
+  "generatedAt": "2026-12-08T22:34:44.313Z",
   "mode": "SHADOW_ONLY",
   "automaticPromotion": false,
   "thresholds": {
@@ -16,14 +16,14 @@
     "bootstrapReplicates": 1000
   },
   "inventory": {
-    "public": 4664,
-    "candidates": 2068,
+    "public": 4673,
+    "candidates": 2093,
     "invalid": 0,
-    "unsupported": 1654,
-    "held": 934,
+    "unsupported": 1661,
+    "held": 945,
     "duplicate": 0
   },
-  "usableRows": 4144,
+  "usableRows": 4160,
   "groups": [
     {
       "key": "[\"NFL\",\"public\",\"Game analyst (top 3/default ticket)\",\"nfl-analyst-2f3343b893f3\",\"receptions\",\"at_least\",null]",
@@ -8568,7 +8568,7 @@
     },
     {
       "key": "[\"NFL\",\"public\",\"Game analyst (top 3/default ticket)\",\"nfl-analyst-f335b4369e81\",\"passYards\",\"at_least\",null]",
-      "tracked": 12,
+      "tracked": 13,
       "training": {
         "rows": 0,
         "games": 0,
@@ -9076,6 +9076,45 @@
     {
       "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-dab904d666eb\",\"passYards\",\"under\",null]",
       "tracked": 3,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"public\",\"Game-first recommendations\",\"nba-game-first-c53a48eb2b11\",\"Rebounds + Assists\",\"over\",null]",
+      "tracked": 1,
       "training": {
         "rows": 0,
         "games": 0,
@@ -11064,7 +11103,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"points\",\"at_least\",1000]",
-      "tracked": 8,
+      "tracked": 9,
       "training": {
         "rows": 0,
         "games": 0,
@@ -11220,7 +11259,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"assists\",\"at_least\",1000]",
-      "tracked": 9,
+      "tracked": 10,
       "training": {
         "rows": 0,
         "games": 0,
@@ -11337,7 +11376,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"threes\",\"over\",1000]",
-      "tracked": 10,
+      "tracked": 11,
       "training": {
         "rows": 0,
         "games": 0,
@@ -11415,7 +11454,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c53a48eb2b11\",\"stocks\",\"over\",1000]",
-      "tracked": 13,
+      "tracked": 14,
       "training": {
         "rows": 0,
         "games": 0,
@@ -11454,7 +11493,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"points_rebounds\",\"at_least\",1000]",
-      "tracked": 9,
+      "tracked": 10,
       "training": {
         "rows": 0,
         "games": 0,
@@ -11532,7 +11571,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"points_assists\",\"at_least\",1000]",
-      "tracked": 9,
+      "tracked": 10,
       "training": {
         "rows": 0,
         "games": 0,
@@ -11610,7 +11649,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"rebounds_assists\",\"at_least\",1000]",
-      "tracked": 9,
+      "tracked": 10,
       "training": {
         "rows": 0,
         "games": 0,
@@ -11688,7 +11727,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"pra\",\"at_least\",1000]",
-      "tracked": 9,
+      "tracked": 10,
       "training": {
         "rows": 0,
         "games": 0,
@@ -11766,7 +11805,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"rebounds\",\"at_least\",1000]",
-      "tracked": 8,
+      "tracked": 9,
       "training": {
         "rows": 0,
         "games": 0,
@@ -12273,6 +12312,45 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"rebounds\",\"over\",1000]",
+      "tracked": 1,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c53a48eb2b11\",\"rebounds_assists\",\"over\",1000]",
       "tracked": 1,
       "training": {
         "rows": 0,
@@ -13365,7 +13443,7 @@
     },
     {
       "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-dab904d666eb\",\"rushYards\",\"at_least\",10000]",
-      "tracked": 22,
+      "tracked": 23,
       "training": {
         "rows": 0,
         "games": 0,
@@ -13677,7 +13755,7 @@
     },
     {
       "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-dab904d666eb\",\"receptions\",\"under\",10000]",
-      "tracked": 15,
+      "tracked": 18,
       "training": {
         "rows": 0,
         "games": 0,
