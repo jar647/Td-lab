@@ -829,7 +829,7 @@ async function nbaDeepAnalyze(){
   if(!nbaDeepSelected(g))return;
   if(error){message('Deep analysis unavailable: '+error);return;}
   if(!nbaDeepFresh(g)||nbaDeepSignature(g)!==job.signature){message('Sources changed or expired during simulation. Run again.');return;}
-  if(result?.runCount!==100000||!Array.isArray(result.rows)||result.rows.some(r=>String(r.gameId)!==String(g.id)||r.game?.date!==g.date||r.game?.home!==g.home||r.game?.away!==g.away||r.game?.status!==g.status||!CookNBAPropLines.recommendationAllowed(r.market,r.side)||r.eligible!==true||r.reviewRequired||!CookNBAPropLines.qualifiesScore(r.matchupRating?.score,r.market,r.side)||!Array.isArray(r.samples)||r.samples.length!==100000||r.distribution?.sampleCount!==100000||['games','rosters','injuries'].some(k=>r.inputTimes?.[k]!==job.stamps[k]))){message('Incomplete deep analysis. Run again.');return;}
+  if(result?.runCount!==100000||!Array.isArray(result.rows)||result.rows.some(r=>String(r.gameId)!==String(g.id)||r.game?.date!==g.date||r.game?.home!==g.home||r.game?.away!==g.away||r.game?.status!==g.status||!CookNBAPropLines.recommendationSupported(r)||r.eligible!==true||r.reviewRequired||!CookNBAPropLines.qualifiesScore(r.matchupRating?.score,r.market,r.side)||!Array.isArray(r.samples)||r.samples.length!==100000||r.distribution?.sampleCount!==100000||['games','rosters','injuries'].some(k=>r.inputTimes?.[k]!==job.stamps[k]))){message('Incomplete deep analysis. Run again.');return;}
   nbaDeepResult={signature:job.signature,at:Date.now(),result};renderNBAGameFirst(g);
   message('100,000 shared player-prop simulations completed. Exact offered prices are still required for value review.');
  };
