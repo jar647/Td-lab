@@ -48,9 +48,21 @@ function inferredStarterModel(model,prior,recency=false){
 }
 const draws=1000,seed=6472026;
 const selected=[];
+const sampleMode=process.env.NBA_REPLAY_SAMPLE==='extension'?'extension':'original';
 for(const season of new Set(sorted.map(g=>g.season))){
  const gs=sorted.filter(g=>g.season===season);
- for(let i=0;i<16;i++)selected.push(gs[Math.floor((.30+.69*i/15)*gs.length)]);
+ const original=new Set(Array.from({length:16},(_,i)=>Math.floor((.30+.69*i/15)*gs.length)));
+ if(sampleMode==='original'){for(const i of original)selected.push(gs[i]);}
+ else{
+  // Deterministic nonoverlapping midpoint sample; same season and date range.
+  const extra=new Set();
+  for(let i=0;i<16;i++){
+   let ix=Math.floor((.30+.69*(i+.5)/16)*gs.length);
+   while(original.has(ix)||extra.has(ix))ix++;
+   if(ix>=gs.length)throw Error('Extension sample exhausted');
+   extra.add(ix);selected.push(gs[ix]);
+  }
+ }
 }
 for(const g of selected){
  const tip=Date.parse(g.date),cutoff=tip-4*3600000;
@@ -190,7 +202,7 @@ const rateSummary=xs=>Object.fromEntries(['points','rebounds','assists'].map(k=>
 const decomposition={n:rateDiagnostics.length,excludedLowProjectedMinutes:candidateRows.length-rateDiagnostics.length,all:rateSummary(rateDiagnostics),predictedStarters:rateSummary(rateDiagnostics.filter(r=>r.projectedStarter)),unexpectedStarters:rateSummary(rateDiagnostics.filter(r=>!r.projectedStarter)),bySeason:Object.fromEntries([...new Set(rateDiagnostics.map(r=>r.season))].map(s=>[s,rateSummary(rateDiagnostics.filter(r=>r.season===s))])),method:'Post-simulation arithmetic decomposition using observed minutes strictly as a diagnostic; not a deployable forecast or a causal estimate. Excludes projected minutes below five to avoid unstable division.'};
 const recencyReport={games:recencyGames.length,playerPairs:recencyRows.length,starterRecall:recencyGames.reduce((n,g)=>n+g.starterRecall,0)/recencyGames.reduce((n,g)=>n+g.actualStarters,0),controlRecall:recencyGames.reduce((n,g)=>n+g.controlRecall,0)/recencyGames.reduce((n,g)=>n+g.actualStarters,0),player:Object.fromEntries(Object.keys(fields).map(k=>[k,{starterFirst:stats(recencyRows,'candidate_'+k),recency:stats(recencyRows,'recency_'+k)}])),game:{controlMargin:stats(recencyGames,'controlMargin'),margin:stats(recencyGames,'margin'),controlTotal:stats(recencyGames,'controlTotal'),total:stats(recencyGames,'total'),controlBrier:mean(recencyGames.map(g=>g.controlBrier)),brier:mean(recencyGames.map(g=>g.brier))},failures:recencyFailures,method:'Fixed prior-five-team-game starter weights 16,8,4,2,1 versus 5,4,3,2,1; identical seeds and existing minute allocation; no target lineup data.'};
 const eventBudgetReport={teamGames:eventBudgetRows.length,failures:eventBudgetFailures,metrics:Object.fromEntries(['points','rebounds','assists'].map(k=>[k,{teamError:stats(eventBudgetRows,k+'_team_error'),actualStarterCohortError:stats(eventBudgetRows,k+'_starter_error'),eventVolumeComponent:stats(eventBudgetRows,k+'_volume'),allocationComponent:stats(eventBudgetRows,k+'_allocation'),starterShareError:stats(eventBudgetRows,k+'_share_error')} ])),method:'Post-simulation attribution of actual starter cohort error to total modeled event volume and share allocated to those players. Uses actual starter membership only for grading. Rebounds are credited player rebounds, not team/dead-ball rebounds. Not causal.'};
-const report={eventBudgets:eventBudgetReport,recency:recencyReport,decomposition,roleRates:roleReport,candidate: candidateReport,requested:selected.length,successful:gameRows.length,draws,playerPairs:rows.length,coverage,failures,player:summarize(rows),bySeason:Object.fromEntries([...new Set(sorted.map(g=>g.season))].map(s=>[s,summarize(rows.filter(r=>r.season===s))])),game:{margin:stats(gameRows,'margin'),total:stats(gameRows,'total'),baselineMargin:stats(gameRows,'baselineMargin'),baselineTotal:stats(gameRows,'baselineTotal'),brier:mean(gameRows.map(r=>r.brier))},limitations:['Retrospective exploratory stratified sample; not holdout','Actual starter labels used only for grading, not selection; conditional paired player coverage reported','Historical availability unknown; four-hour completion proxy','No historical market lines; no price-based validation','1000 research draws','Simple prior-score comparator, not the production score baseline']};
-fs.writeFileSync('research_lab/local/nba_player_archive_replay.json',JSON.stringify({...report,rows,gameRows,candidateRows,candidateGames,roleRows,roleGames,rateDiagnostics,recencyRows,recencyGames,eventBudgetRows},null,2));
+const report={sampleMode,selectedGameIds:selected.map(g=>g.id),eventBudgets:eventBudgetReport,recency:recencyReport,decomposition,roleRates:roleReport,candidate: candidateReport,requested:selected.length,successful:gameRows.length,draws,playerPairs:rows.length,coverage,failures,player:summarize(rows),bySeason:Object.fromEntries([...new Set(sorted.map(g=>g.season))].map(s=>[s,summarize(rows.filter(r=>r.season===s))])),game:{margin:stats(gameRows,'margin'),total:stats(gameRows,'total'),baselineMargin:stats(gameRows,'baselineMargin'),baselineTotal:stats(gameRows,'baselineTotal'),brier:mean(gameRows.map(r=>r.brier))},limitations:['Retrospective exploratory stratified sample; not holdout','Actual starter labels used only for grading, not selection; conditional paired player coverage reported','Historical availability unknown; four-hour completion proxy','No historical market lines; no price-based validation','1000 research draws','Simple prior-score comparator, not the production score baseline']};
+fs.writeFileSync('research_lab/local/nba_player_archive_replay'+(sampleMode==='extension'?'_extension':'')+'.json',JSON.stringify({...report,rows,gameRows,candidateRows,candidateGames,roleRows,roleGames,rateDiagnostics,recencyRows,recencyGames,eventBudgetRows},null,2));
 console.log(JSON.stringify({...report,coverage:undefined,failures:failures.slice(0,20)},null,2));
 if(gameRows.length<.90*selected.length||rows.length<.65*10*selected.length)process.exitCode=1;
