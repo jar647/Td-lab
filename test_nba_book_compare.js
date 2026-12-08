@@ -154,3 +154,11 @@ assert(!api.compare({line:'30.5',projection:32.4,samples:Array(1000).fill(32)}).
  lineNode.value='39.5';onInput({target:{dataset:{nbaBookInput:'line'},closest:()=>visiblePanel}});
  assert.equal(numberNode.textContent,'PASS');
  console.log('NBA visible Hard Rock input and numeric result: original retained, missing input cleared, no close alternative PASS');
+
+{
+ const samples=[...Array(500).fill(20),...Array(260).fill(23),...Array(240).fill(29)];
+ const request={market:'points',score:86,eligible:true,side:'under',line:'22.5',samples,matchupRating:{side:'under',method:'matchup_first_under_v1',score:86},selectedLineEvidence:{side:'under',available:true}};
+ const result=api.anchoredAlternate(request);
+ assert.equal(result.status,'alternative');assert.equal(result.line,23.5);assert.equal(result.frequency,.76);assert.equal(result.baseFrequency,.5);
+ assert.match(result.text,/UNDER 23.5/);assert.equal(api.anchoredAlternate({...request,matchupRating:{score:86,side:'over'}}).status,'ineligible');
+}
