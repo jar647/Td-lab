@@ -188,7 +188,17 @@
   if(!finite(now)||!Array.isArray(candidates)||typeof lines?.evaluate!=='function')return fail('Current supported NBA outcomes are unavailable.');
   const exclusions=new Map(),prepared=[];
   const exclude=(c,reason)=>exclusions.set(String(c?.key||''),{key:String(c?.key||''),name:String(c?.name||'Player'),market:String(c?.market||''),score:finite(c?.score)?c.score:null,reason});
-  for(const c of candidates){
+  for(const raw of candidates){
+   let c=raw;
+   // An UNDER alternate may be easier than the intended draft band. Choose
+   // a competitive strict line from the same draws, never change its rating.
+   if(c?.side==='under'&&c.matchupRating?.method==='matchup_first_under_v1'&&c.selectedLineEvidence?.side==='under'){
+    const exact=lines.evaluateSide(c.samples,c.line,c.side);
+    if(exact.available&&exact.winFrequency>MAX_DRAFT_FREQUENCY){
+     const target=lines.competitive(c);
+     if(target&&target.line>=lines.minimum(c.market)-.5)c={...c,line:target.line,probability:target.frequency,linePolicy:target.policy,selectedLineEvidence:{...target,available:true,offered:false}};
+    }
+   }
    if(!lines.recommendationAllowed(c?.market,c?.side)){exclude(c,'Only active player-prop markets and supported directions are eligible.');continue;}
    const p=prepare(c,now,reason=>exclude(c,reason));
    if(p)prepared.push(p);
