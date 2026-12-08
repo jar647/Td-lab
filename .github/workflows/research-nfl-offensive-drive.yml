@@ -28,7 +28,8 @@ jobs:
       - run: python -m research_lab.nfl_drive_scoring_audit
       - run: python -m research_lab.nfl_offensive_drive_replay
       - run: python -m research_lab.nfl_direct_drive_replay
-      - run: python -m research_lab.nfl_drive_outcome_archive
+      - name: Reconcile regulation scoring and state-linked drive workload templates
+        run: python -m research_lab.nfl_drive_outcome_archive
       - name: Compare unanchored, half-anchored and full-anchored drive forecasts
         run: python -m research_lab.nfl_generative_drive_replay
       - if: always()
