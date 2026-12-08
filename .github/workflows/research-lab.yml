@@ -32,6 +32,10 @@ jobs:
         run: python -m research_lab.ingest_nfl
       - if: matrix.sport == 'nfl-player'
         run: python -m research_lab.nfl_player_archive
+      - if: matrix.sport == 'nfl-player'
+        run: python -m research_lab.nfl_player_adapter
+      - if: matrix.sport == 'nfl-player'
+        run: node research_lab/nfl_player_replay.js
       - if: matrix.sport == 'nba' || matrix.sport == 'nba-box'
         run: python -m research_lab.ingest_nba_archive
       - if: matrix.sport == 'nfl' || matrix.sport == 'nba'
