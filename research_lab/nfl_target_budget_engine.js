@@ -14,6 +14,15 @@ replaceOnce('  const targetPool=pool(receivers.map(p=>({p,weight:p.targets})),pa
   if(evidence&&evidence.attempts>=100&&evidence.targets>0&&evidence.targets<=evidence.attempts&&evidence.receptions<=evidence.targets&&evidence.receptions>0){
    const targetBudget=passAttempts*evidence.targets/evidence.attempts;
    const tracked=targetPool.items.filter(x=>x.p),unknown=targetPool.items.find(x=>!x.p);
+   const share=options.researchObservedShares===true?evidence.shareEvidence:null;
+   if(share&&share.attempts>=100&&share.targets>0&&share.targets<=share.attempts){
+    // Blend historical opportunity share over team games with the current
+    // conditional workload. This changes allocation, not yardage outcomes.
+    for(const x of tracked){
+     const observed=share.players[x.p.id]?.targets??0;
+     x.weight=.5*x.weight+.5*passAttempts*observed/share.attempts;
+    }
+   }
    const known=tracked.reduce((sum,x)=>sum+x.weight,0);
    // Known players cannot receive more than the target budget. Remaining
    // attempts include uncovered receivers AND non-targeted incompletions.
