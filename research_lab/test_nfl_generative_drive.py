@@ -65,6 +65,15 @@ class DriveTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"pre-drive score state"):
             drive_templates(f,ledger)
 
+    def test_score_grading_accepts_integer_valued_floats(self):
+        draws=np.array([[21,17],[14,14],[10,20]])
+        a=scores(draws,np.array([21.,17.]),None,np.random.default_rng(647))
+        b=scores(draws,np.array([21,17]),None,np.random.default_rng(647))
+        self.assertEqual(a,b)
+        for actual in ([21.5,17],[-1,17],[np.nan,17],[21]):
+            with self.assertRaisesRegex(ValueError,"Invalid observed final score"):
+                scores(draws,np.asarray(actual),None,np.random.default_rng(647))
+
     def test_regulation_boundary(self):
         frame=self.fixture().assign(qtr=4,total_home_score=14,total_away_score=3)
         self.assertEqual(regulation(frame,"H","A",{"H":14,"A":3}),reconstruct(frame,"H","A",{"H":14,"A":3}))
