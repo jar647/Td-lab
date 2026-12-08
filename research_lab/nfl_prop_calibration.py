@@ -2,6 +2,7 @@
 Do not substitute these marginal estimates into joint parlay calculations.
 """
 import json
+import sys
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -43,16 +44,27 @@ def main():
     root=Path("research_lab/local")
     raw=json.loads((root/"nfl_player_replay.json").read_text())
     f=pd.DataFrame(raw["probabilityRows"])
+    validation="--validation" in sys.argv
     f["week"]=f.game.str.extract(r"^\d{4}_(\d{2})_")[0].astype(int)
     if f.duplicated(["game","player","market","line"]).any():raise ValueError("Duplicate historical forecasts")
     if not f.control.between(0,1).all() or not f.outcome.isin([0,1]).all():raise ValueError("Invalid probabilities or labels")
+    targets=f
+    if validation:
+        hold=json.loads((root/"nfl_player_replay_validation.json").read_text())
+        if hold["requested"]!=300:raise ValueError("Unexpected validation sample")
+        targets=pd.DataFrame(hold["probabilityRows"])
+        targets["week"]=targets.game.str.extract(r"^\d{4}_(\d{2})_")[0].astype(int)
+        if set(f.game)&set(targets.game):raise ValueError("Validation target overlap")
+        if targets.game.nunique()<270 or targets.duplicated(["game","player","market","line"]).any():raise ValueError("Incomplete or duplicate validation rows")
+        if not targets.control.between(0,1).all() or not targets.outcome.isin([0,1]).all():raise ValueError("Invalid validation probability or label")
     reports={};outputs=[]
-    for market,g in f.groupby("market"):
+    for market,g in targets.groupby("market"):
+        train=f[f.market==market]
         rows=[]
         for (season,week),batch in g.groupby(["season","week"],sort=True):
             # Freeze the whole target week. Training uses previous seasons
             # and prior weeks exclusively, not the target observations.
-            prior=g[(g.season<season)|((g.season==season)&(g.week<week))]
+            prior=train[(train.season<season)|((train.season==season)&(train.week<week))]
             if prior.game.nunique()<30 or len(prior)<300:continue
             beta=fit(prior)
             # Explicitly verify target labels do not enter the training set.
@@ -69,8 +81,11 @@ def main():
         reports[market]["paired_uncertainty"]={metric:probability_delta(a[["game","season","outcome","control","calibrated"]].to_dict("records"),"control","calibrated",metric) for metric in ("brier","logloss")}
         reports[market]["season_robustness"]={metric:{"improved_seasons":sum(v["calibrated"][metric]<v["control"][metric] for v in reports[market]["by_season"].values()),"evaluated_seasons":len(reports[market]["by_season"])} for metric in ("brier","logloss","ece")}
         outputs.append(a)
-    pd.concat(outputs,ignore_index=True).to_parquet(root/"nfl_prop_calibration.parquet",index=False)
+    stem="nfl_prop_calibration_validation" if validation else "nfl_prop_calibration"
+    pd.concat(outputs,ignore_index=True).to_parquet(root/(stem+".parquet"),index=False)
     result={"markets":reports,"limitations":["Exploratory chronological calibration on previously inspected seasons; not independent holdout","Conditional matched players and fixed engine thresholds, not sportsbook prices","Marginal postprocessing only; must not be used to price correlated parlays or replace shared draws","Fixed ridge penalty and 30-game minimum chosen for research; game-cluster intervals exploratory, do not account for all temporal dependence"]}
-    (root/"nfl_prop_calibration.json").write_text(json.dumps(result,indent=2))
+    result["validation"]=validation
+    if validation:result["limitations"].append("Disjoint target games; calibrator trained solely on earlier original-sample games, not validation labels; not a fully independent temporal holdout")
+    (root/(stem+".json")).write_text(json.dumps(result,indent=2))
     print(json.dumps(result,indent=2))
 if __name__=="__main__":main()
