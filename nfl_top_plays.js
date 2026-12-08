@@ -95,7 +95,7 @@ function select(result,category='ALL',limit=selectionLimit(category)){
  if(!count)return [];
  const seen=new Set(),out=[];
  for(const c of (Array.isArray(result?.candidates)?result.candidates:[]).filter(c=>c&&c.p&&Number.isFinite(c.researchScore)&&Number.isFinite(c.score)).sort(order)){
-  if(!goal.qualifies(c.researchScore)||!['at_least','winner'].includes(c.side)||category!=='ALL'&&c.category!==category)continue;
+  if(!goal.qualifies(c.researchScore)||!['at_least','under','winner'].includes(c.side)||c.side==='under'&&(c.rating?.side!=='under'||c.rating?.score!==c.researchScore)||category!=='ALL'&&c.category!==category)continue;
   const id=c.p.team+'|'+identity(c.p);if(seen.has(id))continue;seen.add(id);out.push(c);if(out.length===count)break;
  }
  return out;
@@ -128,7 +128,7 @@ function alternatives(candidate,lookup){
     if(excluded(options,p,d.ratio,key,d.key)||!d.positions.includes(p.pos))continue;
     const matching=simulation.settlements.filter(x=>x.id===id&&x.market===d.key);
     if(matching.length!==1)continue;
-    const history=(Array.isArray(p.last5GameStats)?p.last5GameStats:[]).map(x=>n(x?.[d.key])).filter(x=>x!==null&&x>=0);
+    const history=(Array.isArray(p.last5GameStats)?p.last5GameStats:[]).filter(x=>x&&x.didNotPlay!==true&&x.played!==false).map(x=>n(x?.[d.key])).filter(x=>x!==null&&x>=0);
     if(history.length<3)continue;
     const alternatives=d.steps.filter(x=>x>=goal.MIN_ALT[d.key]).map(x=>{
      const line=x-.5,settled=book.settleLine(matching[0],line,'under');
