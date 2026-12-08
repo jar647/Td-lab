@@ -19,6 +19,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install pandas pyarrow numpy
+      - run: python -m unittest research_lab.test_nfl_generative_drive -v
       - run: python -m research_lab.ingest_nfl
       - run: python -m research_lab.nfl_qb_replay
       - run: python -m research_lab.nfl_drive_scoring_audit
