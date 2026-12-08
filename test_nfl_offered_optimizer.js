@@ -64,3 +64,15 @@ assert.equal(mixed.groups[0].parlay.pushOnlyCount,50);
 assert.equal(mixed.legs.find(x=>x.side==='under').scenarioRate,.55);
 assert(mixed.legs.find(x=>x.side==='under').selectionReason.includes('UNDER 50'));
 assert.equal(api.optimize([b,{...u,rating:{side:'over',score:84}}],[offer(b),offer(u,50)],mixedSims,{count:2,mode:'same',gameId:'AB',now}).available,false);
+
+{
+ const fs=require('node:fs'),path=require('node:path'),read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
+ const page=read('index.html'),worker=read('nfl_parlay_optimizer_worker.js');
+ for(const name of ['nfl_goal1','nfl_book_review','nfl_parlay','nfl_parlay_optimizer']){
+  const version=page.match(new RegExp(name+'\\.js\\?v=([\\w-]+)'))?.[1];
+  assert(version&&worker.includes(name+'.js?v='+version),name+' worker and page must load identical versions');
+ }
+ for(const name of ['nfl_game_worker','nfl_parlay_optimizer_worker']){
+  assert(page.includes(name+'.js?v=two-sided-props-v1'),name+' must use the new release cache key');
+ }
+}
