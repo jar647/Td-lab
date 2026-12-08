@@ -36,28 +36,29 @@
  // easier line meeting the 75% planning target. Only a new alternative
  // requires an additional five-point improvement in simulated clears.
  // Bound the reduction to 20% or five stat units, whichever is smaller.
- function anchoredAlternate({line='',recommendedLine=null,market,score,side='over',eligible=true,reviewRequired=false,samples=[],outcomeSummary=null}={}){
+ function anchoredAlternate({line='',recommendedLine=null,market,score,side='over',matchupRating,selectedLineEvidence,eligible=true,reviewRequired=false,samples=[],outcomeSummary=null}={}){
   const hold=(status,text)=>({status,text,line:null,frequency:null,improvement:null,offered:false,calibrated:false});
   if(!validLine(String(line??'')))return hold('awaiting','Enter Hard Rock’s exact line to find a closer safer alternative.');
-  if(!policy?.recommendationAllowed(market,side)||!policy.qualifiesScore(score,market,side)||eligible!==true||reviewRequired)return hold('ineligible','No safer suggestion: the original prop must be an eligible OVER rated at least 80/100.');
-  const offered=Number(line),summary=outcomeSummary??summarizeSamples(samples),base=settleSummary(summary,offered,'OVER');
+  if(!policy?.recommendationSupported({market,side,score,matchupRating,selectedLineEvidence})||!policy.qualifiesScore(score,market,side)||eligible!==true||reviewRequired)return hold('ineligible','No safer suggestion: the original prop must be independently supported and rated at least 80/100.');
+  const direction=side.toUpperCase(),under=side==='under';
+  const offered=Number(line),summary=outcomeSummary??summarizeSamples(samples),base=settleSummary(summary,offered,direction);
   if(!base||base.count<1000)return hold('unavailable','At least 1,000 complete simulated outcomes are required for a book-anchored alternative.');
-  const baseFrequency=base.wins/base.count,minimum=Math.max(.5,policy.minimum(market)-.5,offered-Math.min(5,offered*.2));
+  const baseFrequency=base.wins/base.count,minimum=Math.max(.5,policy.minimum(market)-.5,offered-Math.min(5,offered*.2)),maximum=Math.min(400,offered+Math.min(5,offered*.2));
   // The original suggestion wins when it is already a reasonable safer
   // line. Do not search lower just to manufacture a larger improvement.
-  const originalValid=typeof recommendedLine==='number'&&validLine(String(recommendedLine))&&recommendedLine<offered&&recommendedLine>=minimum-1e-9;
+  const originalValid=typeof recommendedLine==='number'&&validLine(String(recommendedLine))&&(under?recommendedLine>offered&&recommendedLine<=maximum+1e-9:recommendedLine<offered&&recommendedLine>=minimum-1e-9);
   if(originalValid){
-   const result=settleSummary(summary,recommendedLine,'OVER'),frequency=result.wins/result.count,improvement=frequency-baseFrequency;
-   if(frequency>=.75)return {status:'keep_original',line:recommendedLine,frequency,baseFrequency,improvement,offered:false,calibrated:false,text:'Keep the original suggested OVER '+recommendedLine+' · '+pct(frequency)+' simulated clears vs '+pct(baseFrequency)+' at Hard Rock OVER '+offered+'. Already meets the 75% planning target; no need to lower it further. Check that Hard Rock offers this exact alternative and enter its own price before considering value.'};
+   const result=settleSummary(summary,recommendedLine,direction),frequency=result.wins/result.count,improvement=frequency-baseFrequency;
+   if(frequency>=.75)return {status:'keep_original',line:recommendedLine,frequency,baseFrequency,improvement,offered:false,calibrated:false,text:'Keep the original suggested '+direction+' '+recommendedLine+' · '+pct(frequency)+' simulated clears vs '+pct(baseFrequency)+' at Hard Rock '+direction+' '+offered+'. Already meets the 75% planning target; no need to make it easier. Check that Hard Rock offers this exact alternative and enter its own price before considering value.'};
   }
-  if(baseFrequency>=.75)return {...hold('already_meets','The entered line already meets the 75% simulated planning target. A lower line is not necessary for that target.'),baseFrequency};
+  if(baseFrequency>=.75)return {...hold('already_meets','The entered line already meets the 75% simulated planning target. An easier line is not necessary for that target.'),baseFrequency};
   // Whole-number book lines are allowed; hypothetical alternatives are
   // half-point thresholds, avoiding pushes. Only move strictly below the book.
-  for(let candidate=Math.ceil(offered-.5)-.5;candidate>=minimum-1e-9;candidate-=1){
-   const result=settleSummary(summary,candidate,'OVER'),frequency=result.wins/result.count,improvement=frequency-baseFrequency;
-   if(frequency>=.75&&improvement>=.05-1e-12)return {status:'alternative',line:candidate,frequency,baseFrequency,improvement,offered:false,calibrated:false,text:'Closest supported safer research line: OVER '+candidate+' · '+pct(frequency)+' simulated clears vs '+pct(baseFrequency)+' at OVER '+offered+' (+'+(improvement*100).toFixed(1)+' percentage points). Check that Hard Rock offers this exact alternative and enter its own price before considering value.'};
+  for(let candidate=under?Math.floor(offered-.5)+1.5:Math.ceil(offered-.5)-.5;under?candidate<=maximum+1e-9:candidate>=minimum-1e-9;candidate+=under?1:-1){
+   const result=settleSummary(summary,candidate,direction),frequency=result.wins/result.count,improvement=frequency-baseFrequency;
+   if(frequency>=.75&&improvement>=.05-1e-12)return {status:'alternative',line:candidate,frequency,baseFrequency,improvement,offered:false,calibrated:false,text:'Closest supported safer research line: '+direction+' '+candidate+' · '+pct(frequency)+' simulated clears vs '+pct(baseFrequency)+' at '+direction+' '+offered+' (+'+(improvement*100).toFixed(1)+' percentage points). Check that Hard Rock offers this exact alternative and enter its own price before considering value.'};
   }
-  return {...hold('no_close_alternative','PASS · No nearby alternative meets the 75% simulated target and +5 percentage-point improvement within the maximum line reduction (20% or 5 stat units, whichever is smaller). No artificially low line suggested.'),baseFrequency};
+  return {...hold('no_close_alternative','PASS · No nearby alternative meets the 75% simulated target and +5 percentage-point improvement within the maximum line movement (20% or 5 stat units, whichever is smaller). No artificially easy line suggested.'),baseFrequency};
  }
  function compare({line='',odds='',oppositeOdds='',samples=[],outcomeSummary=null,projection=null,recommendedLine=null,side='over'}={}){
   const offered=String(line??'').trim(),entered=String(odds??'').trim(),direction=side==='under'?'UNDER':'OVER';
@@ -137,7 +138,7 @@
    const samples=row?.samples;
    let outcomeSummary=null;
    if(Array.isArray(samples)){if(!summaries.has(samples))summaries.set(samples,summarizeSamples(samples));outcomeSummary=summaries.get(samples);}
-   records.set(id,{outcomeSummary,market:row?.market,score:row?.score??row?.matchupRating?.score,eligible:row?.eligible===true,reviewRequired:!!row?.reviewRequired,projection:Number.isFinite(row?.forecast)?row.forecast:null,recommendedLine,side:row?.side||'over',key:row?.key,game:row?.game});
+   records.set(id,{outcomeSummary,market:row?.market,score:row?.score??row?.matchupRating?.score,eligible:row?.eligible===true,reviewRequired:!!row?.reviewRequired,projection:Number.isFinite(row?.forecast)?row.forecast:null,recommendedLine,side:row?.side||'over',matchupRating:row?.matchupRating,selectedLineEvidence:row?.selectedLineEvidence,key:row?.key,game:row?.game});
    // Old cards are no longer displayed after refresh; bound memory for long-lived tabs.
    if(records.size>1200)records.delete(records.keys().next().value);
    const label=row?.market||'player prop',direction=row?.side==='under'?'UNDER':'OVER';
@@ -161,7 +162,7 @@
    const result=compare({...item,line,odds,oppositeOdds});
    const alternate=anchoredAlternate({...item,line});
    const numberTarget=panel.querySelector?.('[data-nba-book-number]');
-   if(numberTarget)numberTarget.textContent=Number.isFinite(alternate.line)?'OVER '+alternate.line:alternate.status==='already_meets'?'OVER '+Number(line)+' (keep book line)':alternate.status==='no_close_alternative'?'PASS':alternate.status==='unavailable'||alternate.status==='ineligible'?'Unavailable':'—';
+   if(numberTarget)numberTarget.textContent=Number.isFinite(alternate.line)?item.side.toUpperCase()+' '+alternate.line:alternate.status==='already_meets'?item.side.toUpperCase()+' '+Number(line)+' (keep book line)':alternate.status==='no_close_alternative'?'PASS':alternate.status==='unavailable'||alternate.status==='ineligible'?'Unavailable':'—';
    const altTarget=panel.querySelector?.('[data-nba-book-alternate]');if(altTarget)altTarget.textContent=alternate.text+' Uncalibrated model frequencies; not a verified edge.';
    const target=panel.querySelector?.('[data-nba-book-result]');if(target)target.textContent=result.text;
    return result;
