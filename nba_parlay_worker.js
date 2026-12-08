@@ -3,10 +3,10 @@
 importScripts('./nba_game_context.js?v=leakline-until-tipoff-v1',
  './nba_possession_engine.js?v=leakline-until-tipoff-v1',
  './nba_prop_evidence.js?v=leakline-until-tipoff-v1',
- './nba_prop_lines.js?v=nba-weighted-parlay-v1',
- './nba_matchup_discovery.js?v=draft-hit-band-v1',
- './nba_game_first.js?v=leakline-release-231-cache-v1',
- './nba_parlay.js?v=draft-hit-band-v1');
+ './nba_prop_lines.js?v=two-sided-props-v1',
+ './nba_matchup_discovery.js?v=two-sided-props-v1',
+ './nba_game_first.js?v=two-sided-props-v1',
+ './nba_parlay.js?v=two-sided-props-v1');
 self.onmessage=function(event){
  const {requestId,feed,rosters,injuries,context,games,now}=event.data||{};
  try{
