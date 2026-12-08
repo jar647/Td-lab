@@ -86,7 +86,7 @@ function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.leng
  const belowReference=Number.isFinite(target?.line)&&line<target.line;
  const easierReference=Number.isFinite(target?.line)&&(row.side==='under'?line>target.line:belowReference);
  if(easierReference)trapFlags.push({code:row.side==='under'?'HIGHER_THAN_RESEARCH_LINE':'LOWER_THAN_RESEARCH_LINE',detail:'Selected line is easier than the independently selected research line; higher frequency alone does not establish value.'});
- if(Number.isFinite(riskEvidence.lowerTailMargin)&&riskEvidence.lowerTailMargin<=0)trapFlags.push({code:'DOWNSIDE_EXPOSURE',detail:'The simulated 10th percentile does not clear this line.'});
+ if(Number.isFinite(riskEvidence.lowerTailMargin)&&riskEvidence.lowerTailMargin<=0)trapFlags.push({code:'DOWNSIDE_EXPOSURE',detail:'The simulated '+(row.side==='under'?'90th':'10th')+' percentile does not clear this line.'});
  if(Number.isFinite(riskEvidence.minutesCV)&&riskEvidence.minutesCV>=.20)trapFlags.push({code:'VARIABLE_MINUTES',detail:'Recent minutes standard deviation is at least 20% of the mean.'});
  if(row.roleEvidence&&Number.isFinite(row.roleEvidence.minutesHigh)&&Number.isFinite(row.roleEvidence.minutesLow)&&row.roleEvidence.minutesHigh-row.roleEvidence.minutesLow>=4)trapFlags.push({code:'ROLE_RANGE',detail:'Supported rotation scenarios span at least four minutes.'});
  if(easierReference&&probability>=.8)trapFlags.push({code:'HIGH_FREQUENCY_UNPRICED',detail:'Easier alternate has high simulated frequency, but its actual price and edge remain unknown.'});
