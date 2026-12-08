@@ -37,6 +37,12 @@ def main():
     g=json.loads((root/"nfl_generative_drive_replay.json").read_text())
     s=json.loads((root/"nfl_script_replay.json").read_text())
     report=compare(g["rows"],s["rows"])
+    corrected=root/"nfl_regulation_anchor_replay.json"
+    if corrected.exists():
+        rows=json.loads(corrected.read_text())["rows"]
+        if set(r["game_id"] for r in rows)!=set(r["game_id"] for r in s["rows"]):raise ValueError("Corrected and original shared replay coverage mismatch")
+        report["regulation_candidates"]={name:compare(g["rows"],[{"game_id":r["game_id"],"season":r["season"],"week":r["week"],"score":r[name]} for r in rows]) for name in ("regulation","regulation_bias")}
+        report["limitations"].append("Regulation corrections were selected using this same historical sample; no independent confirmation. Compare to previous controls on identical games; workload nonregression still required.")
     (root/"nfl_script_score_comparison.json").write_text(json.dumps(report,indent=2))
     print(json.dumps(report,indent=2))
 if __name__=="__main__":main()
