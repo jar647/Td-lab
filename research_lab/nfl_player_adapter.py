@@ -36,6 +36,16 @@ def main():
                 totals=recent_team[["attempts","targets","receptions","receiving_yards"]].sum()
                 if totals.attempts>0 and totals.targets<=totals.attempts and totals.receptions<=totals.targets:
                     team_budgets[team]={"attempts":int(totals.attempts),"targets":int(totals.targets),"receptions":int(totals.receptions),"receivingYards":int(totals.receiving_yards)}
+                    # Use common team-game denominators, not conditional player appearances.
+                    # Observed event counts are not assertions of roster status.
+                    recent_team=recent_team.copy()
+                    recent_team["w"]=np.where(recent_team.game_id.isin(recent),2,1)
+                    event_cols=["attempts","targets","receptions","receiving_yards"]
+                    recent_team[event_cols]=recent_team[event_cols].mul(recent_team.w,axis=0)
+                    weighted=recent_team[event_cols].sum()
+                    by_player=recent_team.groupby("player_id")[event_cols].sum()
+                    if weighted.attempts>=100 and 0<weighted.targets<=weighted.attempts and 0<weighted.receptions<=weighted.targets:
+                        team_budgets[team]["shareEvidence"]={"attempts":int(weighted.attempts),"targets":int(weighted.targets),"receptions":int(weighted.receptions),"receivingYards":int(weighted.receiving_yards),"players":{str(pid):{"targets":int(x.targets),"receptions":int(x.receptions),"yards":int(x.receiving_yards)} for pid,x in by_player.iterrows()}}
             actual=p[p.game_id==g.game_id]
             outcomes=[{"id":str(x.player_id),"team":x.team,"pos":x.position,"passYards":int(x.passing_yards),"rushYards":int(x.rushing_yards),"recYards":int(x.receiving_yards),"receptions":int(x.receptions),"rushRecYards":int(x.rushing_yards+x.receiving_yards)} for x in actual.itertuples(index=False)]
             if any(h["gameId"]==g.game_id for r in records for h in r["seasonGameStats"]):raise ValueError("Target leakage")
