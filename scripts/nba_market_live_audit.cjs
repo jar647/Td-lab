@@ -14,6 +14,7 @@ function reconcileGame(game,inputs,accepted,recorded,now){
  const safe=new Map(candidates.map(r=>[identity(r),r]));
  const shown=autoAlt.shortlist(candidates,{allQualified:true}).filter(r=>autoAlt.research(r,now).status==='research-only');
  const visible=new Set(shown.map(identity));
+ const directions=Object.fromEntries(['over','under'].map(side=>{const source=rows.filter(r=>r.side===side),eligible=source.filter(r=>r.eligible===true&&!r.reviewRequired),rated=eligible.filter(r=>policy.qualifiesScore(r.matchupRating?.score,r.market,side));return [side,{simulated:source.length,eligible:eligible.length,rated:rated.length,lineQualified:rated.filter(r=>gf.candidate(r)).length,accepted:candidates.filter(r=>r.side===side).length,visible:shown.filter(r=>r.side===side).length,highestRated:eligible.length?Math.max(...eligible.map(r=>r.matchupRating?.score).filter(Number.isFinite)):null}]}));
  const prior=new Map();
  for(const p of recorded.filter(p=>p.sport==='NBA'&&String(p.gameId)===String(game.id)&&Number(p.score)>=80&&Date.parse(p.capturedAt)<now)){
   const key=identity(p),previous=prior.get(key);
@@ -34,8 +35,8 @@ function reconcileGame(game,inputs,accepted,recorded,now){
  });
  return {id:String(game.id),match:game.away+' @ '+game.home,startsAt:game.date,modelReason:analysis.reason||null,
   simulated:rows.length,eligible:rows.filter(r=>r.eligible===true&&!r.reviewRequired).length,
-  currentQualified:candidates.length,visible:shown.length,missingVisible:candidates.filter(r=>!visible.has(identity(r))).map(r=>r.key),
-  current:shown.map(r=>({player:r.name,market:r.market,score:r.score,line:r.line})),priorComparison};
+  directions,currentQualified:candidates.length,visible:shown.length,missingVisible:candidates.filter(r=>!visible.has(identity(r))).map(r=>r.key),
+  current:shown.map(r=>({player:r.name,market:r.market,side:r.side,score:r.score,line:r.line})),priorComparison};
 }
 const base='https://jar647.github.io/Td-lab/';
 const markets=['points','rebounds','assists','threes','pr','pa','ra','pra','steals','blocks','stocks'];
@@ -61,7 +62,7 @@ const fetcher=(path,options={})=>fetch(url(path),{...options,cache:'no-store',si
  const missingSimulation=games.filter(g=>g.simulated===0);
  const allMissing=games.length>0&&missingSimulation.length===games.length;
  if(allMissing)console.error('NBA_NO_SIMULATION_ROWS: upcoming games returned no simulated player rows; verify fresh starting-five evidence before interpreting this as no qualifying props.');
- console.log('NBA_BOARD_RECONCILIATION '+JSON.stringify({verdict:!games.length?'NO_UPCOMING_GAMES':games.some(g=>g.modelReason)?'MODEL_UNAVAILABLE':allMissing?'NO_SIMULATION_ROWS':visible!==out.qualified||games.some(g=>g.missingVisible.length)?'BOARD_MISMATCH':'CURRENT_BOARD_COUNTS_MATCH',games:games.length,qualified:out.qualified,visible}));
+ console.log('NBA_BOARD_RECONCILIATION '+JSON.stringify({verdict:!games.length?'NO_UPCOMING_GAMES':games.some(g=>g.modelReason)?'MODEL_UNAVAILABLE':allMissing?'NO_SIMULATION_ROWS':visible!==out.qualified||games.some(g=>g.missingVisible.length)?'BOARD_MISMATCH':'CURRENT_BOARD_COUNTS_MATCH',games:games.length,qualified:out.qualified,visible,directions:Object.fromEntries(['over','under'].map(side=>[side,games.reduce((sum,g)=>sum+g.directions[side].visible,0)]))}));
  if(!report.ready||allMissing||games.some(g=>g.modelReason||g.missingVisible.length)||visible!==out.qualified)process.exitCode=1;
  provider.destroy();
  if(report.ready!==true)console.log('NBA_MARKET_LIVE_AUDIT_UNAVAILABLE: live source refresh or simulation failed; a successful Pages publication alone does not verify predictions.');
