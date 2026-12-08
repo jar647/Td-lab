@@ -23,9 +23,9 @@ def main():
     samples={k:json.loads((root/("nba_player_archive_replay"+("_extension" if k=="extension" else "")+".json")).read_text()) for k in ("original","extension")}
     if set(samples["original"]["selectedGameIds"])&set(samples["extension"]["selectedGameIds"]):raise ValueError("Samples overlap")
     report={}
-    for label,models in [*samples.items(),("pooled",{k:samples["original"][k]+samples["extension"][k] for k in ("candidateRows","roleRows","recencyRows","candidateGames","roleGames","recencyGames")})]:
+    for label,models in [*samples.items(),("pooled",{k:samples["original"][k]+samples["extension"][k] for k in ("candidateRows","roleRows","recencyRows","allocationRows","reboundRoleRows","candidateGames","roleGames","recencyGames","allocationGames","reboundRoleGames")})]:
         comparisons={}
-        for name,key,prefix,control in [("starterFirst","candidateRows","candidate_",""),("roleRates","roleRows","role_","candidate_"),("recency","recencyRows","recency_","candidate_")]:
+        for name,key,prefix,control in [("starterFirst","candidateRows","candidate_",""),("roleRates","roleRows","role_","candidate_"),("recency","recencyRows","recency_","candidate_"),("allocation","allocationRows","allocation_","candidate_"),("reboundOnly","reboundRoleRows","reboundRole_","candidate_")]:
             rows=models[key]
             games=models[key.replace("Rows","Games")]
             comparisons[name]={"player":{k:delta(rows,"game",control+k,prefix+k) for k in ("minutes","points","rebounds","assists")},"game":{k:delta(games,"id","control"+k.capitalize(),k) for k in ("margin","total")}}
