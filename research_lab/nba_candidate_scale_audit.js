@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const engine=require('../nba_possession_engine');
 const strength=require('../nba_spread_strength');
 const {volumePaceModel,roleRateModel,inferredStarterModel}=require('./nba_frozen_candidate');
+const shadow=require('./nba_shadow_adapter');
 const {games}=JSON.parse(fs.readFileSync('/tmp/prop-shop-nba-archive.json','utf8'));
 const priorReport=JSON.parse(fs.readFileSync('research_lab/local/nba_player_archive_replay_pace-validation.json','utf8'));
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
@@ -21,6 +22,14 @@ for(const id of selected){
  const anchored=strength.anchor(target,{games:prior},engine,reb,rf,tip-1);
  const pilot=engine.draws(anchored.model,1000,seed,{collectPlayerOutcomes:true,collectReboundAudit:true});
  const adj=volumePaceModel(anchored.model,prior,pilot,1),model=adj.model;
+ // The deployment adapter is tested separately: it must not replace the
+ // established rotation, and must refuse a target already underway.
+ const liveRotation=shadow.prepare(target,{games:prior},engine,base,tip-1);
+ assert.equal(shadow.rotationSignature(liveRotation.model),shadow.rotationSignature(base));
+ assert.ok(liveRotation.diagnostics.rotationPreserved);
+ assert.throws(()=>shadow.prepare(target,{games:prior},engine,base,tip),/Invalid pregame/);
+ const shadowDraws=engine.draws(liveRotation.model,1000,seed);
+ assert.ok(shadowDraws.home.every(Number.isFinite)&&shadowDraws.away.every(Number.isFinite));
  for(const team of [g.home,g.away])assert.ok(Math.abs(Object.values(model.teams[team].minutes).reduce((s,x)=>s+x,0)-240)<1e-6);
  const run=(s,n)=>engine.draws(model,n,s,{collectPlayerOutcomes:true,collectPlayerMinutes:true,collectReboundAudit:true});
  const start=Date.now(),full=run(seed,100000),seconds=(Date.now()-start)/1000;
@@ -59,7 +68,7 @@ for(const id of selected){
  const differences=Object.fromEntries(['home_win','home_cover','over_total','home_over','away_over'].map(k=>[k,Math.abs(a[k]-b[k])]));
  assert.ok(Math.max(...Object.values(differences))<.02);
  independent.playerOutcomes=null;if(global.gc)global.gc();
- summaries.push({game:id,season:g.season,seconds,paceChange:adj.change,draws:100000,metrics:a,crossSeedProbabilityDifference:differences});
+ summaries.push({game:id,season:g.season,seconds,paceChange:adj.change,draws:100000,metrics:a,crossSeedProbabilityDifference:differences,shadowRotationAudit:liveRotation.diagnostics});
 }
 const report={status:'PASSED',fixtures:summaries,limitations:['Historical inferred lineups, not confirmed live starters','Technical scale audit only, not new accuracy validation','Uses 1000-draw pilot from frozen candidate and 100000 final trials','No production deployment']};
 fs.writeFileSync('research_lab/local/nba_candidate_scale_audit.json',JSON.stringify(report,null,2));
