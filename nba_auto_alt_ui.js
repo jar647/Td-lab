@@ -48,7 +48,7 @@
  }
  function shortlist(rows,{game='all',market='all',limit=3,allQualified=false}={}){
   const games=new Map(),out=[];
-  const ranked=rows.filter(c=>policy.recommendationAllowed(c.market,c.side)&&(game==='all'||String(c.gameId)===game)&&(market==='all'||policy.canonical(c.market)===market)&&c.eligible===true&&policy.qualifiesScore(c.score,c.market,c.side)&&!c.reviewRequired)
+  const ranked=rows.filter(c=>policy.recommendationSupported(c)&&(game==='all'||String(c.gameId)===game)&&(market==='all'||policy.canonical(c.market)===market)&&c.eligible===true&&policy.qualifiesScore(c.score,c.market,c.side)&&!c.reviewRequired)
    .map(c=>({c,competitive:!!policy.competitive(c)}))
    .sort((a,b)=>Number(b.competitive)-Number(a.competitive)||b.c.score-a.c.score||a.c.key.localeCompare(b.c.key));
   if(allQualified)return ranked.map(({c})=>c);
@@ -75,7 +75,7 @@
    const competitive=[],alternates=[],unavailable=[];
    for(const [index,c] of selected.entries()){const data=research(c,now());if(data.status!=='research-only'){unavailable.push('<p class="warn">PASS · '+esc(data.reason)+'</p>');continue;}const primary=data.competitive?.line??c.line,selectedLine=chosen.get(c.key)??primary,line=data.lines.some(r=>r.line===selectedLine)?selectedLine:primary;chosen.set(c.key,line);
     const factors=(c.matchupRating?.factors||[]).map(f=>esc(f.label)+': '+f.points+'/'+f.max).join(' · '),role=c.roleEvidence||{},evidence=c.matchupEvidence||[];
-    const evidenceForOpportunity=opportunityEvidence?.(c);
+    const evidenceForOpportunity=c.side==='under'?null:opportunityEvidence?.(c);
     const opportunity=evidenceForOpportunity?'<details><summary>Matchup-driven opportunity</summary><p>Recent '+esc(label(c.market))+' per 36: '+
      evidenceForOpportunity.recentPer36.toFixed(1)+' vs '+evidenceForOpportunity.priorPer36.toFixed(1)+
      ' earlier. Test a '+Math.round(evidenceForOpportunity.increase*100)+'% increase in event weight against this opponent.</p>'+
@@ -95,7 +95,7 @@
    const main=competitive.join('')||(alternates.length?'<p>No competitive lines qualified. Enter your sportsbook line in a card below to check that exact number.</p>':'');
    return main+(alternates.length?'<details class="nba-alternate-only"><summary>Alternate-line research · '+alternates.length+'</summary>'+alternates.join('')+'</details>':'')+unavailable.join('');
   }
-  async function add(key){const original=rows.get(key),line=chosen.get(key);if(!original)return false;const payload=await getCandidates();sourceKey=payload.signature||'';const fresh=payload.ready&&payload.candidates.find(r=>r.key===key);if(!fresh||!policy.recommendationAllowed(fresh.market,fresh.side)||!policy.qualifiesScore(fresh.score,fresh.market,fresh.side))return false;const data=research(fresh,now()),exact=data.lines.find(r=>r.line===line);if(data.status!=='research-only'||!exact)return false;
+  async function add(key){const original=rows.get(key),line=chosen.get(key);if(!original)return false;const payload=await getCandidates();sourceKey=payload.signature||'';const fresh=payload.ready&&payload.candidates.find(r=>r.key===key);if(!fresh||!policy.recommendationSupported(fresh)||!policy.qualifiesScore(fresh.score,fresh.market,fresh.side))return false;const data=research(fresh,now()),exact=data.lines.find(r=>r.line===line);if(data.status!=='research-only'||!exact)return false;
    quickSlip.add({sport:'NBA',game:fresh.game.away+' @ '+fresh.game.home,gameId:fresh.gameId,playerId:String(fresh.playerId),player:fresh.name,team:fresh.team,opponent:fresh.opponent,position:fresh.position,market:fresh.market,line,side:fresh.side,recommendation:fresh.side.toUpperCase()+' '+line+' '+label(fresh.market),researchMethod:'unpriced-side-alt-v2',researchScore:fresh.score,matchupConfidence:fresh.score,scenarioRate:exact.probability,probabilityCalibrated:false,sourceUpdatedAt:data.sourceUpdatedAt,startsAt:fresh.game.date,sourceSignature:sourceKey,sportsbookAvailable:null,sampleSize:data.sampleSize,notes:'Unpriced side-aware research. Shared model draws; not a calibrated probability or verified betting edge.'});return true;
   }
   document?.addEventListener('click',async e=>{const b=e.target.closest?.('[data-auto-add]');if(b){b.disabled=true;try{b.textContent=await add(b.dataset.autoAdd)?'Added ✓':'Unavailable after fresh source check. Refresh research.'}catch{b.textContent='Source check failed. Refresh research.'}finally{b.disabled=false}}});
