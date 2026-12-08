@@ -15,11 +15,11 @@
   for(const c of candidates){if(!c?.key)continue;const g=game(c),f=fixtureKey(c),p=JSON.stringify([c.fixture?.home,c.fixture?.away,Date.parse(c.fixture?.kickoff_at)]);
    if(fixtures.has(g)&&fixtures.get(g)!==f)badGames.add(g);else fixtures.set(g,f);
    if(physical.has(p)&&physical.get(p)!==g){badGames.add(g);badGames.add(physical.get(p))}else physical.set(p,g);
-   if(byKey.has(c.key)&&JSON.stringify([player(c),g,c.market,c.researchScore,f])!==JSON.stringify([player(byKey.get(c.key)),game(byKey.get(c.key)),byKey.get(c.key).market,byKey.get(c.key).researchScore,fixtureKey(byKey.get(c.key))]))ambiguous.add(c.key);else byKey.set(c.key,c)}
+   if(byKey.has(c.key)&&JSON.stringify([player(c),g,c.market,c.side,c.researchScore,f])!==JSON.stringify([player(byKey.get(c.key)),game(byKey.get(c.key)),byKey.get(c.key).market,byKey.get(c.key).side,byKey.get(c.key).researchScore,fixtureKey(byKey.get(c.key))]))ambiguous.add(c.key);else byKey.set(c.key,c)}
   const out=[],seen=new Set();
   for(const offer of offers){
    const c=byKey.get(offer?.candidateKey),line=book.parseLine(offer?.line),price=research?null:pricing.quote(offer?.odds);
-   if(!c||ambiguous.has(c.key)||badGames.has(game(c))||!parlay.eligible(c,now)||line===null||line<goal.MIN_ALT[c.market]-.5||(!research&&!price)||research&&line!==c.line-.5)continue;
+   if(!c||ambiguous.has(c.key)||badGames.has(game(c))||!parlay.eligible(c,now)||line===null||line<goal.MIN_ALT[c.market]-.5||(!research&&!price)||research&&line!==(c.side==='under'?c.line:c.line-.5))continue;
    const sim=simulations.get(game(c)),rows=sim?.playerOutcomes;
    if(!sim?.outcomeSetId||!Number.isSafeInteger(sim.count)||sim.count<1000||sim.count>100000||!Array.isArray(rows))continue;
    const matching=rows.filter(r=>r.id===player(c)&&r.market===c.market),row=matching[0];
@@ -27,7 +27,7 @@
    let valid=true;for(const value of row.values)if(!Number.isSafeInteger(value)||value<0){valid=false;break}if(!valid)continue;
    const identity=JSON.stringify([c.key,line]);if(seen.has(identity))continue;seen.add(identity);
    const win=new Uint32Array(Math.ceil(sim.count/32)),nonLoss=new Uint32Array(win.length);let wins=0,pushes=0;
-   for(let i=0;i<sim.count;i++){const value=row.values[i],bit=1<<(i%32);if(value>=line)nonLoss[i>>>5]|=bit;if(value>line){win[i>>>5]|=bit;wins++}else if(value===line)pushes++}
+   for(let i=0;i<sim.count;i++){const value=row.values[i],bit=1<<(i%32);if(c.side==='under'?value<=line:value>=line)nonLoss[i>>>5]|=bit;if(c.side==='under'?value<line:value>line){win[i>>>5]|=bit;wins++}else if(value===line)pushes++}
    const rate=wins/sim.count;
    // Avoid constructing a ticket around an unsupported long shot or a token
    // threshold. Exact harder lines remain available in the ordinary reviewer.
@@ -90,7 +90,7 @@
   const final=metrics(best.legs,true);
   return {available:true,status:'READY',requested:count,shortfall:0,objective:best.score,shorter,groups:final.groups,correlations:final.correlations,jointFrequency:final.jointFrequency,independentGames:final.independentGames,
    legs:best.legs.map(r=>({...r.c,offerId:r.offer.id,bookLine:r.line,bookOdds:r.price?.american??null,offered:!research,scenarioRate:r.rate,pushRate:r.pushes/r.count,
-    selectionReason:r.c.researchScore+'/100 matchup; '+(100*r.rate).toFixed(1)+'% simulated at the exact book OVER '+r.line+'. Recent workload '+r.workload.toFixed(1)+' '+({passAttempts:'pass attempts',rushAttempts:'carries',rushRecOpportunities:'carries + targets',targets:'targets'}[r.volume])+'/game across '+r.historyGames+' recorded appearances. '+(final.independentGames?'Adds a distinct game.':'Counted jointly with this game’s other legs; targets and carries compete.')})),
+    selectionReason:r.c.researchScore+'/100 matchup; '+(100*r.rate).toFixed(1)+'% simulated at the exact book '+(r.c.side==='under'?'UNDER':'OVER')+' '+r.line+'. Recent workload '+r.workload.toFixed(1)+' '+({passAttempts:'pass attempts',rushAttempts:'carries',rushRecOpportunities:'carries + targets',targets:'targets'}[r.volume])+'/game across '+r.historyGames+' recorded appearances. '+(final.independentGames?'Adds a distinct game.':'Counted jointly with this game’s other legs; targets and carries compete.')})),
    reason:research?'Research draft selected by simulated all-legs hit frequency.':'Best all-legs hit frequency found among the eligible entered lines.',limits:[...limits],calibrated:false,play:false};
  }
  return {optimize};
