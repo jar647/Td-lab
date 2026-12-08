@@ -236,3 +236,10 @@ const sandbox={CookNBAPropLines:lines};vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(require.resolve('../nba_parlay'),'utf8'),sandbox);
 assert.deepEqual(JSON.parse(JSON.stringify(sandbox.PropShopNBAParlay.generate(ranked,{now}))),balanced);
 console.log('NBA parlay: balanced selection, role/source gates, strict book-line pushes, shared-outcome correlations, explicit cross-game independence, diversity and deterministic odds-independent research PASS');
+
+const underCandidate=candidate('verified-under','g1',{side:'under',key:'verified-under|points|under',samples:outcomes(600).map(v=>v===20?5:20),matchupRating:{side:'under',method:'matchup_first_under_v1',score:90},selectedLineEvidence:{side:'under',available:true}});
+const mixedDirection=generate([same[0],underCandidate],{mode:'sgp',gameId:'g1',count:2});
+assert(mixedDirection.available,mixedDirection.reason);
+near(mixedDirection.jointFrequency,.6);
+assert.equal(mixedDirection.legs.find(c=>c.side==='under').line,14.5);
+mustPass(generate([same[0],{...underCandidate,matchupRating:{side:'under',score:90}}],{mode:'sgp',gameId:'g1',count:2}),'No fabricated under rating');
