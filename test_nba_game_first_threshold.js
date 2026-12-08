@@ -81,3 +81,13 @@ test('3PM is excluded in both directions and invalid draws are rejected',()=>{
  }
 });
 console.log('NBA uniform 80 OVER candidate, alternate lines, shared ticket checks PASS');
+
+test('paired quotes use the actual direction and price for UNDER',()=>{
+ const quote={book:'test',observedAt:'2026-01-01T00:00:00Z',line:10,over:-150,under:120};
+ const row={line:10,side:'under',probability:.6,riskEvidence:{pushFrequency:.1,lossFrequency:.3}};
+ const value=api.marketValue(row,quote);
+ assert(value);
+ assert(Math.abs(value.noVigSide-(1-value.noVigOver))<1e-12);
+ assert(Math.abs(value.expectedReturn-(.6*1.2-.3))<1e-12);
+ assert(Math.abs(value.edge-(.6/.9-value.noVigSide))<1e-12);
+});
