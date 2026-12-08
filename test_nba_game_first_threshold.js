@@ -103,3 +103,13 @@ test('independently rated UNDERs compete at the same 80 threshold and preserve p
  assert.equal(api.candidate({...under,matchupRating:{...under.matchupRating,method:'nfl_style_v1'}}),null);
  assert.equal(api.build([under],{lines:{[under.key]:10}}).bestSingle.side,'under');
 });
+
+test('adverse percentile and risk text follow the selection direction',()=>{
+ const over={...row('risk-over'),distribution:{p10:4,p90:14}};
+ const under={...row('risk-under','rebounds','under',85,.2),distribution:{p10:4,p90:14},matchupRating:{score:85,side:'under',method:'matchup_first_under_v1'},selectedLineEvidence:{available:true,side:'under',line:10}};
+ for(const [raw,percentile,tail] of [[over,'10th','Lower'],[under,'90th','Upper']]){
+  const c=api.candidate(raw,[],{[raw.key]:10});assert(c);
+  assert(c.trapEvidence.flags.some(f=>f.code==='DOWNSIDE_EXPOSURE'&&f.detail.includes(percentile)));
+  assert(c.underRisks.some(t=>t.startsWith(tail+'-tail')));
+ }
+});
