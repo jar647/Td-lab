@@ -59,6 +59,8 @@ jobs:
       - if: matrix.sport == 'nba'
         run: python -m research_lab.nba_bias_replay
       - if: matrix.sport == 'nba'
+        run: python -m research_lab.nba_probability_replay
+      - if: matrix.sport == 'nba'
         run: node research_lab/nba_engine_replay.js
       - if: matrix.sport == 'nba-box'
         run: python -m research_lab.nba_box_archive
