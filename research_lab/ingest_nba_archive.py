@@ -23,7 +23,16 @@ def main():
         if games.game_id.duplicated().any():raise ValueError(f"{year} duplicate game IDs")
         valid=games[["game_id","game_date","home_id","away_id","home_score","away_score"]].notna().all(axis=1)&(games.home_id!=games.away_id)&(games.home_score>0)&(games.away_score>0)&(games.home_score!=games.away_score)
         if not valid.all():raise ValueError(f"{year} invalid completed game rows")
-        if len(games)<.98*expected or len(games)>expected+1:raise ValueError(f"{year} unexpected regular season coverage {len(games)} vs {expected}")
+        if len(games)!=expected:
+            teams=pd.concat([games.home_id,games.away_id]).value_counts()
+            print(json.dumps({"season":year,"expected":expected,"observed":len(games),"team_counts":{str(k):int(v) for k,v in teams.items()},"columns":list(games.columns)},default=str),flush=True)
+            suspects=teams[teams>82].index
+            fields=[c for c in ["game_id","game_date","home_id","away_id","home_score","away_score","season_type","season_slug","status_type_name","notes","neutral_site"] if c in games]
+            duplicate=games.duplicated(["game_date","home_id","away_id"],keep=False)
+            odd=games[duplicate|games.home_id.isin(suspects)|games.away_id.isin(suspects)]
+            print("DUPLICATE MATCHUP/DATE:",games.loc[duplicate,fields].to_json(orient="records",date_format="iso"),flush=True)
+            if len(odd)>0:print("SUSPECT TEAM GAMES:",odd[fields].to_json(orient="records",date_format="iso"),flush=True)
+            raise ValueError(f"{year} unexpected regular season coverage {len(games)} vs {expected}")
         cols=["game_id","season","game_date","home_id","away_id","home_score","away_score"]
         frames.append(games[cols].rename(columns={"home_id":"home_team","away_id":"away_team"}))
         manifest.append({"season_end":year,"games":len(games),"expected":expected,"url":url,"sha256":hashlib.sha256(raw).hexdigest()})
