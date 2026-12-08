@@ -61,6 +61,8 @@ jobs:
         run: node research_lab/nba_engine_replay.js
       - if: matrix.sport == 'nba'
         run: python -m research_lab.nba_box_archive
+      - if: matrix.sport == 'nba'
+        run: python -m research_lab.nba_box_integrity
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ matrix.sport }}-history
