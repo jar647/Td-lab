@@ -51,6 +51,10 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: '1'
         run: python -m research_lab.nfl_drive_replay
+      - if: matrix.sport == 'nba'
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: python -m research_lab.nba_ridge_replay
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ matrix.sport }}-history
