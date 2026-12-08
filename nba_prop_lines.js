@@ -34,6 +34,8 @@
  const SELECTION_MARKETS=Object.freeze(['points','rebounds','assists','pr','pa','ra','pra']);
  function selectionMarket(market){return SELECTION_MARKETS.includes(canonical(market));}
  function recommendationAllowed(market,side='over'){return ['over','under'].includes(String(side).toLowerCase())&&selectionMarket(market);}
+ function underEvidence(row){return row?.side==='under'&&row.matchupRating?.side==='under'&&row.matchupRating?.method==='matchup_first_under_v1'&&qualifiesScore(row.matchupRating.score,row.market,'under')&&row.matchupRating.score===(row.score??row.researchScore??row.matchupRating.score)&&row.selectedLineEvidence?.side==='under'&&row.selectedLineEvidence?.available===true;}
+ function recommendationSupported(row){return !!row&&recommendationAllowed(row.market,row.side)&& (row.side!=='under'||underEvidence(row));}
  function researchLineIssue(market,line,frequency){
   const floor=minimum(market);
   if(floor===null||!finite(line)||line<floor-.5)return 'Research line is below the conventional market floor.';
@@ -101,5 +103,5 @@
  function minimumScore(market,side='over'){if(!['over','under'].includes(side))return 101;return canonical(market)?80:101;}
  function qualifiesScore(score,market,side='over'){return Number.isFinite(score)&&score>=minimumScore(market,side)&&score<=100;}
  function minimum(market){const key=canonical(market);return key?GRIDS[key][0]:null;}
- return {minimumScore,qualifiesScore,POLICY,MIN_SAMPLES,TARGET,COMPETITIVE_POLICY,competitive,canonical,SELECTION_MARKETS,selectionMarket,recommendationAllowed,researchLineIssue,minimum,select,ladder,evaluate,evaluateSide};
+ return {minimumScore,qualifiesScore,POLICY,MIN_SAMPLES,TARGET,COMPETITIVE_POLICY,competitive,canonical,SELECTION_MARKETS,selectionMarket,recommendationAllowed,underEvidence,recommendationSupported,researchLineIssue,minimum,select,ladder,evaluate,evaluateSide};
 });
