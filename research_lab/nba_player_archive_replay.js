@@ -13,7 +13,7 @@ const rows=[],gameRows=[],failures=[],coverage=[];
 const candidateRows=[],candidateGames=[],candidateFailures=[];
 const roleRows=[],roleGames=[],roleFailures=[],rateDiagnostics=[];
 const reboundRoleRows=[],reboundRoleGames=[],reboundRoleFailures=[],probabilityRows=[];
-const strengthRows=[],strengthGames=[],strengthFailures=[];
+const strengthRows=[],strengthGames=[],strengthFailures=[],strengthMarketRows=[];
 const thresholds={points:[10,15,20,25,30],rebounds:[4,6,8,10,12],assists:[2,4,6,8,10]};
 const recencyRows=[],recencyGames=[],recencyFailures=[];
 const eventBudgetRows=[],eventBudgetFailures=[];
@@ -72,7 +72,7 @@ function inferredStarterModel(model,prior,recency=false){
 }
 const draws=1000,seed=6472026;
 const selected=[];
-const sampleMode=['extension','validation'].includes(process.env.NBA_REPLAY_SAMPLE)?process.env.NBA_REPLAY_SAMPLE:'original';
+const sampleMode=['extension','validation','strength-validation'].includes(process.env.NBA_REPLAY_SAMPLE)?process.env.NBA_REPLAY_SAMPLE:'original';
 for(const season of new Set(sorted.map(g=>g.season))){
  const gs=sorted.filter(g=>g.season===season);
  const original=new Set(Array.from({length:16},(_,i)=>Math.floor((.30+.69*i/15)*gs.length)));
@@ -87,12 +87,20 @@ for(const season of new Set(sorted.map(g=>g.season))){
    extra.add(ix);
    if(sampleMode==='extension')selected.push(gs[ix]);
   }
-  if(sampleMode==='validation'){
+  if(['validation','strength-validation'].includes(sampleMode)){
    // Frozen candidate, 42 new target games per approved season. Neither
    // exploratory target set may be reused in this replication.
    const eligible=gs.map((_,i)=>i).filter(i=>i>=Math.floor(.30*gs.length)&&i<Math.floor(.99*gs.length)&&!original.has(i)&&!extra.has(i));
    if(eligible.length<42)throw Error('Insufficient disjoint validation targets');
-   for(let j=0;j<42;j++)selected.push(gs[eligible[Math.floor((j+.5)*eligible.length/42)]]);
+   const validated=new Set(Array.from({length:42},(_,j)=>eligible[Math.floor((j+.5)*eligible.length/42)]));
+   if(sampleMode==='validation'){for(const ix of validated)selected.push(gs[ix]);}
+   else{
+    const unseen=eligible.filter(ix=>!validated.has(ix));
+    if(unseen.length<42)throw Error('Insufficient fresh strength targets');
+    const picks=Array.from({length:42},(_,j)=>unseen[Math.floor((j+.5)*unseen.length/42)]);
+    if(new Set(picks).size!==42||picks.some(ix=>original.has(ix)||extra.has(ix)||validated.has(ix)))throw Error('Strength target overlap');
+    for(const ix of picks)selected.push(gs[ix]);
+   }
   }
  }
 }
@@ -241,12 +249,20 @@ for(const g of selected){
       }
       sr.push(rec);
      }
+     const specs=[['moneyline',[0],(h,a)=>h-a,am],['spread',[-12,-6,0,6,12],(h,a)=>h-a,am],['total',[200,215,230,245,260],(h,a)=>h+a,st],['homeTotal',[95,105,115,125,135],h=>h,g.official_home_score],['awayTotal',[95,105,115,125,135],(h,a)=>a,g.official_away_score]];
+     const marketRows=[];
+     for(const [market,lines,fn,actual] of specs)for(const line of lines){
+      const cutoff=market==='moneyline'?0:line+.5;
+      const prob=f=>(f.home.reduce((n,h,i)=>n+Number(fn(h,f.away[i])>cutoff),0)+.5)/(draws+1);
+      marketRows.push({game:g.id,season:g.season,market,line,outcome:Number(actual>cutoff),original:prob(forecast),control:prob(rf),candidate:prob(sf)});
+     }
+     strengthMarketRows.push(...marketRows);
      strengthRows.push(...sr);
      strengthGames.push({id:g.id,season:g.season,margin:sh-sa-am,total:sh+sa-st,controlMargin:rh-ra-am,controlTotal:rh+ra-st,originalMargin:h-a-am,originalTotal:h+a-st,brier:(sp-Number(am>0))**2,controlBrier:(rp-Number(am>0))**2,originalBrier:(p-Number(am>0))**2});
     }catch(e){strengthFailures.push({game:g.id,reason:String(e.message||e)})}
     reboundRoleGames.push({id:g.id,season:g.season,margin:rh-ra-am,total:rh+ra-st,controlMargin:ch-ca-am,controlTotal:ch+ca-st,brier:(rp-Number(am>0))**2,controlBrier:(cp-Number(am>0))**2});
    }catch(e){reboundRoleFailures.push({game:g.id,reason:String(e.message||e)})}
-   if(sampleMode!=='validation')try{
+   if(!['validation','strength-validation'].includes(sampleMode))try{
     const alloc=allocationModel(candidate,prior),af=engine.draws(alloc,draws,seed);
     const ah=mean(af.home),aa=mean(af.away),ap=mean(af.home.map((v,i)=>Number(v>af.away[i])));
     if(![ah,aa,ap].every(Number.isFinite))throw Error('Nonfinite allocation forecast');
@@ -263,7 +279,7 @@ for(const g of selected){
     }
     allocationRows.push(...rr);allocationGames.push({id:g.id,season:g.season,margin:ah-aa-am,total:ah+aa-st,controlMargin:ch-ca-am,controlTotal:ch+ca-st,brier:(ap-Number(am>0))**2,controlBrier:(cp-Number(am>0))**2});
    }catch(e){allocationFailures.push({game:g.id,reason:String(e.message||e)})}
-   if(sampleMode!=='validation')try{
+   if(!['validation','strength-validation'].includes(sampleMode))try{
     const recency=inferredStarterModel(model,prior,true);
     const fc=engine.draws(recency,draws,seed);
     const hh=mean(fc.home),aa=mean(fc.away),pp=mean(fc.home.map((v,i)=>Number(v>fc.away[i])));
@@ -283,7 +299,7 @@ for(const g of selected){
     recencyGames.push({id:g.id,season:g.season,margin:hh-aa-am,total:hh+aa-st,controlMargin:ch-ca-am,controlTotal:ch+ca-st,brier:(pp-Number(am>0))**2,controlBrier:(cp-Number(am>0))**2,starterRecall:starters.filter(q=>recency.teams[q.team]?.players.some(x=>x.id===q.id&&x.starting)).length,controlRecall:starters.filter(q=>candidate.teams[q.team]?.players.some(x=>x.id===q.id&&x.starting)).length,actualStarters:starters.length});
    }catch(e){recencyFailures.push({game:g.id,reason:String(e.message||e)})}
    candidateGames.push({id:g.id,season:g.season,margin:ch-ca-am,total:ch+ca-st,controlMargin:h-a-am,controlTotal:h+a-st,brier:(cp-Number(am>0))**2,controlBrier:(p-Number(am>0))**2,starterRecall:starters.filter(q=>candidate.teams[q.team]?.players.some(x=>x.id===q.id&&x.starting)).length,actualStarters:starters.length});
-   if(sampleMode!=='validation')try{
+   if(!['validation','strength-validation'].includes(sampleMode))try{
     const role=roleRateModel(candidate,prior),rf=engine.draws(role,draws,seed);
     const rh=mean(rf.home),ra=mean(rf.away),rp=mean(rf.home.map((v,i)=>Number(v>rf.away[i])));
     if(![rh,ra,rp].every(Number.isFinite))throw Error('Nonfinite role-rate game forecast');
@@ -318,6 +334,6 @@ const probabilityMetrics=(a,k)=>{
 const probabilityCalibration={matched:probabilityRows.length,markets:Object.fromEntries(Object.keys(thresholds).map(k=>{const a=probabilityRows.filter(r=>r.market===k);return [k,{starterFirst:probabilityMetrics(a,'control'),reboundRole:probabilityMetrics(a,'candidate')}]})),method:'Fixed integer thresholds, at-least outcomes, half-count smoothing; matched historical starters, no sportsbook prices or independent holdout.'};
 const strengthReport=testStrength?{games:strengthGames.length,playerPairs:strengthRows.length,player:Object.fromEntries(Object.keys(fields).map(k=>[k,{original:stats(strengthRows,k),reboundRole:stats(strengthRows,'reboundRole_'+k),strength:stats(strengthRows,'strength_'+k)}])),game:{originalMargin:stats(strengthGames,'originalMargin'),controlMargin:stats(strengthGames,'controlMargin'),margin:stats(strengthGames,'margin'),originalTotal:stats(strengthGames,'originalTotal'),controlTotal:stats(strengthGames,'controlTotal'),total:stats(strengthGames,'total'),originalBrier:mean(strengthGames.map(g=>g.originalBrier)),controlBrier:mean(strengthGames.map(g=>g.controlBrier)),brier:mean(strengthGames.map(g=>g.brier))},failures:strengthFailures,method:'Existing prior-only opponent strength anchor applied to frozen starter/rebound candidate through shot event probabilities, not posthoc score edits.'}:null;
 const report={strength:strengthReport,probabilityCalibration,reboundRole:reboundRoleReport,allocation:allocationReport,sampleMode,selectedGameIds:selected.map(g=>g.id),eventBudgets:eventBudgetReport,recency:recencyReport,decomposition,roleRates:roleReport,candidate: candidateReport,requested:selected.length,successful:gameRows.length,draws,playerPairs:rows.length,coverage,failures,player:summarize(rows),bySeason:Object.fromEntries([...new Set(sorted.map(g=>g.season))].map(s=>[s,summarize(rows.filter(r=>r.season===s))])),game:{margin:stats(gameRows,'margin'),total:stats(gameRows,'total'),baselineMargin:stats(gameRows,'baselineMargin'),baselineTotal:stats(gameRows,'baselineTotal'),brier:mean(gameRows.map(r=>r.brier))},limitations:['Retrospective exploratory stratified sample; not holdout','Actual starter labels used only for grading, not selection; conditional paired player coverage reported','Historical availability unknown; four-hour completion proxy','No historical market lines; no price-based validation','1000 research draws','Simple prior-score comparator, not the production score baseline']};
-fs.writeFileSync('research_lab/local/nba_player_archive_replay'+(sampleMode==='original'?'':'_'+sampleMode)+'.json',JSON.stringify({...report,rows,gameRows,candidateRows,candidateGames,roleRows,roleGames,rateDiagnostics,recencyRows,recencyGames,eventBudgetRows,allocationRows,allocationGames,reboundRoleRows,reboundRoleGames,probabilityRows,strengthRows,strengthGames},null,2));
+fs.writeFileSync('research_lab/local/nba_player_archive_replay'+(sampleMode==='original'?'':'_'+sampleMode)+'.json',JSON.stringify({...report,rows,gameRows,candidateRows,candidateGames,roleRows,roleGames,rateDiagnostics,recencyRows,recencyGames,eventBudgetRows,allocationRows,allocationGames,reboundRoleRows,reboundRoleGames,probabilityRows,strengthRows,strengthGames,strengthMarketRows},null,2));
 console.log(JSON.stringify({...report,coverage:undefined,failures:failures.slice(0,20)},null,2));
-if(gameRows.length<.90*selected.length||rows.length<.65*10*selected.length||probabilityRows.length<.90*rows.length*15||reboundRoleGames.length<.90*selected.length||(sampleMode==='validation'&&selected.length!==294)||(testStrength&&strengthGames.length<.90*selected.length))process.exitCode=1;
+if(gameRows.length<.90*selected.length||rows.length<.65*10*selected.length||probabilityRows.length<.90*rows.length*15||reboundRoleGames.length<.90*selected.length||(['validation','strength-validation'].includes(sampleMode)&&selected.length!==294)||(testStrength&&(strengthGames.length<.90*selected.length||strengthMarketRows.length!==21*strengthGames.length)))process.exitCode=1;
