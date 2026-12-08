@@ -1,0 +1,48 @@
+name: NBA rotation-preserving candidate accuracy
+on:
+  push:
+    branches: [prop-shop-research-lab]
+    paths:
+      - '.github/workflows/research-nba-shadow-accuracy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pandas numpy pyarrow
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48181815860
+          name: nba-strength-research
+          path: research_lab/local
+      - run: python -m research_lab.nba_archive_adapter
+      - run: node research_lab/nba_shadow_accuracy.js
+      - name: Paired integration comparison
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from research_lab.nba_paired_uncertainty import delta, probability_delta
+          root=Path("research_lab/local")
+          r=json.loads((root/"nba_shadow_accuracy.json").read_text())
+          rows,markets,players=r["rows"],r["markets"],r["players"]
+          if len(rows)<257 or len(markets)!=21*len(rows) or len(players)<2500: raise ValueError("Insufficient paired accuracy coverage")
+          summary={"games":len(rows),"players":len(players),"game":{k:delta(rows,"game","control"+k.capitalize(),"candidate"+k.capitalize()) for k in ("margin","total")},"player":{k:delta(players,"game","control_"+k,"candidate_"+k) for k in ("minutes","points","rebounds","assists")},"markets":{k:{m:probability_delta([x for x in markets if x["market"]==k],"control","candidate",m) for m in ("brier","logloss")} for k in ("moneyline","spread","total","homeTotal","awayTotal")},"limitations":r["limitations"]}
+          (root/"nba_shadow_accuracy_summary.json").write_text(json.dumps(summary,indent=2))
+          print(json.dumps(summary,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nba-shadow-accuracy
+          path: research_lab/local/nba_shadow_accuracy*.json
+          if-no-files-found: warn
