@@ -39,6 +39,15 @@ const old={key:'late|player|rebounds',game:late,gameId:'late',playerId:'player',
  assert.match(element('slate-results').textContent,/UNAVAILABLE.*Required injury refresh failed/);
  assert.equal(element('slate-results').innerHTML,'','The stale card is removed when the scan fails closed');
  assert.equal(element('scan-slate').disabled,false);
+ // Fixture visibility is independent of verified prop inputs and never authorizes stale cards.
+ context.fetch=async url=>url==='./data/nba_games.json'?{ok:true,json:async()=>context.payload.feed}:{ok:false};
+ await evaluate('refreshNBAUpcomingSchedule()');
+ assert.match(element('nba-prop-game-filter').innerHTML,/value="early"/);
+ assert.match(element('nba-prop-game-filter').innerHTML,/value="late"/);
+ await evaluate('scanNBAMatchups()');
+ assert.match(element('slate-results').textContent,/UNAVAILABLE/);
+ assert.match(element('nba-prop-game-filter').innerHTML,/value="early"/);
+ context.fetch=async()=>({ok:false});
 
  // Source revisions during the yielded scan invalidate the in-flight board.
  evaluate('nbaSelectionController={refreshInputs:async()=>({ready:true})}');
