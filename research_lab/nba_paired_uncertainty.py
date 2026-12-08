@@ -1,5 +1,6 @@
 """Exploratory replication, not untouched temporal holdout."""
 import json
+import sys
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -33,6 +34,18 @@ def probability_delta(rows,control,candidate,metric):
 
 def main():
     root=Path("research_lab/local")
+    if "--validation" in sys.argv:
+        v=json.loads((root/"nba_player_archive_replay_validation.json").read_text())
+        if v["sampleMode"]!="validation" or v["requested"]!=294 or len(set(v["selectedGameIds"]))!=294:raise ValueError("Invalid frozen validation sample")
+        out={}
+        for name,rows_key,prefix,control in [("starterFirst","candidateRows","candidate_",""),("reboundOnly","reboundRoleRows","reboundRole_","candidate_")]:
+            rows=v[rows_key];games=v[rows_key.replace("Rows","Games")]
+            out[name]={"player":{k:delta(rows,"game",control+k,prefix+k) for k in ("minutes","points","rebounds","assists")},"game":{k:delta(games,"id","control"+k.capitalize(),k) for k in ("margin","total")}}
+        probs=v["probabilityRows"]
+        if len(probs)!=15*len(v["reboundRoleRows"]) or pd.DataFrame(probs)[["game","player","market","line"]].duplicated().any():raise ValueError("Invalid validation probabilities")
+        out["reboundOnly"]["probability"]={k:{metric:probability_delta([r for r in probs if r["market"]==k],"control","candidate",metric) for metric in ("brier","logloss")} for k in ("points","rebounds","assists")}
+        report={"comparison":out,"requested":v["requested"],"successful":v["successful"],"limitations":["Frozen candidate and disjoint player-replay target games, not an independent temporal holdout","Approved archive seasons only; historical lineups inferred","Game-cluster bootstrap does not capture all temporal dependence"]}
+        (root/"nba_validation_uncertainty.json").write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2));return
     samples={k:json.loads((root/("nba_player_archive_replay"+("_extension" if k=="extension" else "")+".json")).read_text()) for k in ("original","extension")}
     if set(samples["original"]["selectedGameIds"])&set(samples["extension"]["selectedGameIds"]):raise ValueError("Samples overlap")
     report={}
