@@ -20,8 +20,24 @@ def team_rates(p,team,opp,prior):
     if not np.isfinite(z).all() or (z<0).any() or abs(z.sum()-1)>1e-9:raise ValueError("Invalid scoring probabilities")
     return z
 
-def simulate(p,paired,home,away,n=1000,seed=6472026):
+def tilt(prob,target):
+    """Exponential tilt of legal drive outcomes, preserving support and normalization."""
+    active=prob>0
+    target=float(np.clip(target,VALUES[active].min(),VALUES[active].max()))
+    lo,hi=-20.,20.
+    for _ in range(48):
+        mid=(lo+hi)/2
+        z=np.zeros_like(prob)
+        logits=np.log(prob[active])+mid*VALUES[active]
+        z[active]=np.exp(logits-logits.max());z/=z.sum()
+        if z@VALUES<target:lo=mid
+        else:hi=mid
+    if abs(z@VALUES-target)>1e-6:raise ValueError("Drive mean tilt did not converge")
+    return z
+
+def simulate(p,paired,home,away,n=1000,seed=6472026,center=None,anchor=0.):
     if not 1000<=n<=100000:raise ValueError("Invalid trial count")
+    if not 0<=anchor<=1 or (anchor and (center is None or np.shape(center)!=(2,) or not np.isfinite(center).all())):raise ValueError("Invalid score anchor")
     rng=np.random.default_rng(seed)
     counts=(p[COLS].to_numpy(float)*p.w.to_numpy()[:,None]).sum(axis=0)
     league=counts/counts.sum()
@@ -42,6 +58,14 @@ def simulate(p,paired,home,away,n=1000,seed=6472026):
     out=nonoff.copy()
     for i,(t,o) in enumerate(((home,away),(away,home))):
         prob=team_rates(p,t,o,league)
+        if anchor:
+            # Conditional mean before drawing events: use prior weighted expected
+            # drive count and nonoffensive scoring, not target outcomes.
+            expected_drives=float(weights@np.clip(paired[["home_drives","away_drives"]].to_numpy(float)[:,i]+delta,3,30))
+            expected_non=float(weights@paired[["home_non","away_non"]].to_numpy(float)[:,i])
+            current=float(prob@VALUES)
+            target=(float(center[i])-expected_non)/expected_drives
+            prob=tilt(prob,(1-anchor)*current+anchor*target)
         for d in np.unique(drive_counts[:,i]):
             mask=drive_counts[:,i]==d
             alloc=rng.multinomial(int(d),prob,size=int(mask.sum()))
@@ -76,7 +100,9 @@ def main():
                 center=np.array([r.pred_home,r.pred_away])
                 ctrl=sample_scores(center,residual,np.random.default_rng(6472026),True)
                 drive=simulate(past,paired,norm(r.home_team),norm(r.away_team))
-                rows.append({"game_id":r.game_id,"season":int(season),"week":int(week),"control":scores(ctrl,actual,tie,np.random.default_rng(647)),"drive":scores(drive,actual,tie,np.random.default_rng(647))})
+                half=simulate(past,paired,norm(r.home_team),norm(r.away_team),center=center,anchor=.5)
+                full=simulate(past,paired,norm(r.home_team),norm(r.away_team),center=center,anchor=1.)
+                rows.append({"game_id":r.game_id,"season":int(season),"week":int(week),"control":scores(ctrl,actual,tie,np.random.default_rng(647)),"drive":scores(drive,actual,tie,np.random.default_rng(647)),"half_anchor":scores(half,actual,tie,np.random.default_rng(647)),"full_anchor":scores(full,actual,tie,np.random.default_rng(647))})
         history.extend((r.home_score-r.pred_home,r.away_score-r.pred_away) for r in batch.itertuples(index=False))
         ties.extend(int(r.home_score==r.away_score) for r in batch.itertuples(index=False))
     if len(rows)<1900:raise ValueError("Insufficient paired games")
@@ -86,13 +112,13 @@ def main():
             a=np.array([r[name][k] for r in rows])
             out[k]={"bias":float(a.mean()),"mae":float(abs(a).mean()),"rmse":float(np.sqrt(np.mean(a*a)))} if k.endswith("_error") else float(a.mean())
         return out
-    def paired_ci(k):
-        d=np.array([abs(r["drive"][k])-abs(r["control"][k]) if k.endswith("_error") else r["drive"][k]-r["control"][k] for r in rows])
+    def paired_ci(k,name):
+        d=np.array([abs(r[name][k])-abs(r["control"][k]) if k.endswith("_error") else r[name][k]-r["control"][k] for r in rows])
         blocks=pd.DataFrame({"d":d,"season":[r["season"] for r in rows],"week":[r["week"] for r in rows]}).groupby(["season","week"]).d.agg(["sum","count"]).to_numpy()
         rng=np.random.default_rng(647)
         b=blocks[rng.integers(0,len(blocks),(3000,len(blocks)))].sum(axis=1)
         return {"loss_delta":float(d.mean()),"weekly_block_95":[float(v) for v in np.quantile(b[:,0]/b[:,1],[.025,.975])]}
-    report={"games":len(rows),"models":{k:summary(k) for k in ("control","drive")},"paired_vs_control":{k:paired_ci(k) for k in ("margin_error","total_error","energy","win_brier","margin_brier","total_brier","team_total_brier")},"limitations":["1000 research trials per game; shared score draws across all game markets","Not yet linked to player workload draws or sequential score-dependent play calling","Final drive outcomes include overtime; historical final-tie reweighting is not an overtime engine","No current injury, QB, weather or neutral venue adjustment in categorical scoring prototype","Exploratory retrospective games, no independent holdout"]}
+    report={"games":len(rows),"models":{k:summary(k) for k in ("control","drive","half_anchor","full_anchor")},"paired_vs_control":{name:{k:paired_ci(k,name) for k in ("margin_error","total_error","energy","win_brier","margin_brier","total_brier","team_total_brier")} for name in ("drive","half_anchor","full_anchor")},"limitations":["1000 research trials per game; shared score draws across all game markets","Not yet linked to player workload draws or sequential score-dependent play calling","Final drive outcomes include overtime; historical final-tie reweighting is not an overtime engine","Anchor candidates inherit prior-only QB and venue adjustments from the score model; no historical confirmed injury or weather adjustment","Exploratory retrospective games, no independent holdout"]}
     (root/"nfl_generative_drive_replay.json").write_text(json.dumps({**report,"rows":rows},indent=2))
     print(json.dumps(report,indent=2))
 if __name__=="__main__":main()
