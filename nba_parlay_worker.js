@@ -27,7 +27,7 @@ self.onmessage=function(event){
    if(result.rows.some(r=>r.samples?.length!==count||r.distribution?.sampleCount!==count))throw Error('Incomplete deep simulation outcome set.');
    // Transfer only supported rating-eligible rows; keep manual-line research
    // possible even if a row has no default alternate. Never alter scores.
-   const rows=result.rows.filter(r=>CookNBAPropLines.recommendationAllowed(r.market,r.side)&&r.eligible===true&&!r.reviewRequired&&Number.isFinite(r.matchupRating?.score)&&r.matchupRating.score>=CookNBAGameFirst.minimumScore(r.market,r.side));
+   const rows=result.rows.filter(r=>CookNBAPropLines.recommendationAllowed(r.market,r.side)&&(r.side!=='under'||r.matchupRating?.side==='under'&&r.matchupRating?.method==='matchup_first_under_v1'&&r.selectedLineEvidence?.side==='under')&&r.eligible===true&&!r.reviewRequired&&Number.isFinite(r.matchupRating?.score)&&r.matchupRating.score>=CookNBAGameFirst.minimumScore(r.market,r.side));
    self.postMessage({type:'game-analysis',requestId,result:{...result,rows,runCount:count,mode:'deep-props',analyzedRows:result.rows.length}});
    return;
   }
