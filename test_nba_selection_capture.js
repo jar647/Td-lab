@@ -206,3 +206,13 @@ assert(newMinimumCapture.picks.filter(p=>p.sport==='NBA'&&p.market!=='first_bask
 require('./test_parlay_ticket_learning');
 
 require('./tests/test_full_scale_ticket_capture.cjs');
+
+{
+ const underLine={...selected,side:'under',settlement:'strict_under',frequency:.5};
+ const raw={...rows[0],key:game.id+'|p0|points|under',side:'under',matchupRating:{side:'under',score:90,method:'matchup_first_under_v1',factors:[]},selectedLineEvidence:underLine};
+ const issuedUnder=capture({candidates:[],simulationRows:[raw]}).picks.find(p=>p.board==='Game-first recommendations'&&p.side==='under');
+ assert(issuedUnder,'Qualified independent under must reach the immutable ledger');
+ assert.equal(issuedUnder.line,19.5);assert.equal(issuedUnder.probability,.5);
+ assert.match(issuedUnder.label,/UNDER 19.5/);
+ assert(!capture({candidates:[],simulationRows:[{...raw,matchupRating:{side:'under',score:90}}]}).picks.some(p=>p.side==='under'));
+}
