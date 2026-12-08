@@ -21,7 +21,7 @@ jobs:
       matrix:
         sport: [nfl, nba]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -63,6 +63,10 @@ jobs:
         run: python -m research_lab.nba_box_archive
       - if: matrix.sport == 'nba'
         run: python -m research_lab.nba_box_integrity
+      - if: matrix.sport == 'nba'
+        run: python -m research_lab.nba_archive_adapter
+      - if: matrix.sport == 'nba'
+        run: node research_lab/nba_player_archive_replay.js
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ matrix.sport }}-history
