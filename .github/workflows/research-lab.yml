@@ -32,6 +32,10 @@ jobs:
       - run: python -m research_lab.rolling_baseline --sport ${{ matrix.sport }}
       - if: matrix.sport == 'nfl'
         run: python -m research_lab.nfl_production_replay
+      - if: matrix.sport == 'nfl'
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: python -m research_lab.nfl_ridge_replay
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ matrix.sport }}-history
