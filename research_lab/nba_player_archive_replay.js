@@ -130,7 +130,7 @@ function inferredStarterModel(model,prior,recency=false){
 }
 const draws=1000,seed=6472026;
 const selected=[];
-const sampleMode=['extension','validation','strength-validation'].includes(process.env.NBA_REPLAY_SAMPLE)?process.env.NBA_REPLAY_SAMPLE:'original';
+const sampleMode=['extension','validation','strength-validation','pace-validation'].includes(process.env.NBA_REPLAY_SAMPLE)?process.env.NBA_REPLAY_SAMPLE:'original';
 for(const season of new Set(sorted.map(g=>g.season))){
  const gs=sorted.filter(g=>g.season===season);
  const original=new Set(Array.from({length:16},(_,i)=>Math.floor((.30+.69*i/15)*gs.length)));
@@ -145,7 +145,7 @@ for(const season of new Set(sorted.map(g=>g.season))){
    extra.add(ix);
    if(sampleMode==='extension')selected.push(gs[ix]);
   }
-  if(['validation','strength-validation'].includes(sampleMode)){
+  if(['validation','strength-validation','pace-validation'].includes(sampleMode)){
    // Frozen candidate, 42 new target games per approved season. Neither
    // exploratory target set may be reused in this replication.
    const eligible=gs.map((_,i)=>i).filter(i=>i>=Math.floor(.30*gs.length)&&i<Math.floor(.99*gs.length)&&!original.has(i)&&!extra.has(i));
@@ -157,7 +157,15 @@ for(const season of new Set(sorted.map(g=>g.season))){
     if(unseen.length<42)throw Error('Insufficient fresh strength targets');
     const picks=Array.from({length:42},(_,j)=>unseen[Math.floor((j+.5)*unseen.length/42)]);
     if(new Set(picks).size!==42||picks.some(ix=>original.has(ix)||extra.has(ix)||validated.has(ix)))throw Error('Strength target overlap');
-    for(const ix of picks)selected.push(gs[ix]);
+    if(sampleMode==='strength-validation'){for(const ix of picks)selected.push(gs[ix]);}
+    else{
+     const excluded=new Set([...original,...extra,...validated,...picks]);
+     const available=unseen.filter(ix=>!excluded.has(ix));
+     if(available.length<42)throw Error('Insufficient new pace targets');
+     const fresh=Array.from({length:42},(_,j)=>available[Math.floor((j+.5)*available.length/42)]);
+     if(new Set(fresh).size!==42||fresh.some(ix=>excluded.has(ix)))throw Error('Pace sample overlap');
+     for(const ix of fresh)selected.push(gs[ix]);
+    }
    }
   }
  }
@@ -317,7 +325,7 @@ for(const g of selected){
      }
      if(testPace)try{
       const trial={game:g.id,season:g.season},localRows=[],localMarkets=[];
-      for(const [name,share] of [['half',.5],['full',1]]){
+      for(const [name,share] of (sampleMode==='pace-validation'?[['full',1]]:[['half',.5],['full',1]])){
        const adj=volumePaceModel(anchored.model,prior,sf,share);
        const pf=engine.draws(adj.model,draws,seed,{collectPlayerOutcomes:true,collectReboundAudit:true});
        const pe=scoringEvents(pf,g);
@@ -355,7 +363,7 @@ for(const g of selected){
     }catch(e){strengthFailures.push({game:g.id,reason:String(e.message||e)})}
     reboundRoleGames.push({id:g.id,season:g.season,margin:rh-ra-am,total:rh+ra-st,controlMargin:ch-ca-am,controlTotal:ch+ca-st,brier:(rp-Number(am>0))**2,controlBrier:(cp-Number(am>0))**2});
    }catch(e){reboundRoleFailures.push({game:g.id,reason:String(e.message||e)})}
-   if(!['validation','strength-validation'].includes(sampleMode))try{
+   if(!['validation','strength-validation','pace-validation'].includes(sampleMode))try{
     const alloc=allocationModel(candidate,prior),af=engine.draws(alloc,draws,seed);
     const ah=mean(af.home),aa=mean(af.away),ap=mean(af.home.map((v,i)=>Number(v>af.away[i])));
     if(![ah,aa,ap].every(Number.isFinite))throw Error('Nonfinite allocation forecast');
@@ -372,7 +380,7 @@ for(const g of selected){
     }
     allocationRows.push(...rr);allocationGames.push({id:g.id,season:g.season,margin:ah-aa-am,total:ah+aa-st,controlMargin:ch-ca-am,controlTotal:ch+ca-st,brier:(ap-Number(am>0))**2,controlBrier:(cp-Number(am>0))**2});
    }catch(e){allocationFailures.push({game:g.id,reason:String(e.message||e)})}
-   if(!['validation','strength-validation'].includes(sampleMode))try{
+   if(!['validation','strength-validation','pace-validation'].includes(sampleMode))try{
     const recency=inferredStarterModel(model,prior,true);
     const fc=engine.draws(recency,draws,seed);
     const hh=mean(fc.home),aa=mean(fc.away),pp=mean(fc.home.map((v,i)=>Number(v>fc.away[i])));
@@ -392,7 +400,7 @@ for(const g of selected){
     recencyGames.push({id:g.id,season:g.season,margin:hh-aa-am,total:hh+aa-st,controlMargin:ch-ca-am,controlTotal:ch+ca-st,brier:(pp-Number(am>0))**2,controlBrier:(cp-Number(am>0))**2,starterRecall:starters.filter(q=>recency.teams[q.team]?.players.some(x=>x.id===q.id&&x.starting)).length,controlRecall:starters.filter(q=>candidate.teams[q.team]?.players.some(x=>x.id===q.id&&x.starting)).length,actualStarters:starters.length});
    }catch(e){recencyFailures.push({game:g.id,reason:String(e.message||e)})}
    candidateGames.push({id:g.id,season:g.season,margin:ch-ca-am,total:ch+ca-st,controlMargin:h-a-am,controlTotal:h+a-st,brier:(cp-Number(am>0))**2,controlBrier:(p-Number(am>0))**2,starterRecall:starters.filter(q=>candidate.teams[q.team]?.players.some(x=>x.id===q.id&&x.starting)).length,actualStarters:starters.length});
-   if(!['validation','strength-validation'].includes(sampleMode))try{
+   if(!['validation','strength-validation','pace-validation'].includes(sampleMode))try{
     const role=roleRateModel(candidate,prior),rf=engine.draws(role,draws,seed);
     const rh=mean(rf.home),ra=mean(rf.away),rp=mean(rf.home.map((v,i)=>Number(v>rf.away[i])));
     if(![rh,ra,rp].every(Number.isFinite))throw Error('Nonfinite role-rate game forecast');
@@ -429,5 +437,5 @@ const strengthReport=testStrength?{games:strengthGames.length,playerPairs:streng
 const report={strength:strengthReport,probabilityCalibration,reboundRole:reboundRoleReport,allocation:allocationReport,sampleMode,selectedGameIds:selected.map(g=>g.id),eventBudgets:eventBudgetReport,recency:recencyReport,decomposition,roleRates:roleReport,candidate: candidateReport,requested:selected.length,successful:gameRows.length,draws,playerPairs:rows.length,coverage,failures,player:summarize(rows),bySeason:Object.fromEntries([...new Set(sorted.map(g=>g.season))].map(s=>[s,summarize(rows.filter(r=>r.season===s))])),game:{margin:stats(gameRows,'margin'),total:stats(gameRows,'total'),baselineMargin:stats(gameRows,'baselineMargin'),baselineTotal:stats(gameRows,'baselineTotal'),brier:mean(gameRows.map(r=>r.brier))},limitations:['Retrospective exploratory stratified sample; not holdout','Actual starter labels used only for grading, not selection; conditional paired player coverage reported','Historical availability unknown; four-hour completion proxy','No historical market lines; no price-based validation','1000 research draws','Simple prior-score comparator, not the production score baseline']};
 fs.writeFileSync('research_lab/local/nba_player_archive_replay'+(sampleMode==='original'?'':'_'+sampleMode)+'.json',JSON.stringify({...report,rows,gameRows,candidateRows,candidateGames,roleRows,roleGames,rateDiagnostics,recencyRows,recencyGames,eventBudgetRows,allocationRows,allocationGames,reboundRoleRows,reboundRoleGames,probabilityRows,strengthRows,strengthGames,strengthMarketRows,strengthScoringEvents,paceRows,paceGames,paceMarketRows,paceFailures},null,2));
 console.log(JSON.stringify({...report,coverage:undefined,failures:failures.slice(0,20)},null,2));
-if(testPace&&(paceGames.length<.90*selected.length||paceMarketRows.length!==42*paceGames.length)){console.error(JSON.stringify({paceFailures:paceFailures.slice(0,20)}));process.exitCode=1;}
-if(gameRows.length<.90*selected.length||rows.length<.65*10*selected.length||probabilityRows.length<.90*rows.length*15||reboundRoleGames.length<.90*selected.length||(['validation','strength-validation'].includes(sampleMode)&&selected.length!==294)||(testStrength&&(strengthGames.length<.90*selected.length||strengthMarketRows.length!==21*strengthGames.length)))process.exitCode=1;
+if(testPace&&(paceGames.length<.90*selected.length||paceMarketRows.length!==(sampleMode==='pace-validation'?21:42)*paceGames.length)){console.error(JSON.stringify({paceFailures:paceFailures.slice(0,20)}));process.exitCode=1;}
+if(gameRows.length<.90*selected.length||rows.length<.65*10*selected.length||probabilityRows.length<.90*rows.length*15||reboundRoleGames.length<.90*selected.length||(['validation','strength-validation','pace-validation'].includes(sampleMode)&&selected.length!==294)||(testStrength&&(strengthGames.length<.90*selected.length||strengthMarketRows.length!==21*strengthGames.length)))process.exitCode=1;
