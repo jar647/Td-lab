@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import pandas as pd
 from research_lab.nfl_drive_outcome_archive import reconstruct, OUTCOMES
-from research_lab.nfl_generative_drive_replay import simulate, team_rates
+from research_lab.nfl_generative_drive_replay import simulate, team_rates, tilt
 
 class DriveTests(unittest.TestCase):
     def fixture(self):
@@ -52,6 +52,15 @@ class DriveTests(unittest.TestCase):
         self.assertTrue(np.array_equal(result,simulate(p,paired,"H","A",1000,647)))
         self.assertTrue(np.all(result.sum(axis=1)==67))
         self.assertTrue(np.all(result[:,0]-result[:,1]==7))
+    def test_probability_tilt(self):
+        p=np.array([.6,.2,.05,.1,.05])
+        a=tilt(p,3.5)
+        self.assertAlmostEqual(float(a.sum()),1.)
+        self.assertAlmostEqual(float(a@np.array(OUTCOMES)),3.5,places=6)
+        self.assertTrue((a>=0).all())
+        self.assertTrue(np.allclose(tilt(p,float(p@np.array(OUTCOMES))),p))
+        q=np.array([.5,.5,0.,0.,0.])
+        self.assertTrue(np.all(tilt(q,2.)[2:]==0))
     def test_invalid_count_rejected(self):
         with self.assertRaises(ValueError):
             simulate(None,None,"H","A",999,647)
