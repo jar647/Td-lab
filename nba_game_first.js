@@ -97,7 +97,7 @@ function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.leng
  const underRisks=['Simulated loss frequency: '+(100*riskEvidence.lossFrequency).toFixed(1)+'%.'];
  if(pushFrequency>0)underRisks.push('Push frequency: '+(100*pushFrequency).toFixed(1)+'%.');
  if(riskEvidence.medianMargin!==null&&riskEvidence.medianMargin<=0)underRisks.push('Median outcome does not clear the selected line.');
- if(riskEvidence.lowerTailMargin!==null&&riskEvidence.lowerTailMargin<=0)underRisks.push('Lower-tail simulated outcome does not clear the selected line.');
+ if(riskEvidence.lowerTailMargin!==null&&riskEvidence.lowerTailMargin<=0)underRisks.push((row.side==='under'?'Upper':'Lower')+'-tail simulated outcome does not clear the selected line.');
  if(riskEvidence.minutesCV!==null)underRisks.push('Observed minutes coefficient of variation: '+(100*riskEvidence.minutesCV).toFixed(1)+'%.');
  if(split)underRisks.push('Teammate-specific split has limited observations and may reflect other lineup or opponent changes.');
  underRisks.push(...riskEvidence.reviewReasons,'Sportsbook price not verified; matchup rating alone does not establish value.');
