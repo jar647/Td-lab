@@ -210,7 +210,7 @@ function renderNFLTopPlays(){
   getGame:()=>document.getElementById('gameFilter')?.value||'ALL',
   getState:()=>({records:autoRecords,feedGeneratedAt:nflTopPlaysFeedMeta?.generated_at,
    fixtures:propVaultGameFeed?.games||[],fixturesGeneratedAt:propVaultGameFeed?.generated_at,excluded:r=>manuallyInactive(r)}),
-  quickSlip:CookItUpQuickSlip,describeWeather:describeNFLPropWeather,workerFactory:()=>new Worker('./nfl_game_worker.js?v=score-script-v1'),onUpdate:renderNFLParlayBuilder});
+  quickSlip:CookItUpQuickSlip,describeWeather:describeNFLPropWeather,workerFactory:()=>new Worker('./nfl_game_worker.js?v=two-sided-props-v1'),onUpdate:renderNFLParlayBuilder});
  if(document.getElementById('nfl-target-opportunities'))renderPropMatchups();
  return nflTopPlaysView.setCategory(nflTopPlaysCategory);
 }
@@ -220,7 +220,7 @@ function renderNFLParlayBuilder(){
  const anytime=nflTopPlaysCategory==='TD';root.hidden=anytime;tdRoot.hidden=!anytime;
  if(summary)summary.textContent=anytime?'🎟️ ANYTIME TD PARLAY · 2–10 players':'🎟️ PARLAY BUILDER · 2–10 legs';
  if(!nflParlayView&&!anytime&&typeof PropShopNFLParlayUI!=='undefined')nflParlayView=PropShopNFLParlayUI.create({root,getState:()=>nflTopPlaysView.getBuilderState(),
-  quickSlip:CookItUpQuickSlip,workerFactory:()=>new Worker('./nfl_game_worker.js?v=score-script-v1'),uniqueResearch:true,provisional:new URLSearchParams(location.search).get('generator')!=='baseline',optimizerWorkerFactory:()=>new Worker('./nfl_parlay_optimizer_worker.js?v=provisional-v3')});
+  quickSlip:CookItUpQuickSlip,workerFactory:()=>new Worker('./nfl_game_worker.js?v=two-sided-props-v1'),uniqueResearch:true,provisional:new URLSearchParams(location.search).get('generator')!=='baseline',optimizerWorkerFactory:()=>new Worker('./nfl_parlay_optimizer_worker.js?v=two-sided-props-v1')});
  else nflParlayView?.refresh();
  if(!nflAnytimeParlayView&&anytime&&typeof PropShopNFLAnytimeParlayUI!=='undefined')nflAnytimeParlayView=PropShopNFLAnytimeParlayUI.create({root:tdRoot,getState:()=>nflTopPlaysView.getBuilderState(),quickSlip:CookItUpQuickSlip,describeWeather:describeNFLPropWeather});
  else nflAnytimeParlayView?.refresh();
@@ -372,7 +372,7 @@ function renderPropMatchups(){
   if(nflScenarioPending.has(scenarioKey))return nflScenarioPending.get(scenarioKey);
   if(typeof Worker==='undefined')return Promise.reject(Error('Background simulation is unavailable in this browser.'));
   const task=new Promise((resolve,reject)=>{
-   const worker=new Worker('./nfl_game_worker.js?v=score-script-v1');
+   const worker=new Worker('./nfl_game_worker.js?v=two-sided-props-v1');
    worker.onmessage=e=>{worker.terminate();if(e.data?.error){reject(Error(e.data.error));return}nflScenarioCache.set(scenarioKey,e.data.result);resolve(e.data.result)};
    worker.onerror=()=>{worker.terminate();reject(Error('The game simulation could not be completed.'))};
    worker.postMessage({players,count:10000,seed:nflScenarioSeed(game+'|main-prop-scenarios'),selected:[],options});
@@ -1436,7 +1436,7 @@ async function loadNFLGamePicks(options={}){
 drawPositions();save();renderBoard();loadGamePicks();loadAutoFeed();loadPerformance();loadProjectionTracker();loadProbabilityStatus();
 setInterval(loadHardRockStatus,60000);
 const slipTicketHost=document.createElement("section");document.getElementById("quickSlipPanel").appendChild(slipTicketHost);
-PropShopSlipTicket.mount({host:slipTicketHost,slip:CookItUpQuickSlip,getState:()=>nflTopPlaysView?.getBuilderState(),workerFactory:()=>new Worker("./nfl_game_worker.js?v=score-script-v1"),eligible:PropShopNFLParlay.eligible,pricing:CookItUpPricing});
+PropShopSlipTicket.mount({host:slipTicketHost,slip:CookItUpQuickSlip,getState:()=>nflTopPlaysView?.getBuilderState(),workerFactory:()=>new Worker("./nfl_game_worker.js?v=two-sided-props-v1"),eligible:PropShopNFLParlay.eligible,pricing:CookItUpPricing});
 const smartSlipHost=document.createElement('section');document.getElementById('quickSlipPanel').appendChild(smartSlipHost);
 PropShopSmartSlip.mount({host:smartSlipHost,slip:CookItUpQuickSlip});
 const advancedSlip=document.createElement('details');advancedSlip.innerHTML='<summary>Advanced NFL ticket check · up to 10 legs</summary>';document.getElementById('quickSlipPanel').appendChild(advancedSlip);advancedSlip.appendChild(slipTicketHost);
