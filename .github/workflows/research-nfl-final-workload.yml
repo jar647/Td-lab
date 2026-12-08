@@ -1,0 +1,41 @@
+name: NFL final candidate workload audit
+on:
+  push:
+    branches: [prop-shop-research-lab]
+    paths:
+      - '.github/workflows/research-nfl-final-workload.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pandas numpy pyarrow
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48179971559
+          name: nfl-offensive-drive-research
+          path: research_lab/local
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48188663834
+          name: nfl-total-residual
+          path: research_lab/local
+      - run: python -m research_lab.nfl_final_workload_audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nfl-final-workload-audit
+          path: research_lab/local/nfl_final_workload_audit.json
+          if-no-files-found: warn
