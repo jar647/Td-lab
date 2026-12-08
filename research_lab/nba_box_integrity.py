@@ -41,8 +41,14 @@ def main():
     dnp=p.did_not_play.astype(str).str.lower()
     active=p[dnp.isin(["false","0"])].copy()
     unknown=p[~dnp.isin(["true","1","false","0"])].groupby(KEY).size().rename("unknown_dnp")
-    ps=numeric(active,SHOOT+["points","offensive_rebounds","defensive_rebounds","assists"])
-    active["player_valid"]=shooting(ps[SHOOT])&ps.notna().all(axis=1)&(ps>=0).all(axis=1)&active.parsed_minutes.between(0,75)&(2*ps.field_goals_made+ps.three_point_field_goals_made+ps.free_throws_made==ps.points)
+    ps=numeric(active,SHOOT+["points","offensive_rebounds","defensive_rebounds","assists","rebounds","turnovers"])
+    # Only explicitly all-zero nonstarters with source placeholder minutes can be excluded as nonparticipants.
+    zero_placeholder=active.minutes.astype(str).str.strip().eq("--")&active.starter.astype(str).str.lower().isin(["false","0"])&ps.eq(0).all(axis=1)
+    print("ZERO_STAT_PLACEHOLDER_COUNT:",int(zero_placeholder.sum()),flush=True)
+    active=active.loc[~zero_placeholder].copy();ps=ps.loc[active.index]
+    active["player_valid"]=shooting(ps[SHOOT])&ps.notna().all(axis=1)&(ps>=0).all(axis=1)&active.parsed_minutes.between(0,75)&(ps%1==0).all(axis=1)&(ps.rebounds==ps.offensive_rebounds+ps.defensive_rebounds)&(2*ps.field_goals_made+ps.three_point_field_goals_made+ps.free_throws_made==ps.points)
+    print("INVALID_PLAYER_SAMPLES:",active.loc[~active.player_valid,["game_id","team_id","athlete_id","minutes","starter","did_not_play"]+list(ps.columns)].head(25).to_json(orient="records"),flush=True)
+    print("INVALID_PLAYER_REASON_COUNTS:",json.dumps({"missing":int((~ps.notna().all(axis=1)).sum()),"shooting":int((~shooting(ps[SHOOT])).sum()),"minutes":int((~active.parsed_minutes.between(0,75)).sum()),"rebound_mismatch":int((ps.rebounds!=ps.offensive_rebounds+ps.defensive_rebounds).sum())}),flush=True)
     active["player_points"]=ps.points
     active["rounded_minutes"]=(active.parsed_minutes%1==0)
     agg=active.groupby(KEY).agg(player_points=("player_points","sum"),minutes=("parsed_minutes","sum"),players=("player_valid","size"),all_players_valid=("player_valid","all"),rounded_minutes=("rounded_minutes","sum")).reset_index()
@@ -59,6 +65,7 @@ def main():
     audit["accepted"]=audit.game_id.isin(accepted)
     report={"games":len(g),"accepted":len(accepted),"coverage":len(accepted)/len(g),"by_season":{str(s):{"games":int(len(x)//2),"accepted":int(x.accepted.sum()//2),"coverage":float(x.accepted.mean())} for s,x in audit.groupby("season")},"failed_side_checks":{"team":int((~audit.team_valid.eq(True)).sum()),"player":int((~audit.all_players_valid.eq(True)).sum()),"score":int((~audit.score_ok).sum()),"minutes":int((~audit.minutes_ok).sum())},"limitations":["Overtime inferred from player minutes and agreement across teams; independent period data not available","Minutes tolerance allows source rounding; does not establish pregame lineup knowledge","Possessions are a box-score proxy, not play-by-play counts"]}
     audit.to_parquet(out/"nba_box_integrity.parquet",index=False)
+    print("QUARANTINE_SAMPLE:",audit.loc[~audit.accepted].head(20).to_json(orient="records"),flush=True)
     audit[~audit.accepted].to_csv(out/"nba_box_quarantine.csv",index=False)
     (out/"nba_box_integrity.json").write_text(json.dumps(report,indent=2))
     print(json.dumps(report,indent=2))
