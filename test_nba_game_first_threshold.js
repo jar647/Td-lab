@@ -91,3 +91,15 @@ test('paired quotes use the actual direction and price for UNDER',()=>{
  assert(Math.abs(value.expectedReturn-(.6*1.2-.3))<1e-12);
  assert(Math.abs(value.edge-(.6/.9-value.noVigSide))<1e-12);
 });
+
+test('independently rated UNDERs compete at the same 80 threshold and preserve pushes',()=>{
+ const raw=row('verified-under','rebounds','under',85,.2);
+ const under={...raw,matchupRating:{score:85,side:'under',method:'matchup_first_under_v1'},selectedLineEvidence:{available:true,side:'under',line:10,policy:'nba-balanced-alt-v1',frequency:.375}};
+ const c=api.candidate(under,[],{[under.key]:10});
+ assert(c);assert.equal(c.score,85);assert.equal(c.probability,3/8);
+ assert.equal(c.riskEvidence.pushFrequency,1/8);
+ assert.equal(api.candidate(under,[],{}, {includeUnderResearch:false}),null);
+ assert.equal(api.candidate({...under,matchupRating:{...under.matchupRating,score:79}}),null);
+ assert.equal(api.candidate({...under,matchupRating:{...under.matchupRating,method:'nfl_style_v1'}}),null);
+ assert.equal(api.build([under],{lines:{[under.key]:10}}).bestSingle.side,'under');
+});
