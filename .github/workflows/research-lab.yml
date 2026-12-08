@@ -29,6 +29,7 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install pandas pyarrow nba_api
       - run: python -m research_lab.ingest_${{ matrix.sport }}
+      - run: python -m research_lab.rolling_baseline --sport ${{ matrix.sport }}
       - uses: actions/upload-artifact@v4
         with:
           name: research-${{ matrix.sport }}-history
