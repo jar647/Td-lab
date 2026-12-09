@@ -86,7 +86,7 @@ jobs:
           done
           exit 1
   interactive_capture:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && false # Release gate: remove only after authenticated acceptance
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: regression
     runs-on: ubuntu-latest
     timeout-minutes: 25

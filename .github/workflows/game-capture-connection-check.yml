@@ -53,6 +53,6 @@ jobs:
           node-version: '22'
       - name: Authenticated hosted simulator acceptance
         env:
-          VERIFY_REAL_SUBMISSION: 'true' # One-time release acceptance; remove after verification
+          VERIFY_REAL_SUBMISSION: 'false' # Full pregame acceptance completed; diagnostic mode only
           CAPTURE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
         run: node scripts/smoke_game_capture_hosted.js
