@@ -1272,11 +1272,11 @@ async function loadNFLGamePicks(options={}){
    card.hidden=true;
    const title=document.createElement('h3');title.textContent=game.away+' @ '+game.home;card.appendChild(title);
    const projected=document.createElement('div');projected.className='status';projected.style.marginTop='8px';
-   projected.textContent='Projected score: '+game.away+' '+game.projected_away_points+' · '+game.home+' '+game.projected_home_points+' | Total '+game.projected_total;
+   projected.textContent='Run the game simulator to generate the projected score, margin and total.';
    card.appendChild(projected);
    const ml=document.createElement('p');ml.className='muted';
-   const margin=Number(game.projected_margin_home);
-   ml.textContent='ML model lean: '+(margin>0?game.home:margin<0?game.away:'No edge')+' · Projected margin '+(margin>0?'+':'')+margin+' for '+game.home+' · Confidence: uncalibrated';
+   let margin=null,projectedTotal=null;
+   ml.textContent='Win probabilities available after simulation · uncalibrated';
    card.appendChild(ml);
    const best=document.createElement('section');best.className='status';best.style.cssText='margin:12px 0;padding:14px;border:1px solid #34d399;border-radius:10px';
    card.appendChild(best);
@@ -1296,7 +1296,7 @@ async function loadNFLGamePicks(options={}){
    card.appendChild(sim);
    async function simulateGame(){
     if(run.disabled)return;
-    run.disabled=true;simResults.textContent='Refreshing verified NFL game inputs…';
+    run.disabled=true;margin=null;projectedTotal=null;projected.textContent='Refreshing game forecast…';ml.textContent='Win probabilities pending';update();simResults.textContent='Refreshing verified NFL game inputs…';
     const market={homeSpread:spread.input.value.trim(),total:total.input.value.trim(),homeML:homeML.input.value.trim(),awayML:awayML.input.value.trim()};
     let worker=null;
     try{
@@ -1308,6 +1308,7 @@ async function loadNFLGamePicks(options={}){
      if(!selected)throw Error('Selected game is no longer present in the verified slate.');
      const meta={season:fresh.season,week:fresh.week,generatedAt:fresh.generated_at,live:true,lineupHistory};
      let model=null,mode=null,lastError=null;
+     CookGameOdds.nflGame(selected,history,meta); // Same required baseline as the dedicated simulator and ledger.
      for(const candidate of ['matchup-lineup','matchup','lineup','baseline']){
       try{model=CookGameOdds.nflGame(selected,history,{...meta,modelMode:candidate});mode=candidate;break;}catch(e){lastError=e;}
      }
@@ -1323,7 +1324,12 @@ async function loadNFLGamePicks(options={}){
       worker.postMessage({requestId:1,game:model,market,count:100000,seed:6472026});
      }):CookGameOdds.simulate(model,market,100000,6472026);
      if(result?.runCount!==100000||result?.audit?.passed!==true)throw Error('Simulation integrity check failed.');
+     if(Date.now()>=Date.parse(model.date))throw Error('Game started during simulation; no pregame forecast displayed.');
      const s=result.simulated,pct=x=>(100*x).toFixed(1)+'%',range=x=>x.p10+'–'+x.p90;
+     if(![s.home,s.away,s.homeWin,s.awayWin,s.tie].every(Number.isFinite))throw Error('Invalid simulated forecast');
+     margin=Number((s.home-s.away).toFixed(1));projectedTotal=Number((s.home+s.away).toFixed(1));
+     projected.textContent='Projected score (100,000 simulated games): '+game.away+' '+s.away.toFixed(1)+' · '+game.home+' '+s.home.toFixed(1)+' | Total '+projectedTotal.toFixed(1);
+     ml.textContent='Simulated win probabilities: '+game.home+' '+pct(s.homeWin)+' · '+game.away+' '+pct(s.awayWin)+' · uncalibrated';update();
      const rows=[
       ['Average simulated score',game.away+' '+s.away.toFixed(1)+' · '+game.home+' '+s.home.toFixed(1)],
       [game.home+' wins',pct(s.homeWin)],[game.away+' wins',pct(s.awayWin)],['Simulated ties',pct(s.tie)],
@@ -1338,8 +1344,8 @@ async function loadNFLGamePicks(options={}){
      const table=document.createElement('div');table.className='pv-sim-table';
      for(const [label,value] of rows){const r=document.createElement('div');const k=document.createElement('span');k.textContent=label;const v=document.createElement('strong');v.textContent=value;r.append(k,v);table.appendChild(r);}
      simResults.appendChild(table);
-     const caveat=document.createElement('p');caveat.className='muted';caveat.textContent='100,000 outcomes · '+mode+' · '+result.method+' Probabilities are uncalibrated. Missing matchup or lineup evidence is not invented.';simResults.appendChild(caveat);
-    }catch(e){simResults.textContent='Simulation unavailable: '+String(e.message||e);}
+     const caveat=document.createElement('p');caveat.className='muted';caveat.textContent='100,000 outcomes · '+mode+' · '+result.method+' Probabilities are uncalibrated. Market probabilities use the lines entered when this run started; rerun if those lines change. The learning ledger freezes the first eligible scheduled forecast, which can differ from a later refresh.';simResults.appendChild(caveat);
+    }catch(e){margin=null;projectedTotal=null;projected.textContent='Game forecast unavailable';ml.textContent='Win probabilities unavailable';update();simResults.textContent='Simulation unavailable: '+String(e.message||e);}
     finally{if(worker)worker.terminate();run.disabled=false;}
    }
    run.addEventListener('click',simulateGame);
@@ -1349,11 +1355,11 @@ async function loadNFLGamePicks(options={}){
    const ou=document.createElement('p');ou.className='muted';card.appendChild(ou);
    const details=document.createElement('details');details.style.marginTop='10px';
    const summary=document.createElement('summary');summary.textContent='📊 Projection details & data limitations';summary.style.cursor='pointer';details.appendChild(summary);
-   const detail=document.createElement('p');detail.className='muted';detail.textContent='Model score: '+game.away+' '+game.projected_away_points+' / '+game.home+' '+game.projected_home_points+'. Model confidence uncalibrated. Injury adjustments, weather and sportsbook price are not verified here.';details.appendChild(detail);card.appendChild(details);
+   const detail=document.createElement('p');detail.className='muted';detail.textContent='Historical scoring baseline (comparison only; not used for the game forecast or game-market analysis): '+game.away+' '+game.projected_away_points+' / '+game.home+' '+game.projected_home_points+'. Model confidence uncalibrated. Injury adjustments, weather and sportsbook price are not verified here.';details.appendChild(detail);card.appendChild(details);
    function update(){
     const spreadText=spread.input.value.trim(),totalText=total.input.value.trim();
     let spreadSummary='ATS: Enter line',totalSummary='TOTAL: Enter line';
-    if(spreadText!==''){
+    if(spreadText!==''&&Number.isFinite(Number(spreadText))&&Number.isFinite(margin)){
      const line=Number(spreadText),edge=margin+line,abs=Math.abs(edge);
      const side=edge>0?game.home+' '+(line>0?'+':'')+line:game.away+' '+(-line>0?'+':'')+(-line);
      const verdict=abs<1.5?'🛑 PASS':abs<3?'⚠️ SMALL MODEL EDGE':'📊 MODEL LEAN';
@@ -1362,13 +1368,13 @@ async function loadNFLGamePicks(options={}){
      const emoji=stars===1?'🛑':stars===2?'⚠️':stars===3?'🟡':stars===4?'🟢':'🔥';
      atsPick.textContent=emoji+' ATS PICK: '+(abs<1.5?'PASS':side)+' · Confidence '+stars+'/5'+(abs<1.5?' (no meaningful edge)':' (model spread edge '+abs.toFixed(1)+' pts)');
      ats.textContent=spreadSummary+'. Projection difference only; confidence is a model-edge tier, not a validated win probability.';
-    }else {ats.textContent='ATS: Enter the home-team spread to compare.';atsPick.textContent='🏈 ATS PICK: Enter sportsbook spread · Confidence pending';}
-    if(totalText!==''){
-     const line=Number(totalText),edge=Number(game.projected_total)-line,abs=Math.abs(edge);
+    }else {ats.textContent=Number.isFinite(margin)?'ATS: Enter the home-team spread to compare.':'ATS: Run the simulator first.';atsPick.textContent='🏈 ATS PICK: '+(Number.isFinite(margin)?'Enter sportsbook spread':'Simulation required')+' · Confidence pending';}
+    if(totalText!==''&&Number.isFinite(Number(totalText))&&Number.isFinite(projectedTotal)){
+     const line=Number(totalText),edge=projectedTotal-line,abs=Math.abs(edge);
      const verdict=abs<2?'🛑 PASS':abs<4?'⚠️ SMALL MODEL EDGE':'📊 MODEL LEAN';
      totalSummary='TOTAL: RESEARCH ONLY · '+(edge>0?'Model leans OVER ': 'Model leans UNDER ')+line+' · '+abs.toFixed(1)+' pts · Historical totals test underperformed';
      ou.textContent=totalSummary+'. Projection difference only; no validated win probability.';
-    }else ou.textContent='Total: Enter the sportsbook total to compare.';
+    }else ou.textContent=Number.isFinite(projectedTotal)?'Total: Enter the sportsbook total to compare.':'Total: Run the simulator first.';
     // Compare only markets with grounded model inputs. Never fabricate a moneyline price.
     const options=[];
     const matchup=card.dataset.matchup;
@@ -1399,7 +1405,7 @@ async function loadNFLGamePicks(options={}){
       options.push({score,play:r.player+' '+target.line+'+ '+d.unit,reason:'Matchup '+researchScore+'/100; '+hits+'/'+values.length+' recent games reached target; projected '+Math.round(research.projection)+' '+d.unit+'; usage ratio '+research.usageRatio.toFixed(2)+'.',type:'Player prop'});
      }
     }
-    if(spreadText!==''&&Number.isFinite(Number(spreadText))){
+    if(spreadText!==''&&Number.isFinite(Number(spreadText))&&Number.isFinite(margin)){
      const edge=margin+Number(spreadText);
      if(Math.abs(edge)>=5)options.push({score:.78+Math.min(Math.abs(edge),12)*.012,play:edge>0?game.home+' '+(Number(spreadText)>0?'+':'')+Number(spreadText):game.away+' '+(-Number(spreadText)>0?'+':'')+(-Number(spreadText)),reason:'Projected spread advantage '+Math.abs(edge).toFixed(1)+' points against entered sportsbook spread.',type:'ATS'});
     }
@@ -1411,7 +1417,7 @@ async function loadNFLGamePicks(options={}){
     const play=document.createElement('p');play.style.cssText='font-size:1.15rem;font-weight:800;margin:7px 0';play.textContent=pick?pick.play:'No supported selection yet';best.appendChild(play);
     const why=document.createElement('p');why.className='muted';why.textContent=pick?pick.reason+' Compare the actual sportsbook price before playing.':'Waiting for verified player logs or entered spread/total. No unsupported pick will be invented.';best.appendChild(why);
     const limits=document.createElement('p');limits.className='muted';limits.style.fontSize='.8rem';limits.textContent='Compares supported player targets, ATS and totals when lines are supplied. ML excluded without current odds; no pick above -200 is endorsed. Rankings are heuristic, not proven value.';best.appendChild(limits);
-    intelligence.textContent='🏈 '+(margin>0?game.home:margin<0?game.away:'Tied')+' projected winner · '+spreadSummary+' · '+totalSummary;
+    intelligence.textContent=Number.isFinite(margin)?'🏈 '+(margin>0?game.home:margin<0?game.away:'Tied')+' projected winner · '+spreadSummary+' · '+totalSummary:'Game-market analysis pending simulation.';
    }
    spread.input.addEventListener('input',update);total.input.addEventListener('input',update);update();
    const note=document.createElement('p');note.className='hint';note.textContent='Research leans only. ATS confidence 1–5 ranks model spread differences, not actual cover probabilities. No live sportsbook odds or verified game-day injuries. Lines are entered manually and are not saved.';card.appendChild(note);
