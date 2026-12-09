@@ -36,4 +36,13 @@ assert.equal(candidate.training_games,30);assert(candidate.home<110);assert(cand
 assert.equal(shadow(history.map(r=>({...r,grade:{...r.grade,graded_at:new Date(now+1000).toISOString()}})),a,now),null);
 const result=summarize([graded])[0];
 assert.equal(result.graded,1);assert.equal(result.errors.margin.mae,10);assert.equal(result.shadow.status,'INSUFFICIENT_OR_NO_IMPROVEMENT');
+const duplicate={...graded,key:'rescheduled',captured_at:new Date(now+1000).toISOString()};
+assert.equal(summarize([duplicate,graded])[0].unique_games,1);
+assert.equal(summarize([duplicate,graded])[0].graded,1);
+assert.equal(shadow([...history.slice(0,29),{...history[29],game_id:a.game_id}],a,now),null);
+const replay=summarize([...history,graded])[0];
+assert.equal(replay.historical_replay.games,1);
+assert.equal(replay.historical_replay.raw.margin.mae,10);
+assert(replay.historical_replay.candidate.margin.mae<10);
+assert.equal(replay.shadow.games,0,'reconstructed forecasts cannot qualify promotion');
 console.log('Game-only ledger: full draws, exact mode, immutable versions, chronological candidate and grading passed');
