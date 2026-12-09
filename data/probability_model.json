@@ -1,8 +1,48 @@
 {
-  "status": "unavailable",
+  "status": "validated",
   "method": "isotonic smoothed 10-point rank buckets",
   "source": "eligible frozen pregame snapshots with completed graded results",
-  "train_weeks": 0,
-  "test_weeks": 0,
-  "reason": "Insufficient eligible, independent training and holdout weeks. No probabilities or betting edges published."
+  "train_weeks": 4,
+  "test_weeks": 2,
+  "reason": "Passed held-out Brier comparison; still no guarantee of profitability.",
+  "train_players": 1647,
+  "test_players": 890,
+  "holdout_brier": 0.10526,
+  "holdout_baseline_brier": 0.11101,
+  "probability_by_score_decile": [
+    0.05341,
+    0.06065,
+    0.11991,
+    0.16358,
+    0.16358,
+    0.16358,
+    0.29445,
+    0.29445,
+    0.29445,
+    0.29445
+  ],
+  "train_count_by_score_decile": [
+    201,
+    323,
+    387,
+    325,
+    185,
+    98,
+    60,
+    44,
+    16,
+    8
+  ],
+  "supported_score_deciles": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false
+  ]
 }
