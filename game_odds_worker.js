@@ -1,5 +1,5 @@
 /* Game-only simulator runs 100k independent draws off the UI thread. */
-importScripts('./nba_game_context.js?v=nba-sim-availability-1','./nba_possession_engine.js?v=nba-role-depth-v2','./game_odds_engine.js?v=availability-scenarios-v1');
+importScripts('./nba_game_context.js?v=nba-sim-availability-1','./nba_possession_engine.js?v=game-candidate-audit-v1','./game_odds_engine.js?v=game-candidate-v1');
 self.onmessage=function(event){
  const data=event.data||{};
  try{
