@@ -4,7 +4,7 @@ const url=Deno.env.get('SUPABASE_URL'), key=Deno.env.get('SUPABASE_SERVICE_ROLE_
 const origin='https://jar647.github.io',base='https://jar647.github.io/Td-lab/data/';
 const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin'};
 const respond=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json','Cache-Control':'no-store'}});
-async function json(url,optional=false){try{const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Feed unavailable');return await r.json();}catch(e){if(optional)return null;throw e;}}
+async function json(url,optional=false){try{const r=await fetch(url,{cache:'no-store',headers:{'User-Agent':'Mozilla/5.0','Accept':'application/json'},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Feed HTTP '+r.status);return await r.json();}catch(e){console.warn('Capture feed unavailable:',new URL(url).hostname,new URL(url).pathname,String(e.message).slice(0,80));if(optional)return null;throw e;}}
 const read=(name,optional=false)=>json(base+name,optional);
 async function loadFeeds(sport){
  if(sport==='NFL'){const [slate,history,lineupHistory]=await Promise.all([read('game_picks.json'),read('game_picks_backtest.json'),read('nfl_score_model_audit.json',true)]);return {slate,history,lineupHistory};}
@@ -14,6 +14,7 @@ async function loadFeeds(sport){
   const a=item.athlete||{},name=a.displayName||a.fullName;
   if(name&&typeof item.status==='string'&&item.status.trim())injuries.push({player_id:String(a.id||''),player:name,team:group.team?.displayName||group.displayName||'',status:item.status,source_updated_at:item.date||null});
  }
+ console.info('NBA injury refresh diagnostics:',JSON.stringify({directGroups:Array.isArray(direct?.injuries)?direct.injuries.length:0,validDirectRows:injuries.length,publishedAgeMinutes:published?.generated_at?Math.round((Date.now()-Date.parse(published.generated_at))/60000):null,publishedStatus:published?.status||'missing'}));
  const report=injuries.length>=5?{generated_at:new Date().toISOString(),source:'ESPN direct server refresh',status:'ok',injuries}:published;
  return {games,rosters,gameContext,injuries:report};
 }
