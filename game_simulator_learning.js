@@ -22,7 +22,15 @@ function selectNFL(game,slate,history,lineupHistory,api=engine){
  }
 }
 function grade(r,actual,now){
- if(r.grade||!actual||!(Date.parse(r.captured_at)<Date.parse(r.starts_at)&&Date.parse(r.starts_at)<now)||![actual.home,actual.away].every(x=>Number.isInteger(x)&&x>=0))return r;
+ if(!actual||!(Date.parse(r.captured_at)<Date.parse(r.starts_at)&&Date.parse(r.starts_at)<now)||![actual.home,actual.away].every(x=>Number.isInteger(x)&&x>=0))return r;
+ // Final scores are immutable. Allow a later verified statistics feed to fill missing diagnostics only.
+ if(r.grade){const previous=r.grade.actual;if(previous.home!==actual.home||previous.away!==actual.away)return r;
+  const latePace=!finite(previous.pace)&&finite(actual.pace),lateStats=!previous.team_stats&&!!actual.team_stats,lateBox=!previous.team_box&&!!actual.team_box;
+  if(!latePace&&!lateStats&&!lateBox)return r;
+  const merged={...previous,...(latePace?{pace:actual.pace}:{}),...(lateStats?{team_stats:actual.team_stats,stats_source:actual.stats_source}:{}),...(lateBox?{team_box:actual.team_box}:{})};
+  const added=grade({...r,grade:null},merged,now).grade;
+  return {...r,grade:{...r.grade,actual:merged,pace_error:added.pace_error,team_errors:added.team_errors,stats_enriched_at:iso(now)}};
+ }
  const h=actual.home,a=actual.away,tie=h===a,p=r.forecast.probabilities;
  const team_errors={};for(const [team,forecast] of Object.entries(r.forecast.team_stats||{})){const observed=actual.team_stats?.[team];if(observed)for(const [metric,value] of Object.entries(forecast))if(finite(value)&&finite(observed[metric]))team_errors[team+'|'+metric]=value-observed[metric];}
  const err=(f)=>({home:f.home-h,away:f.away-a,margin:f.margin-(h-a),total:f.total-(h+a)});
