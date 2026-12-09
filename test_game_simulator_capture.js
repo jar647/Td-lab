@@ -57,3 +57,15 @@ test('grading job stores final once and reports one graded game',async()=>{
  assert.equal(first.inserted,1);assert.equal(first.graded,1);
  assert.equal(second.inserted,0);assert.equal(second.groups[0].graded,1);assert.equal(saved.length,1);
 });
+
+const replayAPI=require('./game_simulator_capture_replay');
+test('replay accepts exact forecast from a trusted pregame snapshot',()=>{
+ const model={home:'A',away:'B'},issued={id:'ticket-1',engineVersion:'v1',model,modelHash:replayAPI.fingerprint(model),seed:123,issuedAt:past,startsAt:start};
+ const submission={ticketId:issued.id,receivedAt:new Date(Date.parse(past)+1000).toISOString(),forecast:replayAPI.forecast(result)};
+ const args={issued,submission,engineVersion:'v1',replay:t=>{assert.equal(t.seed,123);return result;}};
+ assert.equal(replayAPI.verify(args).verified,true);
+ assert.throws(()=>replayAPI.verify({...args,submission:{...submission,forecast:{...submission.forecast,home:999}}}),/mismatch/);
+ assert.throws(()=>replayAPI.verify({...args,submission:{...submission,receivedAt:start}}),/pregame/);
+ assert.throws(()=>replayAPI.verify({...args,issued:{...issued,model:{home:'X',away:'B'}}}),/snapshot/);
+ assert.throws(()=>replayAPI.verify({...args,engineVersion:'v2'}),/version/);
+});
