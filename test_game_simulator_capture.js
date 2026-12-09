@@ -171,3 +171,21 @@ test('replay queue promotes verified records, rejects tampering and reports old 
  assert.equal(writes[1][1].ticket_id,'bad');
  assert.equal(writes[1][1].status,'REJECTED');
 });
+
+test('interactive learning separates fallback from full model and retains frozen pace',()=>{
+ const {diagnosticForecast,modelGroup}=require('./game_simulator_capture_grading');
+ const nbaRow={...captured,sport:'NBA',input_snapshot:{home:'A',away:'B',possessionModel:{pace:98.5,version:'pos-v1',strengthAnchor:{version:'strength-v1'}}}};
+ const fallback={...nbaRow,input_snapshot:{home:'A',away:'B',rotationFallback:{reason:'missing'}}};
+ assert.equal(diagnosticForecast(nbaRow).pace,98.5);
+ assert.equal(diagnosticForecast(fallback).pace,undefined);
+ assert.notEqual(modelGroup(nbaRow),modelGroup(fallback));
+ assert.equal(reportCaptures([nbaRow,fallback],[]).length,2);
+ const nflRow={...captured,input_snapshot:{home:'A',away:'B',matchupScenario:{home:{rushYards:{expectedAttempts:25},passYards:{expectedAttempts:35}},away:{rushYards:{expectedAttempts:28},passYards:{expectedAttempts:32}}}}};
+ const f=diagnosticForecast(nflRow);
+ assert.equal(f.pace,120);assert.equal(f.team_stats.A.plays,60);
+ const actual={...finals,team_statistics:{g1:{pace:115,teams:{A:{rush_attempts:22,pass_plays:34,plays:56},B:{rush_attempts:29,pass_plays:30,plays:59}}}}};
+ const g=gradeCapture(nflRow,{nflFinals:actual});
+ assert.equal(g.metrics.pace_error,5);
+ assert.equal(g.metrics.team_errors['A|plays'],4);
+ assert.equal(nflRow.forecast.pace,undefined);
+});
