@@ -1,0 +1,58 @@
+name: Game capture private connection check
+on:
+  push:
+    branches: [game-simulator-secure-capture]
+    paths: ['.github/workflows/game-capture-connection-check.yml', 'scripts/smoke_game_capture_hosted.js']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  connection:
+    if: github.repository == 'jar647/Td-lab' && github.ref == 'refs/heads/game-simulator-secure-capture'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Verify encrypted credential without exposing it
+        env:
+          CAPTURE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          (async()=>{
+            const key=(process.env.CAPTURE_KEY||'').trim();
+            if(!key)throw Error('Encrypted repository secret not configured');
+            const url='https://sztsnosjypcokgwpquxx.supabase.co';
+            let type;
+            if(key.startsWith('sb_secret_'))type='modern secret';
+            else if(key.startsWith('sb_publishable_'))throw Error('Credential is a public publishable key; server secret required');
+            else if(key.split('.').length===3){
+              let claims;
+              try{claims=JSON.parse(Buffer.from(key.split('.')[1],'base64url').toString('utf8'));}catch{throw Error('Credential is not a valid JWT format');}
+              if(claims.role!=='service_role')throw Error('JWT is not a service_role credential');
+              if(claims.ref!=='sztsnosjypcokgwpquxx')throw Error('JWT belongs to a different project or lacks the project reference');
+              if(!Number.isFinite(claims.exp)||claims.exp<=Date.now()/1000)throw Error('JWT is expired or lacks expiry');
+              type='legacy service_role JWT';
+            }else throw Error('Unrecognized credential format; use a Supabase server secret or legacy service_role key');
+            console.log('Credential type validated: '+type);
+            const headers=type==='modern secret'?{apikey:key}:{apikey:key,Authorization:'Bearer '+key};
+            for(const [table,column] of [['game_simulator_tickets','id'],['game_simulator_submissions','ticket_id'],['game_simulator_forecasts','id'],['game_simulator_grades','forecast_id'],['game_simulator_shadow_candidates','forecast_id']]){
+              const r=await fetch(url+'/rest/v1/'+table+'?select='+column+'&limit=0',{headers,signal:AbortSignal.timeout(10000)});
+              if(!r.ok)throw Error('Restricted table access failed: '+table+' HTTP '+r.status);
+              if(!Array.isArray(await r.json()))throw Error('Unexpected storage response');
+              console.log('PASS: '+table);
+            }
+            const unauth=await fetch(url+'/functions/v1/game-simulator-capture',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(10000)});
+            if(![401,403].includes(unauth.status))throw Error('Unauthenticated gateway rejection failed: HTTP '+unauth.status);
+            console.log('PASS: gateway rejects unauthenticated requests');
+            console.log('PASS: encrypted service connection verified; no records written');
+          })().catch(e=>{console.error(e.message);process.exitCode=1;});
+          NODE
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Authenticated hosted simulator acceptance
+        env:
+          VERIFY_REAL_SUBMISSION: 'false' # Full pregame acceptance completed; diagnostic mode only
+          CAPTURE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: node scripts/smoke_game_capture_hosted.js

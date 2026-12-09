@@ -4,6 +4,13 @@ on:
     paths:
       - 'game_simulator_learning.js'
       - 'test_game_simulator_learning.js'
+      - 'game_simulator_capture_*.js'
+      - 'test_game_simulator_capture.js'
+      - 'scripts/build_game_capture_edge.js'
+      - 'supabase/functions/game-simulator-capture/**'
+      - 'game-odds.html'
+      - 'nba.html'
+      - 'index.html'
       - 'game_odds_engine.js'
       - 'nba_game_candidate.js'
       - 'nba_possession_engine.js'
@@ -33,6 +40,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --test test_game_simulator_capture.js
+      - name: Benchmark hosting capacity (PR only)
+        if: github.event_name == 'pull_request'
+        run: node game_simulator_capture_benchmark.js
       - run: node test_game_simulator_learning.js
       - run: node test_game_odds.js
       - uses: actions/setup-python@v5
@@ -74,3 +85,46 @@ jobs:
             sleep 5
           done
           exit 1
+  interactive_capture:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    concurrency:
+      group: game-simulator-interactive-verification
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify deployment configuration
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          test -n "$SUPABASE_URL" && test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Capture runner configuration missing"; exit 1; }
+      - name: Independently replay pending pregame submissions
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: node game_simulator_capture_replay_job.js
+      - name: Grade verified forecasts using official results feeds
+        if: success() || failure()
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          node game_simulator_capture_grade_job.js > "$RUNNER_TEMP/game_simulator_capture_report.json"
+          cat "$RUNNER_TEMP/game_simulator_capture_report.json"
+      - name: Retain aggregate interactive learning report
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-simulator-interactive-learning
+          path: ${{ runner.temp }}/game_simulator_capture_report.json
+          retention-days: 30
+          if-no-files-found: error
