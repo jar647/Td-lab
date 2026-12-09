@@ -107,3 +107,15 @@ test('browser capture runs fresh 100k and returns only after exact persistence r
  assert.deepEqual(requests.map(r=>r.action),['issue','submit','issue','submit','issue','submit']);
  assert.deepEqual(Object.keys(requests[0]).sort(),['action','gameId','sport']);
 });
+
+test('edge bundle uses exact same engine source version as replay runner',async()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const {buildBundle}=require('./scripts/build_game_capture_edge');
+ const {engineVersion,engineFiles}=require('./game_simulator_capture_replay_job');
+ const names=[...engineFiles,'game_simulator_learning.js','game_simulator_capture_replay.js','game_simulator_capture_gateway.js','game_simulator_capture_gateway_store.js'];
+ const bundle=buildBundle(Object.fromEntries(names.map(f=>[f,fs.readFileSync(path.join(__dirname,f),'utf8')])));
+ const mod=await import('data:text/javascript;base64,'+Buffer.from(bundle).toString('base64'));
+ assert.equal(mod.engineVersion,engineVersion());
+ assert.equal(typeof mod.createGateway,'function');
+ assert.equal(typeof mod.createGatewayStore,'function');
+});
