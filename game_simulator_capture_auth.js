@@ -1,7 +1,7 @@
 /* Prop Shop private simulator capture login. Public project key only. */
 (function(root){
 'use strict';
-const ENABLED=false; // Enable only after hosted end-to-end acceptance and workflow credentials.
+const ENABLED=true; // Operator-approved release after hosted end-to-end acceptance.
 const BASE='https://sztsnosjypcokgwpquxx.supabase.co';
 const KEY="sb_publishable_KyvwkfbfFfN1lzOIl_E5FQ_LB-PfhvR";
 const SESSION='prop-shop-capture-session-v1';

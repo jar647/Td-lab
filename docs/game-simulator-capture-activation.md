@@ -21,6 +21,6 @@ This is an operator-only rollout. Existing scheduled learning continues independ
 
 ## Activation
 
-After hosted acceptance, enable the production runner. Keep the browser activation flag in `game_simulator_capture_auth.js` disabled until browser acceptance. Verify deployment and inspect the first scheduled interactive runner and its aggregate report artifact. Keep current scheduled ledger records immutable; do not alter props, parlays, or model parameters.
+After hosted acceptance, enable the production runner. Operator approved release after full hosted acceptance and green regressions. Enable the browser flag and verify the published browser path after deployment; real-device acceptance remains outstanding. Verify deployment and inspect the first scheduled interactive runner and its aggregate report artifact. Keep current scheduled ledger records immutable; do not alter props, parlays, or model parameters.
 
 If credentials are missing or any acceptance test fails, hold the rollout and leave the existing simulator and scheduled learning path in service. Never publish a service key or lower the simulation count to force a release.
