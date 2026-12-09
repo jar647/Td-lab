@@ -9,6 +9,9 @@ on:
       - 'nba_possession_engine.js'
       - 'nba_spread_strength.js'
       - 'nfl_matchup_scenario.js'
+      - 'nfl_game_learning_results.py'
+      - 'test_nfl_game_learning_results.py'
+      - 'game_picks.py'
       - '.github/workflows/game-simulator-learning.yml'
   schedule:
     - cron: '18,48 * * * *'
@@ -26,6 +29,13 @@ jobs:
           node-version: '22'
       - run: node test_game_simulator_learning.js
       - run: node test_game_odds.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest test_nfl_game_learning_results
+      - name: Verify real input schema and publish without committing (PR only)
+        if: github.event_name == 'pull_request'
+        run: node game_simulator_learning.js
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: regression
