@@ -1,0 +1,58 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const api=require('./game_odds_engine.js');
+const html=fs.readFileSync('index.html','utf8');
+const workerCode=fs.readFileSync('game_odds_worker.js','utf8');
+const start=html.indexOf('   // Game-only simulator: use the same sourced model');
+const listener="   run.addEventListener('click',simulateGame);";
+const end=html.indexOf(listener,start)+listener.length;
+assert(start>=0&&end>start,'shared NFL game tab simulator missing');
+assert(html.includes('./nfl_matchup_scenario.js?')&&html.includes('./game_odds_engine.js?'));
+class Element{
+ constructor(){this.children=[];this.textContent='';this.disabled=false;}
+ appendChild(x){this.children.push(x);}
+ append(...xs){this.children.push(...xs);}
+ replaceChildren(){this.children=[];this.textContent='';}
+ setAttribute(){}
+ addEventListener(k,fn){this[k]=fn;}
+}
+const game={game_id:'2026_14_A_H',home:'H',away:'A',kickoff_at:new Date(Date.now()+86400000).toISOString(),projected_home_points:24,projected_away_points:21,model_inputs:{home:{games:10},away:{games:10}}};
+const feed={season:2026,week:14,generated_at:new Date().toISOString(),games:[game]};
+const history={records:Array.from({length:120},(_,i)=>({season:2025,week:1+i%17,actual_home:20+i%15,actual_away:16+i%13,projected_home:24,projected_away:21}))};
+const field=value=>({input:{value}});
+let workerCalls=0,lastResult,terminated=0;
+class WorkerMock{
+ constructor(path){assert.match(path,/game_odds_worker\.js\?v=/);const self={CookGameOdds:api,postMessage:data=>{if(data.result)lastResult=data.result;this.onmessage({data});}};vm.runInNewContext(workerCode,{self,importScripts:()=>{}});this.self=self;}
+ postMessage(data){workerCalls++;assert.equal(data.count,100000);this.self.onmessage({data});}
+ terminate(){terminated++;}
+}
+const harness=new Function('document','card','game','spread','total','homeML','awayML','CookGameOdds','fetch','Worker','setTimeout','clearTimeout',html.slice(start,end)+'\nreturn {run,simResults};');
+function makeHarness(activeFeed=feed){
+ const fetchMock=async path=>({ok:path!=='./data/nfl_score_model_audit.json',json:async()=>path.endsWith('game_picks.json')?activeFeed:history});
+ return harness({createElement:()=>new Element()},new Element(),game,field('-3.5'),field('44.5'),field('-150'),field('+130'),api,fetchMock,WorkerMock,()=>1,()=>{});
+}
+(async()=>{
+ const h=makeHarness();await h.run.click();
+ assert.equal(lastResult?.runCount,100000);
+ assert.equal(lastResult.audit.passed,true);
+ assert.equal(workerCalls,1);
+ assert.equal(terminated,1);
+ assert.equal(h.run.disabled,false);
+ const rows=h.simResults.children[0].children.map(r=>r.children.map(x=>x.textContent));
+ assert(rows.some(r=>r[0]==='H scoring range (middle 80%)'));
+ assert(rows.some(r=>r[0]==='A scoring range (middle 80%)'));
+ assert(rows.some(r=>r[0]==='Over 44.5'));
+ const model=api.nflGame(game,history,{season:2026,week:14,generatedAt:feed.generated_at,live:true});
+ const repriced=api.simulate(model,{homeSpread:7.5,total:55.5,homeML:'+200'},100000,6472026);
+ assert.deepEqual(repriced.simulated,lastResult.simulated);
+ assert.deepEqual(repriced.scoreBins,lastResult.scoreBins);
+ const stale=makeHarness({...feed,generated_at:new Date(Date.now()-48*3600000).toISOString()});await stale.run.click();
+ assert.match(stale.simResults.textContent,/Simulation unavailable: Fresh pregame NFL inputs/);
+ assert.equal(stale.run.disabled,false);
+ const missing=makeHarness({...feed,games:[]});await missing.run.click();
+ assert.match(missing.simResults.textContent,/no longer present/);
+ assert.equal(missing.run.disabled,false);
+ console.log('NFL game tab shared engine: 100,000 draws, team ranges, price independence, stale/missing source guards passed');
+})().catch(error=>{console.error(error);process.exitCode=1;});
