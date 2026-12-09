@@ -4,6 +4,8 @@ on:
     paths:
       - 'game_simulator_learning.js'
       - 'test_game_simulator_learning.js'
+      - 'game_simulator_capture_*.js'
+      - 'test_game_simulator_capture.js'
       - 'game_odds_engine.js'
       - 'nba_game_candidate.js'
       - 'nba_possession_engine.js'
@@ -33,6 +35,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --test test_game_simulator_capture.js
       - run: node test_game_simulator_learning.js
       - run: node test_game_odds.js
       - uses: actions/setup-python@v5
