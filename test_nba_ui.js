@@ -99,8 +99,9 @@ console.log('NBA lineup/projections UI smoke test: PASS');
   'Two-game sample size must remain explicit in the simulator');
  for(const id of ['sim-count','sim-spread','sim-total','sim-home-ml','sim-away-ml','sim-home-spread-odds','sim-away-spread-odds','sim-over-odds','sim-under-odds'])el(id).value=id==='sim-count'?'1000':id==='sim-spread'?'-3.5':id==='sim-total'?'220.5':id==='sim-home-ml'?'-150':id==='sim-away-ml'?'130':'-110';
  vm.runInContext('simulatorStats.injuryFresh=true;simulatorStats.injuries=[];runNBASimulation()',context,{timeout:2000});
- assert.ok(el('sim-results').innerHTML.includes('No qualified model lean'),'Two-game samples must not produce a model lean');
- assert.ok(el('sim-results').innerHTML.includes('HOLD · limited game sample'),'Two-game samples must remain blocked from edge signals');
+ assert.match(el('sim-results').innerHTML,/Shared game simulator unavailable/,'Missing shared modules must fail closed, even with two games of history');
+ assert.doesNotMatch(el('sim-results').innerHTML,/MODEL LEAN/,'Never fall back to an independent legacy game model');
+ // The shared engine limited-history market gate is exercised in test_nba_simulator.js.
  console.log('NBA real-feed selection and numeric projection integration test: PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
