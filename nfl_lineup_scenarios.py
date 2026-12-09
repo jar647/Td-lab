@@ -7,11 +7,11 @@ import pandas as pd
 from nfl_score_model import predict
 from nfl_live_injuries import _integer, _stamp
 
-VERSION = 'nfl-qb-lineup-scenario-v2'
+VERSION = 'nfl-qb-lineup-scenario-v3-conservative-injury'
 OUT = {'OUT', 'INACTIVE', 'IR', 'INJURED RESERVE', 'INJURED_RESERVE', 'SUSPENDED', 'PUP'}
 QB_BLOCKED = OUT | {'DOUBTFUL', 'RES', 'DEV', 'CUT', 'RET', 'EXE', 'TRD', 'TRT'}
 MIN_GAMES = 3
-SHRINK_GAMES = 8
+SHRINK_GAMES = 64  # Provisional conservative non-QB weighting; historical archive replay favored stronger shrinkage.
 MAX_SHIFT = 6
 
 
@@ -131,6 +131,13 @@ def quarterback_basis(model, team, opponent, players, reports, season=None, week
             'availability': current_designations[0] if current_designations else selected.get('injuryReportStatus', 'UNVERIFIED')}
 
 
+def conservative_absence_shift(raw, absent_games, present_games):
+    n = min(absent_games, present_games)
+    if n < MIN_GAMES:
+        return 0.0
+    return max(-MAX_SHIFT, min(MAX_SHIFT, raw*n/(n+SHRINK_GAMES)))
+
+
 def joint_absence_shift(model, schedule, snaps, roster, team, reports, side, season, week):
     """One joint adjustment per unit, never sum overlapping player penalties.
 
@@ -188,11 +195,10 @@ def joint_absence_shift(model, schedule, snaps, roster, team, reports, side, sea
     if min(len(absent), len(present)) < MIN_GAMES:
         return {**result, 'status': 'INSUFFICIENT_MATCHED_HISTORY', 'reason': 'Need at least three complete games in each joint lineup state. No replacement penalty invented.'}
     raw = sum(g['residual'] for g in absent)/len(absent)-sum(g['residual'] for g in present)/len(present)
-    n = min(len(absent), len(present))
-    shift = max(-MAX_SHIFT, min(MAX_SHIFT, raw*n/(n+SHRINK_GAMES)))
+    shift = conservative_absence_shift(raw, len(absent), len(present))
     return {**result, 'status': 'OBSERVED_JOINT_ABSENCE_SCENARIO', 'shift': round(shift, 2), 'raw_difference': round(raw, 2),
             'applied': True, 'shrink_games': SHRINK_GAMES, 'maximum_absolute_shift': MAX_SHIFT,
-            'reason': 'A historical association is applied for this scenario. Opponents and other lineup changes can still confound it.'}
+            'reason': 'A conservatively shrunk historical association is applied provisionally; prospective accuracy is not established. Opponents and other lineup changes can still confound it.'}
 
 
 def build_scenario(model, schedule, snaps, roster, home, away, players, injury_reports, season, week, neutral=False, now=None):
@@ -207,6 +213,7 @@ def build_scenario(model, schedule, snaps, roster, home, away, players, injury_r
     card = {'version': VERSION, 'base_version': model['version'], 'generated_at': now.isoformat(),
             'available': not unresolved, 'quarterbacks': qbs, 'training_games': model['training_games'],
             'through_week': week-1, 'status': 'EXPERIMENTAL_SCENARIO', 'injuries': {},
+            'non_qb_injury_policy': {'shrink_games': SHRINK_GAMES, 'status': 'PROVISIONAL_HISTORICAL_RESEARCH', 'maximum_absolute_unit_shift': MAX_SHIFT},
             'limits': ['Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.',
                        'Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.',
                        'Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.',
