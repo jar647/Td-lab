@@ -25,3 +25,21 @@ test('storage failure cannot produce a successful receipt',async()=>{
  const store=createStore({url:'https://example.com',key:'test',fetchImpl:async()=>({ok:false,status:503})});
  await assert.rejects(store.save({sport:'NBA',gameId:'1',startsAt:future,modelVersion:'test',model:{},result}),/503/);
 });
+
+const {gradeCapture,reportCaptures}=require('./game_simulator_capture_grading');
+const past=new Date(Date.now()-7200000).toISOString(),start=new Date(Date.now()-3600000).toISOString();
+const captured={id:'nfl-1',sport:'NFL',game_id:'g1',tipoff:start,captured_at:past,draws:100000,source:'interactive',model_version:'test',input_snapshot:{home:'A',away:'B'},forecast:{home:25,away:20,margin:5,total:45,probabilities:{home:.6,away:.39,tie:.01}}};
+const finals={games:{g1:{home:24,away:21,home_team:'A',away_team:'B'}}};
+test('grade trusted NFL final against immutable displayed forecast',()=>{
+ const graded=gradeCapture(captured,{nflFinals:finals});
+ assert.equal(graded.actual_home,24);assert.equal(graded.actual_away,21);
+ assert.equal(graded.metrics.errors.margin,2);assert.equal(graded.metrics.errors.total,0);
+ assert.equal(gradeCapture(captured,{nflFinals:{games:{}}}),null);
+ assert.equal(gradeCapture({...captured,captured_at:start},{nflFinals:finals}),null);
+ assert.equal(gradeCapture({...captured,input_snapshot:{home:'X',away:'B'}},{nflFinals:finals}),null);
+});
+test('repeated captures count once for learning per game and version',()=>{
+ const later={...captured,id:'nfl-2',captured_at:new Date(Date.parse(past)+1000).toISOString()};
+ const rows=reportCaptures([captured,later],[gradeCapture(captured,{nflFinals:finals}),gradeCapture(later,{nflFinals:finals})]);
+ assert.equal(rows[0].frozen,2);assert.equal(rows[0].unique_games,1);assert.equal(rows[0].graded,1);
+});
