@@ -142,3 +142,32 @@ test('authorized user signs in once and refreshes automatically',async()=>{
  await auth.signOut();assert.equal(auth.signedIn(),false);
  authorized=false;await assert.rejects(auth.signIn('test@example.com','x'),/not authorized/);
 });
+
+test('replay queue promotes verified records, rejects tampering and reports old engine tickets',async()=>{
+ const {run}=require('./game_simulator_capture_replay_job');
+ const good={ticket_id:'good',received_at:past,forecast:{home:110},game_simulator_tickets:{id:'good',engine_version:'v1'}};
+ const bad={...good,ticket_id:'bad',game_simulator_tickets:{id:'bad',engine_version:'v1'}};
+ const retry={...good,ticket_id:'retry',game_simulator_tickets:{id:'retry',engine_version:'v1'}};
+ const writes=[];
+ const report=await run({url:'https://example.com',key:'test',version:'v1',verifyImpl:({issued})=>{
+  if(issued.id==='bad')throw Error('Replay mismatch');
+  if(issued.id==='retry')throw Error('Isolated full-scale replay failed');
+  return {verified:true,ticketId:issued.id};
+ },fetchImpl:async(url,opts)=>{
+  if(opts.method==='POST'){
+   const body=JSON.parse(opts.body);writes.push([url.pathname,body]);
+   return {ok:true,json:async()=>url.pathname.includes('/rpc/')?'verified-id':[]};
+  }
+  const filter=url.searchParams.get('game_simulator_tickets.engine_version');
+  if(filter==='eq.v1')return {ok:true,json:async()=>[good,bad,retry]};
+  if(filter==='neq.v1')return {ok:true,json:async()=>[{ticket_id:'old',game_simulator_tickets:{engine_version:'v0'}}]};
+  throw Error('Unexpected storage request');
+ }});
+ assert.equal(report.verified,1);assert.equal(report.rejected,1);
+ assert.equal(report.olderVersionPendingAtLeast,1);
+ assert.deepEqual(report.held.map(x=>x.ticket),['old','retry']);
+ assert.equal(writes.length,2);
+ assert.equal(writes[0][1].p_ticket_id,'good');
+ assert.equal(writes[1][1].ticket_id,'bad');
+ assert.equal(writes[1][1].status,'REJECTED');
+});
