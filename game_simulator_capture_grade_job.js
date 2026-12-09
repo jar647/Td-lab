@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const {gradeCapture,reportCaptures}=require('./game_simulator_capture_grading');
+const {gradeCapture,reportCaptures,candidatesToFreeze}=require('./game_simulator_capture_grading');
 async function run({url,key,feeds,fetchImpl=globalThis.fetch,now=Date.now()}){
  if(!url||!key)throw Error('Missing server storage configuration');
  const base=new URL(url);
@@ -35,7 +35,14 @@ async function run({url,key,feeds,fetchImpl=globalThis.fetch,now=Date.now()}){
  }
  // Reload grades so concurrent duplicate inserts cannot distort the report.
  const finalGrades=await all('game_simulator_grades','forecast_id.asc');
- return {captured:rows.length,graded:rows.filter(r=>finalGrades.some(g=>g.forecast_id===r.id)).length,inserted,groups:reportCaptures(rows,finalGrades)};
+ const prior=await all('game_simulator_shadow_candidates','forecast_id.asc');
+ let frozen=0;
+ for(const entry of candidatesToFreeze(rows,finalGrades,prior,now)){
+  const response=await request('rpc/freeze_game_simulator_shadow',new URLSearchParams(),{method:'POST',body:JSON.stringify({p_forecast_id:entry.forecast_id,p_candidate:entry.candidate})});
+  if(await response.json()===true)frozen++;
+ }
+ const candidates=await all('game_simulator_shadow_candidates','forecast_id.asc');
+ return {captured:rows.length,graded:rows.filter(r=>finalGrades.some(g=>g.forecast_id===r.id)).length,inserted,prospective_candidates_frozen:frozen,groups:reportCaptures(rows,finalGrades,candidates)};
 }
 if(require.main===module){
  const read=name=>JSON.parse(fs.readFileSync(path.join(__dirname,'data',name),'utf8'));
