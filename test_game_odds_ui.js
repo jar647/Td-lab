@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const engine=require('./game_odds_engine.js');
 const review=require('./game_odds_manual_review.js');
 const html=fs.readFileSync('game-odds.html','utf8');
-assert.match(html,/<script src="\.\/game_odds_engine\.js\?v=availability-scenarios-v1"><\/script>/,'Engine assets must be versioned with the worker');
+assert.match(html,/<script src="\.\/game_odds_engine\.js\?v=game-candidate-v1"><\/script>/,'Engine assets must be versioned with the worker');
 assert.doesNotMatch(html,/id="nflModelMode"|NFL score model<\/label>/,'NFL must not show manual model choices');
 assert.match(html,/Automatic NFL analysis:/,'Automatic model coverage must be disclosed');
 assert.ok(html.indexOf('id="run"')<html.indexOf('id="trustPreview"'),'Simulate must appear before detailed research on mobile');
