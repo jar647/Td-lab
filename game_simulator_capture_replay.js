@@ -6,8 +6,8 @@ const {spawnSync}=require('node:child_process');
 const {createHash}=require('node:crypto');
 const engine=require('./game_odds_engine');
 const RUNS=100000;
+function canonical(x){if(Array.isArray(x))return x.map(canonical);if(x&&typeof x==='object')return Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])]));return x;}
 function fingerprint(value){
- function canonical(x){if(Array.isArray(x))return x.map(canonical);if(x&&typeof x==='object')return Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])]));return x;}
  return createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex');
 }
 function forecast(result){
@@ -35,7 +35,7 @@ if(require.main===module&&process.argv[2]==='--worker'){
  // Recreate the trusted pregame clock only inside this isolated replay process.
  // Never use this clock override in live inference or to permit a late capture.
  Date.now=()=>Date.parse(ticket.issuedAt);
- const result=engine.simulate(ticket.model,{},RUNS,ticket.seed);
+ const result=engine.simulate(canonical(ticket.model),{},RUNS,ticket.seed);
  process.stdout.write(JSON.stringify({runCount:result.runCount,detailedGameCount:result.detailedGameCount,audit:result.audit,simulated:result.simulated}));
 }
 module.exports={fingerprint,forecast,verify,runIsolated};
