@@ -43,3 +43,17 @@ test('repeated captures count once for learning per game and version',()=>{
  const rows=reportCaptures([captured,later],[gradeCapture(captured,{nflFinals:finals}),gradeCapture(later,{nflFinals:finals})]);
  assert.equal(rows[0].frozen,2);assert.equal(rows[0].unique_games,1);assert.equal(rows[0].graded,1);
 });
+
+test('grading job stores final once and reports one graded game',async()=>{
+ const {run}=require('./game_simulator_capture_grade_job');
+ const saved=[];
+ const fetchImpl=async(u,o)=>{
+  if(u.pathname.endsWith('/game_simulator_forecasts'))return {ok:true,json:async()=>[captured]};
+  if(o.method==='POST'){saved.push(JSON.parse(o.body));return {ok:true,json:async()=>[saved.at(-1)]};}
+  return {ok:true,json:async()=>saved.slice()};
+ };
+ const args={url:'https://example.com',key:'test',feeds:{nflFinals:finals},fetchImpl};
+ const first=await run(args),second=await run(args);
+ assert.equal(first.inserted,1);assert.equal(first.graded,1);
+ assert.equal(second.inserted,0);assert.equal(second.groups[0].graded,1);assert.equal(saved.length,1);
+});
