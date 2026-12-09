@@ -352,7 +352,7 @@ function draws(model,count=10000,seed=6472026,options={}){
  const workload=varyWorkload?Object.fromEntries(Object.values(model.teams).flatMap(team=>
   team.players.map(player=>[player.id,workloadFactors(player,team)]))):{};
  const rng=random(seed),defensiveRng=random((seed^0x9E3779B9)>>>0),gauss=()=>Math.sqrt(-2*Math.log(Math.max(1e-12,rng())))*Math.cos(2*Math.PI*rng()),g=model.game,home=[],away=[],players=Object.values(model.teams).flatMap(t=>t.players),sums=Object.fromEntries(players.map(p=>[p.id,{points:0,rebounds:0,assists:0,threes:0,steals:0,blocks:0,stocks:0,minutes:0,played:0}])),legs=(options.legs||[]).slice(0,5),legWins=legs.map(()=>0),pairWins=legs.map(()=>legs.map(()=>0));const playerOutcomes=options.collectPlayerOutcomes?{}:null,collectDefense=!!options.collectPlayerOutcomes||legs.some(l=>(LEG_FIELDS[norm(l.market)]||[]).some(k=>k==='steals'||k==='blocks'));let allWin=0,overtime=0,overtimePeriods=0,blowouts=0;const regulationSums=Object.fromEntries(players.map(p=>[p.id,0]));
- const reboundAudit=options.collectReboundAudit?Object.fromEntries(Object.keys(model.teams).map(t=>[t,{fga:0,missFG:0,ftTrips:0,missFinalFT:0,rebChances:0,liveRebounds:0,orb:0,drb:0}])):null;
+ const reboundAudit=options.collectReboundAudit?Object.fromEntries(Object.keys(model.teams).map(t=>[t,{possessions:0,turnovers:0,fga:0,fgm:0,tpa:0,tpm:0,fta:0,ftm:0,missFG:0,ftTrips:0,missFinalFT:0,rebChances:0,liveRebounds:0,orb:0,drb:0}])):null;
  // Pre-size regular JS arrays for deep simulations. Keep the existing array
  // contract (including fractional minutes), draw ordering and RNG streams.
  // Avoid geometric backing-store growth while retaining all exact outcomes.
@@ -410,12 +410,15 @@ function draws(model,count=10000,seed=6472026,options={}){
     const s=states[team],d=states[team===g.home?g.away:g.home],mins=p=>s.periodMinutes[p.id],restPenalty=s.rest<1.3?(.005+(s.venueChanged?.0025:0)):0,context=clamp(s.venueShift*.25+s.strength+(team===g.home?.004:-.004)-restPenalty,-.025,.025);
     const turn=(s.turnover+d.forceTurnover)/2,ftTrip=(s.ftTrips+d.allowFT)/2;
     const rebound=()=>{if(reboundAudit)reboundAudit[team].rebChances++;if(rng()>(s.liveRebound+d.allowLiveRebound)/2)return false;if(reboundAudit)reboundAudit[team].liveRebounds++;const offensive=rng()<offensiveReboundProbability(s,d),t=offensive?s:d,p=(offensive?t.choices.orb:t.choices.drb)();if(p){t.stats[p.id].rebounds++;if(reboundAudit)reboundAudit[offensive?team:team===g.home?g.away:g.home][offensive?'orb':'drb']++;}return offensive};
-    const event=rng();if(event<turn){s.turnovers++;continue;}
+    const audit=reboundAudit?.[team];
+    if(audit)audit.possessions++;
+    const event=rng();if(event<turn){s.turnovers++;if(audit)audit.turnovers++;continue;}
     if(event<turn+ftTrip){if(reboundAudit)reboundAudit[team].ftTrips++;
      const p=s.choices.ft();
      let retained=false;
      if(p)for(let k=0;k<2;k++){
-      if(rng()<p.ft){s.stats[p.id].points++;s.score++}
+      if(audit)audit.fta++;
+      if(rng()<p.ft){if(audit)audit.ftm++;s.stats[p.id].points++;s.score++}
       else if(k===1){if(reboundAudit)reboundAudit[team].missFinalFT++;retained=rebound();}
      }
      // A recovered final missed free throw retains the same possession.
@@ -424,7 +427,8 @@ function draws(model,count=10000,seed=6472026,options={}){
     }
     for(let attempt=0;attempt<5;attempt++){
      const p=s.choices.fg();if(!p)break;const three=rng()<p.tpa/Math.max(.001,p.fga),zone=!three&&p.rimShare!==null&&d.rimDefense!==null&&d.midDefense!==null?(rng()<p.rimShare?'rim':'mid'):null,teamDefense=three?d.threeDefense:zoneCentered(d.twoDefense,d.rimDefense,d.midDefense,p.rimShare,zone),tracked=s.matchupDeltas[p.id],defense=tracked===null?teamDefense:.8*teamDefense+.2*tracked,shooting=(three?p.three:zoneCentered(p.two,p.rimFG,p.midFG,p.rimShare,zone))+defense,chance=clamp(shooting+s.heat+sharedHeat+context+(model.strengthAnchor?.shotOffsets?.[team]||0),.12,.85);
-     if(reboundAudit)reboundAudit[team].fga++;if(rng()<chance){const pts=three?3:2;s.stats[p.id].points+=pts;if(three)s.stats[p.id].threes++;s.score+=pts;if(rng()<s.assist){const helper=s.choices.ast[p.id]();if(helper)s.stats[helper.id].assists++}break;}
+     if(audit){audit.fga++;if(three)audit.tpa++;}
+     if(rng()<chance){if(audit){audit.fgm++;if(three)audit.tpm++;}const pts=three?3:2;s.stats[p.id].points+=pts;if(three)s.stats[p.id].threes++;s.score+=pts;if(rng()<s.assist){const helper=s.choices.ast[p.id]();if(helper)s.stats[helper.id].assists++}break;}
      s.missedFG++;if(reboundAudit)reboundAudit[team].missFG++;if(!rebound())break;
     }
    }
