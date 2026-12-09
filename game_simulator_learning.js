@@ -37,10 +37,12 @@ function grade(r,actual,now){
  const probabilityError=(p.home-Number(h>a))**2+(p.away-Number(a>h))**2+(p.tie-Number(tie))**2;
  return {...r,grade:{graded_at:iso(now),actual,errors:err(r.forecast),shadow_errors:r.shadow?err(r.shadow):null,team_errors,brier:probabilityError/3,pace_error:finite(r.forecast.pace)&&finite(actual.pace)?r.forecast.pace-actual.pace:null}};
 }
+// Keep all revisions in the ledger, but score a physical game only once per engine group.
+function uniqueGames(rows){const out=new Map();for(const row of rows){const old=out.get(row.game_id);if(!old||Date.parse(row.captured_at)<Date.parse(old.captured_at))out.set(row.game_id,row);}return [...out.values()];}
 function shadow(rows,r,now){
  // Frozen chronological candidate. Only outcomes actually observed before this capture.
- const past=rows.filter(x=>x.group===r.group&&x.grade&&Date.parse(x.grade.graded_at)<now&&Date.parse(x.starts_at)<now);
- const unique=[...new Map(past.map(x=>[x.game_id,x])).values()].sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at)).slice(0,100);
+ const past=rows.filter(x=>x.group===r.group&&x.game_id!==r.game_id&&x.grade&&Date.parse(x.grade.graded_at)<now&&Date.parse(x.starts_at)<now);
+ const unique=uniqueGames(past).sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at)).slice(0,100);
  if(unique.length<30)return null;
  const correction=k=>clamp(-mean(unique.map(x=>clamp(x.grade.errors[k],-35,35)))*unique.length/(unique.length+50),-3,3);
  const home=r.forecast.home+correction('home'),away=r.forecast.away+correction('away');
@@ -52,13 +54,17 @@ function summarize(rows){
  const metrics=(xs,key)=>{const errors=xs.map(x=>x.grade[key]).filter(Boolean);
  return Object.fromEntries(['home','away','margin','total'].map(k=>[k,{bias:mean(errors.map(e=>e[k])),mae:mean(errors.map(e=>Math.abs(e[k]))),rmse:errors.length?Math.sqrt(mean(errors.map(e=>e[k]**2))):null}]));};
  return [...groups].map(([group,all])=>{
-  const done=all.filter(r=>r.grade),paired=done.filter(r=>r.grade.shadow_errors),raw=metrics(paired,'errors'),candidate=metrics(paired,'shadow_errors');
+  const done=uniqueGames(all).filter(r=>r.grade),paired=done.filter(r=>r.grade.shadow_errors),raw=metrics(paired,'errors'),candidate=metrics(paired,'shadow_errors');
+  // Reconstruct candidate corrections from already frozen same-version forecasts.
+  // A historical replay is diagnostic only; it cannot qualify a production change.
+  const replay=done.flatMap(r=>{const corrected=shadow(done,r,Date.parse(r.captured_at));if(!corrected)return [];const {home,away}=r.grade.actual;return [{...r,grade:{...r.grade,replay_errors:{home:corrected.home-home,away:corrected.away-away,margin:corrected.margin-(home-away),total:corrected.total-(home+away)}}}];});
+  const historical_replay={status:'RECONSTRUCTED_RESEARCH_ONLY',games:replay.length,raw:metrics(replay,'errors'),candidate:metrics(replay,'replay_errors'),method:'Same-engine frozen records; earlier observed final results only; excluded from prospective approval count.'};
   const improve=k=>raw[k].mae>0?(raw[k].mae-candidate[k].mae)/raw[k].mae:null;
   const bins=Array.from({length:10},(_,i)=>{const xs=done.filter(r=>Math.min(9,Math.floor(r.forecast.probabilities.home*10))===i);return {low:i/10,high:(i+1)/10,games:xs.length,predicted:mean(xs.map(r=>r.forecast.probabilities.home)),observed:mean(xs.map(r=>Number(r.grade.actual.home>r.grade.actual.away)))};});
   const pace=done.map(r=>r.grade.pace_error).filter(finite);
   const teamMetrics={};for(const r of done)for(const [key,value] of Object.entries(r.grade.team_errors||{})){const metric=key.split('|')[1];(teamMetrics[metric]??=[]).push(value);}
   const team_stats=Object.fromEntries(Object.entries(teamMetrics).map(([k,v])=>[k,{team_games:v.length,bias:mean(v),mae:mean(v.map(Math.abs))}]));
-  return {group,frozen:all.length,graded:done.length,errors:metrics(done,'errors'),brier_three_outcome_mean:mean(done.map(r=>r.grade.brier)),calibration:bins,team_stats,pace:{games:pace.length,bias:mean(pace),mae:mean(pace.map(Math.abs))},shadow:{games:paired.length,raw,candidate,margin_improvement:improve('margin'),total_improvement:improve('total'),status:paired.length>=100&&improve('margin')>=.05&&improve('total')>=.05?'REVIEW_ONLY':'INSUFFICIENT_OR_NO_IMPROVEMENT'}};
+  return {group,frozen:all.length,unique_games:uniqueGames(all).length,graded:done.length,historical_replay,errors:metrics(done,'errors'),brier_three_outcome_mean:mean(done.map(r=>r.grade.brier)),calibration:bins,team_stats,pace:{games:pace.length,bias:mean(pace),mae:mean(pace.map(Math.abs))},shadow:{games:paired.length,raw,candidate,margin_improvement:improve('margin'),total_improvement:improve('total'),status:paired.length>=100&&improve('margin')>=.05&&improve('total')>=.05?'REVIEW_ONLY':'INSUFFICIENT_OR_NO_IMPROVEMENT'}};
  });
 }
 function capture(rows,task,version,now,api=engine){
@@ -106,7 +112,7 @@ function publish(root=__dirname,now=Date.now()){
  for(const g of slate.games||[]){if(!(Date.parse(g.kickoff_at)>now))continue;coverage.NFL.scheduled++;
   add('NFL',g,'automatic',()=>selectNFL(g,slate,history,lineup));
  }
- const report={schema:1,generated_at:iso(Date.now()),mode:'GAME_ONLY_SHADOW_REVIEW',runs:RUNS,coverage,failures,groups:summarize(rows),records:rows,limits:['First immutable pregame capture per game/start/model version and mode; no postgame backfills.','NBA candidate remains separate from currently selected UI strength model. NFL automatic selection mirrors current dedicated UI.','NFL pace compares pregame expected run/pass volume to full-game reconciled eligible PBP play counts; team yardage comes from the same play definitions. Missing statistics remain unknown. NBA pace is the regulation-normalized box-score estimate.','Score-bias candidate is evaluated prospectively; no auto-promotion or adjusted win probabilities. Historical engine replay is separate.']};
+ const report={schema:1,generated_at:iso(Date.now()),mode:'GAME_ONLY_SHADOW_REVIEW',runs:RUNS,coverage,failures,groups:summarize(rows),records:rows,limits:['First immutable pregame capture per game/start/model version and mode; no postgame backfills.','NBA candidate remains separate from currently selected UI strength model. NFL automatic selection mirrors current dedicated UI.','NFL pace compares pregame expected run/pass volume to full-game reconciled eligible PBP play counts; team yardage comes from the same play definitions. Missing statistics remain unknown. NBA pace is the regulation-normalized box-score estimate.','Score-bias candidate is evaluated prospectively; no auto-promotion or adjusted win probabilities. Reconstructed same-version score correction replay is diagnostic only; full historical engine replay with archived pregame inputs is separate.']};
  const dest=path.join(root,'data',filename);fs.writeFileSync(dest+'.tmp',JSON.stringify(report,null,2)+'\n');fs.renameSync(dest+'.tmp',dest);return report;
 }
 if(require.main===module){const r=publish();console.log(JSON.stringify({coverage:r.coverage,groups:r.groups.map(g=>({group:g.group,frozen:g.frozen,graded:g.graded})),failures:r.failures}));}
