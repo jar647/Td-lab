@@ -27,7 +27,16 @@ async function run({url,key,version=engineVersion(),fetchImpl=globalThis.fetch,v
   order:'received_at.asc,ticket_id.asc',limit:String(limit)
  });
  if(!Array.isArray(pending)||pending.length>limit)throw Error('Invalid pending replay response');
- const report={pending:pending.length,verified:0,rejected:0,held:[]};
+ // Never replay a frozen snapshot using a different engine. Surface older
+ // pending tickets for an operator to replay using the original engine revision.
+ const older=await request('game_simulator_submissions',{
+  select:'ticket_id,game_simulator_tickets!inner(engine_version),game_simulator_replay_receipts(ticket_id)',
+  'game_simulator_replay_receipts':'is.null',
+  'game_simulator_tickets.engine_version':'neq.'+version,
+  order:'received_at.asc,ticket_id.asc',limit:String(limit)
+ });
+ if(!Array.isArray(older)||older.length>limit)throw Error('Invalid older-version replay response');
+ const report={pending:pending.length,verified:0,rejected:0,held:older.map(row=>({ticket:row.ticket_id,reason:'Original engine revision required',engineVersion:row.game_simulator_tickets?.engine_version})),olderVersionPendingAtLeast:older.length};
  for(const row of pending){
   const t=row.game_simulator_tickets;
   if(!t||t.id!==row.ticket_id||t.engine_version!==version){report.held.push({ticket:row.ticket_id,reason:'Missing matching trusted ticket'});continue;}
