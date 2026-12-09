@@ -24,9 +24,10 @@ function selectNFL(game,slate,history,lineupHistory,api=engine){
 function grade(r,actual,now){
  if(r.grade||!actual||!(Date.parse(r.captured_at)<Date.parse(r.starts_at)&&Date.parse(r.starts_at)<now)||![actual.home,actual.away].every(x=>Number.isInteger(x)&&x>=0))return r;
  const h=actual.home,a=actual.away,tie=h===a,p=r.forecast.probabilities;
+ const team_errors={};for(const [team,forecast] of Object.entries(r.forecast.team_stats||{})){const observed=actual.team_stats?.[team];if(observed)for(const [metric,value] of Object.entries(forecast))if(finite(value)&&finite(observed[metric]))team_errors[team+'|'+metric]=value-observed[metric];}
  const err=(f)=>({home:f.home-h,away:f.away-a,margin:f.margin-(h-a),total:f.total-(h+a)});
  const probabilityError=(p.home-Number(h>a))**2+(p.away-Number(a>h))**2+(p.tie-Number(tie))**2;
- return {...r,grade:{graded_at:iso(now),actual,errors:err(r.forecast),shadow_errors:r.shadow?err(r.shadow):null,brier:probabilityError/3,pace_error:finite(r.forecast.pace)&&finite(actual.pace)?r.forecast.pace-actual.pace:null}};
+ return {...r,grade:{graded_at:iso(now),actual,errors:err(r.forecast),shadow_errors:r.shadow?err(r.shadow):null,team_errors,brier:probabilityError/3,pace_error:finite(r.forecast.pace)&&finite(actual.pace)?r.forecast.pace-actual.pace:null}};
 }
 function shadow(rows,r,now){
  // Frozen chronological candidate. Only outcomes actually observed before this capture.
@@ -47,7 +48,9 @@ function summarize(rows){
   const improve=k=>raw[k].mae>0?(raw[k].mae-candidate[k].mae)/raw[k].mae:null;
   const bins=Array.from({length:10},(_,i)=>{const xs=done.filter(r=>Math.min(9,Math.floor(r.forecast.probabilities.home*10))===i);return {low:i/10,high:(i+1)/10,games:xs.length,predicted:mean(xs.map(r=>r.forecast.probabilities.home)),observed:mean(xs.map(r=>Number(r.grade.actual.home>r.grade.actual.away)))};});
   const pace=done.map(r=>r.grade.pace_error).filter(finite);
-  return {group,frozen:all.length,graded:done.length,errors:metrics(done,'errors'),brier_three_outcome_mean:mean(done.map(r=>r.grade.brier)),calibration:bins,pace:{games:pace.length,bias:mean(pace),mae:mean(pace.map(Math.abs))},shadow:{games:paired.length,raw,candidate,margin_improvement:improve('margin'),total_improvement:improve('total'),status:paired.length>=100&&improve('margin')>=.05&&improve('total')>=.05?'REVIEW_ONLY':'INSUFFICIENT_OR_NO_IMPROVEMENT'}};
+  const teamMetrics={};for(const r of done)for(const [key,value] of Object.entries(r.grade.team_errors||{})){const metric=key.split('|')[1];(teamMetrics[metric]??=[]).push(value);}
+  const team_stats=Object.fromEntries(Object.entries(teamMetrics).map(([k,v])=>[k,{team_games:v.length,bias:mean(v),mae:mean(v.map(Math.abs))}]));
+  return {group,frozen:all.length,graded:done.length,errors:metrics(done,'errors'),brier_three_outcome_mean:mean(done.map(r=>r.grade.brier)),calibration:bins,team_stats,pace:{games:pace.length,bias:mean(pace),mae:mean(pace.map(Math.abs))},shadow:{games:paired.length,raw,candidate,margin_improvement:improve('margin'),total_improvement:improve('total'),status:paired.length>=100&&improve('margin')>=.05&&improve('total')>=.05?'REVIEW_ONLY':'INSUFFICIENT_OR_NO_IMPROVEMENT'}};
  });
 }
 function capture(rows,task,version,now,api=engine){
@@ -61,6 +64,7 @@ function capture(rows,task,version,now,api=engine){
  if(captured>=start)throw Error('Game started during simulation');
  if(sim.runCount!==RUNS||sim.detailedGameCount!==RUNS||!sim.audit?.passed)throw Error('Full simulation integrity failure');
  const p=sim.simulated,forecast={...sim.projection,simulated_home:p.home,simulated_away:p.away,probabilities:{home:p.homeWin,away:p.awayWin,tie:p.tie},pace:task.model.possessionModel?.pace??null,margin_interval:p.margin,total_interval:p.total};
+ if(task.sport==='NFL'&&sim.rushing&&sim.passing){forecast.team_stats={};for(const team of [task.model.home,task.model.away]){const rush=sim.rushing[team],pass=sim.passing[team];if(rush&&pass)forecast.team_stats[team]={rush_yards:rush.mean,net_pass_yards:pass.mean,rush_attempts:rush.estimatedAttempts,pass_plays:pass.estimatedPassPlays,plays:rush.estimatedAttempts+pass.estimatedPassPlays};}const teams=Object.values(forecast.team_stats);if(teams.length===2&&teams.every(t=>finite(t.plays)))forecast.pace=teams.reduce((n,t)=>n+t.plays,0);}
  if(![forecast.home,forecast.away,forecast.margin,forecast.total,p.homeWin,p.awayWin,p.tie].every(finite)||Math.abs(p.homeWin+p.awayWin+p.tie-1)>1e-8)throw Error('Invalid forecast');
  const r={key,group,sport:task.sport,mode:task.mode,engine_version:version,model_version:task.model.modelVersion||task.model.possessionModel?.version||'fallback',game_id:task.game_id,starts_at:task.starts_at,captured_at:iso(captured),home_team:task.model.home,away_team:task.model.away,draws:RUNS,seed:SEED,forecast,input_timestamps:task.model.possessionModel?.inputTimes||task.model.pregameInputTimes||{feed:task.model.feedGeneratedAt??null},candidate_diagnostics:task.model.gameCandidate||null,strength_error:task.model.strengthError||null,grade:null};
  r.shadow=shadow(rows,r,now);return r;
@@ -72,7 +76,7 @@ function publish(root=__dirname,now=Date.now()){
  const nf=read('game_score_results.json'),feed=read('nba_games.json'),finals=new Map(feed.games.filter(g=>g.status==='STATUS_FINAL').map(g=>[String(g.id),g])),boxes=new Map(nba.records(feed,now).map(g=>[String(g.id),g]));
  for(let i=0;i<rows.length;i++){
   const r=rows[i];let actual=null;
-  if(r.sport==='NFL'){const f=nf.games?.[r.game_id];if(f)actual={home:f.home,away:f.away,pace:null,source:'existing NFL schedule finals feed'};}
+  if(r.sport==='NFL'){const f=nf.games?.[r.game_id];if(f&&(!f.home_team||f.home_team===r.home_team)&&(!f.away_team||f.away_team===r.away_team)){const stats=nf.team_statistics?.[r.game_id];actual={home:f.home,away:f.away,pace:stats?.pace??null,team_stats:stats?.teams??null,source:'existing NFL schedule finals feed',stats_source:stats?.source??null};}}
   else{const g=finals.get(r.game_id),f=engine.gamePoints(g),b=boxes.get(r.game_id);if(f&&g.home===r.home_team&&g.away===r.away_team)actual={home:f.homePoints,away:f.awayPoints,pace:b?.poss??null,team_box:b?{home:b.h,away:b.a}:null,source:'existing NBA final box-score feed'};}
   rows[i]=grade(r,actual,now);
  }
@@ -94,7 +98,7 @@ function publish(root=__dirname,now=Date.now()){
  for(const g of slate.games||[]){if(!(Date.parse(g.kickoff_at)>now))continue;coverage.NFL.scheduled++;
   add('NFL',g,'automatic',()=>selectNFL(g,slate,history,lineup));
  }
- const report={schema:1,generated_at:iso(Date.now()),mode:'GAME_ONLY_SHADOW_REVIEW',runs:RUNS,coverage,failures,groups:summarize(rows),records:rows,limits:['First immutable pregame capture per game/start/model version and mode; no postgame backfills.','NBA candidate remains separate from currently selected UI strength model. NFL automatic selection mirrors current dedicated UI.','NFL schedule finals currently have scores only; NFL actual pace and detailed stats are not yet available in this feed. NBA pace is the regulation-normalized box-score estimate.','Score-bias candidate is evaluated prospectively; no auto-promotion or adjusted win probabilities. Historical engine replay is separate.']};
+ const report={schema:1,generated_at:iso(Date.now()),mode:'GAME_ONLY_SHADOW_REVIEW',runs:RUNS,coverage,failures,groups:summarize(rows),records:rows,limits:['First immutable pregame capture per game/start/model version and mode; no postgame backfills.','NBA candidate remains separate from currently selected UI strength model. NFL automatic selection mirrors current dedicated UI.','NFL pace compares pregame expected run/pass volume to full-game reconciled eligible PBP play counts; team yardage comes from the same play definitions. Missing statistics remain unknown. NBA pace is the regulation-normalized box-score estimate.','Score-bias candidate is evaluated prospectively; no auto-promotion or adjusted win probabilities. Historical engine replay is separate.']};
  const dest=path.join(root,'data',filename);fs.writeFileSync(dest+'.tmp',JSON.stringify(report,null,2)+'\n');fs.renameSync(dest+'.tmp',dest);return report;
 }
 if(require.main===module){const r=publish();console.log(JSON.stringify({coverage:r.coverage,groups:r.groups.map(g=>({group:g.group,frozen:g.frozen,graded:g.graded})),failures:r.failures}));}
