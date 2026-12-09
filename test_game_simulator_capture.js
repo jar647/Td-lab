@@ -49,6 +49,7 @@ test('grading job stores final once and reports one graded game',async()=>{
  const saved=[];
  const fetchImpl=async(u,o)=>{
   if(u.pathname.endsWith('/game_simulator_forecasts'))return {ok:true,json:async()=>[captured]};
+  if(u.pathname.endsWith('/game_simulator_shadow_candidates'))return {ok:true,json:async()=>[]};
   if(o.method==='POST'){saved.push(JSON.parse(o.body));return {ok:true,json:async()=>[saved.at(-1)]};}
   return {ok:true,json:async()=>saved.slice()};
  };
@@ -188,4 +189,24 @@ test('interactive learning separates fallback from full model and retains frozen
  assert.equal(g.metrics.pace_error,5);
  assert.equal(g.metrics.team_errors['A|plays'],4);
  assert.equal(nflRow.forecast.pace,undefined);
+});
+
+test('interactive shadow uses thirty distinct known games and only frozen pregame candidates count',()=>{
+ const {candidatesToFreeze}=require('./game_simulator_capture_grading');
+ const now=Date.now(),iso=t=>new Date(t).toISOString();
+ const rows=[],grades=[];
+ for(let i=0;i<30;i++){
+  const row={...captured,id:'train-'+i,game_id:'train-'+i,captured_at:iso(now-(i+3)*86400000),tipoff:iso(now-(i+3)*86400000+3600000)};
+  rows.push(row);grades.push({forecast_id:row.id,metrics:{graded_at:iso(Date.parse(row.tipoff)+3600000),actual:{home:24,away:21},errors:{home:1,away:-1,margin:2,total:0},brier:.1}});
+ }
+ const next={...captured,id:'next',game_id:'next',captured_at:iso(now-1000),tipoff:iso(now+3600000)};
+ const candidates=candidatesToFreeze([...rows,next],grades,[],now);
+ assert.equal(candidates.length,1);assert.equal(candidates[0].forecast_id,'next');
+ assert.equal(candidates[0].candidate.training_games,30);
+ const nextGrade={forecast_id:'next',metrics:{graded_at:iso(now+7200000),actual:{home:24,away:21},errors:{home:1,away:-1,margin:2,total:0},brier:.1}};
+ const saved={...candidates[0],frozen_at:iso(now)};
+ assert.equal(reportCaptures([...rows,next],[...grades,nextGrade],[saved])[0].shadow.games,1);
+ assert.equal(reportCaptures([...rows,next],[...grades,nextGrade],[{...saved,frozen_at:next.tipoff}])[0].shadow.games,0);
+ assert.equal(candidatesToFreeze([...rows,next],grades,[],Date.parse(next.tipoff)).length,0);
+ assert.equal(candidatesToFreeze([...rows.slice(1),next],grades.slice(1),[],now).length,0);
 });
