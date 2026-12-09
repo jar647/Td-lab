@@ -69,3 +69,18 @@ test('replay accepts exact forecast from a trusted pregame snapshot',()=>{
  assert.throws(()=>replayAPI.verify({...args,issued:{...issued,model:{home:'X',away:'B'}}}),/snapshot/);
  assert.throws(()=>replayAPI.verify({...args,engineVersion:'v2'}),/version/);
 });
+
+const {createGateway}=require('./game_simulator_capture_gateway');
+test('gateway issues trusted seed and inputs and stores only pregame forecast',async()=>{
+ const id='12345678-1234-4234-8234-123456789abc',stamp=new Date().toISOString();
+ let ticket=null,submission=null;
+ const gateway=createGateway({authorize:async c=>c==='allowed',engineVersion:'v1',loadFeeds:async()=>({games:{games:[{id:'1',status:'STATUS_SCHEDULED',date:future}]},injuries:{status:'ok',generated_at:stamp}}),seed:()=>123,api:{nbaGame:()=>({home:'A',away:'B'})},store:{issue:async row=>(ticket={...row,id,issued_at:stamp}),ticket:async()=>ticket,submit:async row=>(submission={...row,received_at:stamp})}});
+ await assert.rejects(gateway({action:'issue',sport:'NBA',gameId:'1'},'bad'),/Unauthorized/);
+ await assert.rejects(gateway({action:'issue',sport:'NBA',gameId:'1',seed:99},'allowed'),/Invalid/);
+ const t=await gateway({action:'issue',sport:'NBA',gameId:'1'},'allowed');assert.equal(t.seed,123);
+ const interval={p10:1,p25:2,median:3,p75:4,p90:5};
+ const f={home:110,away:105,margin:5,total:215,probabilities:{home:.6,away:.4,tie:0},margin_interval:interval,total_interval:interval};
+ await assert.rejects(gateway({action:'submit',ticketId:id,forecast:f,received_at:past},'allowed'),/Invalid/);
+ const saved=await gateway({action:'submit',ticketId:id,forecast:f},'allowed');assert.equal(saved.status,'PENDING_VERIFICATION');assert.equal(submission.ticket_id,id);assert.equal(submission.forecast.total,215);
+ await assert.rejects(gateway({action:'submit',ticketId:id,forecast:{...f,total:999}},'allowed'),/scores/);
+});
