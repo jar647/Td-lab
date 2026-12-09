@@ -1,6 +1,7 @@
 import unittest
 import pandas as pd
 from audit_nfl_injury_history import evaluate, variants
+from nfl_lineup_scenarios import conservative_absence_shift, SHRINK_GAMES, VERSION
 
 class InjuryHistoryTest(unittest.TestCase):
     def fixture(self):
@@ -20,6 +21,15 @@ class InjuryHistoryTest(unittest.TestCase):
         self.assertAlmostEqual(s['current8'],4.896153846)
         self.assertAlmostEqual(s['shrink32'],1.720270270)
         self.assertLess(s['snap_weighted32'],s['shrink32'])
+    def test_production_conservative_policy(self):
+        self.assertEqual(SHRINK_GAMES,64)
+        self.assertIn('v3-conservative-injury', VERSION)
+        self.assertAlmostEqual(conservative_absence_shift(12.73,5,24), 12.73*5/69)
+        self.assertAlmostEqual(conservative_absence_shift(-12.73,24,5), -12.73*5/69)
+        self.assertAlmostEqual(conservative_absence_shift(5.68,5,7), 5.68*5/69)
+        self.assertEqual(conservative_absence_shift(12.73,2,24),0)
+        self.assertEqual(conservative_absence_shift(1000,5,24),6)
+        self.assertEqual(conservative_absence_shift(-1000,5,24),-6)
     def test_chronology_and_target_snap_independence(self):
         schedule,snaps,rosters,injuries,records=self.fixture()
         report=evaluate(schedule,snaps,rosters,injuries,records)
