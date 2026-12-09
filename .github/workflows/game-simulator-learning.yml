@@ -86,7 +86,7 @@ jobs:
           done
           exit 1
   interactive_capture:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ENABLE_GAME_CAPTURE_LEARNING == 'true'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && false # Release gate: remove only after authenticated acceptance
     needs: regression
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -104,19 +104,19 @@ jobs:
           node-version: '22'
       - name: Verify deployment configuration
         env:
-          SUPABASE_URL: ${{ vars.GAME_CAPTURE_SUPABASE_URL }}
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
         run: |
           test -n "$SUPABASE_URL" && test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Capture runner configuration missing"; exit 1; }
       - name: Independently replay pending pregame submissions
         env:
-          SUPABASE_URL: ${{ vars.GAME_CAPTURE_SUPABASE_URL }}
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
         run: node game_simulator_capture_replay_job.js
       - name: Grade verified forecasts using official results feeds
         if: success() || failure()
         env:
-          SUPABASE_URL: ${{ vars.GAME_CAPTURE_SUPABASE_URL }}
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
         run: |
           node game_simulator_capture_grade_job.js > "$RUNNER_TEMP/game_simulator_capture_report.json"
