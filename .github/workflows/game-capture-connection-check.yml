@@ -1,0 +1,37 @@
+name: Game capture private connection check
+on:
+  push:
+    branches: [game-simulator-secure-capture]
+    paths: ['.github/workflows/game-capture-connection-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  connection:
+    if: github.repository == 'jar647/Td-lab' && github.ref == 'refs/heads/game-simulator-secure-capture'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify encrypted credential without exposing it
+        env:
+          CAPTURE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          (async()=>{
+            const key=process.env.CAPTURE_KEY;
+            if(!key)throw Error('Encrypted repository secret not configured');
+            const url='https://sztsnosjypcokgwpquxx.supabase.co';
+            const headers={apikey:key,Authorization:'Bearer '+key};
+            for(const [table,column] of [['game_simulator_tickets','id'],['game_simulator_submissions','ticket_id'],['game_simulator_forecasts','id'],['game_simulator_grades','forecast_id'],['game_simulator_shadow_candidates','forecast_id']]){
+              const r=await fetch(url+'/rest/v1/'+table+'?select='+column+'&limit=0',{headers,signal:AbortSignal.timeout(10000)});
+              if(!r.ok)throw Error('Restricted table access failed: '+table+' HTTP '+r.status);
+              if(!Array.isArray(await r.json()))throw Error('Unexpected storage response');
+              console.log('PASS: '+table);
+            }
+            const unauth=await fetch(url+'/functions/v1/game-simulator-capture',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(10000)});
+            if(![401,403].includes(unauth.status))throw Error('Unauthenticated gateway rejection failed: HTTP '+unauth.status);
+            console.log('PASS: gateway rejects unauthenticated requests');
+            console.log('PASS: encrypted service connection verified; no records written');
+          })().catch(e=>{console.error(e.message);process.exitCode=1;});
+          NODE
