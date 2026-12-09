@@ -130,6 +130,7 @@ function renderNBAUpcomingSchedule(feed){
  const prior=filter.value||'all',today=nbaEasternDay(Date.now()),seen=new Set();
  const upcoming=feed.games.filter(g=>g&&g.id!==undefined&&g.status==='STATUS_SCHEDULED'&&typeof g.away==='string'&&typeof g.home==='string'&&Date.parse(g.date)>Date.now()&&nbaEasternDay(g.date)===today&&!seen.has(String(g.id))&&seen.add(String(g.id))).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
  nbaScheduleStamp=stamp;filter.innerHTML='<option value="all">All games</option>'+upcoming.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.away+' @ '+g.home)+'</option>').join('');filter.value=upcoming.some(g=>String(g.id)===prior)?prior:'all';
+ if(filter.value!==prior)renderNBAPropBoard();
  return true;
 }
 async function refreshNBAUpcomingSchedule(){
