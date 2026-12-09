@@ -84,3 +84,26 @@ test('gateway issues trusted seed and inputs and stores only pregame forecast',a
  const saved=await gateway({action:'submit',ticketId:id,forecast:f},'allowed');assert.equal(saved.status,'PENDING_VERIFICATION');assert.equal(submission.ticket_id,id);assert.equal(submission.forecast.total,215);
  await assert.rejects(gateway({action:'submit',ticketId:id,forecast:{...f,total:999}},'allowed'),/scores/);
 });
+
+const {createClient}=require('./game_simulator_capture_client');
+test('browser capture runs fresh 100k and returns only after exact persistence receipt',async()=>{
+ const requests=[],seeds=[],interval={p10:1,p25:2,median:3,p75:4,p90:5};
+ const actual={...result,simulated:{...result.simulated,margin:interval,total:interval}};
+ let issued=0,fail=false;
+ class WorkerMock{
+  postMessage(data){assert.equal(data.count,100000);seeds.push(data.seed);queueMicrotask(()=>this.onmessage({data:{requestId:1,result:actual}}));}
+  terminate(){}
+ }
+ const client=createClient({endpoint:'https://example.com/functions/v1/capture',credential:async()=>({accessToken:'test',publishableKey:'public'}),WorkerImpl:WorkerMock,fetchImpl:async(url,opts)=>{
+  const body=JSON.parse(opts.body);requests.push(body);
+  if(body.action==='issue'){issued++;return {ok:true,json:async()=>({ticketId:'ticket-'+issued,model:{sport:'NBA'},engineVersion:'v1',seed:100+issued,startsAt:future})};}
+  assert.equal(body.forecast.total,215);assert.equal(body.ticketId,'ticket-'+issued);
+  if(fail)return {ok:false,status:503};
+  return {ok:true,json:async()=>({ticketId:body.ticketId,status:'PENDING_VERIFICATION',receivedAt:new Date().toISOString()})};
+ }});
+ const a=await client.run({sport:'NBA',gameId:'1'});const b=await client.run({sport:'NBA',gameId:'1'});
+ assert.equal(a.result,actual);assert.notEqual(a.receipt.ticketId,b.receipt.ticketId);assert.deepEqual(seeds,[101,102]);
+ fail=true;await assert.rejects(client.run({sport:'NBA',gameId:'1'}),/503/);
+ assert.deepEqual(requests.map(r=>r.action),['issue','submit','issue','submit','issue','submit']);
+ assert.deepEqual(Object.keys(requests[0]).sort(),['action','gameId','sport']);
+});
