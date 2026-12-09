@@ -68,18 +68,20 @@ function summarize(rows){
 function run(root=__dirname,now=Date.now(),prior=[]){
  const read=f=>JSON.parse(fs.readFileSync(path.join(root,'data',f),'utf8'));
  const slate=read('game_picks.json'),history=read('game_picks_backtest.json'),lineup=read('nfl_score_model_audit.json'),finals=read('game_score_results.json');
+ if(!Array.isArray(prior)||new Set(prior.map(r=>r.game_id+'|'+r.starts_at)).size!==prior.length)throw Error('Invalid or duplicate immutable injury forecast records');
  const records=prior.map(r=>grade(r,finals.games?.[r.game_id],now)),failures=[];
  const seen=new Set(records.map(r=>r.game_id+'|'+r.starts_at));
- const engineFingerprint=crypto.createHash('sha256').update(['game_odds_engine.js','nfl_matchup_scenario.js','nfl_injury_shadow.js'].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n')).digest('hex');
+ const engineFingerprint=crypto.createHash('sha256').update(['game_odds_engine.js','nfl_matchup_scenario.js','nfl_injury_shadow.js','game_picks.py','nfl_lineup_scenarios.py','nfl_score_model.py','nfl_matchup_research.py'].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n')).digest('hex');
  for(const g of slate.games||[]){
   if(seen.has(String(g.game_id)+'|'+g.kickoff_at))continue;
   try{const r=freeze(g,slate,history,lineup,now);if(r){records.push({...r,engine_fingerprint:engineFingerprint});seen.add(r.game_id+'|'+r.starts_at);}}
   catch(e){failures.push({game_id:g.game_id,reason:String(e.message)});}
  }
- return {version:VERSION,generated_at:new Date().toISOString(),records,failures,summary:summarize(records),limits:['All variants use identical inputs, mode, 100000 draws and seed; only non-QB injury point adjustments differ.','No postgame capture, no production model change. First prospective record per fixture; later updates are not substituted.','No automatic approval; full game margin, total and probability metrics must be reviewed.']};
+ return {version:VERSION,generated_at:new Date().toISOString(),records,failures,summary:summarize(records),groups:Object.fromEntries([...new Set(records.map(r=>r.engine_fingerprint+'|'+r.model_version+'|'+r.mode))].map(key=>[key,summarize(records.filter(r=>r.engine_fingerprint+'|'+r.model_version+'|'+r.mode===key))])),limits:['All variants use identical inputs, mode, 100000 draws and seed; only non-QB injury point adjustments differ.','No postgame capture, no production model change. First prospective record per fixture; later updates are not substituted.','No automatic approval; full game margin, total and probability metrics must be reviewed.']};
 }
 module.exports={alternative,freeze,grade,summarize,run};
 if(require.main===module){
- const priorPath=process.argv[2];const prior=priorPath&&fs.existsSync(priorPath)?JSON.parse(fs.readFileSync(priorPath,'utf8')).records:[];
+ const priorPath=process.argv[2];let prior=[];
+ if(priorPath&&fs.existsSync(priorPath)){const saved=JSON.parse(fs.readFileSync(priorPath,'utf8'));if(saved.version!==VERSION||!Array.isArray(saved.records))throw Error('Unrecognized injury ledger; refusing to overwrite');prior=saved.records;}
  console.log(JSON.stringify(run(__dirname,Date.now(),prior),null,2));
 }
