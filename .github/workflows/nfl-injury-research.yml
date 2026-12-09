@@ -1,0 +1,44 @@
+name: NFL injury research replay
+on:
+  pull_request:
+    paths:
+      - 'audit_nfl_injury_history.py'
+      - 'test_audit_nfl_injury_history.py'
+      - 'audit_nfl_injury_shrinkage.js'
+      - 'audit_nfl_margin_calibration.js'
+      - '.github/workflows/nfl-injury-research.yml'
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node audit_nfl_injury_shrinkage.js > injury-sensitivity.json
+      - run: node audit_nfl_margin_calibration.js > margin-calibration.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas nflreadpy
+      - run: python -m unittest test_audit_nfl_injury_history
+      - name: Replay archived injury reports (research only)
+        run: python audit_nfl_injury_history.py > injury-history.json
+      - name: Summarize coverage and error metrics
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('injury-history.json'))
+          r.pop('observations',None)
+          print(json.dumps(r,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: injury-research-results
+          path: |
+            injury-sensitivity.json
+            margin-calibration.json
+            injury-history.json
