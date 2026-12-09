@@ -1,0 +1,70 @@
+name: Game simulator learning (100k)
+on:
+  pull_request:
+    paths:
+      - 'game_simulator_learning.js'
+      - 'test_game_simulator_learning.js'
+      - 'game_odds_engine.js'
+      - 'nba_game_candidate.js'
+      - 'nba_possession_engine.js'
+      - 'nba_spread_strength.js'
+      - 'nfl_matchup_scenario.js'
+      - 'nfl_game_learning_results.py'
+      - 'test_nfl_game_learning_results.py'
+      - 'game_picks.py'
+      - '.github/workflows/game-simulator-learning.yml'
+  schedule:
+    - cron: '18,48 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node test_game_simulator_learning.js
+      - run: node test_game_odds.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest test_nfl_game_learning_results
+      - name: Verify real input schema and publish without committing (PR only)
+        if: github.event_name == 'pull_request'
+        run: node game_simulator_learning.js
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: write
+    concurrency:
+      group: game-simulator-learning-ledger
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Grade finals and freeze full-scale pregame forecasts
+        run: node game_simulator_learning.js
+      - name: Persist only the game simulator learning ledger
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/game_simulator_learning.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Record game simulator forecasts and final-score feedback'
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main || { git rebase --abort || true; exit 1; }
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          exit 1

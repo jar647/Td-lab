@@ -6,6 +6,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 import pandas as pd
 import nflreadpy
+from nfl_game_learning_results import completed_game_stats
 from game_context import team_context, matchup_context, adjusted_projection, travel_estimate, residual_context
 from nfl_weather import forecast_for_game, kickoff_utc
 from nfl_research import enrich_research, injury_research
@@ -146,6 +147,7 @@ def main():
         for report in injury_reports.values():
             report["source_error"]='; '.join(source_errors)
     pbp=frame(nflreadpy.load_pbp([season])).to_dict("records")
+    postgame_pbp=pbp  # Separate raw reference; later feature filter remains unchanged.
     player_feed=json.loads((ROOT/"data/matchups.json").read_text()) if (ROOT/"data/matchups.json").exists() else []
     regular=schedules[(pd.to_numeric(schedules["season"],errors="coerce")==season)&(schedules["game_type"].astype(str).str.upper()=="REG")].copy()
     regular["week_num"]=pd.to_numeric(regular["week"],errors="coerce")
@@ -249,7 +251,9 @@ def main():
     for _, final in regular.iterrows():
         if str(final['gameday'])[:10]>=today or pd.isna(final.home_score) or pd.isna(final.away_score):
             continue
-        results['games'][str(final.game_id)]={'home':float(final.home_score),'away':float(final.away_score)}
+        results['games'][str(final.game_id)]={'home':float(final.home_score),'away':float(final.away_score),
+            'home_team':str(final.home_team),'away_team':str(final.away_team)}
+    results['team_statistics']=completed_game_stats(postgame_pbp,results['games'],season)
     path=ROOT/"data/game_picks.json"
     out['note']='Historical scoring research baseline; independently recomputed source rates; QB-led history separated; no unvalidated EPA point correction or verified betting recommendation.'
     # Write complete valid JSON to temporary files before replacing published records.
