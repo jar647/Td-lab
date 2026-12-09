@@ -119,3 +119,26 @@ test('edge bundle uses exact same engine source version as replay runner',async(
  assert.equal(typeof mod.createGateway,'function');
  assert.equal(typeof mod.createGatewayStore,'function');
 });
+
+const {createAuth}=require('./game_simulator_capture_auth');
+test('authorized user signs in once and refreshes automatically',async()=>{
+ const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ let now=Date.now(),authorized=true;
+ const grants=[];
+ const auth=createAuth({base:'https://example.com',key:'sb_publishable_test',storage,clock:()=>now,fetchImpl:async(url,opts)=>{
+  if(url.pathname.endsWith('/logout'))return {ok:true};
+  const grant=url.searchParams.get('grant_type');grants.push(grant);
+  const body=JSON.parse(opts.body);
+  if(grant==='refresh_token')assert.equal(body.refresh_token,'refresh1');
+  return {ok:true,json:async()=>({access_token:'token'+grants.length,refresh_token:'refresh'+grants.length,expires_in:3600,user:{app_metadata:{prop_shop_capture:authorized}}})};
+ }});
+ await assert.rejects(auth.credential(),/Sign in/);
+ await auth.signIn('test@example.com','never-store-this');
+ assert.equal((await auth.credential()).accessToken,'token1');
+ assert.ok(![...data.values()].join('').includes('never-store-this'));
+ now+=3550000;
+ assert.equal((await auth.credential()).accessToken,'token2');
+ assert.deepEqual(grants,['password','refresh_token']);
+ await auth.signOut();assert.equal(auth.signedIn(),false);
+ authorized=false;await assert.rejects(auth.signIn('test@example.com','x'),/not authorized/);
+});
