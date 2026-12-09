@@ -6,6 +6,8 @@ on:
       - 'test_audit_nfl_injury_history.py'
       - 'audit_nfl_injury_shrinkage.js'
       - 'audit_nfl_margin_calibration.js'
+      - 'nfl_injury_shadow.js'
+      - 'test_nfl_injury_shadow.js'
       - '.github/workflows/nfl-injury-research.yml'
 permissions:
   contents: read
@@ -20,6 +22,9 @@ jobs:
           node-version: '22'
       - run: node audit_nfl_injury_shrinkage.js > injury-sensitivity.json
       - run: node audit_nfl_margin_calibration.js > margin-calibration.json
+      - run: node test_nfl_injury_shadow.js
+      - name: Freeze prospective full-scale injury forecasts (artifact only)
+        run: node nfl_injury_shadow.js > injury-shadow.json
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -42,3 +47,4 @@ jobs:
             injury-sensitivity.json
             margin-calibration.json
             injury-history.json
+            injury-shadow.json
