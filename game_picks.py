@@ -12,7 +12,7 @@ from nfl_weather import forecast_for_game, kickoff_utc
 from nfl_research import enrich_research, injury_research
 from game_trust import MODEL_VERSION, reconcile_contexts, quarterback_context, validation_report
 from nfl_score_model import fit as fit_score_candidate, candidate_card
-from nfl_lineup_scenarios import build_scenario
+from nfl_lineup_scenarios import build_scenario, SHRINK_GAMES as LINEUP_INJURY_SHRINK_GAMES
 from nfl_score_context import merge_score_injury_reports
 from nfl_matchup_research import build_matchup_research
 
@@ -213,6 +213,8 @@ def main():
         # verified NWS result may populate current weather or condition draws.
         research["venue"].update(temperature_f=None,wind_mph=None)
         lineup=build_scenario(candidate_model,schedules,participation,rosters,str(r['home_team']),str(r['away_team']),player_feed,injury_reports,season,week,str(r.get('location','')).lower()=='neutral')
+        if lineup.get('non_qb_injury_policy', {}).get('shrink_games') != LINEUP_INJURY_SHRINK_GAMES:
+            raise ValueError('NFL lineup scenario missing the current injury policy')
         lineup['score_source_check']=score_source_check
         for team,qb in lineup.get('quarterbacks',{}).items():
             facts=research.get('teams',{}).get(team)

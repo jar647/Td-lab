@@ -130,7 +130,9 @@ class PublisherTrustFlowTests(unittest.TestCase):
         self.assertEqual(scenario_reports['BAL']['reports'], report['reports'])
         lineup = game['model_inputs']['lineup_scenario']
         self.assertTrue(lineup['available'])
-        self.assertEqual(lineup['version'], 'nfl-qb-lineup-scenario-v2')
+        self.assertEqual(lineup['non_qb_injury_policy']['shrink_games'], 64)
+        self.assertEqual(lineup['non_qb_injury_policy']['status'], 'PROVISIONAL_HISTORICAL_RESEARCH')
+        self.assertEqual(lineup['version'], 'nfl-qb-lineup-scenario-v3-conservative-injury')
         self.assertEqual(lineup['injuries']['BAL']['reports'], report['reports'])
         self.assertEqual(lineup['injuries']['BAL']['live_report_count'], 1)
         for units in lineup['injuries'].values():

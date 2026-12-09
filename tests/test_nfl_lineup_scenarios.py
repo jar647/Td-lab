@@ -37,7 +37,9 @@ class LineupScenariosTests(unittest.TestCase):
         unit=result['injuries']['A']['units'][0]
         self.assertTrue(result['available']);self.assertTrue(unit['applied'])
         self.assertEqual(unit['present_games'],4);self.assertEqual(unit['absent_games'],4)
-        self.assertEqual(unit['shift'],-5);self.assertEqual(result['home'],15);self.assertEqual(result['away'],20)
+        self.assertEqual(unit['raw_difference'],-15);self.assertEqual(unit['shrink_games'],64)
+        self.assertEqual(unit['shift'],-0.88);self.assertEqual(result['home'],19.1);self.assertEqual(result['away'],20)
+        self.assertEqual(result['before_absence_adjustment'],{'home':20,'away':20})
         self.assertEqual(result['quarterbacks']['A']['source'],'ASSUMED_LAST_OBSERVED_QB')
     def test_future_scores_and_snap_rows_cannot_change_current_scenario(self):
         games,snaps,roster=fixture();before=joint_absence_shift(MODEL,games,snaps,roster,'A',[REPORT],'offense',2026,9)
@@ -108,7 +110,7 @@ class LineupScenariosTests(unittest.TestCase):
         games,snaps,roster=fixture()
         reports={'A':{'coverage':'REPORTED_WITH_LIVE_SOURCE','reports':[{**REPORT,'designation':'QUESTIONABLE'}], 'live_report_count':1,'live_source':{'status':'ok'}}}
         result=build_scenario(MODEL,games,snaps,roster,'A','B',PLAYERS,reports,2026,9,now=NOW)
-        self.assertEqual(result['version'],'nfl-qb-lineup-scenario-v2')
+        self.assertEqual(result['version'],'nfl-qb-lineup-scenario-v3-conservative-injury')
         self.assertEqual(result['injuries']['A']['reports'],reports['A']['reports'])
         self.assertEqual(result['injuries']['A']['live_report_count'],1)
         self.assertFalse(any(u['applied'] for u in result['injuries']['A']['units']))
