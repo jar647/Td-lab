@@ -36,6 +36,9 @@ jobs:
         with:
           node-version: '22'
       - run: node --test test_game_simulator_capture.js
+      - name: Benchmark hosting capacity (PR only)
+        if: github.event_name == 'pull_request'
+        run: node game_simulator_capture_benchmark.js
       - run: node test_game_simulator_learning.js
       - run: node test_game_odds.js
       - uses: actions/setup-python@v5
