@@ -28,6 +28,11 @@ const market={homeSpread:-3.5,total:47.5,homeML:'-120',awayML:'+105',
  homeATS:'-110',awayATS:'-110',over:'-115',under:'-105'};
 const r=e.simulate(prepared,market,100000,77);
 assert.equal(r.runCount,100000);
+for(const key of ['margin','total','homePoints','awayPoints'])assert.equal(Object.values(r.scoreBins[key]).reduce((a,b)=>a+b,0),100000,'all score distributions must reconcile');
+const weighted=k=>Object.entries(r.scoreBins[k]).reduce((a,[s,n])=>a+Number(s)*n,0);
+assert.equal(weighted('homePoints')+weighted('awayPoints'),weighted('total'));
+assert.equal(weighted('homePoints')-weighted('awayPoints'),weighted('margin'));
+
 assert.equal(r.markets.length,6);
 const close=(a,b,t=.00000001)=>assert.ok(Math.abs(a-b)<t,a+' versus '+b);
 for(const [a,b] of [['homeML','awayML'],['homeATS','awayATS'],['over','under']]){
