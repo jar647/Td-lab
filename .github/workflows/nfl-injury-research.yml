@@ -9,10 +9,19 @@ on:
       - 'nfl_injury_shadow.js'
       - 'test_nfl_injury_shadow.js'
       - '.github/workflows/nfl-injury-research.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'nfl_injury_shadow.js'
+      - '.github/workflows/nfl-injury-research.yml'
+  schedule:
+    - cron: '12,42 * * * *'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   research:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -24,7 +33,9 @@ jobs:
       - run: node audit_nfl_margin_calibration.js > margin-calibration.json
       - run: node test_nfl_injury_shadow.js
       - name: Freeze prospective full-scale injury forecasts (artifact only)
-        run: node nfl_injury_shadow.js > injury-shadow.json
+        run: |
+          node nfl_injury_shadow.js data/nfl_injury_shadow_ledger.json > injury-shadow.json
+          node -e 'const r=require("./injury-shadow.json");console.log(JSON.stringify({summary:r.summary,failures:r.failures,records:r.records.map(x=>({game:x.game_id,draws:x.draws,forecasts:Object.fromEntries(Object.entries(x.forecasts).map(([k,f])=>[k,{home:f.home,away:f.away,margin:f.margin,total:f.total}]))}))},null,2))'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -48,3 +59,38 @@ jobs:
             margin-calibration.json
             injury-history.json
             injury-shadow.json
+
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: nfl-injury-shadow-ledger
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node test_nfl_injury_shadow.js
+      - name: Freeze and grade only injury research records
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            node nfl_injury_shadow.js data/nfl_injury_shadow_ledger.json > /tmp/injury-shadow.json
+            mv /tmp/injury-shadow.json data/nfl_injury_shadow_ledger.json
+            node -e 'const r=require("./data/nfl_injury_shadow_ledger.json");console.log(JSON.stringify({frozen:r.records.length,graded:r.summary.games,failures:r.failures}))'
+            git add data/nfl_injury_shadow_ledger.json
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m 'Freeze and grade NFL injury shadow forecasts'
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
