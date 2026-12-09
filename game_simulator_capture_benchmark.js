@@ -6,20 +6,41 @@ const {fingerprint,forecast,verify}=require('./game_simulator_capture_replay');
 const {engineVersion}=require('./game_simulator_capture_replay_job');
 const {canonical}=require('./game_simulator_capture_gateway');
 const checked=new Set();
+const vm=require('node:vm');
+function browserWorkerReplay(model,seed,issuedAt){
+ // Exercise the actual classic-worker import graph with no CommonJS globals.
+ // This catches missing browser imports and serialization differences, but
+ // does not substitute for testing on a real Safari/Chrome device.
+ let response;
+ const context=vm.createContext({console,Math,postMessage:data=>{if(!data.progress)response=data;}});
+ vm.runInContext('self=globalThis;Date.now=()=>'+JSON.stringify(Date.parse(issuedAt)),context);
+ context.importScripts=(...urls)=>{for(const url of urls){
+  const file=url.split('?')[0];
+  if(!/^\.\/[a-z0-9_]+\.js$/i.test(file))throw Error('Unexpected worker import');
+  vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),context,{filename:file});
+ }};
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'game_odds_worker.js'),'utf8'),context,{filename:'game_odds_worker.js'});
+ context.payload=JSON.stringify({requestId:1,game:model,market:{},count:100000,seed});
+ vm.runInContext('self.onmessage({data:JSON.parse(payload)})',context,{timeout:180000});
+ if(!response||response.error)throw Error(response?.error||'Missing browser worker result');
+ return response.result;
+}
 const read=(name,optional=false)=>{const f=path.join(__dirname,'data',name);if(optional&&!fs.existsSync(f))return null;return JSON.parse(fs.readFileSync(f,'utf8'));};
 function benchmark(sport,gameId,build){
  const cpu=process.cpuUsage(),wall=performance.now();
  const model=canonical(JSON.parse(JSON.stringify(build()))),issuedAt=new Date().toISOString(),result=engine.simulate(model,{},100000,6472026);
  const elapsed=process.cpuUsage(cpu);
  if(result.runCount!==100000||result.detailedGameCount!==100000||result.audit?.passed!==true)throw Error('Benchmark integrity failed for '+sport);
- let verifiedReplay=null;
+ let verifiedReplay=null,browserWorkerMatched=null;
  if(!checked.has(sport)){
   const ticket={id:'benchmark-'+gameId,engineVersion:engineVersion(),model,modelHash:fingerprint(model),seed:6472026,issuedAt,startsAt:model.date};
-  const verdict=verify({issued:ticket,submission:{ticketId:ticket.id,receivedAt:new Date().toISOString(),forecast:forecast(result)},engineVersion:ticket.engineVersion});
+  const browser=browserWorkerReplay(model,ticket.seed,issuedAt);
+  if(fingerprint(forecast(browser))!==fingerprint(forecast(result)))throw Error('Browser worker forecast differs from trusted Node forecast');
+  const verdict=verify({issued:ticket,submission:{ticketId:ticket.id,receivedAt:new Date().toISOString(),forecast:forecast(browser)},engineVersion:ticket.engineVersion});
   if(!verdict.verified)throw Error('Full replay did not verify');
-  checked.add(sport);verifiedReplay=true;
+  checked.add(sport);verifiedReplay=true;browserWorkerMatched=true;
  }
- return {sport,gameId,draws:result.runCount,verifiedReplay,cpu_ms:(elapsed.user+elapsed.system)/1000,wall_ms:performance.now()-wall,rss_mb:process.memoryUsage().rss/1048576};
+ return {sport,gameId,draws:result.runCount,verifiedReplay,browserWorkerMatched,cpu_ms:(elapsed.user+elapsed.system)/1000,wall_ms:performance.now()-wall,rss_mb:process.memoryUsage().rss/1048576};
 }
 const now=Date.now(),rows=[];
 const feed=read('nba_games.json'),injuries=read('nba_injuries.json'),rosters=read('nba_rosters.json'),gameContext=read('nba_game_context.json',true);
