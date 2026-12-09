@@ -2,7 +2,7 @@ name: Game capture private connection check
 on:
   push:
     branches: [game-simulator-secure-capture]
-    paths: ['.github/workflows/game-capture-connection-check.yml']
+    paths: ['.github/workflows/game-capture-connection-check.yml', 'scripts/smoke_game_capture_hosted.js']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
   connection:
     if: github.repository == 'jar647/Td-lab' && github.ref == 'refs/heads/game-simulator-secure-capture'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 12
     steps:
       - name: Verify encrypted credential without exposing it
         env:
@@ -47,3 +47,11 @@ jobs:
             console.log('PASS: encrypted service connection verified; no records written');
           })().catch(e=>{console.error(e.message);process.exitCode=1;});
           NODE
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Authenticated hosted simulator acceptance
+        env:
+          CAPTURE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: node scripts/smoke_game_capture_hosted.js
