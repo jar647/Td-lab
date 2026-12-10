@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-10T00:00:13.126Z",
+  "generated_at": "2026-12-10T05:45:55.917Z",
   "mode": "GAME_ONLY_SHADOW_REVIEW",
   "runs": 100000,
   "coverage": {
     "NBA": {
-      "scheduled": 13,
-      "captured": 0,
+      "scheduled": 14,
+      "captured": 2,
       "existing": 26,
       "held": 0
     },
@@ -845,8 +845,8 @@
     },
     {
       "group": "NBA|ui-strength|8f27bc9a0a6c59466c66e3e6e1f8858ef583a88f84e85bc9cab2010fe62b8ba9|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
-      "frozen": 13,
-      "unique_games": 13,
+      "frozen": 14,
+      "unique_games": 14,
       "graded": 0,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -1051,8 +1051,8 @@
     },
     {
       "group": "NBA|candidate-shadow|8f27bc9a0a6c59466c66e3e6e1f8858ef583a88f84e85bc9cab2010fe62b8ba9|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
-      "frozen": 13,
-      "unique_games": 13,
+      "frozen": 14,
+      "unique_games": 14,
       "graded": 0,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -7469,6 +7469,131 @@
         "feed": "2026-12-09T17:45:29.966210+00:00"
       },
       "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": null
+    },
+    {
+      "key": "[\"NBA|ui-strength|8f27bc9a0a6c59466c66e3e6e1f8858ef583a88f84e85bc9cab2010fe62b8ba9|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401909456\",\"2026-12-12T01:00Z\"]",
+      "group": "NBA|ui-strength|8f27bc9a0a6c59466c66e3e6e1f8858ef583a88f84e85bc9cab2010fe62b8ba9|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "ui-strength",
+      "engine_version": "8f27bc9a0a6c59466c66e3e6e1f8858ef583a88f84e85bc9cab2010fe62b8ba9",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401909456",
+      "starts_at": "2026-12-12T01:00Z",
+      "captured_at": "2026-12-10T05:45:17.861Z",
+      "home_team": "Boston Celtics",
+      "away_team": "San Antonio Spurs",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 107.5,
+        "away": 106.9,
+        "margin": 0.6,
+        "total": 214.4,
+        "simulated_home": 107.5,
+        "simulated_away": 106.9,
+        "underlying_projection": {
+          "home": 107.5,
+          "away": 106.9,
+          "margin": 0.7,
+          "total": 214.4
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.51463,
+          "away": 0.48537,
+          "tie": 0
+        },
+        "pace": 98.81065795732344,
+        "margin_interval": {
+          "p10": -22,
+          "p25": -11,
+          "median": 1,
+          "p75": 12,
+          "p90": 23
+        },
+        "total_interval": {
+          "p10": 190,
+          "p25": 201,
+          "median": 214,
+          "p75": 227,
+          "p90": 239
+        }
+      },
+      "input_timestamps": {
+        "games": "2026-12-10T03:39:18.937356+00:00",
+        "injuries": "2026-12-10T03:40:15.687478+00:00",
+        "rosters": "2026-12-10T03:39:21.298130+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": null
+    },
+    {
+      "key": "[\"NBA|candidate-shadow|8f27bc9a0a6c59466c66e3e6e1f8858ef583a88f84e85bc9cab2010fe62b8ba9|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401909456\",\"2026-12-12T01:00Z\"]",
+      "group": "NBA|candidate-shadow|8f27bc9a0a6c59466c66e3e6e1f8858ef583a88f84e85bc9cab2010fe62b8ba9|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "candidate-shadow",
+      "engine_version": "8f27bc9a0a6c59466c66e3e6e1f8858ef583a88f84e85bc9cab2010fe62b8ba9",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401909456",
+      "starts_at": "2026-12-12T01:00Z",
+      "captured_at": "2026-12-10T05:45:55.882Z",
+      "home_team": "Boston Celtics",
+      "away_team": "San Antonio Spurs",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 109.6,
+        "away": 108.9,
+        "margin": 0.7,
+        "total": 218.5,
+        "simulated_home": 109.6,
+        "simulated_away": 108.9,
+        "underlying_projection": {
+          "home": 109.6,
+          "away": 108.9,
+          "margin": 0.7,
+          "total": 218.5
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.51695,
+          "away": 0.48305,
+          "tie": 0
+        },
+        "pace": 100.5501391571229,
+        "margin_interval": {
+          "p10": -22,
+          "p25": -11,
+          "median": 1,
+          "p75": 12.3,
+          "p90": 23
+        },
+        "total_interval": {
+          "p10": 194,
+          "p25": 205,
+          "median": 218,
+          "p75": 232,
+          "p90": 244
+        }
+      },
+      "input_timestamps": {
+        "games": "2026-12-10T03:39:18.937356+00:00",
+        "injuries": "2026-12-10T03:40:15.687478+00:00",
+        "rosters": "2026-12-10T03:39:21.298130+00:00"
+      },
+      "candidate_diagnostics": {
+        "mode": "SHADOW_ONLY",
+        "priorGames": 235,
+        "paceChange": 1.7394811997994566,
+        "shotTarget": 87.79166666666666,
+        "baselineRegFGA": 86.27386788533443,
+        "rotationPreserved": true
+      },
       "strength_error": null,
       "grade": null,
       "shadow": null
