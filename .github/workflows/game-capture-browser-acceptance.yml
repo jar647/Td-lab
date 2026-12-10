@@ -1,0 +1,25 @@
+name: Live game simulator browser acceptance
+on:
+  push:
+    branches: [game-capture-live-browser-acceptance]
+    paths: ['.github/workflows/game-capture-browser-acceptance.yml','scripts/smoke_game_capture_live_browser.js']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'jar647/Td-lab' && github.ref == 'refs/heads/game-capture-live-browser-acceptance'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser test tools
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium webkit
+      - name: Verify published mobile and desktop browser capture
+        env:
+          CAPTURE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: node scripts/smoke_game_capture_live_browser.js
