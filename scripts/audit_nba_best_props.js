@@ -35,6 +35,7 @@ for(const g of games){
  console.log('GAME',JSON.stringify({id:g.id,match:g.away+' @ '+g.home,starts:g.date,ready:research.ready,researchReason:research.reason,rotationReady:research.roleSummary?.ready,rotationReason:research.roleSummary?.reason,coverage:research.coverage,roles:roles.length,roleHeld:held.length,holds:topHoldReasons,research:(research.candidates||[]).length,qualifiedResearch:qualified.length,bestResearch:research.candidates?.slice(0,3).map(x=>({name:x.name,market:x.market,score:x.researchScore})),simReason:sim.reason,simRows:sim.rows?.length,simEligible:eligible.length,simAboveScore:scored.length,accepted:cand.length,highestScores:sim.rows?.filter(x=>Number.isFinite(x.matchupRating?.score)).sort((a,b)=>b.matchupRating.score-a.matchupRating.score).slice(0,3).map(x=>({name:x.name,market:x.market,score:x.matchupRating.score,eligible:x.eligible,review:x.reviewRequired})),acceptedExamples:cand.slice(0,2).map(x=>({name:x.name,market:x.market,score:x.score,line:x.line,prob:x.probability}))}));
 }
 console.log('TOTAL',JSON.stringify(stat));
+if(games.length && stat.rawSimulationRows===0) console.error('EMPTY_SLATE_DIAGNOSTIC: no simulation rows; inspect per-game simReason and rotationReason above.');
 
 async function verifyPublishedSelection(){
  const selection=require('../nba_selection_ui');
