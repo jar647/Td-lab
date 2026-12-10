@@ -32,7 +32,7 @@ async function run(){
    await page.getByRole('textbox',{name:'Email',exact:true}).fill(email);
    await page.locator('input[aria-label="Password"]').fill(password);
    await page.getByRole('button',{name:'Sign in',exact:true}).click();
-   await page.waitForFunction(()=>document.querySelector('details form button[type="submit"]')?.hidden===true,{timeout:30000});
+   await page.waitForFunction(()=>document.querySelector('details form button')?.hidden===true,null,{timeout:30000});
    console.log('PASS: '+device.name+' published page and private login');
    for(const sport of ['NFL','NBA']){
     await page.locator('#sport'+sport).click();
