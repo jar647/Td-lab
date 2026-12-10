@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-09T17:44:00.248Z",
+  "generated_at": "2026-12-10T05:00:56.706Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -299,6 +299,156 @@
       },
       "grade": null,
       "engine_fingerprint": "6d0b95725490cbbaa8aa661c7f64c091fc333d8e2c6acc279e273e9dbdc9620b"
+    },
+    {
+      "game_id": "2026_14_CHI_MIA",
+      "home_team": "MIA",
+      "away_team": "CHI",
+      "starts_at": "2026-12-13T18:00:00+00:00",
+      "captured_at": "2026-12-10T05:00:56.706Z",
+      "source_generated_at": "2026-12-10T04:42:01.720638+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 16.2,
+            "away": 27.9
+          },
+          "units": [
+            {
+              "team": "CHI",
+              "affected": "MIA",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0037129",
+                  "name": "Josh Blackwell",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.17,
+              "shift": -0.98,
+              "absent": 17,
+              "present": 4
+            }
+          ],
+          "home": 15.6,
+          "away": 28.2,
+          "margin": -12.6,
+          "total": 43.8,
+          "probabilities": {
+            "home": 0.19102,
+            "away": 0.78958,
+            "tie": 0.0194
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 16.9,
+            "away": 27.9
+          },
+          "units": [
+            {
+              "team": "CHI",
+              "affected": "MIA",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0037129",
+                  "name": "Josh Blackwell",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.17,
+              "shift": -0.33,
+              "absent": 17,
+              "present": 4
+            }
+          ],
+          "home": 16.3,
+          "away": 28.2,
+          "margin": -11.9,
+          "total": 44.5,
+          "probabilities": {
+            "home": 0.20747,
+            "away": 0.77404,
+            "tie": 0.01849
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 17,
+            "away": 27.9
+          },
+          "units": [
+            {
+              "team": "CHI",
+              "affected": "MIA",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0037129",
+                  "name": "Josh Blackwell",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.17,
+              "shift": -0.17,
+              "absent": 17,
+              "present": 4
+            }
+          ],
+          "home": 16.4,
+          "away": 28.2,
+          "margin": -11.8,
+          "total": 44.6,
+          "probabilities": {
+            "home": 0.2084,
+            "away": 0.77255,
+            "tie": 0.01905
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 17.2,
+            "away": 27.9
+          },
+          "units": [
+            {
+              "team": "CHI",
+              "affected": "MIA",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0037129",
+                  "name": "Josh Blackwell",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.17,
+              "shift": 0,
+              "absent": 17,
+              "present": 4
+            }
+          ],
+          "home": 16.6,
+          "away": 28.2,
+          "margin": -11.6,
+          "total": 44.8,
+          "probabilities": {
+            "home": 0.21043,
+            "away": 0.77131,
+            "tie": 0.01826
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
     }
   ],
   "failures": [],
@@ -334,6 +484,36 @@
   },
   "groups": {
     "6d0b95725490cbbaa8aa661c7f64c091fc333d8e2c6acc279e273e9dbdc9620b|nfl-qb-lineup-scenario-v2+nfl-matchup-multifactor-v2|matchup-lineup": {
+      "games": 0,
+      "results": {
+        "current": {
+          "games": 0,
+          "margin_mae": null,
+          "total_mae": null,
+          "brier": null
+        },
+        "shrink32": {
+          "games": 0,
+          "margin_mae": null,
+          "total_mae": null,
+          "brier": null
+        },
+        "shrink64": {
+          "games": 0,
+          "margin_mae": null,
+          "total_mae": null,
+          "brier": null
+        },
+        "none": {
+          "games": 0,
+          "margin_mae": null,
+          "total_mae": null,
+          "brier": null
+        }
+      },
+      "status": "RESEARCH_ONLY_NO_AUTO_PROMOTION"
+    },
+    "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|matchup-lineup": {
       "games": 0,
       "results": {
         "current": {
