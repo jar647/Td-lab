@@ -29,7 +29,7 @@ function apply(model,context,now,options={}){const g=model.game,l=lineup(context
   let source=l?.teams?.[team],historicalProjection=false;
   // A missing daily lineup is not evidence that every current player is a bench player.
   // Use recent recorded starts only for prop research, never as confirmed availability.
-  if(options.projectPropStarters===true&&!model.historical&&!source&&context?.sources?.lineups){
+  if(options.projectPropStarters===true&&!model.historical&&!source&&context?.sources?.lineups?.status==='unavailable'){
    const candidates=t.players.filter(p=>!p.pending&&p.recentStarterRate>=.4&&p.roleMinutes?.starterGames>=3&&
     (p.starterMinuteHistory||[]).slice(0,5).filter(r=>r.starter===true).length>=2)
     .sort((a,b)=>b.recentStarterRate-a.recentStarterRate||
