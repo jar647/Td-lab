@@ -9,6 +9,19 @@ const data = name => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data
 const feed=data('nba_games.json'), rosters=data('nba_rosters.json'), injuries=data('nba_injuries.json'), context=data('nba_game_context.json');
 const now=Date.now(), eastern=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
 const today=eastern(now);
+// Regression: missing daily lineup must not turn every supported starter into a bench player.
+const assert=require('node:assert/strict'), contextAPI=require('../nba_game_context');
+const fixture=()=>({game:{id:'fixture',home:'Home',away:'Away',date:new Date(now+3600000).toISOString()},teams:{Home:{players:Array.from({length:8},(_,i)=>({id:String(i),name:'Player '+i,pending:i===0,recentStarterRate:i<6?1:0,baseline:30-i,weight:30-i,roleMinutes:{starterGames:i<6?5:0},starterMinuteHistory:Array.from({length:5},()=>({starter:i<6,minutes:30-i}))}))}}});
+const absentContext={sources:{lineups:{status:'unavailable'}},games:{}};
+const projected=contextAPI.apply(fixture(),absentContext,now,{projectPropStarters:true}).teams.Home;
+assert.equal(projected.lineupStatus,'PROJECTED');
+assert.deepEqual(projected.players.filter(p=>p.starting).map(p=>p.id),['1','2','3','4','5']);
+assert.match(projected.lineupSource,/not confirmed/);
+assert.equal(contextAPI.apply(fixture(),absentContext,now).teams.Home.players.filter(p=>p.starting).length,0);
+const insufficient=fixture();insufficient.teams.Home.players[1].pending=true;
+assert.equal(contextAPI.apply(insufficient,absentContext,now,{projectPropStarters:true}).teams.Home.players.filter(p=>p.starting).length,0);
+console.log('PROJECTED_STARTER_FALLBACK_REGRESSION PASS');
+
 const games=feed.games.filter(g=>g.status==='STATUS_SCHEDULED'&&Date.parse(g.date)>now&&eastern(Date.parse(g.date))===today);
 const stat={games:games.length,research:0,qualifiedResearch:0,rawSimulationRows:0,eligibleRows:0,candidateRows:0,simScoreAboveMinimum:0,roles:0,heldRoles:0,modelFailures:0,researchFailures:0};
 console.log('TIME',new Date(now).toISOString(),'ET',today);
