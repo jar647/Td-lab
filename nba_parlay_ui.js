@@ -91,7 +91,7 @@
    if(!fixtures.some(g=>g.id===game))game=fixtures[0]?.id||'';
    host.innerHTML='<p class="muted">Build an OVER/UNDER research ticket from supported 80/100+ NBA matchups. Individual simulated hit frequency must be 50–60%. Ranking weighs joint simulation, matchup quality, role stability, consistency and data coverage.</p>'+
     '<div class="grid"><label>Legs<select data-nba-parlay-count aria-label="NBA parlay leg count">'+[2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+' legs</option>').join('')+'</select></label>'+
-    '<label>Ticket type<select data-nba-parlay-mode aria-label="NBA parlay ticket type"><option value="cross_game"'+(mode==='cross_game'?' selected':'')+'>Different games</option><option value="multi_game"'+(mode==='multi_game'?' selected':'')+'>Mix legs across games</option><option value="sgp"'+(mode==='sgp'?' selected':'')+'>Same game</option></select></label></div>'+
+    '<label>Ticket type<select data-nba-parlay-mode aria-label="NBA parlay ticket type"><option value="cross_game"'+(mode==='cross_game'?' selected':'')+'>Different games</option><option value="sgp"'+(mode==='sgp'?' selected':'')+'>Same game</option></select></label></div>'+
     (mode==='sgp'?'<label>Matchup<select data-nba-parlay-game aria-label="NBA parlay matchup">'+(fixtures.length?fixtures.map(g=>'<option value="'+esc(g.id)+'"'+(g.id===game?' selected':'')+'>'+esc(g.label)+'</option>').join(''):'<option value="">Load current matchups with Generate</option>')+'</select></label>':'')+
     '<button type="button" class="primary" data-nba-parlay-generate'+(pending?' disabled':'')+'>Generate '+count+' research legs</button>'+
     '<p class="muted" data-nba-parlay-status role="status">'+esc(message||'Distinct players, supported minutes and no filler legs.')+'</p>'+
@@ -181,7 +181,7 @@
   function setStake(value){if(destroyed)return false;stake=typeof value==='string'||typeof value==='number'?String(value):'';const node=host.querySelector?.('[data-nba-parlay-stake]');if(node&&node.value!==stake)node.value=stake;update();return true}
   function configure(change){if(destroyed)return false;operation++;pending=false;clearDraft();change();message='Generate a draft using the updated ticket settings.';render();return true}
   function setCount(value){const n=Number(value);return [2,3,4,5,6,7,8,9,10].includes(n)?configure(()=>{count=n}):false}
-  function setMode(value){return ['cross_game','multi_game','sgp'].includes(value)?configure(()=>{mode=value}):false}
+  function setMode(value){return ['cross_game','sgp'].includes(value)?configure(()=>{mode=value}):false}
   function setGame(value){return configure(()=>{game=String(value||'')})}
   async function add(){
    if(destroyed||pending)return false;
