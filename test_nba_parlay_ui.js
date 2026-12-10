@@ -115,8 +115,8 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  await one.controller.refresh();
  assert.equal(one.controller.getDraft().length,1,'A fresh single-leg draft survives refresh');
  one.controller.destroy();
- const ten=mount(Array.from({length:10},(_,i)=>candidate('ten'+i,i<5?'G1':'G2')));
- ten.controller.setCount(10);ten.controller.setMode('multi_game');
+ const ten=mount(Array.from({length:10},(_,i)=>candidate('ten'+i,'G'+(i+1))));
+ ten.controller.setCount(10);assert.equal(ten.controller.setMode('multi_game'),false);assert.doesNotMatch(ten.host.innerHTML,/Mix legs across games/);assert.equal(ten.controller.setMode('cross_game'),true);
  assert.equal((await ten.controller.generate()).length,10);
  assert.equal(await ten.controller.addResearch(),true);
  assert.equal(ten.picks.length,11,'Add All preserves existing picks and saves ten research targets');
