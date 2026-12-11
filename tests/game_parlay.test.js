@@ -180,3 +180,27 @@ const alternate=capture('NBA',[supportedNBA],{now:()=>opened,api:{
 }});
 assert.equal(alternate.gameId,'supported');
 assert.deepEqual(alternate.skipped,[{gameId:'unsupported',reason:'Missing evidence'}]);
+
+const {boardCandidates}=require('../game_parlay');
+const priceClock=Date.parse('2026-12-11T19:00:00Z'), priceKickoff='2026-12-11T20:00:00Z';
+const bookGames=[{id:'g1',home:'H',away:'A',date:priceKickoff}];
+const freshOffer={gameId:'g1',home:'H',away:'A',kickoff:priceKickoff,bookmaker:'Hard Rock Bet',
+ active:true,period:'full_game_including_overtime',market:'ATS',side:'home',line:-3.5,odds:-110,
+ observedAt:'2026-12-11T18:50:00Z'};
+const board={version:1,sport:'NFL',bookmaker:'Hard Rock Bet',generatedAt:'2026-12-11T18:55:00Z',quotes:[freshOffer]};
+const offers=overrides=>boardCandidates({...board,quotes:overrides},bookGames,'NFL',priceClock);
+assert.deepEqual(offers([freshOffer]).map(x=>[x.line,x.odds]),[[-3.5,-110]]);
+assert.equal(offers([freshOffer,{...freshOffer,line:-5.5,odds:135}]).length,2);
+assert.equal(offers([{...freshOffer,observedAt:'2026-12-11T17:50:00Z'}]).length,0);
+assert.equal(offers([{...freshOffer,observedAt:'2026-12-11T18:56:00Z'}]).length,0);
+assert.equal(offers([{...freshOffer,away:'B'}]).length,0);
+assert.equal(offers([{...freshOffer,kickoff:'2026-12-11T20:05:00Z'}]).length,0);
+assert.equal(offers([{...freshOffer,bookmaker:'Other Book'}]).length,0);
+assert.equal(offers([{...freshOffer,period:'regulation'}]).length,0);
+assert.equal(offers([{...freshOffer,active:false}]).length,0);
+assert.equal(offers([{...freshOffer,odds:0}]).length,0);
+assert.equal(offers([freshOffer,{...freshOffer,odds:120}]).length,0);
+assert.equal(offers([freshOffer,{...freshOffer,observedAt:'2026-12-11T18:51:00Z',odds:120}])[0].odds,120);
+assert.equal(boardCandidates(board,bookGames,'NBA',priceClock).length,0);
+assert.equal(boardCandidates(board,bookGames,'NFL',Date.parse(priceKickoff)).length,0);
+console.log('Published quote freshness, identity and alternate-line contracts PASS');

@@ -158,6 +158,31 @@
   return {best,examined,pricedCount,objective:pricedCount?'MAXIMUM_EXPECTED_VALUE':'MAXIMUM_RAW_ALL_WIN_PROBABILITY_NOT_VALUE',
    status:best?best.status:pricedCount?'PASS_NO_POSITIVE_ESTIMATED_VALUE':'PASS_NO_VALID_COMBINATION'};
  }
+ function boardCandidates(board,games,sport,now=Date.now()){
+  const maxAge=60*60000;
+  const fresh=value=>{
+   const time=Date.parse(value);
+   return Number.isFinite(time)&&time<=now&&now-time<=maxAge;
+  };
+  if(!board||board.version!==1||board.sport!==sport||!['NBA','NFL'].includes(sport)||
+     typeof board.bookmaker!=='string'||!board.bookmaker.trim()||!fresh(board.generatedAt)||!Array.isArray(board.quotes))return [];
+  const schedule=new Map(games.map(g=>[g.id,g]));
+  const verified=new Map(),ambiguous=new Set();
+  for(const q of board.quotes){
+   const game=schedule.get(q?.gameId);
+   if(!game||q.active!==true||q.period!=='full_game_including_overtime'||q.bookmaker!==board.bookmaker||
+      !fresh(q.observedAt)||Date.parse(q.observedAt)>Date.parse(board.generatedAt)||
+      Date.parse(game.date)<=now||Date.parse(game.date)!==Date.parse(q.kickoff)||q.home!==game.home||q.away!==game.away)continue;
+   try{validateLeg(q);decimalOdds(q.odds);}catch{continue;}
+   const key=legKey(q),old=verified.get(key),time=Date.parse(q.observedAt);
+   if(old&&Date.parse(old.observedAt)>time)continue;
+   if(old&&Date.parse(old.observedAt)===time){if(old.odds!==q.odds)ambiguous.add(key);continue;}
+   ambiguous.delete(key);
+   verified.set(key,{gameId:q.gameId,market:q.market,side:q.side,...(q.market==='ML'?{}:{line:q.line}),
+    odds:q.odds,bookmaker:q.bookmaker,observedAt:q.observedAt});
+  }
+  return [...verified].filter(([key])=>!ambiguous.has(key)).map(([,quote])=>quote);
+ }
  function gradeLeg(leg,home,away){
   validateLeg(leg);
   if([home,away].some(x=>!Number.isSafeInteger(x)||x<0))throw Error('Invalid final scores');
@@ -189,5 +214,5 @@
   }
   return {legs,status:!anyWin?'Push':legs.includes(0)?'Win with push':'Win',units:gross===null?null:gross-1};
  }
- return {evaluate,generate,groupKey,gradeLeg,gradeTicket};
+ return {evaluate,generate,groupKey,gradeLeg,gradeTicket,boardCandidates};
 });
