@@ -4,6 +4,8 @@ on:
     paths:
       - game_parlay.js
       - game_parlay_page.js
+      - scripts/audit_game_parlay.cjs
+      - scripts/backtest_game_parlay.cjs
       - game-parlay.html
       - game_odds_worker.js
       - game_odds_engine.js
@@ -14,6 +16,8 @@ on:
     paths:
       - game_parlay.js
       - game_parlay_page.js
+      - scripts/audit_game_parlay.cjs
+      - scripts/backtest_game_parlay.cjs
       - game-parlay.html
       - game_odds_worker.js
       - game_odds_engine.js
@@ -29,5 +33,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check game_odds_worker.js && node --check game_parlay_page.js
+      - run: node --check game_odds_worker.js && node --check game_parlay_page.js && node --check scripts/audit_game_parlay.cjs && node --check scripts/backtest_game_parlay.cjs
       - run: node --test tests/game_parlay.test.js

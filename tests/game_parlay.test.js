@@ -75,3 +75,22 @@ assert.deepEqual(grade(repriced,10,24),{legs:[-1,1],status:'Loss',units:-1});
 near(grade(repriced,28,10).units,2.2);
 assert.equal(gradeTicket(repriced,new Map()).status,'Pending');
 console.log('Book-specific refunds, survivor payouts and final grading PASS');
+
+const {audit}=require('../scripts/audit_game_parlay.cjs');
+const kickoff='2026-12-11T20:00:00Z', createdAt=Date.parse(kickoff)-10000;
+const frozen={sport:'NFL',createdAt,legs:repriced.legs.map(l=>({...l,kickoff})),allWin:repriced.allWin,
+ bookPrice:repriced.sportsbookDecimal,settlementTerms:repriced.settlementTerms};
+const exportData={version:1,sport:'NFL',exportedAt:Date.parse(kickoff)+86400000,resultSource:'game_score_results',
+ tickets:[{...frozen,createdAt:createdAt+500,allWin:.99},frozen],finals:{a:[20,20]}};
+const snapshot=JSON.stringify(exportData);
+const auditReport=audit(exportData);
+assert.equal(JSON.stringify(exportData),snapshot);
+assert.equal(auditReport.duplicateSelections,1);
+near(auditReport.tickets.meanPredicted,.4);
+near(auditReport.tickets.brier,.16);
+near(auditReport.tickets.netUnits,1);
+assert.equal(auditReport.legs.TOTAL.allWin,0);
+assert.equal(audit({...exportData,finals:{}}).pending,1);
+assert.throws(()=>audit({...exportData,tickets:[{...frozen,createdAt:Date.parse(kickoff)}]}),/Post-start/);
+assert.throws(()=>audit({...exportData,exportedAt:createdAt+700}),/before scheduled kickoff/);
+console.log('Prefinal leakage checks, deduplicated calibration and immutable audit PASS');

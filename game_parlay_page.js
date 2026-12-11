@@ -58,6 +58,7 @@
   let entries;
   try{entries=readSaved();}catch(error){target.textContent=error.message;return;}
   const current=entries.filter(x=>x.sport===active.sport);
+  el('export').disabled=!current.length;
   if(!current.length){target.textContent='No tickets recorded in this browser.';return;}
   for(const entry of current.slice(-10).reverse()){
    const grade=api.gradeTicket(entry,active.finals);
@@ -71,7 +72,7 @@
  }
  async function load(){
   const request=++loading,sport=el('sport').value;
-  active=null;fields.replaceChildren();el('custom').replaceChildren();el('result').replaceChildren();
+  active=null;el('export').disabled=true;fields.replaceChildren();el('custom').replaceChildren();el('result').replaceChildren();
   el('generate').disabled=true;el('add').disabled=true;status.textContent='Loading upcoming '+sport+' games…';
   try{
    const nba=sport==='NBA';
@@ -93,7 +94,7 @@
     return {id,date,title:g.away+' @ '+g.home,source:nba?{sport,game:g,feed,injuries:history,rosters,context}:
      {sport,game:g,history,meta:{season:feed.season,week:feed.week,generatedAt:feed.generated_at}}};
    }).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
-   active={sport,games,finals};
+   active={sport,games,finals,resultSource:nba?'nba_games':'game_score_results'};
    for(const item of games){
     const label=node('label'),check=node('input');check.type='checkbox';check.value=item.id;
     label.append(check,document.createTextNode(' '+item.title));el('custom').append(label);
@@ -183,6 +184,19 @@
   }catch(error){el('result').replaceChildren();status.textContent=error.message;}
   finally{busy=false;el('sport').disabled=false;el('generate').disabled=!active?.games.length;}
  }
+ function exportLedger(){
+  if(!active)return;
+  try{
+   const tickets=readSaved().filter(x=>x.sport===active.sport);
+   const ids=new Set(tickets.flatMap(x=>x.legs.map(l=>l.gameId)));
+   const finals=Object.fromEntries([...active.finals].filter(([id])=>ids.has(id)));
+   const report={version:1,sport:active.sport,exportedAt:Date.now(),resultSource:active.resultSource,tickets,finals};
+   const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+   const link=node('a');link.href=url;link.download='prop-shop-'+active.sport.toLowerCase()+'-game-parlays.json';link.click();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(error){status.textContent=error.message;}
+ }
+ el('export').onclick=exportLedger;
  el('push-rule').onchange=()=>{el('push-prices').hidden=el('push-rule').value!=='reprice';};
  el('add').onclick=addCandidate;el('generate').onclick=generate;el('sport').onchange=load;
  el('mode').onchange=()=>{
