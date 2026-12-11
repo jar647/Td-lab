@@ -232,3 +232,23 @@ for(const mode of ['mixed','same','multi'])for(const size of [2,3,4,5]){
  near(fast?.allWin??0,exhaustive?.allWin??0);
 }
 console.log('Odds-free full slate optimizer matches exhaustive search across modes and leg counts');
+
+const recorded=capture('NFL',[slate,{}],{now:()=>opened,
+ api:{nflGame(g){return g;},simulate(){return result;}},
+ settings:{size:3,mode:'mixed',markets:['ML','ATS','TOTAL']}});
+assert.equal(recorded.schema,2);
+assert.equal(recorded.status,'CAPTURED');
+assert.equal(recorded.legs.length,3);
+assert.equal(new Set(recorded.legs.map(l=>l.gameId)).size,2);
+assert.equal(recorded.simulations.length,2);
+const selectedSlate=slate.games.map(g=>({id:g.game_id,result}));
+near(recorded.joint,generateResearchSlate(selectedSlate,{size:3}).best.allWin);
+const appFinals={generated_at:post.generated_at,games:{next:{home:28,away:10},later:{home:28,away:10}}};
+const appGrade=gradeCapture(recorded,appFinals);
+assert.equal(appGrade.status,'SETTLED_RESEARCH');
+assert.equal(appGrade.legs.length,3);
+assert.equal(gradeCapture(recorded,{...appFinals,games:{next:{home:28,away:10}}}).status,'PENDING_RESULTS');
+assert.throws(()=>gradeCapture({...recorded,simulations:[]},appFinals),/Malformed or late app leg/);
+assert.equal(capture('NFL',[slate,{}],{now:()=>opened,api:{nflGame(g){return g;},simulate(){return result;}},
+ settings:{size:5,mode:'multi',markets:['ML']}}).status,'SKIP_NO_COMPATIBLE_APP_TICKET');
+console.log('App capture uses the real selector, archives full tickets, and grades only after all finals');

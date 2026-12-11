@@ -6,9 +6,34 @@ const crypto=require('node:crypto');
 const {gradeLeg}=require('../game_parlay');
 const {gamePoints}=require('../game_odds_engine');
 
+function gradeApp(capture,results){
+ const seen=Date.parse(capture.capturedAt),published=Date.parse(results.generated_at);
+ const legs=capture.legs,simulations=new Map((capture.simulations||[]).map(s=>[s.gameId,s]));
+ const p=[capture.joint,capture.independenceControl];
+ if(!Number.isFinite(seen)||!Array.isArray(legs)||legs.length<2||legs.length>5||
+    p.some(v=>!Number.isFinite(v)||v<0||v>1))throw Error('Malformed app capture');
+ const scores=Object.create(null),grades=[];
+ for(const l of legs){
+  const tip=Date.parse(l.kickoff);
+  if(!Number.isFinite(tip)||seen>=tip||simulations.get(l.gameId)?.runs!==100000)throw Error('Malformed or late app leg');
+  const source=capture.sport==='NFL'?results.games?.[l.gameId]:results.games?.find(g=>String(g.id)===l.gameId);
+  if(capture.sport==='NBA'&&source&&Date.parse(source.date)!==tip)throw Error('NBA final kickoff differs from pregame record');
+  const final=capture.sport==='NBA'?gamePoints(source):source;
+  if(!Number.isFinite(published)||published<=tip||!final){grades.push(null);continue;}
+  const pair=capture.sport==='NBA'?[final.homePoints,final.awayPoints]:[final.home,final.away];
+  grades.push(gradeLeg(l,...pair));scores[l.gameId]=pair;
+ }
+ const report={sport:capture.sport,capturedAt:capture.capturedAt,observedAt:results.generated_at,scores,legs:grades};
+ if(grades.includes(null))return {...report,status:'PENDING_RESULTS'};
+ const allWin=Number(grades.every(g=>g===1));
+ return {...report,status:'SETTLED_RESEARCH',allWin,probabilities:{joint:p[0],independenceControl:p[1]},
+  brier:{joint:(p[0]-allWin)**2,independenceControl:(p[1]-allWin)**2}};
+}
+
 function grade(capture,results){
- if(capture?.schema!==1||!['NFL','NBA'].includes(capture.sport))throw Error('Invalid prospective capture');
+ if(![1,2].includes(capture?.schema)||!['NFL','NBA'].includes(capture.sport))throw Error('Invalid prospective capture');
  if(capture.status!=='CAPTURED')return {status:'NOT_CAPTURED',sport:capture.sport,reason:capture.status};
+ if(capture.schema===2)return gradeApp(capture,results);
  const tip=Date.parse(capture.kickoff),seen=Date.parse(capture.capturedAt),published=Date.parse(results.generated_at);
  if(!Number.isFinite(tip)||!Number.isFinite(seen)||seen>=tip||capture.runs!==100000||
     !Array.isArray(capture.legs)||capture.legs.length!==2||
