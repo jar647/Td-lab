@@ -123,3 +123,12 @@ assert.throws(()=>comparison(plan,[{...forecasts[0],capturedAt:forecasts[0].legs
 assert.throws(()=>comparison({...plan,frozenAt:plan.start},forecasts,finalEvidence),/before opening/);
 assert.throws(()=>comparison(plan,[forecasts[0],forecasts[0]],finalEvidence),/Duplicate/);
 console.log('Paired prospective model gate, minimum coverage and leakage contracts PASS');
+
+const {freeze}=require('../scripts/freeze_game_parlay_forecasts.cjs');
+const {capturedAt:recordedAt,...uncaptured}=forecasts[0];
+const batch=freeze(plan,[uncaptured],Date.parse(recordedAt));
+assert.equal(JSON.parse(batch.json)[0].capturedAt,recordedAt);
+assert.match(batch.sha256,/^[a-f0-9]{64}$/);
+assert.throws(()=>freeze(plan,[forecasts[0]],Date.parse(recordedAt)),/cannot be timestamped again/);
+assert.throws(()=>freeze(plan,[uncaptured],Date.parse(uncaptured.legs[0].kickoff)),/after kickoff/);
+console.log('Write-once prospective batch timestamp and digest contracts PASS');
