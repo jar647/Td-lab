@@ -40,6 +40,28 @@
   }
   return {allWin:allWin/100000,noLoss:noLoss/100000,allPush:allPush/100000};
  }
+ function decimalOdds(american){
+  if(!Number.isSafeInteger(american)||Math.abs(american)<100)throw Error('Enter valid American odds');
+  return american>0?1+american/100:1+100/-american;
+ }
+ function legKey(l){return JSON.stringify([l.gameId,l.market,l.side,l.market==='ML'?null:l.line]);}
+ function groupKey(group){return JSON.stringify(group.map(legKey).sort());}
+ function fairOdds(p){return p>0?1/p:null;}
+ function groupReturn(group,x,quotes){
+  if(group.length===1){
+   return group[0].odds==null?null:{gross:x.allWin*decimalOdds(group[0].odds)+x.allPush,price:decimalOdds(group[0].odds)};
+  }
+  const quote=quotes?.[groupKey(group)];
+  if(quote==null)return null;
+  const partial=x.noLoss-x.allWin-x.allPush;
+  let gross=x.allWin*decimalOdds(quote)+x.allPush;
+  if(partial>1e-12){
+   // Each single-push case leaves the other leg. Require explicit repricing
+   // for those cases rather than assume the standalone leg price applies.
+   return null;
+  }
+  return {gross,price:decimalOdds(quote)};
+ }
  function prepare(games){
   if(!Array.isArray(games)||!games.length)throw Error('Game simulations required');
   const map=new Map();
@@ -73,14 +95,15 @@
  function evaluate(games,legs){return evaluatePrepared(prepare(games),legs);}
  // Fixed size, bounded exhaustive search; no short-priced legs inferred from hit rates.
  // All candidates must carry explicit lines, and no value assertion is made without book prices.
- function generate(games,candidates,{size=3,mode='multi',maxCandidates=24}={}){
+ function generate(games,candidates,{size=3,mode='multi',maxCandidates=24,groupQuotes={}}={}){
   const map=prepare(games);
   if(!Number.isInteger(size)||size<2||size>5||!['multi','same','mixed'].includes(mode))throw Error('Invalid generator settings');
   if(!Array.isArray(candidates)||!Number.isInteger(maxCandidates)||maxCandidates<1||maxCandidates>24||candidates.length>maxCandidates)throw Error('Explicit bounded candidate set required');
   const seen=new Set();
   for(const l of candidates){
    validateLeg(l);if(!map.has(l.gameId))throw Error('Missing game simulation');
-   const k=JSON.stringify([l.gameId,l.market,l.side,l.market==='ML'?null:l.line]);
+   if(l.odds!=null)decimalOdds(l.odds);
+   const k=legKey(l);
    if(seen.has(k))throw Error('Duplicate candidate');seen.add(k);
   }
   // Cache within-game settlement statistics rather than recomputing for every slip.
@@ -90,14 +113,26 @@
    if(!cache.has(k))cache.set(k,groupStats(map.get(group[0].gameId).rows,group));
    return cache.get(k);
   };
-  let best=null,examined=0;
+  let research=null,value=null,examined=0,pricedCount=0;
   function visit(start,picked,groups){
    if(picked.length===size){
     if(mode==='same'&&groups.size!==1||mode==='multi'&&groups.size!==size)return;
     examined++;
-    let allWin=1,noLoss=1,allPush=1;
-    for(const g of groups.values()){const x=stats(g);allWin*=x.allWin;noLoss*=x.noLoss;allPush*=x.allPush;}
-    if(allWin>0&&(!best||allWin>best.allWin))best={legs:picked.slice(),allWin,noLoss,allPush,loss:1-noLoss,winWithPush:Math.max(0,noLoss-allWin-allPush),gameCount:groups.size,status:'RESEARCH_ONLY_UNCALIBRATED'};
+    let allWin=1,noLoss=1,allPush=1,gross=1,bookPrice=1,priced=true;
+    for(const g of groups.values()){
+     const x=stats(g);
+     allWin*=x.allWin;noLoss*=x.noLoss;allPush*=x.allPush;
+     const offer=groupReturn(g,x,groupQuotes);
+     if(offer){gross*=offer.gross;bookPrice*=offer.price;}
+     else priced=false;
+    }
+    if(priced)pricedCount++;
+    if(allWin<=0)return;
+    const ticket={legs:picked.slice(),allWin,noLoss,allPush,loss:1-noLoss,winWithPush:Math.max(0,noLoss-allWin-allPush),gameCount:groups.size,
+     fairAllWinDecimal:fairOdds(allWin),sportsbookDecimal:priced?bookPrice:null,estimatedEV:priced?gross-1:null,
+     status:priced?'PRICED_ESTIMATE_UNCALIBRATED':'UNPRICED_RESEARCH'};
+    if(priced&&gross>1+1e-12&&(!value||ticket.estimatedEV>value.estimatedEV))value=ticket;
+    if(!priced&&(!research||allWin>research.allWin))research=ticket;
     return;
    }
    for(let i=start;i<=candidates.length-(size-picked.length);i++){
@@ -109,7 +144,15 @@
    }
   }
   visit(0,[],new Map());
-  return {best,examined,objective:'MAXIMUM_RAW_ALL_WIN_PROBABILITY_NOT_VALUE',status:best?'RESEARCH_ONLY_UNCALIBRATED':'PASS_NO_VALID_COMBINATION'};
+  const best=value||(pricedCount===0?research:null);
+  if(best)best.legs=best.legs.map(l=>{const x=stats([l]);return {...l,win:x.allWin,push:x.allPush,loss:1-x.noLoss};});
+  return {best,examined,pricedCount,objective:pricedCount?'MAXIMUM_EXPECTED_VALUE':'MAXIMUM_RAW_ALL_WIN_PROBABILITY_NOT_VALUE',
+   status:best?best.status:pricedCount?'PASS_NO_POSITIVE_ESTIMATED_VALUE':'PASS_NO_VALID_COMBINATION'};
  }
- return {evaluate,generate};
+ function gradeLeg(leg,home,away){
+  validateLeg(leg);
+  if([home,away].some(x=>!Number.isSafeInteger(x)||x<0))throw Error('Invalid final scores');
+  return settle(leg,home,away);
+ }
+ return {evaluate,generate,groupKey,gradeLeg};
 });

@@ -29,3 +29,32 @@ assert.equal(Object.values(jointScores).reduce((a,b)=>a+b,0),100000);
 const actual=evaluate([{id:'a',result:captured}],[{...side,line:-3}]);
 near(actual.allWin,captured.markets.find(m=>m.key==='homeATS').win);
 console.log('Game parlay joint settlement, cross-game independence, push handling, rejection and engine parity PASS');
+
+const {groupKey,gradeLeg}=require('../game_parlay.js');
+// A lower-hit, better-priced side wins the EV search, with pushes returning stake.
+const lowHit={gameId:'a',market:'ML',side:'away',odds:300};
+const shortSide={...side,odds:-400};
+const pricedTotal={...total,gameId:'b',odds:100};
+const value=generate(games,[shortSide,lowHit,pricedTotal],{size:2,mode:'multi'});
+assert.equal(value.best.legs[0].side,'away');
+near(value.best.allWin,.24);
+near(value.best.estimatedEV,(.4*4+.2)*(.6*2)-1);
+assert.equal(value.best.status,'PRICED_ESTIMATE_UNCALIBRATED');
+const marketPass=generate(games,[{...side,odds:-500},{...pricedTotal,odds:-500}],{size:2});
+assert.equal(marketPass.best,null);
+assert.equal(marketPass.status,'PASS_NO_POSITIVE_ESTIMATED_VALUE');
+// A same-game quote is used directly; multiplying leg prices would be incorrect.
+const twoHalf=[{...side,line:3.5,odds:-120},{...total,line:35.5,odds:-120}];
+const q=generate(games,twoHalf,{size:2,mode:'same',groupQuotes:{[groupKey(twoHalf)]:220}});
+near(q.best.sportsbookDecimal,3.2);
+near(q.best.estimatedEV,.6*3.2-1);
+const withPush=[side,{...total,side:'under',line:40}];
+const noReprice=generate(games,withPush,{size:2,mode:'same',groupQuotes:{[groupKey(withPush)]:220}});
+assert.equal(noReprice.best.status,'UNPRICED_RESEARCH');
+assert.equal(noReprice.best.estimatedEV,null);
+assert.equal(gradeLeg(side,14,17),0);
+assert.equal(gradeLeg(total,17,18),0);
+assert.equal(gradeLeg({...total,side:'under'},17,19),-1);
+assert.throws(()=>gradeLeg(side,NaN,20),/Invalid final/);
+assert.throws(()=>generate(games,[{...side,odds:99},pricedTotal],{size:2}),/American odds/);
+console.log('Game parlay priced EV, quote handling and final scores PASS');

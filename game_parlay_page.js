@@ -1,0 +1,173 @@
+'use strict';
+(() => {
+ const el=id=>document.getElementById(id);
+ const api=globalThis.CookGameParlay;
+ const fields=el('entries');
+ const status=el('status');
+ const storageKey='prop-shop-game-parlay-v1';
+ let active=null,loading=0,busy=false;
+ const node=(tag,text)=>{const item=document.createElement(tag);if(text!==undefined)item.textContent=text;return item;};
+ const option=(menu,value,text)=>{const item=node('option',text);item.value=value;menu.append(item);};
+ function field(parent,label,control){
+  const wrapper=node('label',label+' ');
+  wrapper.append(control);parent.append(wrapper);return control;
+ }
+ function addCandidate(){
+  if(!active||fields.children.length>=24)return;
+  const row=node('div');row.className='grid leg';
+  const game=field(row,'Game',node('select'));
+  for(const item of active.games)option(game,item.id,item.title);
+  const market=field(row,'Market',node('select'));
+  for(const [value,label] of [['ATS','Spread'],['ML','Moneyline'],['TOTAL','Total']])option(market,value,label);
+  const side=field(row,'Side',node('select'));
+  const line=field(row,'Line',node('input'));line.type='number';line.step='.5';line.className='line';
+  const odds=field(row,'Odds',node('input'));odds.type='number';odds.step='1';odds.className='line';
+  const remove=node('button','Remove');remove.type='button';remove.onclick=()=>row.remove();row.append(remove);
+  market.onchange=()=>{
+   side.replaceChildren();
+   for(const name of market.value==='TOTAL'?['over','under']:['home','away'])option(side,name,name);
+   line.disabled=market.value==='ML';
+  };
+  market.onchange();
+  row.read=()=>({gameId:game.value,market:market.value,side:side.value,
+   ...(market.value==='ML'?{}:{line:line.value===''?null:line.valueAsNumber}),
+   ...(odds.value===''?{}:{odds:odds.valueAsNumber})});
+  fields.append(row);
+ }
+ const fetchData=async name=>{
+  const response=await fetch('./data/'+name+'.json',{cache:'no-store'});
+  if(!response.ok)throw Error(name+' unavailable');
+  return response.json();
+ };
+ function readSaved(){
+  const entries=JSON.parse(localStorage.getItem(storageKey)||'[]');
+  if(!Array.isArray(entries))throw Error('Saved ticket data is invalid');
+  return entries;
+ }
+ function nbaFinal(g){
+  if(g.status!=='STATUS_FINAL')return null;
+  const totals=[g.home,g.away].map(team=>{
+   const rows=(g.players||[]).filter(p=>p.team===team&&!p.didNotPlay&&Number(p.stats?.MIN)>0);
+   if(rows.length<5||rows.some(p=>!/^(0|[1-9]\d*)$/.test(String(p.stats?.PTS))))return null;
+   return rows.reduce((sum,p)=>sum+Number(p.stats.PTS),0);
+  });
+  return totals.every(x=>Number.isSafeInteger(x)&&x>0)?totals:null;
+ }
+ function showSaved(){
+  const target=el('saved');target.replaceChildren();
+  let entries;
+  try{entries=readSaved();}catch(error){target.textContent=error.message;return;}
+  const current=entries.filter(x=>x.sport===active.sport);
+  if(!current.length){target.textContent='No tickets recorded in this browser.';return;}
+  for(const entry of current.slice(-10).reverse()){
+   const grades=entry.legs.map(l=>{
+    const final=active.finals.get(l.gameId);
+    return Array.isArray(final)?api.gradeLeg(l,...final):null;
+   });
+   const label=grades.includes(-1)?'Loss':grades.includes(null)?'Pending':grades.every(v=>v===0)?'Push':grades.includes(0)?'Win with push':'Win';
+   const panel=node('div');panel.className='leg';
+   panel.append(node('strong',label+' · '+new Date(entry.createdAt).toLocaleString()));
+   for(const [i,l] of entry.legs.entries())panel.append(node('div',l.title+' · '+describe(l)+' · '+({'-1':'Loss','0':'Push','1':'Win'}[grades[i]]||'Pending')));
+   target.append(panel);
+  }
+ }
+ async function load(){
+  const request=++loading,sport=el('sport').value;
+  active=null;fields.replaceChildren();el('custom').replaceChildren();el('result').replaceChildren();
+  el('generate').disabled=true;el('add').disabled=true;status.textContent='Loading upcoming '+sport+' games…';
+  try{
+   const nba=sport==='NBA';
+   const [feed,history,rosters,context]=await Promise.all(nba?
+    [fetchData('nba_games'),fetchData('nba_injuries'),fetchData('nba_rosters'),fetchData('nba_game_context').catch(()=>null)]:
+    [fetchData('game_picks'),fetchData('game_picks_backtest')]);
+   if(request!==loading)return;
+   const finals=new Map();
+   const rows=nba?feed.games:(history.records||[]);
+   for(const g of rows){
+    const score=nba?nbaFinal(g):[g.actual_home,g.actual_away];
+    if(score?.every(x=>Number.isSafeInteger(x)&&x>=0))finals.set(String(nba?g.id:g.game_id),score);
+   }
+   const games=(feed.games||[]).filter(g=>Date.parse(nba?g.date:g.kickoff_at)>Date.now()&&(!nba||g.status==='STATUS_SCHEDULED')).map(g=>{
+    const id=String(nba?g.id:g.game_id),date=nba?g.date:g.kickoff_at;
+    return {id,date,title:g.away+' @ '+g.home,source:nba?{sport,game:g,feed,injuries:history,rosters,context}:
+     {sport,game:g,history,meta:{season:feed.season,week:feed.week,generatedAt:feed.generated_at}}};
+   }).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
+   active={sport,games,finals};
+   for(const item of games){
+    const label=node('label'),check=node('input');check.type='checkbox';check.value=item.id;
+    label.append(check,document.createTextNode(' '+item.title));el('custom').append(label);
+   }
+   el('generate').disabled=!games.length;el('add').disabled=!games.length;
+   status.textContent=games.length?games.length+' upcoming games. Lines and prices are entered manually.':'No upcoming games available.';
+   if(games.length){addCandidate();addCandidate();}
+   showSaved();
+  }catch(error){if(request===loading)status.textContent=error.message;}
+ }
+ function simulate(item){
+  return new Promise((resolve,reject)=>{
+   const worker=new Worker('./game_odds_worker.js?v=game-parlay-v1');
+   const finish=(error,result)=>{clearTimeout(timer);worker.terminate();if(error)reject(Error(error));else resolve(result);};
+   const timer=setTimeout(()=>finish('Game simulation timed out'),120000);
+   worker.onerror=()=>finish('Game simulation worker failed');
+   worker.onmessage=({data})=>{
+    if(data.error)finish(data.error);
+    else if(data.result)finish(null,data.result);
+   };
+   worker.postMessage({requestId:item.id,parlaySource:item.source,captureJointScores:true});
+  });
+ }
+ const describe=l=>l.market==='TOTAL'?l.side.toUpperCase()+' '+l.line:l.side.toUpperCase()+' '+(l.market==='ML'?'moneyline':(l.line>0?'+':'')+l.line);
+ const percent=x=>(100*x).toFixed(2)+'%';
+ async function generate(){
+  if(!active||busy)return;
+  const source=active, mode=el('mode').value, size=Number(el('size').value);
+  const selected=new Set([...el('custom').querySelectorAll(':checked')].map(x=>x.value));
+  const included=new Set([...el('markets').querySelectorAll(':checked')].map(x=>x.value));
+  const entered=[...fields.children].map(x=>x.read());
+  const candidates=entered.filter(l=>included.has(l.market)&&(mode!=='custom'||selected.has(l.gameId)));
+  el('result').replaceChildren();
+  if(candidates.length<size){status.textContent='Pass. Enter enough eligible candidate lines for '+size+' legs.';return;}
+  if(candidates.some(l=>l.market!=='ML'&&!Number.isFinite(l.line))){status.textContent='Enter a line for every included spread or total.';return;}
+  busy=true;el('generate').disabled=true;el('sport').disabled=true;
+  try{
+   const ids=new Set(candidates.map(l=>l.gameId)), sims=[], failures=[], warnings=[];
+   for(const item of source.games.filter(g=>ids.has(g.id))){
+    status.textContent='Simulating '+item.title+' ('+(sims.length+failures.length+1)+' of '+ids.size+')…';
+    try{
+     const result=await simulate(item);
+     sims.push({id:item.id,result});warnings.push(...result.warnings);
+    }catch(error){failures.push(item.title+' '+error.message);}
+   }
+   if(!sims.length)throw Error(failures.join(' · ')||'No fresh game simulations available');
+   const supported=new Set(sims.map(g=>g.id));
+   const uncertain=new Set(sims.filter(g=>source.sport==='NBA'&&g.result.warnings.length).map(g=>g.id));
+   const quotes={};
+   const q=el('joint-price').valueAsNumber, pair=entered.slice(0,2);
+   if(Number.isFinite(q)&&pair.length===2&&pair[0].gameId===pair[1].gameId&&!uncertain.has(pair[0].gameId))quotes[api.groupKey(pair)]=q;
+   const {best,status:verdict}=api.generate(sims,candidates.filter(l=>supported.has(l.gameId)).map(l=>uncertain.has(l.gameId)?{...l,odds:null}:l),
+    {size,mode:mode==='same'?'same':'mixed',groupQuotes:quotes});
+   status.textContent=(best?'Simulation complete.':verdict==='PASS_NO_POSITIVE_ESTIMATED_VALUE'?'Pass. No positive estimated value at the entered prices.':'Pass. No compatible ticket at this leg count.')+(failures.length?' Skipped '+failures.join(' · '):'');
+   if(!best)return;
+   const result=el('result');
+   result.append(node('h2',best.estimatedEV===null?'Unpriced research':'Priced research estimate'));
+   result.append(node('p','Joint probability '+percent(best.allWin)+' · All-win fair decimal odds '+best.fairAllWinDecimal.toFixed(2)));
+   if(best.estimatedEV!==null)result.append(node('p','Entered price, decimal '+best.sportsbookDecimal.toFixed(2)+' · Estimated return per unit '+percent(best.estimatedEV)));
+   const byId=new Map(source.games.map(g=>[g.id,g]));
+   const legs=best.legs.map(l=>({...l,title:byId.get(l.gameId).title,kickoff:byId.get(l.gameId).date}));
+   for(const l of legs)result.append(node('p',l.title+' · '+describe(l)+' · Win '+percent(l.win)+' · Push '+percent(l.push)+(l.odds==null?'':' · Entered odds '+l.odds)));
+   for(const warning of new Set(warnings))result.append(node('p',warning));
+   const createdAt=Date.now();
+   if(legs.some(l=>Date.parse(l.kickoff)<=createdAt))throw Error('A selected game started before the ticket could be recorded');
+   const entries=readSaved();
+   entries.push({sport:source.sport,createdAt,legs,allWin:best.allWin,bookPrice:best.sportsbookDecimal,estimatedEV:best.estimatedEV,models:sims.map(g=>({id:g.id,v:g.result.model}))});
+   localStorage.setItem(storageKey,JSON.stringify(entries));
+   showSaved();
+  }catch(error){el('result').replaceChildren();status.textContent=error.message;}
+  finally{busy=false;el('sport').disabled=false;el('generate').disabled=!active?.games.length;}
+ }
+ el('add').onclick=addCandidate;el('generate').onclick=generate;el('sport').onchange=load;
+ el('mode').onchange=()=>{el('custom').hidden=el('mode').value!=='custom';};
+ const requested=new URLSearchParams(location.search).get('sport')?.toUpperCase();
+ if(['NFL','NBA'].includes(requested))el('sport').value=requested;
+ load();
+})();
