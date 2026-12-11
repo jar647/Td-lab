@@ -210,3 +210,42 @@ test('interactive shadow uses thirty distinct known games and only frozen pregam
  assert.equal(candidatesToFreeze([...rows,next],grades,[],Date.parse(next.tipoff)).length,0);
  assert.equal(candidatesToFreeze([...rows.slice(1),next],grades.slice(1),[],now).length,0);
 });
+
+test('archived replay uses exact trusted history and promotes only matching pregame forecasts',async()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process');
+ const {engineFiles,engineVersion,historicalReplayResolver,run}=require('./game_simulator_capture_replay_job');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'capture-history-test-'));
+ const git=(...args)=>execFileSync('git',args,{cwd:dir,stdio:'pipe'});
+ let archive;
+ try{
+  git('init');git('config','user.name','Replay Test');git('config','user.email','replay@example.com');
+  for(const file of engineFiles)fs.writeFileSync(path.join(dir,file),'module.exports={};\n');
+  const engine=path.join(dir,engineFiles[0]);
+  fs.writeFileSync(engine,'module.exports.simulate=(m,market,n,seed)=>{if(n!==100000||seed!==123)throw Error("wrong replay");return '+JSON.stringify(result)+'};\n');
+  git('add','.');git('commit','-m','old engine');
+  const oldVersion=engineVersion(dir);
+  fs.writeFileSync(engine,'module.exports.simulate=()=>{throw Error("wrong current engine")};\n');
+  git('add','.');git('commit','-m','new engine');
+  const current=engineVersion(dir);assert.notEqual(oldVersion,current);
+  archive=historicalReplayResolver(dir);
+  assert.equal(archive.resolve('a'.repeat(64)),null);
+  assert.equal(archive.resolve('../invalid'),null);
+  assert.equal(typeof archive.resolve(oldVersion),'function');
+  const model={home:'A',away:'B'},forecast=replayAPI.forecast(result);
+  const good={ticket_id:'old-good',received_at:new Date(Date.parse(past)+1000).toISOString(),forecast,game_simulator_tickets:{id:'old-good',engine_version:oldVersion,seed:123,model,model_hash:replayAPI.fingerprint(model),issued_at:past,starts_at:start}};
+  const bad={...good,ticket_id:'old-bad',forecast:{...forecast,home:999},game_simulator_tickets:{...good.game_simulator_tickets,id:'old-bad'}};
+  const late={...good,ticket_id:'old-late',received_at:start,game_simulator_tickets:{...good.game_simulator_tickets,id:'old-late'}};
+  const unknown={...good,ticket_id:'unknown',game_simulator_tickets:{...good.game_simulator_tickets,id:'unknown',engine_version:'a'.repeat(64)}};
+  const writes=[];
+  const report=await run({url:'https://example.com',key:'test',version:current,resolveHistorical:archive.resolve,fetchImpl:async(u,o)=>{
+   if(o.method==='POST'){writes.push(JSON.parse(o.body));return {ok:true,json:async()=>u.pathname.includes('/rpc/')?'verified-id':[]};}
+   const filter=u.searchParams.get('game_simulator_tickets.engine_version');
+   return {ok:true,json:async()=>filter==='eq.'+current?[]:[good,bad,late,unknown]};
+  }});
+  assert.equal(report.verified,1);assert.equal(report.historicalVerified,1);assert.equal(report.rejected,2);
+  assert.deepEqual(report.held.map(x=>x.ticket),['unknown']);
+  assert.equal(writes[0].p_ticket_id,'old-good');
+  assert.equal(writes[1].reason,'Replay mismatch');
+  assert.equal(writes[2].reason,'Not a pregame submission');
+ }finally{archive?.cleanup();fs.rmSync(dir,{recursive:true,force:true});}
+});
