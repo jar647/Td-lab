@@ -1,0 +1,115 @@
+/* Game-only parlay research; no automatic bets or claims of calibrated edge. */
+(function(root,factory){
+ 'use strict';
+ const api=factory();
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ root.CookGameParlay=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+ 'use strict';
+ const types=new Set(['ML','ATS','TOTAL']);
+ function validateLeg(l){
+  if(!l||typeof l.gameId!=='string'||!l.gameId||!types.has(l.market))throw Error('Invalid game leg');
+  if(!(l.market==='TOTAL'?['over','under']:['home','away']).includes(l.side))throw Error('Invalid market side');
+  if(l.market!=='ML'&&(!Number.isFinite(l.line)||l.line*2!==Math.round(l.line*2)))throw Error('Explicit integer or half-point line required');
+  if(l.market==='TOTAL'&&l.line<=0)throw Error('Invalid total');
+ }
+ // ATS line is expressed from the selected team's perspective.
+ function settle(l,h,a){
+  const diff=l.market==='TOTAL'?(h+a-l.line)*(l.side==='over'?1:-1):
+   (h-a)*(l.side==='home'?1:-1)+(l.market==='ATS'?l.line:0);
+  return Math.sign(diff);
+ }
+ function distribution(result){
+  if(!result||result.runCount!==100000||result.audit?.passed!==true||!result.jointScores)throw Error('Audited 100,000 paired final scores required');
+  const rows=Object.entries(result.jointScores).map(([key,n])=>{
+   if(!/^\d+,\d+$/.test(key)||!Number.isSafeInteger(n)||n<=0)throw Error('Invalid joint score frequency');
+   const [h,a]=key.split(',').map(Number);
+   if(!Number.isSafeInteger(h)||!Number.isSafeInteger(a))throw Error('Invalid score');
+   return [h,a,n];
+  });
+  if(rows.reduce((s,r)=>s+r[2],0)!==100000)throw Error('Joint score count mismatch');
+  return rows;
+ }
+ function groupStats(rows,legs){
+  let allWin=0,noLoss=0,allPush=0;
+  for(const [h,a,n] of rows){
+   const outcomes=legs.map(l=>settle(l,h,a));
+   if(outcomes.every(v=>v===1))allWin+=n;
+   if(outcomes.every(v=>v>=0))noLoss+=n;
+   if(outcomes.every(v=>v===0))allPush+=n;
+  }
+  return {allWin:allWin/100000,noLoss:noLoss/100000,allPush:allPush/100000};
+ }
+ function prepare(games){
+  if(!Array.isArray(games)||!games.length)throw Error('Game simulations required');
+  const map=new Map();
+  for(const g of games){
+   if(!g||typeof g.id!=='string'||!g.id||map.has(g.id))throw Error('Unique game IDs required');
+   map.set(g.id,{rows:distribution(g.result),sport:g.result.sport});
+  }
+  if(new Set([...map.values()].map(g=>g.sport)).size!==1||!['NBA','NFL'].includes(map.values().next().value.sport))throw Error('One sport per slip');
+  return map;
+ }
+ function evaluatePrepared(map,legs){
+  if(!Array.isArray(legs)||legs.length<1||legs.length>5)throw Error('One to five legs required');
+  const groups=new Map();
+  for(const l of legs){
+   validateLeg(l);
+   if(!map.has(l.gameId))throw Error('Missing game simulation');
+   const group=groups.get(l.gameId)||[];
+   // ML and ATS on the same matchup are redundant or contradictory by design.
+   if(group.some(v=>(v.market==='TOTAL')===(l.market==='TOTAL')))throw Error('One side and one total at most per game');
+   group.push(l);groups.set(l.gameId,group);
+  }
+  let allWin=1,noLoss=1,allPush=1;
+  for(const [id,group] of groups){
+   const x=groupStats(map.get(id).rows,group);
+   allWin*=x.allWin;noLoss*=x.noLoss;allPush*=x.allPush;
+  }
+  return {allWin,noLoss,allPush,loss:1-noLoss,winWithPush:Math.max(0,noLoss-allWin-allPush),
+   gameCount:groups.size,method:groups.size===1?'JOINT_FINAL_SCORES':'JOINT_WITHIN_GAME_INDEPENDENT_BETWEEN_GAMES',
+   status:'RESEARCH_ONLY_UNCALIBRATED'};
+ }
+ function evaluate(games,legs){return evaluatePrepared(prepare(games),legs);}
+ // Fixed size, bounded exhaustive search; no short-priced legs inferred from hit rates.
+ // All candidates must carry explicit lines, and no value assertion is made without book prices.
+ function generate(games,candidates,{size=3,mode='multi',maxCandidates=24}={}){
+  const map=prepare(games);
+  if(!Number.isInteger(size)||size<2||size>5||!['multi','same','mixed'].includes(mode))throw Error('Invalid generator settings');
+  if(!Array.isArray(candidates)||!Number.isInteger(maxCandidates)||maxCandidates<1||maxCandidates>24||candidates.length>maxCandidates)throw Error('Explicit bounded candidate set required');
+  const seen=new Set();
+  for(const l of candidates){
+   validateLeg(l);if(!map.has(l.gameId))throw Error('Missing game simulation');
+   const k=JSON.stringify([l.gameId,l.market,l.side,l.market==='ML'?null:l.line]);
+   if(seen.has(k))throw Error('Duplicate candidate');seen.add(k);
+  }
+  // Cache within-game settlement statistics rather than recomputing for every slip.
+  const cache=new Map();
+  const stats=group=>{
+   const k=JSON.stringify(group.map(l=>[l.gameId,l.market,l.side,l.line]));
+   if(!cache.has(k))cache.set(k,groupStats(map.get(group[0].gameId).rows,group));
+   return cache.get(k);
+  };
+  let best=null,examined=0;
+  function visit(start,picked,groups){
+   if(picked.length===size){
+    if(mode==='same'&&groups.size!==1||mode==='multi'&&groups.size!==size)return;
+    examined++;
+    let allWin=1,noLoss=1,allPush=1;
+    for(const g of groups.values()){const x=stats(g);allWin*=x.allWin;noLoss*=x.noLoss;allPush*=x.allPush;}
+    if(allWin>0&&(!best||allWin>best.allWin))best={legs:picked.slice(),allWin,noLoss,allPush,loss:1-noLoss,winWithPush:Math.max(0,noLoss-allWin-allPush),gameCount:groups.size,status:'RESEARCH_ONLY_UNCALIBRATED'};
+    return;
+   }
+   for(let i=start;i<=candidates.length-(size-picked.length);i++){
+    const l=candidates[i],group=groups.get(l.gameId)||[];
+    if(mode==='multi'&&group.length||mode==='same'&&groups.size&&!group.length||group.some(v=>(v.market==='TOTAL')===(l.market==='TOTAL')))continue;
+    groups.set(l.gameId,[...group,l]);picked.push(l);
+    visit(i+1,picked,groups);picked.pop();
+    if(group.length)groups.set(l.gameId,group);else groups.delete(l.gameId);
+   }
+  }
+  visit(0,[],new Map());
+  return {best,examined,objective:'MAXIMUM_RAW_ALL_WIN_PROBABILITY_NOT_VALUE',status:best?'RESEARCH_ONLY_UNCALIBRATED':'PASS_NO_VALID_COMBINATION'};
+ }
+ return {evaluate,generate};
+});
