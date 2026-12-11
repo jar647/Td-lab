@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-10T20:49:44.027Z",
+  "generated_at": "2026-12-11T10:54:42.022Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -148,7 +148,43 @@
           }
         }
       },
-      "grade": null,
+      "grade": {
+        "actual": {
+          "home": 9,
+          "away": 10
+        },
+        "graded_at": "2026-12-11T10:54:40.360Z",
+        "scores": {
+          "current": {
+            "home_error": 16.5,
+            "away_error": 11.600000000000001,
+            "margin_error": 4.9,
+            "total_error": 28.1,
+            "brier": 0.23437111706666666
+          },
+          "shrink32": {
+            "home_error": 13.3,
+            "away_error": 11.600000000000001,
+            "margin_error": 1.7,
+            "total_error": 24.9,
+            "brier": 0.1724210304
+          },
+          "shrink64": {
+            "home_error": 12.5,
+            "away_error": 11.600000000000001,
+            "margin_error": 0.9,
+            "total_error": 24.1,
+            "brier": 0.15801553646666666
+          },
+          "none": {
+            "home_error": 11.7,
+            "away_error": 11.600000000000001,
+            "margin_error": 0.09999999999999998,
+            "total_error": 23.299999999999997,
+            "brier": 0.13893344806666666
+          }
+        }
+      },
       "engine_fingerprint": "6d0b95725490cbbaa8aa661c7f64c091fc333d8e2c6acc279e273e9dbdc9620b"
     },
     {
@@ -449,66 +485,216 @@
       },
       "grade": null,
       "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_14_NO_CAR",
+      "home_team": "CAR",
+      "away_team": "NO",
+      "starts_at": "2026-12-13T18:00:00+00:00",
+      "captured_at": "2026-12-11T10:54:42.021Z",
+      "source_generated_at": "2026-12-11T10:26:05.455592+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 25.1,
+            "away": 21
+          },
+          "units": [
+            {
+              "team": "NO",
+              "affected": "NO",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0041099",
+                  "name": "Barion Brown",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.02,
+              "shift": -0.11,
+              "absent": 3,
+              "present": 9
+            }
+          ],
+          "home": 25.4,
+          "away": 21,
+          "margin": 4.4,
+          "total": 46.4,
+          "probabilities": {
+            "home": 0.59748,
+            "away": 0.38182,
+            "tie": 0.0207
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 25.1,
+            "away": 21.1
+          },
+          "units": [
+            {
+              "team": "NO",
+              "affected": "NO",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0041099",
+                  "name": "Barion Brown",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.02,
+              "shift": -0.04,
+              "absent": 3,
+              "present": 9
+            }
+          ],
+          "home": 25.4,
+          "away": 21.1,
+          "margin": 4.3,
+          "total": 46.5,
+          "probabilities": {
+            "home": 0.59445,
+            "away": 0.3838,
+            "tie": 0.02175
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 25.1,
+            "away": 21.1
+          },
+          "units": [
+            {
+              "team": "NO",
+              "affected": "NO",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0041099",
+                  "name": "Barion Brown",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.02,
+              "shift": -0.02,
+              "absent": 3,
+              "present": 9
+            }
+          ],
+          "home": 25.4,
+          "away": 21.1,
+          "margin": 4.3,
+          "total": 46.5,
+          "probabilities": {
+            "home": 0.59445,
+            "away": 0.3838,
+            "tie": 0.02175
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 25.1,
+            "away": 21.1
+          },
+          "units": [
+            {
+              "team": "NO",
+              "affected": "NO",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0041099",
+                  "name": "Barion Brown",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.02,
+              "shift": 0,
+              "absent": 3,
+              "present": 9
+            }
+          ],
+          "home": 25.4,
+          "away": 21.1,
+          "margin": 4.3,
+          "total": 46.5,
+          "probabilities": {
+            "home": 0.59445,
+            "away": 0.3838,
+            "tie": 0.02175
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
     }
   ],
   "failures": [],
   "summary": {
-    "games": 0,
+    "games": 1,
     "results": {
       "current": {
-        "games": 0,
-        "margin_mae": null,
-        "total_mae": null,
-        "brier": null
+        "games": 1,
+        "margin_mae": 4.9,
+        "total_mae": 28.1,
+        "brier": 0.23437111706666666
       },
       "shrink32": {
-        "games": 0,
-        "margin_mae": null,
-        "total_mae": null,
-        "brier": null
+        "games": 1,
+        "margin_mae": 1.7,
+        "total_mae": 24.9,
+        "brier": 0.1724210304
       },
       "shrink64": {
-        "games": 0,
-        "margin_mae": null,
-        "total_mae": null,
-        "brier": null
+        "games": 1,
+        "margin_mae": 0.9,
+        "total_mae": 24.1,
+        "brier": 0.15801553646666666
       },
       "none": {
-        "games": 0,
-        "margin_mae": null,
-        "total_mae": null,
-        "brier": null
+        "games": 1,
+        "margin_mae": 0.09999999999999998,
+        "total_mae": 23.299999999999997,
+        "brier": 0.13893344806666666
       }
     },
     "status": "RESEARCH_ONLY_NO_AUTO_PROMOTION"
   },
   "groups": {
     "6d0b95725490cbbaa8aa661c7f64c091fc333d8e2c6acc279e273e9dbdc9620b|nfl-qb-lineup-scenario-v2+nfl-matchup-multifactor-v2|matchup-lineup": {
-      "games": 0,
+      "games": 1,
       "results": {
         "current": {
-          "games": 0,
-          "margin_mae": null,
-          "total_mae": null,
-          "brier": null
+          "games": 1,
+          "margin_mae": 4.9,
+          "total_mae": 28.1,
+          "brier": 0.23437111706666666
         },
         "shrink32": {
-          "games": 0,
-          "margin_mae": null,
-          "total_mae": null,
-          "brier": null
+          "games": 1,
+          "margin_mae": 1.7,
+          "total_mae": 24.9,
+          "brier": 0.1724210304
         },
         "shrink64": {
-          "games": 0,
-          "margin_mae": null,
-          "total_mae": null,
-          "brier": null
+          "games": 1,
+          "margin_mae": 0.9,
+          "total_mae": 24.1,
+          "brier": 0.15801553646666666
         },
         "none": {
-          "games": 0,
-          "margin_mae": null,
-          "total_mae": null,
-          "brier": null
+          "games": 1,
+          "margin_mae": 0.09999999999999998,
+          "total_mae": 23.299999999999997,
+          "brier": 0.13893344806666666
         }
       },
       "status": "RESEARCH_ONLY_NO_AUTO_PROMOTION"
