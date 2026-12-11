@@ -60,7 +60,20 @@ console.log('NBA lineup/projections UI smoke test: PASS');
   prior(g,g.home).length>=2&&prior(g,g.away).length>=2);
  assert.ok(game,'Integration test needs a recent completed regular-season game with prior box scores');
  const dom=new Map();
- const el=id=>{if(!dom.has(id))dom.set(id,{value:'',textContent:'',innerHTML:'',onclick:null,append(child){this.innerHTML+=child.innerHTML},click(){this.onclick?.()}});return dom.get(id)};
+ // Track live appended panels rather than inventing a game-first element before it exists.
+ let outputMarkup='',outputChildren=[];
+ const el=id=>{
+  if(id==='nba-game-first'||id==='nba-simulator')return outputChildren.find(child=>child.id===id)||null;
+  if(!dom.has(id)){
+   const node={value:'',textContent:'',innerHTML:'',onclick:null,append(child){this.innerHTML+=child.innerHTML},click(){this.onclick?.()}};
+   if(id==='output'){
+    Object.defineProperty(node,'innerHTML',{get(){return outputMarkup+outputChildren.map(child=>child.innerHTML).join('')},set(value){outputMarkup=value;outputChildren=[]}});
+    node.append=child=>outputChildren.push(child);
+   }
+   dom.set(id,node);
+  }
+  return dom.get(id);
+ };
  const fixtureTime=Date.parse(game.date)-4*3600000;
  assert.equal(easternDay(fixtureTime),easternDay(game.date),'Fixture test clock must remain on the same Eastern day');
  const FixedDate=class extends Date{constructor(...args){super(...(args.length?args:[fixtureTime]))}static now(){return fixtureTime}};
