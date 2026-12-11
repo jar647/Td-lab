@@ -151,7 +151,32 @@ near(acquired.joint,.3);
 near(acquired.independenceControl,.35);
 assert.equal(capture('NFL',[slate,{}],{api:captureAPI,now:()=>opened+25*3600000}).status,'SKIP_STALE_SLATE');
 let calls=0;
-assert.equal(capture('NFL',[slate,{}],{api:captureAPI,now:()=>calls++?Date.parse(nextKickoff):opened}).status,'SKIP_GAME_STARTED_BEFORE_CAPTURE');
+assert.equal(capture('NFL',[slate,{}],{api:captureAPI,now:()=>calls++>=2?Date.parse(nextKickoff):opened}).status,'SKIP_GAME_STARTED_BEFORE_CAPTURE');
 assert.equal(capture('NBA',[{...slate,games:[{id:'N',date:nextKickoff,status:'STATUS_SCHEDULED',home:'H',away:'A'}]}],
  {api:{nbaGame(){return {rotationFallback:true};}},now:()=>opened}).status,'SKIP_NBA_ROTATION_OR_STRENGTH_UNAVAILABLE');
 console.log('Prospective selection, exact score samples and stale/start exclusions PASS');
+
+const {grade:gradeCapture}=require('../scripts/grade_game_parlay_research.cjs');
+const snapshotBefore=JSON.stringify(acquired);
+const post={generated_at:new Date(opened+5*3600000).toISOString(),games:{next:{home:34,away:20}}};
+const settled=gradeCapture(acquired,post);
+assert.equal(settled.status,'SETTLED_RESEARCH');
+assert.equal(settled.allWin,1);
+near(settled.brier.joint,.49);
+near(settled.brier.independenceControl,.4225);
+assert.equal(JSON.stringify(acquired),snapshotBefore);
+assert.equal(gradeCapture(acquired,{...post,generated_at:acquired.kickoff}).status,'PENDING_RESULTS');
+assert.equal(gradeCapture(acquired,{...post,games:{}}).status,'PENDING_RESULTS');
+assert.throws(()=>gradeCapture({...acquired,capturedAt:acquired.kickoff},post),/late pregame capture/);
+console.log('Independent prospective results and capture preservation PASS');
+
+const supportedNBA={...slate,games:[
+ {id:'unsupported',date:nextKickoff,status:'STATUS_SCHEDULED',home:'H',away:'A'},
+ {id:'supported',date:new Date(opened+7200000).toISOString(),status:'STATUS_SCHEDULED',home:'H',away:'B'}
+]};
+const alternate=capture('NBA',[supportedNBA],{now:()=>opened,api:{
+ nbaGame(g){return g.id==='unsupported'?{strengthError:'Missing evidence'}:{possessionModel:{strengthAnchor:{}}};},
+ simulate(){return {sport:'NBA',runCount:100000,audit:{passed:true},jointScores:{'130,110':100000}};}
+}});
+assert.equal(alternate.gameId,'supported');
+assert.deepEqual(alternate.skipped,[{gameId:'unsupported',reason:'Missing evidence'}]);

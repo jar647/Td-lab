@@ -23,15 +23,27 @@ function capture(sport,feeds,{now=Date.now,api=engine}={}){
  if(!Number.isFinite(published)||published>opened||opened-published>freshLimit*HOUR)
   return {...base,status:'SKIP_STALE_SLATE'};
  const tip=g=>Date.parse(nba?g.date:g.kickoff_at),id=g=>String(nba?g.id:g.game_id);
- const next=(slate.games||[]).filter(g=>(nba?g.id:g.game_id)&&g.home&&g.away&&
+ const candidates=(slate.games||[]).filter(g=>(nba?g.id:g.game_id)&&g.home&&g.away&&
    (!nba||g.status==='STATUS_SCHEDULED')&&tip(g)>=opened+30*60000&&tip(g)<=opened+(nba?24:72)*HOUR)
-  .sort((a,b)=>tip(a)-tip(b)||id(a).localeCompare(id(b)))[0];
- if(!next)return {...base,status:'SKIP_NO_UPCOMING_GAME'};
+  .sort((a,b)=>tip(a)-tip(b)||id(a).localeCompare(id(b)));
+ if(!candidates.length)return {...base,status:'SKIP_NO_UPCOMING_GAME'};
+ const skipped=[];
+ let next,game;
+ for(const target of candidates){
+  if(tip(target)<=now()){skipped.push({gameId:id(target),reason:'Game already started'});continue;}
+  try{
+   const prepared=nba?api.nbaGame(target,slate,{injuries:history,rosters,gameContext,integrateStrength:true}):
+    api.nflGame(target,history,{season:slate.season,week:slate.week,generatedAt:slate.generated_at,live:true});
+   if(nba&&(!prepared.possessionModel?.strengthAnchor||prepared.rotationFallback||prepared.possessionModel.uncertain?.length)){
+    const reason=prepared.rotationFallback?.reason||prepared.strengthError||
+     (prepared.possessionModel?.uncertain?.length?'Uncertain rotation: '+prepared.possessionModel.uncertain.join(', '):'Strength anchor unavailable');
+    skipped.push({gameId:id(target),reason});continue;
+   }
+   next=target;game=prepared;break;
+  }catch(error){skipped.push({gameId:id(target),reason:String(error.message||error)});}
+ }
+ if(!game)return {...base,status:nba?'SKIP_NBA_ROTATION_OR_STRENGTH_UNAVAILABLE':'SKIP_NFL_MODEL_UNAVAILABLE',skipped};
  const kickoff=new Date(tip(next)).toISOString();
- const game=nba?api.nbaGame(next,slate,{injuries:history,rosters,gameContext,integrateStrength:true}):
-  api.nflGame(next,history,{season:slate.season,week:slate.week,generatedAt:slate.generated_at,live:true});
- if(nba&&(!game.possessionModel?.strengthAnchor||game.rotationFallback||game.possessionModel.uncertain?.length))
-  return {...base,status:'SKIP_NBA_ROTATION_OR_STRENGTH_UNAVAILABLE',gameId:id(next),kickoff};
  const trials=api.simulate(game,{},100000,6472026,{captureJointScores:true});
  const finished=now();
  if(finished>=tip(next))return {...base,status:'SKIP_GAME_STARTED_BEFORE_CAPTURE',gameId:id(next),kickoff};
@@ -39,7 +51,7 @@ function capture(sport,feeds,{now=Date.now,api=engine}={}){
   {gameId:id(next),kickoff,market:'TOTAL',side:'over',line:nba?224.5:44.5}];
  const sims=[{id:id(next),result:trials}];
  const legs=pair.map(l=>({...l,p:evaluate(sims,[l]).allWin}));
- return {...base,status:'CAPTURED',capturedAt:new Date(finished).toISOString(),gameId:id(next),kickoff,
+ return {...base,status:'CAPTURED',skipped,capturedAt:new Date(finished).toISOString(),gameId:id(next),kickoff,
   runs:trials.runCount,model:trials.simulationMethod,legs,
   joint:evaluate(sims,legs).allWin,independenceControl:legs.reduce((p,l)=>p*l.p,1),
   limitations:['Fixed research lines without a verified sportsbook offer.',
