@@ -106,12 +106,19 @@
  function simulate(item){
   return new Promise((resolve,reject)=>{
    const worker=new Worker('./game_odds_worker.js?v=game-parlay-v1');
+   let timer;
    const finish=(error,result)=>{clearTimeout(timer);worker.terminate();if(error)reject(Error(error));else resolve(result);};
-   const timer=setTimeout(()=>finish('Game simulation timed out'),120000);
+   const keepAlive=()=>{clearTimeout(timer);timer=setTimeout(()=>finish('No progress from the simulation worker for two minutes'),120000);};
+   keepAlive();
    worker.onerror=()=>finish('Game simulation worker failed');
    worker.onmessage=({data})=>{
     if(data.error)finish(data.error);
     else if(data.result)finish(null,data.result);
+    else if(data.progress){
+     keepAlive();
+     const {completed,total}=data.progress;
+     status.textContent='Simulating '+item.title+' · '+completed.toLocaleString()+' of '+total.toLocaleString()+' draws';
+    }
    };
    worker.postMessage({requestId:item.id,parlaySource:item.source,captureJointScores:true});
   });
@@ -166,7 +173,12 @@
   finally{busy=false;el('sport').disabled=false;el('generate').disabled=!active?.games.length;}
  }
  el('add').onclick=addCandidate;el('generate').onclick=generate;el('sport').onchange=load;
- el('mode').onchange=()=>{el('custom').hidden=el('mode').value!=='custom';};
+ el('mode').onchange=()=>{
+  const mode=el('mode').value;
+  el('custom').hidden=mode!=='custom';
+  for(const option of el('size').options)option.disabled=mode==='same'&&option.value!=='2';
+  if(mode==='same')el('size').value='2';
+ };
  const requested=new URLSearchParams(location.search).get('sport')?.toUpperCase();
  if(['NFL','NBA'].includes(requested))el('sport').value=requested;
  load();
