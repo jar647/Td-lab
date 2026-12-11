@@ -94,3 +94,32 @@ assert.equal(audit({...exportData,finals:{}}).pending,1);
 assert.throws(()=>audit({...exportData,tickets:[{...frozen,createdAt:Date.parse(kickoff)}]}),/Post-start/);
 assert.throws(()=>audit({...exportData,exportedAt:createdAt+700}),/before scheduled kickoff/);
 console.log('Prefinal leakage checks, deduplicated calibration and immutable audit PASS');
+
+const {comparison}=require('../scripts/compare_game_parlay.cjs');
+const plan={sport:'NFL',incumbent:'a'.repeat(64),challenger:'b'.repeat(64),
+ frozenAt:'2026-01-01T00:00:00Z',start:'2026-01-05T00:00:00Z',end:'2026-04-06T00:00:00Z'};
+const finals={}, forecasts=[];
+for(let week=0;week<12;week++){
+ const kick=Date.parse(plan.start)+(7*week+1)*86400000;
+ for(let j=0;j<10;j++){
+  const id='w'+week+'g'+j,kickoff=new Date(kick).toISOString();
+  finals[id]=j<5?[36,10]:[10,36];
+  forecasts.push({sport:'NFL',capturedAt:new Date(kick-3600000).toISOString(),incumbentModel:plan.incumbent,
+   challengerModel:plan.challenger,incumbent:.5,challenger:j<5?.8:.2,
+   legs:[{...side,gameId:id,kickoff},{...total,gameId:id,kickoff}]});
+ }
+}
+const finalEvidence={sport:'NFL',source:'game_score_results',observedAt:'2026-04-07T00:00:00Z',finals};
+const challenger=comparison(plan,forecasts,finalEvidence);
+assert.equal(challenger.status,'IMPROVEMENT_FOR_REVIEW');
+assert.equal(challenger.weeks,12);
+near(challenger.brier.delta,-.21);
+assert.ok(challenger.logLoss.weekly95[1]<0);
+assert.equal(comparison(plan,forecasts.map(r=>({...r,challenger:1-r.challenger})),finalEvidence).status,'NO_DEMONSTRATED_IMPROVEMENT');
+assert.equal(comparison(plan,forecasts.slice(0,15),finalEvidence).status,'INSUFFICIENT_HOLDOUT');
+const incomplete={...finalEvidence,finals:{...finals}};delete incomplete.finals.w0g0;
+assert.equal(comparison(plan,forecasts,incomplete).status,'INSUFFICIENT_HOLDOUT');
+assert.throws(()=>comparison(plan,[{...forecasts[0],capturedAt:forecasts[0].legs[0].kickoff}],finalEvidence),/after kickoff/);
+assert.throws(()=>comparison({...plan,frozenAt:plan.start},forecasts,finalEvidence),/before opening/);
+assert.throws(()=>comparison(plan,[forecasts[0],forecasts[0]],finalEvidence),/Duplicate/);
+console.log('Paired prospective model gate, minimum coverage and leakage contracts PASS');
