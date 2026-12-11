@@ -132,3 +132,26 @@ assert.match(batch.sha256,/^[a-f0-9]{64}$/);
 assert.throws(()=>freeze(plan,[forecasts[0]],Date.parse(recordedAt)),/cannot be timestamped again/);
 assert.throws(()=>freeze(plan,[uncaptured],Date.parse(uncaptured.legs[0].kickoff)),/after kickoff/);
 console.log('Write-once prospective batch timestamp and digest contracts PASS');
+
+const {capture}=require('../scripts/capture_game_parlay_research.cjs');
+const opened=Date.parse('2026-12-11T19:00:00Z');
+const nextKickoff=new Date(opened+3600000).toISOString();
+const slate={generated_at:new Date(opened-300000).toISOString(),
+ games:[{game_id:'later',kickoff_at:new Date(opened+7200000).toISOString(),home:'H',away:'A'},
+  {game_id:'next',kickoff_at:nextKickoff,home:'H',away:'B'}]};
+const captureAPI={nflGame(g,_,meta){assert.equal(g.game_id,'next');assert.equal(meta.live,true);return g;},
+ simulate(_,market,draws,seed,options){assert.deepEqual(market,{});assert.equal(draws,100000);
+  assert.equal(seed,6472026);assert.equal(options.captureJointScores,true);
+  return {...result,jointScores:{'27,24':40000,'34,20':30000,'20,10':20000,'10,24':10000}};
+ }};
+const acquired=capture('NFL',[slate,{}],{api:captureAPI,now:()=>opened});
+assert.equal(acquired.status,'CAPTURED');
+assert.equal(acquired.gameId,'next');
+near(acquired.joint,.3);
+near(acquired.independenceControl,.35);
+assert.equal(capture('NFL',[slate,{}],{api:captureAPI,now:()=>opened+25*3600000}).status,'SKIP_STALE_SLATE');
+let calls=0;
+assert.equal(capture('NFL',[slate,{}],{api:captureAPI,now:()=>calls++?Date.parse(nextKickoff):opened}).status,'SKIP_GAME_STARTED_BEFORE_CAPTURE');
+assert.equal(capture('NBA',[{...slate,games:[{id:'N',date:nextKickoff,status:'STATUS_SCHEDULED',home:'H',away:'A'}]}],
+ {api:{nbaGame(){return {rotationFallback:true};}},now:()=>opened}).status,'SKIP_NBA_ROTATION_OR_STRENGTH_UNAVAILABLE');
+console.log('Prospective selection, exact score samples and stale/start exclusions PASS');

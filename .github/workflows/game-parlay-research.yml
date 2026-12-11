@@ -6,6 +6,7 @@ on:
       - game_parlay_page.js
       - scripts/audit_game_parlay.cjs
       - scripts/compare_game_parlay.cjs
+      - scripts/capture_game_parlay_research.cjs
       - scripts/freeze_game_parlay_forecasts.cjs
       - scripts/backtest_game_parlay.cjs
       - game-parlay.html
@@ -20,6 +21,7 @@ on:
       - game_parlay_page.js
       - scripts/audit_game_parlay.cjs
       - scripts/compare_game_parlay.cjs
+      - scripts/capture_game_parlay_research.cjs
       - scripts/freeze_game_parlay_forecasts.cjs
       - scripts/backtest_game_parlay.cjs
       - game-parlay.html
@@ -37,5 +39,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check game_odds_worker.js && node --check game_parlay_page.js && node --check scripts/audit_game_parlay.cjs && node --check scripts/backtest_game_parlay.cjs && node --check scripts/compare_game_parlay.cjs && node --check scripts/freeze_game_parlay_forecasts.cjs
+      - run: node --check game_odds_worker.js && node --check game_parlay_page.js && node --check scripts/audit_game_parlay.cjs && node --check scripts/backtest_game_parlay.cjs && node --check scripts/compare_game_parlay.cjs && node --check scripts/freeze_game_parlay_forecasts.cjs && node --check scripts/capture_game_parlay_research.cjs
       - run: node --test tests/game_parlay.test.js

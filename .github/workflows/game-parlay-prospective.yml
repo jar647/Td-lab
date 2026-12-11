@@ -1,0 +1,32 @@
+name: Game parlay prospective research capture
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/capture_game_parlay_research.cjs'
+      - '.github/workflows/game-parlay-prospective.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.head_ref == 'game-parlay-research-v1' || github.ref_name == 'game-parlay-research-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        sport: [NFL, NBA]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Capture one pregame research ticket or report why it was skipped
+        run: node scripts/capture_game_parlay_research.cjs ${{ matrix.sport }} capture.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-parlay-${{ matrix.sport }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: capture.json
+          if-no-files-found: error
+          retention-days: 90
