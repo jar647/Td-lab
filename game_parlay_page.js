@@ -103,8 +103,8 @@
    }
    el('generate').disabled=!games.length;el('add').disabled=!games.length;
    const prices=api.boardCandidates(board,games,sport);
-   el('price-source').options[1].disabled=!prices.length;
-   el('price-source').value=prices.length?'board':'manual';
+   el('price-source').options[2].disabled=!prices.length;
+   el('price-source').value='simulation';
    syncPriceSource();
    status.textContent=games.length?games.length+' upcoming games.':'No upcoming games available.';
    if(games.length){addCandidate();addCandidate();}
@@ -139,15 +139,19 @@
   const selected=new Set([...el('custom').querySelectorAll(':checked')].map(x=>x.value));
   const included=new Set([...el('markets').querySelectorAll(':checked')].map(x=>x.value));
   const usingBoard=el('price-source').value==='board';
+  const automatic=el('price-source').value==='simulation';
   const entered=usingBoard?api.boardCandidates(source.board,source.games,source.sport):[...fields.children].map(x=>x.read());
   const candidates=entered.filter(l=>included.has(l.market)&&(mode!=='custom'||selected.has(l.gameId)));
   el('result').replaceChildren();
-  if(candidates.length<size){status.textContent=usingBoard?'Pass. Too few fresh sportsbook lines.':'Pass. Enter enough eligible candidate lines for '+size+' legs.';return;}
-  if(candidates.length>24){status.textContent='More than 24 eligible lines. Narrow your game or market filters.';return;}
-  if(candidates.some(l=>l.market!=='ML'&&!Number.isFinite(l.line))){status.textContent='Enter a line for every included spread or total.';return;}
+  if(!included.size){status.textContent='Select at least one market.';return;}
+  if(automatic&&mode==='custom'&&!selected.size){status.textContent='Select at least one custom game.';return;}
+  if(!automatic&&candidates.length<size){status.textContent=usingBoard?'Pass. Too few fresh sportsbook lines.':'Pass. Enter enough eligible candidate lines for '+size+' legs.';return;}
+  if(!automatic&&candidates.length>24){status.textContent='More than 24 eligible lines. Narrow your game or market filters.';return;}
+  if(!automatic&&candidates.some(l=>l.market!=='ML'&&!Number.isFinite(l.line))){status.textContent='Enter a line for every included spread or total.';return;}
   busy=true;el('generate').disabled=true;el('sport').disabled=true;
   try{
-   const ids=new Set(candidates.map(l=>l.gameId)), sims=[], failures=[], warnings=[];
+   const ids=new Set(automatic?source.games.filter(g=>mode!=='custom'||selected.has(g.id)).map(g=>g.id):candidates.map(l=>l.gameId));
+   const sims=[],failures=[],warnings=[];
    for(const item of source.games.filter(g=>ids.has(g.id))){
     status.textContent='Simulating '+item.title+' ('+(sims.length+failures.length+1)+' of '+ids.size+')…';
     try{
@@ -160,7 +164,7 @@
    const uncertain=new Set(sims.filter(g=>source.sport==='NBA'&&g.result.warnings.length).map(g=>g.id));
    const quotes={};
    const q=el('joint-price').valueAsNumber, pair=entered.slice(0,2);
-   if(!usingBoard&&Number.isFinite(q)&&pair.length===2&&pair[0].gameId===pair[1].gameId&&!uncertain.has(pair[0].gameId)){
+   if(!automatic&&!usingBoard&&Number.isFinite(q)&&pair.length===2&&pair[0].gameId===pair[1].gameId&&!uncertain.has(pair[0].gameId)){
     const pushRule=el('push-rule').value;
     const exact={odds:q,pushRule};
     if(pushRule==='reprice'){
@@ -172,17 +176,19 @@
     quotes[api.groupKey(pair)]=exact;
    }
    const currentBoard=usingBoard?new Set(api.boardCandidates(source.board,source.games,source.sport).map(l=>api.groupKey([l]))):null;
-   const {best,status:verdict}=api.generate(sims,candidates.filter(l=>supported.has(l.gameId)&&(!currentBoard||currentBoard.has(api.groupKey([l])))).map(l=>uncertain.has(l.gameId)?{...l,odds:null}:l),
-    {size,mode:mode==='same'?'same':'mixed',groupQuotes:quotes});
+   const settings={size,mode:mode==='same'?'same':'mixed'};
+   const {best,status:verdict}=automatic?api.generateResearchSlate(sims,{...settings,markets:[...included]}):api.generate(sims,candidates.filter(l=>supported.has(l.gameId)&&(!currentBoard||currentBoard.has(api.groupKey([l])))).map(l=>uncertain.has(l.gameId)?{...l,odds:null}:l),
+    {...settings,groupQuotes:quotes});
    status.textContent=(best?'Simulation complete.':verdict==='PASS_NO_POSITIVE_ESTIMATED_VALUE'?'Pass. No positive estimated value at the entered prices.':'Pass. No compatible ticket at this leg count.')+(failures.length?' Skipped '+failures.join(' · '):'');
    if(!best)return;
    const result=el('result');
    result.append(node('h2',best.estimatedEV===null?'Unpriced research':'Priced research estimate'));
-   result.append(node('p','Joint probability '+percent(best.allWin)+' · All-win fair decimal odds '+best.fairAllWinDecimal.toFixed(2)));
+   result.append(node('p','Ticket simulation confidence '+percent(best.allWin)+(automatic?'':' · All-win fair decimal odds '+best.fairAllWinDecimal.toFixed(2))));
+   if(automatic)result.append(node('p','Spreads and totals are research lines derived from simulated scores. Confidence is the simulated win rate.'));
    if(best.estimatedEV!==null)result.append(node('p','Entered price, decimal '+best.sportsbookDecimal.toFixed(2)+' · Estimated return per unit '+percent(best.estimatedEV)));
    const byId=new Map(source.games.map(g=>[g.id,g]));
    const legs=best.legs.map(l=>({...l,title:byId.get(l.gameId).title,kickoff:byId.get(l.gameId).date}));
-   for(const l of legs)result.append(node('p',l.title+' · '+describe(l)+' · Win '+percent(l.win)+' · Push '+percent(l.push)+(l.odds==null?'':' · '+(l.bookmaker||'Entered odds')+' '+l.odds)));
+   for(const l of legs)result.append(node('p',l.title+' · '+describe(l)+' · Simulation confidence '+percent(l.win)+' · Push '+percent(l.push)+(l.odds==null?'':' · '+(l.bookmaker||'Entered odds')+' '+l.odds)));
    for(const warning of new Set(warnings))result.append(node('p',warning));
    const createdAt=Date.now();
    if(legs.some(l=>Date.parse(l.kickoff)<=createdAt))throw Error('A selected game started before the ticket could be recorded');
@@ -207,7 +213,8 @@
  }
  function syncPriceSource(){
   const board=el('price-source').value==='board';
-  el('manual-entries').hidden=board;
+  el('manual-entries').hidden=el('price-source').value!=='manual';
+  el('simulation-method').hidden=el('price-source').value!=='simulation';
   el('board-status').hidden=!board;
   if(board&&active)el('board-status').textContent=active.board.bookmaker+' · Full-game quotes · Updated '+new Date(active.board.generatedAt).toLocaleString();
  }

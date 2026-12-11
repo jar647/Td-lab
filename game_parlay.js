@@ -158,6 +158,60 @@
   return {best,examined,pricedCount,objective:pricedCount?'MAXIMUM_EXPECTED_VALUE':'MAXIMUM_RAW_ALL_WIN_PROBABILITY_NOT_VALUE',
    status:best?best.status:pricedCount?'PASS_NO_POSITIVE_ESTIMATED_VALUE':'PASS_NO_VALID_COMBINATION'};
  }
+ function generateResearchSlate(games,{size=3,mode='mixed',markets=['ML','ATS','TOTAL']}={}){
+  if(!Number.isInteger(size)||size<2||size>5||!['mixed','multi','same'].includes(mode)||
+     !Array.isArray(markets)||markets.some(m=>!types.has(m)))throw Error('Invalid generator settings');
+  const map=prepare(games);
+  const half=x=>Math.floor(x)+.5;
+  const selected=new Set(markets);
+  let best=null,examined=0;
+  const dp=Array(size+1).fill(null);
+  dp[0]={legs:[],allWin:1};
+  for(const [gameId,{rows}] of map){
+   let margin=0,total=0;
+   for(const [home,away,count] of rows){
+    margin+=(home-away)*count;
+    total+=(home+away)*count;
+   }
+   const spread=half(margin/100000),gameTotal=half(total/100000);
+   const sides=[],totals=[];
+   for(const side of ['home','away']){
+    if(selected.has('ML'))sides.push({gameId,market:'ML',side});
+    if(selected.has('ATS'))sides.push({gameId,market:'ATS',side,line:side==='home'?-spread:spread});
+   }
+   if(selected.has('TOTAL')&&gameTotal>0)
+    for(const side of ['over','under'])totals.push({gameId,market:'TOTAL',side,line:gameTotal});
+   const groups=[...sides,...totals].map(leg=>[leg]);
+   if(mode!=='multi')for(const side of sides)for(const totalLeg of totals)groups.push([side,totalLeg]);
+   const options=groups.map(legs=>({legs,allWin:groupStats(rows,legs).allWin}));
+   // Each game contributes at most one group. Retaining the best prefix
+   // per leg count is exact because later game probabilities multiply it.
+   if(mode==='same'){
+    for(const x of options)if(x.legs.length===size){
+     examined++;if(x.allWin>0&&(!best||x.allWin>best.allWin))best=x;
+    }
+   }else{
+    const previous=dp.slice();
+    for(const option of options)for(let n=option.legs.length;n<=size;n++){
+     const prefix=previous[n-option.legs.length];
+     if(!prefix||option.allWin<=0)continue;
+     examined++;
+     const allWin=prefix.allWin*option.allWin;
+     if(!dp[n]||allWin>dp[n].allWin)dp[n]={legs:[...prefix.legs,...option.legs],allWin};
+    }
+   }
+  }
+  if(mode!=='same')best=dp[size];
+  if(best){
+   const stats=evaluatePrepared(map,best.legs);
+   best={...stats,legs:best.legs.map(leg=>{
+    const x=groupStats(map.get(leg.gameId).rows,[leg]);
+    return {...leg,win:x.allWin,push:x.allPush,loss:1-x.noLoss};
+   }),fairAllWinDecimal:fairOdds(stats.allWin),estimatedEV:null,sportsbookDecimal:null,
+    settlementTerms:{},status:'UNPRICED_RESEARCH'};
+  }
+  return {best,examined,objective:'MAXIMUM_SIMULATED_ALL_WIN_PROBABILITY',status:best?'UNPRICED_RESEARCH':'PASS_NO_VALID_COMBINATION'};
+ }
  function boardCandidates(board,games,sport,now=Date.now()){
   const maxAge=60*60000;
   const fresh=value=>{
@@ -214,5 +268,5 @@
   }
   return {legs,status:!anyWin?'Push':legs.includes(0)?'Win with push':'Win',units:gross===null?null:gross-1};
  }
- return {evaluate,generate,groupKey,gradeLeg,gradeTicket,boardCandidates};
+ return {evaluate,generate,generateResearchSlate,groupKey,gradeLeg,gradeTicket,boardCandidates};
 });

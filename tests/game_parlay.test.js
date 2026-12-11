@@ -204,3 +204,31 @@ assert.equal(offers([freshOffer,{...freshOffer,observedAt:'2026-12-11T18:51:00Z'
 assert.equal(boardCandidates(board,bookGames,'NBA',priceClock).length,0);
 assert.equal(boardCandidates(board,bookGames,'NFL',Date.parse(priceKickoff)).length,0);
 console.log('Published quote freshness, identity and alternate-line contracts PASS');
+
+const {generateResearchSlate}=require('../game_parlay');
+const slateGames=Array.from({length:30},(_,i)=>({id:'slate-'+i,result}));
+const wide=generateResearchSlate(slateGames,{size:5});
+assert.equal(wide.status,'UNPRICED_RESEARCH');
+assert.equal(wide.best.legs.length,5);
+near(wide.best.allWin,.4*.4*.6);
+near(wide.best.allWin,evaluate(slateGames,wide.best.legs).allWin);
+assert.equal(wide.best.sportsbookDecimal,null);
+const sameResearch=generateResearchSlate(slateGames,{size:2,mode:'same'});
+near(sameResearch.best.allWin,.4);
+assert.equal(sameResearch.best.gameCount,1);
+assert.equal(generateResearchSlate(slateGames,{size:2,mode:'same',markets:['ML']}).best,null);
+const moneylines=generateResearchSlate(slateGames,{size:5,markets:['ML'],mode:'multi'});
+assert.ok(moneylines.best.legs.every(l=>l.market==='ML'));
+near(moneylines.best.allWin,.4**5);
+const short=slateGames.slice(0,4);
+const explicit=short.flatMap(({id:gameId})=>[
+ {gameId,market:'ML',side:'home'},{gameId,market:'ML',side:'away'},
+ {gameId,market:'ATS',side:'home',line:-4.5},{gameId,market:'ATS',side:'away',line:4.5},
+ {gameId,market:'TOTAL',side:'over',line:35.5},{gameId,market:'TOTAL',side:'under',line:35.5}
+]);
+for(const mode of ['mixed','same','multi'])for(const size of [2,3,4,5]){
+ const fast=generateResearchSlate(short,{size,mode}).best;
+ const exhaustive=generate(short,explicit,{size,mode}).best;
+ near(fast?.allWin??0,exhaustive?.allWin??0);
+}
+console.log('Odds-free full slate optimizer matches exhaustive search across modes and leg counts');
