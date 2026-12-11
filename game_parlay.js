@@ -17,7 +17,7 @@
  function settle(l,h,a){
   const diff=l.market==='TOTAL'?(h+a-l.line)*(l.side==='over'?1:-1):
    (h-a)*(l.side==='home'?1:-1)+(l.market==='ATS'?l.line:0);
-  return Math.sign(diff);
+  return Math.sign(diff)||0;
  }
  function distribution(result){
   if(!result||result.runCount!==100000||result.audit?.passed!==true||!result.jointScores)throw Error('Audited 100,000 paired final scores required');
@@ -31,14 +31,18 @@
   return rows;
  }
  function groupStats(rows,legs){
-  let allWin=0,noLoss=0,allPush=0;
+  let allWin=0,noLoss=0,allPush=0,sideSurvives=0,totalSurvives=0;
   for(const [h,a,n] of rows){
    const outcomes=legs.map(l=>settle(l,h,a));
    if(outcomes.every(v=>v===1))allWin+=n;
    if(outcomes.every(v=>v>=0))noLoss+=n;
    if(outcomes.every(v=>v===0))allPush+=n;
+   if(outcomes.length===2&&outcomes.includes(0)&&outcomes.includes(1)){
+    if(legs[outcomes.indexOf(1)].market==='TOTAL')totalSurvives+=n;
+    else sideSurvives+=n;
+   }
   }
-  return {allWin:allWin/100000,noLoss:noLoss/100000,allPush:allPush/100000};
+  return {allWin:allWin/100000,noLoss:noLoss/100000,allPush:allPush/100000,sideSurvives:sideSurvives/100000,totalSurvives:totalSurvives/100000};
  }
  function decimalOdds(american){
   if(!Number.isSafeInteger(american)||Math.abs(american)<100)throw Error('Enter valid American odds');
@@ -53,14 +57,17 @@
   }
   const quote=quotes?.[groupKey(group)];
   if(quote==null)return null;
-  const partial=x.noLoss-x.allWin-x.allPush;
-  let gross=x.allWin*decimalOdds(quote)+x.allPush;
-  if(partial>1e-12){
-   // Each single-push case leaves the other leg. Require explicit repricing
-   // for those cases rather than assume the standalone leg price applies.
-   return null;
-  }
-  return {gross,price:decimalOdds(quote)};
+  const terms=typeof quote==='number'?{odds:quote}:quote;
+  const price=decimalOdds(terms.odds);
+  const sideReturn=survivorReturn(terms,'side');
+  const totalReturn=survivorReturn(terms,'total');
+  if(x.sideSurvives>0&&sideReturn===null||x.totalSurvives>0&&totalReturn===null)return null;
+  return {gross:x.allWin*price+x.allPush+x.sideSurvives*(sideReturn??0)+x.totalSurvives*(totalReturn??0),price,terms};
+ }
+ function survivorReturn(terms,kind){
+  if(terms.pushRule==='refund')return 1;
+  if(terms.pushRule==='reprice'&&terms[kind+'Odds']!=null)return decimalOdds(terms[kind+'Odds']);
+  return null;
  }
  function prepare(games){
   if(!Array.isArray(games)||!games.length)throw Error('Game simulations required');
@@ -119,17 +126,19 @@
     if(mode==='same'&&groups.size!==1||mode==='multi'&&groups.size!==size)return;
     examined++;
     let allWin=1,noLoss=1,allPush=1,gross=1,bookPrice=1,priced=true;
+    const settlementTerms={};
     for(const g of groups.values()){
      const x=stats(g);
      allWin*=x.allWin;noLoss*=x.noLoss;allPush*=x.allPush;
      const offer=groupReturn(g,x,groupQuotes);
-     if(offer){gross*=offer.gross;bookPrice*=offer.price;}
+     if(offer){gross*=offer.gross;bookPrice*=offer.price;if(offer.terms)settlementTerms[groupKey(g)]={...offer.terms};}
      else priced=false;
     }
     if(priced)pricedCount++;
     if(allWin<=0)return;
     const ticket={legs:picked.slice(),allWin,noLoss,allPush,loss:1-noLoss,winWithPush:Math.max(0,noLoss-allWin-allPush),gameCount:groups.size,
      fairAllWinDecimal:fairOdds(allWin),sportsbookDecimal:priced?bookPrice:null,estimatedEV:priced?gross-1:null,
+     settlementTerms:priced?settlementTerms:{},
      status:priced?'PRICED_ESTIMATE_UNCALIBRATED':'UNPRICED_RESEARCH'};
     if(priced&&gross>1+1e-12&&(!value||ticket.estimatedEV>value.estimatedEV))value=ticket;
     if(!priced&&(!research||allWin>research.allWin))research=ticket;
@@ -154,5 +163,31 @@
   if([home,away].some(x=>!Number.isSafeInteger(x)||x<0))throw Error('Invalid final scores');
   return settle(leg,home,away);
  }
- return {evaluate,generate,groupKey,gradeLeg};
+ function gradeTicket(ticket,finals){
+  const legs=ticket.legs.map(l=>{const final=finals.get(l.gameId);return final?gradeLeg(l,...final):null;});
+  if(legs.includes(-1))return {legs,status:'Loss',units:ticket.bookPrice!=null?-1:null};
+  if(legs.includes(null))return {legs,status:'Pending',units:null};
+  const groups=new Map();
+  for(const [i,leg] of ticket.legs.entries()){
+   const group=groups.get(leg.gameId)||[];
+   group.push({leg,grade:legs[i]});groups.set(leg.gameId,group);
+  }
+  let anyWin=false, gross=ticket.bookPrice==null?null:1;
+  for(const group of groups.values()){
+   const winners=group.filter(x=>x.grade===1);
+   if(!winners.length)continue;
+   const quote=ticket.settlementTerms?.[groupKey(group.map(x=>x.leg))];
+   if(group.length===2&&winners.length===1&&quote?.pushRule==='refund')continue;
+   anyWin=true;
+   if(gross===null)continue;
+   if(group.length===1&&group[0].leg.odds!=null)gross*=decimalOdds(group[0].leg.odds);
+   else if(quote&&winners.length===2)gross*=decimalOdds(quote.odds);
+   else if(quote&&winners.length===1){
+    const payout=survivorReturn(quote,winners[0].leg.market==='TOTAL'?'total':'side');
+    gross=payout===null?null:gross*payout;
+   }else gross=null;
+  }
+  return {legs,status:!anyWin?'Push':legs.includes(0)?'Win with push':'Win',units:gross===null?null:gross-1};
+ }
+ return {evaluate,generate,groupKey,gradeLeg,gradeTicket};
 });

@@ -60,13 +60,11 @@
   const current=entries.filter(x=>x.sport===active.sport);
   if(!current.length){target.textContent='No tickets recorded in this browser.';return;}
   for(const entry of current.slice(-10).reverse()){
-   const grades=entry.legs.map(l=>{
-    const final=active.finals.get(l.gameId);
-    return Array.isArray(final)?api.gradeLeg(l,...final):null;
-   });
-   const label=grades.includes(-1)?'Loss':grades.includes(null)?'Pending':grades.every(v=>v===0)?'Push':grades.includes(0)?'Win with push':'Win';
+   const grade=api.gradeTicket(entry,active.finals);
+   const grades=grade.legs;
+   const net=grade.units===null?'':' · '+(grade.units>0?'+':'')+grade.units.toFixed(2)+' units';
    const panel=node('div');panel.className='leg';
-   panel.append(node('strong',label+' · '+new Date(entry.createdAt).toLocaleString()));
+   panel.append(node('strong',grade.status+net+' · '+new Date(entry.createdAt).toLocaleString()));
    for(const [i,l] of entry.legs.entries())panel.append(node('div',l.title+' · '+describe(l)+' · '+({'-1':'Loss','0':'Push','1':'Win'}[grades[i]]||'Pending')));
    target.append(panel);
   }
@@ -77,15 +75,18 @@
   el('generate').disabled=true;el('add').disabled=true;status.textContent='Loading upcoming '+sport+' games…';
   try{
    const nba=sport==='NBA';
-   const [feed,history,rosters,context]=await Promise.all(nba?
+   const [feed,history,rosters,context,results]=await Promise.all(nba?
     [fetchData('nba_games'),fetchData('nba_injuries'),fetchData('nba_rosters'),fetchData('nba_game_context').catch(()=>null)]:
-    [fetchData('game_picks'),fetchData('game_picks_backtest')]);
+    [fetchData('game_picks'),fetchData('game_picks_backtest'),null,null,fetchData('game_score_results').catch(()=>null)]);
    if(request!==loading)return;
    const finals=new Map();
-   const rows=nba?feed.games:(history.records||[]);
-   for(const g of rows){
-    const score=nba?nbaFinal(g):[g.actual_home,g.actual_away];
-    if(score?.every(x=>Number.isSafeInteger(x)&&x>=0))finals.set(String(nba?g.id:g.game_id),score);
+   if(nba){
+    for(const g of feed.games||[]){const final=nbaFinal(g);if(final)finals.set(String(g.id),final);}
+   }else{
+    for(const [id,score] of Object.entries(results?.games||{})){
+     const final=[score?.home,score?.away];
+     if(final.every(x=>Number.isSafeInteger(x)&&x>=0))finals.set(id,final);
+    }
    }
    const games=(feed.games||[]).filter(g=>Date.parse(nba?g.date:g.kickoff_at)>Date.now()&&(!nba||g.status==='STATUS_SCHEDULED')).map(g=>{
     const id=String(nba?g.id:g.game_id),date=nba?g.date:g.kickoff_at;
@@ -150,7 +151,17 @@
    const uncertain=new Set(sims.filter(g=>source.sport==='NBA'&&g.result.warnings.length).map(g=>g.id));
    const quotes={};
    const q=el('joint-price').valueAsNumber, pair=entered.slice(0,2);
-   if(Number.isFinite(q)&&pair.length===2&&pair[0].gameId===pair[1].gameId&&!uncertain.has(pair[0].gameId))quotes[api.groupKey(pair)]=q;
+   if(Number.isFinite(q)&&pair.length===2&&pair[0].gameId===pair[1].gameId&&!uncertain.has(pair[0].gameId)){
+    const pushRule=el('push-rule').value;
+    const exact={odds:q,pushRule};
+    if(pushRule==='reprice'){
+     for(const k of ['side','total']){
+      const value=el(k+'-price').valueAsNumber;
+      if(Number.isFinite(value))exact[k+'Odds']=value;
+     }
+    }
+    quotes[api.groupKey(pair)]=exact;
+   }
    const {best,status:verdict}=api.generate(sims,candidates.filter(l=>supported.has(l.gameId)).map(l=>uncertain.has(l.gameId)?{...l,odds:null}:l),
     {size,mode:mode==='same'?'same':'mixed',groupQuotes:quotes});
    status.textContent=(best?'Simulation complete.':verdict==='PASS_NO_POSITIVE_ESTIMATED_VALUE'?'Pass. No positive estimated value at the entered prices.':'Pass. No compatible ticket at this leg count.')+(failures.length?' Skipped '+failures.join(' · '):'');
@@ -166,12 +177,13 @@
    const createdAt=Date.now();
    if(legs.some(l=>Date.parse(l.kickoff)<=createdAt))throw Error('A selected game started before the ticket could be recorded');
    const entries=readSaved();
-   entries.push({sport:source.sport,createdAt,legs,allWin:best.allWin,bookPrice:best.sportsbookDecimal,estimatedEV:best.estimatedEV,models:sims.map(g=>({id:g.id,v:g.result.model}))});
+   entries.push({sport:source.sport,createdAt,legs,allWin:best.allWin,bookPrice:best.sportsbookDecimal,estimatedEV:best.estimatedEV,settlementTerms:best.settlementTerms,models:sims.map(g=>({id:g.id,v:g.result.model}))});
    localStorage.setItem(storageKey,JSON.stringify(entries));
    showSaved();
   }catch(error){el('result').replaceChildren();status.textContent=error.message;}
   finally{busy=false;el('sport').disabled=false;el('generate').disabled=!active?.games.length;}
  }
+ el('push-rule').onchange=()=>{el('push-prices').hidden=el('push-rule').value!=='reprice';};
  el('add').onclick=addCandidate;el('generate').onclick=generate;el('sport').onchange=load;
  el('mode').onchange=()=>{
   const mode=el('mode').value;
