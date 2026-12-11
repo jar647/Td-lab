@@ -72,6 +72,7 @@
  }
  async function load(){
   const request=++loading,sport=el('sport').value;
+  el('simulator-link').href='./game-odds.html?sport='+sport;
   active=null;el('export').disabled=true;fields.replaceChildren();el('custom').replaceChildren();el('result').replaceChildren();
   el('generate').disabled=true;el('add').disabled=true;status.textContent='Loading upcoming '+sport+' games…';
   try{
