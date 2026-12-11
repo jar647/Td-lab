@@ -2637,6 +2637,12 @@
           }
         },
         "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      },
+      "actual": {
+        "home": 9.0,
+        "away": 10.0,
+        "home_team": "NE",
+        "away_team": "MIN"
       }
     },
     "2026_14_TB_BAL|opponent-score-ridge-v1": {
@@ -3090,15 +3096,15 @@
   },
   "summary": {
     "frozen": 87,
-    "graded": 72,
+    "graded": 73,
     "models": {
       "baseline": {
-        "margin_mae": 10.4319,
-        "total_mae": 10.7292
+        "margin_mae": 10.3123,
+        "total_mae": 10.9014
       },
       "candidate": {
-        "margin_mae": 9.5458,
-        "total_mae": 11.1208
+        "margin_mae": 9.4164,
+        "total_mae": 11.2904
       }
     }
   },
