@@ -20,7 +20,7 @@ assert.ok(match[1].includes('Player recommendations · matchup opportunities'),'
 assert.ok(!html.includes('Where to look &amp; why'),'The retired historical matchup panel must not appear in NBA game analysis');
 assert.ok(!match[1].includes('renderNBAMatchups(g)'),'Game analysis must not recreate the retired matchup panel');
 assert.ok(html.includes('NBA Best Props')&&html.includes('Quick Slip'),'Best Props and Quick Slip must remain available');
-assert.match(match[1],/\$\('output'\)\.innerHTML=intro;renderNBAGameFirst\(g\)/,'Analyze must actually render the game-first player prop ticket after refreshing output');
+assert.match(match[1],/\$\('output'\)\.innerHTML=intro;renderGameSimulator\(g\);renderNBAGameFirst\(g\)/,'Analyze must render the visible simulator followed by the game-first player prop ticket after refreshing output');
 const elements=new Map();
 function element(id){if(!elements.has(id))elements.set(id,{value:'',textContent:'',innerHTML:'',onclick:null});return elements.get(id)}
 const sandbox={document:{getElementById:element},fetch:async()=>({ok:false}),console,Date,Math,Number,String,Object,Array,Set,Map,JSON,Promise,Intl,CookNBAMatchups:require('./nba_matchup_discovery'),CookNBAGameFirst:require('./nba_game_first'),CookNBAFirstBasket,CookNBAPropLines:require('./nba_prop_lines'),CookItUpPricing,CookItUpProbability,CookItUpQuickSlip:{button:()=>'<button class="quick-slip-add">Add to Quick Slip</button>'}};
@@ -60,7 +60,20 @@ console.log('NBA lineup/projections UI smoke test: PASS');
   prior(g,g.home).length>=2&&prior(g,g.away).length>=2);
  assert.ok(game,'Integration test needs a recent completed regular-season game with prior box scores');
  const dom=new Map();
- const el=id=>{if(!dom.has(id))dom.set(id,{value:'',textContent:'',innerHTML:'',onclick:null,append(child){this.innerHTML+=child.innerHTML},click(){this.onclick?.()}});return dom.get(id)};
+ // Track live appended panels rather than inventing a game-first element before it exists.
+ let outputMarkup='',outputChildren=[];
+ const el=id=>{
+  if(id==='nba-game-first'||id==='nba-simulator')return outputChildren.find(child=>child.id===id)||null;
+  if(!dom.has(id)){
+   const node={value:'',textContent:'',innerHTML:'',onclick:null,append(child){this.innerHTML+=child.innerHTML},click(){this.onclick?.()}};
+   if(id==='output'){
+    Object.defineProperty(node,'innerHTML',{get(){return outputMarkup+outputChildren.map(child=>child.innerHTML).join('')},set(value){outputMarkup=value;outputChildren=[]}});
+    node.append=child=>outputChildren.push(child);
+   }
+   dom.set(id,node);
+  }
+  return dom.get(id);
+ };
  const fixtureTime=Date.parse(game.date)-4*3600000;
  assert.equal(easternDay(fixtureTime),easternDay(game.date),'Fixture test clock must remain on the same Eastern day');
  const FixedDate=class extends Date{constructor(...args){super(...(args.length?args:[fixtureTime]))}static now(){return fixtureTime}};
@@ -78,6 +91,8 @@ console.log('NBA lineup/projections UI smoke test: PASS');
  assert.ok(html.includes('projected five'),'Selected game must render lineups');
  assert.ok(html.includes('First basket scorer'),'Selected game must render first basket research');
  assert.ok(html.includes('NBA Game Simulator'),'Selected NBA game must render simulator');
+ assert.ok(html.indexOf('Game Analyzer · NBA props')>=0&&html.indexOf('NBA Game Simulator')<html.indexOf('Game Analyzer · NBA props'),'Simulator must precede player research');
+ assert.ok(html.indexOf('NBA Game Simulator')<html.indexOf('<summary>Earlier projection tools</summary>')&&html.includes('<summary>Earlier projection tools</summary>'),'Simulator must be outside the collapsed earlier projection tools');
  assert.ok(!html.includes('Where to look &amp; why'),'Game explorer must omit the removed historical panel');
  assert.ok(html.includes('PTS <strong>')&&html.includes('REB <strong>')&&html.includes('AST <strong>')&&html.includes('3PM <strong>'),'Selected game must render all projected stat labels');
  assert.ok(html.includes('Player recommendations · matchup opportunities'),'Selected game must render prop section');
