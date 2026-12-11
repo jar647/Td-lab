@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-11T11:39:25.568Z",
+  "generatedAt": "2026-12-11T16:58:01.508Z",
   "mode": "RESEARCH_ONLY",
   "tracked": 279,
   "issued": 212,
   "unissued": 67,
-  "settled": 64,
+  "settled": 79,
   "coverage": [
     {
       "gameId": "2026_14_TB_BAL",
@@ -41,8 +41,8 @@
     },
     {
       "gameId": "2026_14_CHI_MIA",
-      "evaluated": 14,
-      "held": 3,
+      "evaluated": 13,
+      "held": 2,
       "missingExactSimulation": 0,
       "duplicates": 0,
       "captured": 11
@@ -367,92 +367,92 @@
     {
       "key": "[\"nfl-top-plays-dab904d666eb\",\"rushYards\",\"issued\",10000,\"at_least\"]",
       "tracked": 24,
-      "settled": 0,
-      "games": 0,
-      "meanEstimate": null,
-      "observedWinFrequency": null,
-      "brier": null
+      "settled": 2,
+      "games": 1,
+      "meanEstimate": 0.70255,
+      "observedWinFrequency": 0,
+      "brier": 0.4937122249999999
     },
     {
       "key": "[\"nfl-top-plays-dab904d666eb\",\"rushRecYards\",\"issued\",10000,\"at_least\"]",
       "tracked": 20,
-      "settled": 0,
-      "games": 0,
-      "meanEstimate": null,
-      "observedWinFrequency": null,
-      "brier": null
+      "settled": 3,
+      "games": 1,
+      "meanEstimate": 0.6717666666666666,
+      "observedWinFrequency": 0.3333333333333333,
+      "brier": 0.30908029666666664
     },
     {
       "key": "[\"nfl-top-plays-dab904d666eb\",\"recYards\",\"issued\",10000,\"at_least\"]",
       "tracked": 24,
-      "settled": 0,
-      "games": 0,
-      "meanEstimate": null,
-      "observedWinFrequency": null,
-      "brier": null
+      "settled": 2,
+      "games": 1,
+      "meanEstimate": 0.6717,
+      "observedWinFrequency": 1,
+      "brier": 0.11786104999999998
     },
     {
       "key": "[\"nfl-top-plays-dab904d666eb\",\"recYards\",\"unissued\",10000,\"at_least\"]",
       "tracked": 16,
-      "settled": 0,
-      "games": 0,
-      "meanEstimate": null,
-      "observedWinFrequency": null,
-      "brier": null
+      "settled": 1,
+      "games": 1,
+      "meanEstimate": 0.3242,
+      "observedWinFrequency": 1,
+      "brier": 0.45670563999999997
     },
     {
       "key": "[\"nfl-top-plays-dab904d666eb\",\"receptions\",\"issued\",10000,\"at_least\"]",
       "tracked": 22,
-      "settled": 0,
-      "games": 0,
-      "meanEstimate": null,
-      "observedWinFrequency": null,
-      "brier": null
+      "settled": 1,
+      "games": 1,
+      "meanEstimate": 0.7952,
+      "observedWinFrequency": 1,
+      "brier": 0.041943039999999994
     },
     {
       "key": "[\"nfl-top-plays-dab904d666eb\",\"receptions\",\"unissued\",10000,\"at_least\"]",
       "tracked": 25,
-      "settled": 0,
-      "games": 0,
-      "meanEstimate": null,
-      "observedWinFrequency": null,
-      "brier": null
+      "settled": 2,
+      "games": 1,
+      "meanEstimate": 0.403,
+      "observedWinFrequency": 1,
+      "brier": 0.36441925000000003
     },
     {
       "key": "[\"nfl-top-plays-dab904d666eb\",\"passYards\",\"issued\",10000,\"at_least\"]",
       "tracked": 17,
-      "settled": 0,
-      "games": 0,
-      "meanEstimate": null,
-      "observedWinFrequency": null,
-      "brier": null
+      "settled": 1,
+      "games": 1,
+      "meanEstimate": 0.7773,
+      "observedWinFrequency": 1,
+      "brier": 0.04959529000000001
     },
     {
       "key": "[\"nfl-top-plays-dab904d666eb\",\"recYards\",\"issued\",10000,\"under\"]",
       "tracked": 18,
-      "settled": 0,
-      "games": 0,
-      "meanEstimate": null,
-      "observedWinFrequency": null,
-      "brier": null
+      "settled": 1,
+      "games": 1,
+      "meanEstimate": 0.6835,
+      "observedWinFrequency": 0,
+      "brier": 0.46717225
     },
     {
       "key": "[\"nfl-top-plays-dab904d666eb\",\"receptions\",\"issued\",10000,\"under\"]",
       "tracked": 22,
-      "settled": 0,
-      "games": 0,
-      "meanEstimate": null,
-      "observedWinFrequency": null,
-      "brier": null
+      "settled": 1,
+      "games": 1,
+      "meanEstimate": 0.6693,
+      "observedWinFrequency": 0,
+      "brier": 0.44796249
     },
     {
       "key": "[\"nfl-top-plays-dab904d666eb\",\"recYards\",\"unissued\",10000,\"under\"]",
       "tracked": 2,
-      "settled": 0,
-      "games": 0,
-      "meanEstimate": null,
-      "observedWinFrequency": null,
-      "brier": null
+      "settled": 1,
+      "games": 1,
+      "meanEstimate": 0.6875,
+      "observedWinFrequency": 1,
+      "brier": 0.09765625
     },
     {
       "key": "[\"nfl-top-plays-dab904d666eb\",\"passYards\",\"unissued\",10000,\"at_least\"]",
@@ -640,6 +640,41 @@
       "mae": 96,
       "bias": 96,
       "rmse": 100.45974318103745
+    },
+    {
+      "key": "[\"nfl-top-plays-dab904d666eb\",\"rushYards\",10000]",
+      "n": 2,
+      "mae": 17.6,
+      "bias": 17.6,
+      "rmse": 17.655594014362702
+    },
+    {
+      "key": "[\"nfl-top-plays-dab904d666eb\",\"rushRecYards\",10000]",
+      "n": 3,
+      "mae": 15.633333333333335,
+      "bias": 14.699999999999998,
+      "rmse": 18.97656449413328
+    },
+    {
+      "key": "[\"nfl-top-plays-dab904d666eb\",\"recYards\",10000]",
+      "n": 5,
+      "mae": 17.64012,
+      "bias": -8.715799999999998,
+      "rmse": 18.70113504940275
+    },
+    {
+      "key": "[\"nfl-top-plays-dab904d666eb\",\"receptions\",10000]",
+      "n": 4,
+      "mae": 0.890875,
+      "bias": -0.890875,
+      "rmse": 0.983403814564495
+    },
+    {
+      "key": "[\"nfl-top-plays-dab904d666eb\",\"passYards\",10000]",
+      "n": 1,
+      "mae": 3.6000000000000227,
+      "bias": -3.6000000000000227,
+      "rmse": 3.6000000000000227
     }
   ],
   "limits": [

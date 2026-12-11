@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-11T11:39:29.145Z",
+  "generatedAt": "2026-12-11T16:58:04.528Z",
   "mode": "SHADOW_ONLY",
   "automaticPromotion": false,
   "source": "Frozen public recommendation ledger; active issued NBA/NFL picks only",
   "sports": [
     {
       "sport": "NBA",
-      "tracked": 1490,
+      "tracked": 1491,
       "settled": 1437,
       "wins": 981,
       "probabilitySample": 119,
@@ -53,33 +53,33 @@
     {
       "sport": "NFL",
       "tracked": 3616,
-      "settled": 3115,
-      "wins": 2141,
-      "probabilitySample": 2534,
-      "missingOrUnsupportedProbability": 581,
-      "meanEstimate": 0.7471276637726944,
-      "observedWinRate": 0.7371744277821626,
-      "brier": 0.19884698090370903,
-      "games": 57,
-      "days": 14,
+      "settled": 3135,
+      "wins": 2151,
+      "probabilitySample": 2550,
+      "missingOrUnsupportedProbability": 585,
+      "meanEstimate": 0.7468934117647087,
+      "observedWinRate": 0.736078431372549,
+      "brier": 0.1991470407686269,
+      "games": 58,
+      "days": 15,
       "bins": [
         {
           "band": 5,
-          "n": 136,
-          "meanEstimate": 0.5874536764705881,
-          "observedWinRate": 0.5882352941176471
+          "n": 137,
+          "meanEstimate": 0.5873357664233575,
+          "observedWinRate": 0.5912408759124088
         },
         {
           "band": 6,
-          "n": 602,
-          "meanEstimate": 0.6555596345514957,
-          "observedWinRate": 0.7508305647840532
+          "n": 608,
+          "meanEstimate": 0.6557185855263166,
+          "observedWinRate": 0.7450657894736842
         },
         {
           "band": 7,
-          "n": 1117,
-          "meanEstimate": 0.7472771709937314,
-          "observedWinRate": 0.729632945389436
+          "n": 1126,
+          "meanEstimate": 0.7473037300177601,
+          "observedWinRate": 0.7300177619893428
         },
         {
           "band": 8,
@@ -20106,17 +20106,30 @@
     {
       "key": "[\"NFL\",\"Game analyst (top 3/default ticket)\",\"nfl-analyst-f335b4369e81\",\"passYards\",\"at_least\"]",
       "tracked": 14,
-      "settled": 0,
-      "wins": 0,
-      "probabilitySample": 0,
+      "settled": 1,
+      "wins": 1,
+      "probabilitySample": 1,
       "missingOrUnsupportedProbability": 0,
-      "meanEstimate": null,
-      "observedWinRate": null,
-      "brier": null,
-      "games": 0,
-      "days": 0,
-      "bins": [],
-      "scoreBands": [],
+      "meanEstimate": 0.7773,
+      "observedWinRate": 1,
+      "brier": 0.04959529000000001,
+      "games": 1,
+      "days": 1,
+      "bins": [
+        {
+          "band": 7,
+          "n": 1,
+          "meanEstimate": 0.7773,
+          "observedWinRate": 1
+        }
+      ],
+      "scoreBands": [
+        {
+          "band": "[\"NFL matchup score /100\",80]",
+          "n": 1,
+          "hitRate": 1
+        }
+      ],
       "shadow": {
         "status": "COLLECTING_EVIDENCE",
         "frozen": 0,
@@ -20131,17 +20144,30 @@
     {
       "key": "[\"NFL\",\"Game analyst (top 3/default ticket)\",\"nfl-analyst-f335b4369e81\",\"recYards\",\"at_least\"]",
       "tracked": 16,
-      "settled": 0,
-      "wins": 0,
-      "probabilitySample": 0,
+      "settled": 1,
+      "wins": 1,
+      "probabilitySample": 1,
       "missingOrUnsupportedProbability": 0,
-      "meanEstimate": null,
-      "observedWinRate": null,
-      "brier": null,
-      "games": 0,
-      "days": 0,
-      "bins": [],
-      "scoreBands": [],
+      "meanEstimate": 0.7721,
+      "observedWinRate": 1,
+      "brier": 0.05193841,
+      "games": 1,
+      "days": 1,
+      "bins": [
+        {
+          "band": 7,
+          "n": 1,
+          "meanEstimate": 0.7721,
+          "observedWinRate": 1
+        }
+      ],
+      "scoreBands": [
+        {
+          "band": "[\"NFL matchup score /100\",80]",
+          "n": 1,
+          "hitRate": 1
+        }
+      ],
       "shadow": {
         "status": "COLLECTING_EVIDENCE",
         "frozen": 0,
@@ -20156,17 +20182,30 @@
     {
       "key": "[\"NFL\",\"Game analyst (top 3/default ticket)\",\"nfl-analyst-f335b4369e81\",\"rushRecYards\",\"at_least\"]",
       "tracked": 7,
-      "settled": 0,
-      "wins": 0,
-      "probabilitySample": 0,
+      "settled": 1,
+      "wins": 1,
+      "probabilitySample": 1,
       "missingOrUnsupportedProbability": 0,
-      "meanEstimate": null,
-      "observedWinRate": null,
-      "brier": null,
-      "games": 0,
-      "days": 0,
-      "bins": [],
-      "scoreBands": [],
+      "meanEstimate": 0.7165,
+      "observedWinRate": 1,
+      "brier": 0.08037224999999999,
+      "games": 1,
+      "days": 1,
+      "bins": [
+        {
+          "band": 7,
+          "n": 1,
+          "meanEstimate": 0.7165,
+          "observedWinRate": 1
+        }
+      ],
+      "scoreBands": [
+        {
+          "band": "[\"NFL matchup score /100\",65]",
+          "n": 1,
+          "hitRate": 1
+        }
+      ],
       "shadow": {
         "status": "COLLECTING_EVIDENCE",
         "frozen": 0,
@@ -20181,17 +20220,30 @@
     {
       "key": "[\"NFL\",\"Game analyst (top 3/default ticket)\",\"nfl-analyst-f335b4369e81\",\"rushYards\",\"at_least\"]",
       "tracked": 17,
-      "settled": 0,
+      "settled": 1,
       "wins": 0,
-      "probabilitySample": 0,
+      "probabilitySample": 1,
       "missingOrUnsupportedProbability": 0,
-      "meanEstimate": null,
-      "observedWinRate": null,
-      "brier": null,
-      "games": 0,
-      "days": 0,
-      "bins": [],
-      "scoreBands": [],
+      "meanEstimate": 0.7142,
+      "observedWinRate": 0,
+      "brier": 0.5100816399999999,
+      "games": 1,
+      "days": 1,
+      "bins": [
+        {
+          "band": 7,
+          "n": 1,
+          "meanEstimate": 0.7142,
+          "observedWinRate": 0
+        }
+      ],
+      "scoreBands": [
+        {
+          "band": "[\"NFL matchup score /100\",65]",
+          "n": 1,
+          "hitRate": 0
+        }
+      ],
       "shadow": {
         "status": "COLLECTING_EVIDENCE",
         "frozen": 0,
@@ -20206,17 +20258,30 @@
     {
       "key": "[\"NFL\",\"Game top plays\",\"nfl-top-plays-dab904d666eb\",\"passYards\",\"at_least\"]",
       "tracked": 15,
-      "settled": 0,
-      "wins": 0,
-      "probabilitySample": 0,
+      "settled": 1,
+      "wins": 1,
+      "probabilitySample": 1,
       "missingOrUnsupportedProbability": 0,
-      "meanEstimate": null,
-      "observedWinRate": null,
-      "brier": null,
-      "games": 0,
-      "days": 0,
-      "bins": [],
-      "scoreBands": [],
+      "meanEstimate": 0.7773,
+      "observedWinRate": 1,
+      "brier": 0.04959529000000001,
+      "games": 1,
+      "days": 1,
+      "bins": [
+        {
+          "band": 7,
+          "n": 1,
+          "meanEstimate": 0.7773,
+          "observedWinRate": 1
+        }
+      ],
+      "scoreBands": [
+        {
+          "band": "[\"NFL matchup score /100\",80]",
+          "n": 1,
+          "hitRate": 1
+        }
+      ],
       "shadow": {
         "status": "COLLECTING_EVIDENCE",
         "frozen": 0,
@@ -20231,17 +20296,41 @@
     {
       "key": "[\"NFL\",\"Game top plays\",\"nfl-top-plays-dab904d666eb\",\"recYards\",\"at_least\"]",
       "tracked": 24,
-      "settled": 0,
-      "wins": 0,
-      "probabilitySample": 0,
+      "settled": 2,
+      "wins": 2,
+      "probabilitySample": 2,
       "missingOrUnsupportedProbability": 0,
-      "meanEstimate": null,
-      "observedWinRate": null,
-      "brier": null,
-      "games": 0,
-      "days": 0,
-      "bins": [],
-      "scoreBands": [],
+      "meanEstimate": 0.6717,
+      "observedWinRate": 1,
+      "brier": 0.11786104999999998,
+      "games": 1,
+      "days": 1,
+      "bins": [
+        {
+          "band": 5,
+          "n": 1,
+          "meanEstimate": 0.5713,
+          "observedWinRate": 1
+        },
+        {
+          "band": 7,
+          "n": 1,
+          "meanEstimate": 0.7721,
+          "observedWinRate": 1
+        }
+      ],
+      "scoreBands": [
+        {
+          "band": "[\"NFL matchup score /100\",80]",
+          "n": 1,
+          "hitRate": 1
+        },
+        {
+          "band": "[\"NFL matchup score /100\",60]",
+          "n": 1,
+          "hitRate": 1
+        }
+      ],
       "shadow": {
         "status": "COLLECTING_EVIDENCE",
         "frozen": 0,
@@ -20256,17 +20345,33 @@
     {
       "key": "[\"NFL\",\"Game top plays\",\"nfl-top-plays-dab904d666eb\",\"anytime_td\",\"winner\"]",
       "tracked": 38,
-      "settled": 0,
-      "wins": 0,
+      "settled": 4,
+      "wins": 1,
       "probabilitySample": 0,
-      "missingOrUnsupportedProbability": 0,
+      "missingOrUnsupportedProbability": 4,
       "meanEstimate": null,
       "observedWinRate": null,
       "brier": null,
-      "games": 0,
-      "days": 0,
+      "games": 1,
+      "days": 1,
       "bins": [],
-      "scoreBands": [],
+      "scoreBands": [
+        {
+          "band": "[\"NFL matchup score /100\",75]",
+          "n": 1,
+          "hitRate": 0
+        },
+        {
+          "band": "[\"NFL matchup score /100\",70]",
+          "n": 2,
+          "hitRate": 0.5
+        },
+        {
+          "band": "[\"NFL matchup score /100\",60]",
+          "n": 1,
+          "hitRate": 0
+        }
+      ],
       "shadow": {
         "status": "COLLECTING_EVIDENCE",
         "frozen": 0,
@@ -20281,17 +20386,30 @@
     {
       "key": "[\"NFL\",\"Game top plays\",\"nfl-top-plays-dab904d666eb\",\"receptions\",\"at_least\"]",
       "tracked": 22,
-      "settled": 0,
-      "wins": 0,
-      "probabilitySample": 0,
+      "settled": 1,
+      "wins": 1,
+      "probabilitySample": 1,
       "missingOrUnsupportedProbability": 0,
-      "meanEstimate": null,
-      "observedWinRate": null,
-      "brier": null,
-      "games": 0,
-      "days": 0,
-      "bins": [],
-      "scoreBands": [],
+      "meanEstimate": 0.7952,
+      "observedWinRate": 1,
+      "brier": 0.041943039999999994,
+      "games": 1,
+      "days": 1,
+      "bins": [
+        {
+          "band": 7,
+          "n": 1,
+          "meanEstimate": 0.7952,
+          "observedWinRate": 1
+        }
+      ],
+      "scoreBands": [
+        {
+          "band": "[\"NFL matchup score /100\",75]",
+          "n": 1,
+          "hitRate": 1
+        }
+      ],
       "shadow": {
         "status": "COLLECTING_EVIDENCE",
         "frozen": 0,
@@ -20306,17 +20424,35 @@
     {
       "key": "[\"NFL\",\"Game top plays\",\"nfl-top-plays-dab904d666eb\",\"recYards\",\"under\"]",
       "tracked": 18,
-      "settled": 0,
-      "wins": 0,
-      "probabilitySample": 0,
+      "settled": 2,
+      "wins": 1,
+      "probabilitySample": 2,
       "missingOrUnsupportedProbability": 0,
-      "meanEstimate": null,
-      "observedWinRate": null,
-      "brier": null,
-      "games": 0,
-      "days": 0,
-      "bins": [],
-      "scoreBands": [],
+      "meanEstimate": 0.6855,
+      "observedWinRate": 0.5,
+      "brier": 0.28241425,
+      "games": 1,
+      "days": 1,
+      "bins": [
+        {
+          "band": 6,
+          "n": 2,
+          "meanEstimate": 0.6855,
+          "observedWinRate": 0.5
+        }
+      ],
+      "scoreBands": [
+        {
+          "band": "[\"NFL matchup score /100\",70]",
+          "n": 1,
+          "hitRate": 0
+        },
+        {
+          "band": "[\"NFL matchup score /100\",60]",
+          "n": 1,
+          "hitRate": 1
+        }
+      ],
       "shadow": {
         "status": "COLLECTING_EVIDENCE",
         "frozen": 0,
@@ -20331,17 +20467,41 @@
     {
       "key": "[\"NFL\",\"Game top plays\",\"nfl-top-plays-dab904d666eb\",\"rushRecYards\",\"at_least\"]",
       "tracked": 19,
-      "settled": 0,
-      "wins": 0,
-      "probabilitySample": 0,
+      "settled": 3,
+      "wins": 1,
+      "probabilitySample": 3,
       "missingOrUnsupportedProbability": 0,
-      "meanEstimate": null,
-      "observedWinRate": null,
-      "brier": null,
-      "games": 0,
-      "days": 0,
-      "bins": [],
-      "scoreBands": [],
+      "meanEstimate": 0.6717666666666666,
+      "observedWinRate": 0.3333333333333333,
+      "brier": 0.30908029666666664,
+      "games": 1,
+      "days": 1,
+      "bins": [
+        {
+          "band": 6,
+          "n": 2,
+          "meanEstimate": 0.6494,
+          "observedWinRate": 0
+        },
+        {
+          "band": 7,
+          "n": 1,
+          "meanEstimate": 0.7165,
+          "observedWinRate": 1
+        }
+      ],
+      "scoreBands": [
+        {
+          "band": "[\"NFL matchup score /100\",65]",
+          "n": 1,
+          "hitRate": 1
+        },
+        {
+          "band": "[\"NFL matchup score /100\",60]",
+          "n": 2,
+          "hitRate": 0
+        }
+      ],
       "shadow": {
         "status": "COLLECTING_EVIDENCE",
         "frozen": 0,
@@ -20356,17 +20516,36 @@
     {
       "key": "[\"NFL\",\"Game top plays\",\"nfl-top-plays-dab904d666eb\",\"rushYards\",\"at_least\"]",
       "tracked": 22,
-      "settled": 0,
+      "settled": 2,
       "wins": 0,
-      "probabilitySample": 0,
+      "probabilitySample": 2,
       "missingOrUnsupportedProbability": 0,
-      "meanEstimate": null,
-      "observedWinRate": null,
-      "brier": null,
-      "games": 0,
-      "days": 0,
-      "bins": [],
-      "scoreBands": [],
+      "meanEstimate": 0.70255,
+      "observedWinRate": 0,
+      "brier": 0.4937122249999999,
+      "games": 1,
+      "days": 1,
+      "bins": [
+        {
+          "band": 6,
+          "n": 1,
+          "meanEstimate": 0.6909,
+          "observedWinRate": 0
+        },
+        {
+          "band": 7,
+          "n": 1,
+          "meanEstimate": 0.7142,
+          "observedWinRate": 0
+        }
+      ],
+      "scoreBands": [
+        {
+          "band": "[\"NFL matchup score /100\",65]",
+          "n": 2,
+          "hitRate": 0
+        }
+      ],
       "shadow": {
         "status": "COLLECTING_EVIDENCE",
         "frozen": 0,
@@ -20381,17 +20560,30 @@
     {
       "key": "[\"NFL\",\"Game top plays\",\"nfl-top-plays-dab904d666eb\",\"receptions\",\"under\"]",
       "tracked": 18,
-      "settled": 0,
+      "settled": 1,
       "wins": 0,
-      "probabilitySample": 0,
+      "probabilitySample": 1,
       "missingOrUnsupportedProbability": 0,
-      "meanEstimate": null,
-      "observedWinRate": null,
-      "brier": null,
-      "games": 0,
-      "days": 0,
-      "bins": [],
-      "scoreBands": [],
+      "meanEstimate": 0.6693,
+      "observedWinRate": 0,
+      "brier": 0.44796249,
+      "games": 1,
+      "days": 1,
+      "bins": [
+        {
+          "band": 6,
+          "n": 1,
+          "meanEstimate": 0.6693,
+          "observedWinRate": 0
+        }
+      ],
+      "scoreBands": [
+        {
+          "band": "[\"NFL matchup score /100\",60]",
+          "n": 1,
+          "hitRate": 0
+        }
+      ],
       "shadow": {
         "status": "COLLECTING_EVIDENCE",
         "frozen": 0,
@@ -20939,7 +21131,7 @@
     },
     {
       "key": "[\"NBA\",\"Best Props\",\"nba-matchup-2792771dfdca\",\"pa\",\"at_least\"]",
-      "tracked": 57,
+      "tracked": 58,
       "settled": 55,
       "wins": 35,
       "probabilitySample": 0,
@@ -22203,7 +22395,7 @@
     {
       "sport": "NBA",
       "day": "2026-12-11",
-      "tracked": 17,
+      "tracked": 18,
       "settled": 0,
       "wins": 0,
       "probabilitySample": 0,
@@ -22731,16 +22923,35 @@
       "sport": "NFL",
       "day": "2026-12-10",
       "tracked": 20,
-      "settled": 0,
-      "wins": 0,
-      "probabilitySample": 0,
-      "missingOrUnsupportedProbability": 0,
-      "meanEstimate": null,
-      "observedWinRate": null,
-      "brier": null,
-      "games": 0,
-      "days": 0,
-      "bins": []
+      "settled": 20,
+      "wins": 10,
+      "probabilitySample": 16,
+      "missingOrUnsupportedProbability": 4,
+      "meanEstimate": 0.70979375,
+      "observedWinRate": 0.5625,
+      "brier": 0.24666902187499995,
+      "games": 1,
+      "days": 1,
+      "bins": [
+        {
+          "band": 5,
+          "n": 1,
+          "meanEstimate": 0.5713,
+          "observedWinRate": 1
+        },
+        {
+          "band": 6,
+          "n": 6,
+          "meanEstimate": 0.6716666666666667,
+          "observedWinRate": 0.16666666666666666
+        },
+        {
+          "band": 7,
+          "n": 9,
+          "meanEstimate": 0.7505999999999999,
+          "observedWinRate": 0.7777777777777778
+        }
+      ]
     },
     {
       "sport": "NFL",

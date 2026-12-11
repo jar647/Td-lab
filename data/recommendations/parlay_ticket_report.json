@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-11T11:39:25.568Z",
+  "generatedAt": "2026-12-11T16:58:01.508Z",
   "mode": "RESEARCH_ONLY",
   "tracked": 459,
-  "settled": 336,
+  "settled": 352,
   "coverage": [
     {
       "sport": "NBA",
@@ -1057,7 +1057,7 @@
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 12
+        "options": 13
       },
       "reason": "Complete shadow research ticket"
     },
@@ -1073,7 +1073,7 @@
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 12
+        "options": 13
       },
       "reason": "Complete shadow research ticket"
     },
@@ -1089,7 +1089,7 @@
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 12
+        "options": 13
       },
       "reason": "Complete shadow research ticket"
     },
@@ -1105,7 +1105,7 @@
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 12
+        "options": 13
       },
       "reason": "Complete shadow research ticket"
     },
@@ -1633,7 +1633,7 @@
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 110
+        "options": 111
       },
       "reason": "Complete shadow research ticket"
     },
@@ -1649,7 +1649,7 @@
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 110
+        "options": 111
       },
       "reason": "Complete shadow research ticket"
     },
@@ -1665,7 +1665,7 @@
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 110
+        "options": 111
       },
       "reason": "Complete shadow research ticket"
     },
@@ -1681,7 +1681,7 @@
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 110
+        "options": 111
       },
       "reason": "Complete shadow research ticket"
     },
@@ -5134,85 +5134,113 @@
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc\",2,[10000]]",
       "tracked": 15,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 1,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.5499,
+        "brier": 0.20259000999999996,
+        "logLoss": 0.598018835468368
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.4498102,
+        "brier": 0.3027088160240401,
+        "logLoss": 0.7989295629688151
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 5,
+          "n": 1,
+          "meanProbability": 0.5499,
+          "actual": 1
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc\",3,[10000]]",
       "tracked": 15,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 1,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.4944,
+        "brier": 0.25563136000000003,
+        "logLoss": 0.704410372838656
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.29871895382,
+        "brier": 0.49179510573131524,
+        "logLoss": 1.2082521014042842
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 4,
+          "n": 1,
+          "meanProbability": 0.4944,
+          "actual": 1
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc\",4,[10000]]",
       "tracked": 15,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 0,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.3319,
+        "brier": 0.11015760999999998,
+        "logLoss": 0.40331741605070537
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.20417440493597003,
+        "brier": 0.04168718763095746,
+        "logLoss": 0.2283752188223877
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 3,
+          "n": 1,
+          "meanProbability": 0.3319,
+          "actual": 0
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc\",5,[10000]]",
       "tracked": 15,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 0,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.2324,
+        "brier": 0.05400976,
+        "logLoss": 0.26448651484859215
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.14629096113662254,
+        "brier": 0.021401045310276808,
+        "logLoss": 0.15816484715338172
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 2,
+          "n": 1,
+          "meanProbability": 0.2324,
+          "actual": 0
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
@@ -5302,85 +5330,113 @@
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc-beam-f256c5609213\",2,[10000]]",
       "tracked": 15,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 1,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.5499,
+        "brier": 0.20259000999999996,
+        "logLoss": 0.598018835468368
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.4498102,
+        "brier": 0.3027088160240401,
+        "logLoss": 0.7989295629688151
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 5,
+          "n": 1,
+          "meanProbability": 0.5499,
+          "actual": 1
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc-beam-f256c5609213\",3,[10000]]",
       "tracked": 13,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 1,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.3914,
+        "brier": 0.37039396,
+        "logLoss": 0.9380252240201612
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.3222890083,
+        "brier": 0.4592921882709974,
+        "logLoss": 1.1323065946827255
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 3,
+          "n": 1,
+          "meanProbability": 0.3914,
+          "actual": 1
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc-beam-f256c5609213\",4,[10000]]",
       "tracked": 11,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 0,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.2799,
+        "brier": 0.07834400999999999,
+        "logLoss": 0.328365187727316
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.23017880972785998,
+        "brier": 0.05298228444773437,
+        "logLoss": 0.2615970115275378
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 2,
+          "n": 1,
+          "meanProbability": 0.2799,
+          "actual": 0
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc-beam-f256c5609213\",5,[10000]]",
       "tracked": 8,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 0,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.2064,
+        "brier": 0.04260096,
+        "logLoss": 0.23117572301147404
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.15900752176000565,
+        "brier": 0.025283391976258673,
+        "logLoss": 0.17317256287796726
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 2,
+          "n": 1,
+          "meanProbability": 0.2064,
+          "actual": 0
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
@@ -7528,169 +7584,225 @@
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc\",2,[100000]]",
       "tracked": 1,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 1,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.56187,
+        "brier": 0.1919578969,
+        "logLoss": 0.5764847725722649
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.462007231,
+        "brier": 0.2894362194962873,
+        "logLoss": 0.7721747365077303
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 5,
+          "n": 1,
+          "meanProbability": 0.56187,
+          "actual": 1
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc\",3,[100000]]",
       "tracked": 1,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 1,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.5101,
+        "brier": 0.24000201000000002,
+        "logLoss": 0.6731484940532562
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.31667823641664006,
+        "brier": 0.4669286325866733,
+        "logLoss": 1.149869047670538
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 5,
+          "n": 1,
+          "meanProbability": 0.5101,
+          "actual": 1
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc\",4,[100000]]",
       "tracked": 1,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 1,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.3636,
+        "brier": 0.4050049600000001,
+        "logLoss": 1.0117009166788133
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.22713113150510675,
+        "brier": 0.5973262878885766,
+        "logLoss": 1.4822277564602118
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 3,
+          "n": 1,
+          "meanProbability": 0.3636,
+          "actual": 1
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc\",5,[100000]]",
       "tracked": 1,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 0,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.31013,
+        "brier": 0.09618061690000002,
+        "logLoss": 0.3712521049385352
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.15611631192872005,
+        "brier": 0.02437230285022542,
+        "logLoss": 0.16974060422498308
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 3,
+          "n": 1,
+          "meanProbability": 0.31013,
+          "actual": 0
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc-beam-f256c5609213\",2,[100000]]",
       "tracked": 1,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 1,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.56187,
+        "brier": 0.1919578969,
+        "logLoss": 0.5764847725722649
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.462007231,
+        "brier": 0.2894362194962873,
+        "logLoss": 0.7721747365077303
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 5,
+          "n": 1,
+          "meanProbability": 0.56187,
+          "actual": 1
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc-beam-f256c5609213\",3,[100000]]",
       "tracked": 1,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 1,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.40305,
+        "brier": 0.35634930249999996,
+        "logLoss": 0.908694655252527
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.33136544629013004,
+        "brier": 0.4470721664147969,
+        "logLoss": 1.1045334452974038
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 4,
+          "n": 1,
+          "meanProbability": 0.40305,
+          "actual": 1
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc-beam-f256c5609213\",4,[100000]]",
       "tracked": 1,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 0,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.28525,
+        "brier": 0.0813675625,
+        "logLoss": 0.33582244777971587
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.2336822263782626,
+        "brier": 0.054607382925101575,
+        "logLoss": 0.2661583471970623
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 2,
+          "n": 1,
+          "meanProbability": 0.28525,
+          "actual": 0
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     },
     {
       "key": "[\"NFL\",\"same\",\"nfl-ticket-faa4873d58bc-beam-f256c5609213\",5,[100000]]",
       "tracked": 1,
-      "settled": 0,
+      "settled": 1,
       "voids": 0,
-      "distinctSlates": 0,
-      "distinctGames": 0,
-      "observedAllWin": null,
+      "distinctSlates": 1,
+      "distinctGames": 1,
+      "observedAllWin": 0,
       "joint": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.21151,
+        "brier": 0.0447364801,
+        "logLoss": 0.23763555496764519
       },
       "independent": {
-        "meanProbability": null,
-        "brier": null,
-        "logLoss": null
+        "meanProbability": 0.16195580381371869,
+        "brier": 0.026229682388947736,
+        "logLoss": 0.1766844398116684
       },
-      "bins": [],
+      "bins": [
+        {
+          "bucket": 2,
+          "n": 1,
+          "meanProbability": 0.21151,
+          "actual": 0
+        }
+      ],
       "status": "DESCRIPTIVE_ONLY"
     }
   ],
