@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-11T10:54:42.022Z",
+  "generated_at": "2026-12-12T04:09:35.286Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -630,6 +630,1034 @@
             "home": 0.59445,
             "away": 0.3838,
             "tie": 0.02175
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_14_TB_BAL",
+      "home_team": "BAL",
+      "away_team": "TB",
+      "starts_at": "2026-12-13T18:00:00+00:00",
+      "captured_at": "2026-12-12T04:09:28.593Z",
+      "source_generated_at": "2026-12-12T03:41:46.401881+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 23.1,
+            "away": 23.4
+          },
+          "units": [
+            {
+              "team": "TB",
+              "affected": "BAL",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0036411",
+                  "name": "Antoine Winfield Jr.",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.13,
+              "shift": -0.67,
+              "absent": 6,
+              "present": 23
+            }
+          ],
+          "home": 23,
+          "away": 23.4,
+          "margin": -0.4,
+          "total": 46.4,
+          "probabilities": {
+            "home": 0.46729,
+            "away": 0.49936,
+            "tie": 0.03335
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 23.6,
+            "away": 23.4
+          },
+          "units": [
+            {
+              "team": "TB",
+              "affected": "BAL",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0036411",
+                  "name": "Antoine Winfield Jr.",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.13,
+              "shift": -0.25,
+              "absent": 6,
+              "present": 23
+            }
+          ],
+          "home": 23.6,
+          "away": 23.4,
+          "margin": 0.2,
+          "total": 47,
+          "probabilities": {
+            "home": 0.49181,
+            "away": 0.47658,
+            "tie": 0.03161
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 23.7,
+            "away": 23.4
+          },
+          "units": [
+            {
+              "team": "TB",
+              "affected": "BAL",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0036411",
+                  "name": "Antoine Winfield Jr.",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.13,
+              "shift": -0.13,
+              "absent": 6,
+              "present": 23
+            }
+          ],
+          "home": 23.6,
+          "away": 23.4,
+          "margin": 0.2,
+          "total": 47,
+          "probabilities": {
+            "home": 0.49181,
+            "away": 0.47658,
+            "tie": 0.03161
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 23.8,
+            "away": 23.4
+          },
+          "units": [
+            {
+              "team": "TB",
+              "affected": "BAL",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0036411",
+                  "name": "Antoine Winfield Jr.",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.13,
+              "shift": 0,
+              "absent": 6,
+              "present": 23
+            }
+          ],
+          "home": 23.7,
+          "away": 23.4,
+          "margin": 0.3,
+          "total": 47.1,
+          "probabilities": {
+            "home": 0.49455,
+            "away": 0.47327,
+            "tie": 0.03218
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_14_IND_PHI",
+      "home_team": "PHI",
+      "away_team": "IND",
+      "starts_at": "2026-12-13T18:00:00+00:00",
+      "captured_at": "2026-12-12T04:09:29.966Z",
+      "source_generated_at": "2026-12-12T03:41:46.401881+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 26.2,
+            "away": 25.3
+          },
+          "units": [
+            {
+              "team": "PHI",
+              "affected": "PHI",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0034351",
+                  "name": "Dallas Goedert",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.01,
+              "shift": 0.07,
+              "absent": 5,
+              "present": 24
+            },
+            {
+              "team": "IND",
+              "affected": "IND",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038394",
+                  "name": "Will Mallory",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.39,
+              "shift": 2.07,
+              "absent": 15,
+              "present": 5
+            },
+            {
+              "team": "IND",
+              "affected": "PHI",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0034825",
+                  "name": "Arden Key",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.07,
+              "shift": 0.37,
+              "absent": 5,
+              "present": 7
+            }
+          ],
+          "home": 26.2,
+          "away": 25.3,
+          "margin": 0.9,
+          "total": 51.5,
+          "probabilities": {
+            "home": 0.51385,
+            "away": 0.45987,
+            "tie": 0.02628
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 25.9,
+            "away": 23.9
+          },
+          "units": [
+            {
+              "team": "PHI",
+              "affected": "PHI",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0034351",
+                  "name": "Dallas Goedert",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.01,
+              "shift": 0.02,
+              "absent": 5,
+              "present": 24
+            },
+            {
+              "team": "IND",
+              "affected": "IND",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038394",
+                  "name": "Will Mallory",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.39,
+              "shift": 0.73,
+              "absent": 15,
+              "present": 5
+            },
+            {
+              "team": "IND",
+              "affected": "PHI",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0034825",
+                  "name": "Arden Key",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.07,
+              "shift": 0.13,
+              "absent": 5,
+              "present": 7
+            }
+          ],
+          "home": 25.9,
+          "away": 23.9,
+          "margin": 2,
+          "total": 49.8,
+          "probabilities": {
+            "home": 0.53837,
+            "away": 0.43988,
+            "tie": 0.02175
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 25.9,
+            "away": 23.6
+          },
+          "units": [
+            {
+              "team": "PHI",
+              "affected": "PHI",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0034351",
+                  "name": "Dallas Goedert",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.01,
+              "shift": 0.01,
+              "absent": 5,
+              "present": 24
+            },
+            {
+              "team": "IND",
+              "affected": "IND",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038394",
+                  "name": "Will Mallory",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.39,
+              "shift": 0.39,
+              "absent": 15,
+              "present": 5
+            },
+            {
+              "team": "IND",
+              "affected": "PHI",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0034825",
+                  "name": "Arden Key",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.07,
+              "shift": 0.07,
+              "absent": 5,
+              "present": 7
+            }
+          ],
+          "home": 25.9,
+          "away": 23.6,
+          "margin": 2.3,
+          "total": 49.5,
+          "probabilities": {
+            "home": 0.54504,
+            "away": 0.43344,
+            "tie": 0.02152
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 25.8,
+            "away": 23.2
+          },
+          "units": [
+            {
+              "team": "PHI",
+              "affected": "PHI",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0034351",
+                  "name": "Dallas Goedert",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.01,
+              "shift": 0,
+              "absent": 5,
+              "present": 24
+            },
+            {
+              "team": "IND",
+              "affected": "IND",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038394",
+                  "name": "Will Mallory",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.39,
+              "shift": 0,
+              "absent": 15,
+              "present": 5
+            },
+            {
+              "team": "IND",
+              "affected": "PHI",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0034825",
+                  "name": "Arden Key",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.07,
+              "shift": 0,
+              "absent": 5,
+              "present": 7
+            }
+          ],
+          "home": 25.8,
+          "away": 23.2,
+          "margin": 2.6,
+          "total": 49,
+          "probabilities": {
+            "home": 0.55474,
+            "away": 0.42319,
+            "tie": 0.02207
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_14_HOU_WAS",
+      "home_team": "WAS",
+      "away_team": "HOU",
+      "starts_at": "2026-12-13T18:00:00+00:00",
+      "captured_at": "2026-12-12T04:09:31.297Z",
+      "source_generated_at": "2026-12-12T03:41:46.401881+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 19.9,
+            "away": 23.6
+          },
+          "units": [
+            {
+              "team": "HOU",
+              "affected": "WAS",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0037457",
+                  "name": "Jake Hansen",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.16,
+              "shift": -0.61,
+              "absent": 12,
+              "present": 14
+            }
+          ],
+          "home": 19.9,
+          "away": 23.7,
+          "margin": -3.8,
+          "total": 43.6,
+          "probabilities": {
+            "home": 0.35952,
+            "away": 0.62074,
+            "tie": 0.01974
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 20.2,
+            "away": 23.6
+          },
+          "units": [
+            {
+              "team": "HOU",
+              "affected": "WAS",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0037457",
+                  "name": "Jake Hansen",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.16,
+              "shift": -0.28,
+              "absent": 12,
+              "present": 14
+            }
+          ],
+          "home": 20.2,
+          "away": 23.7,
+          "margin": -3.5,
+          "total": 43.9,
+          "probabilities": {
+            "home": 0.36476,
+            "away": 0.60967,
+            "tie": 0.02557
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 20.3,
+            "away": 23.6
+          },
+          "units": [
+            {
+              "team": "HOU",
+              "affected": "WAS",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0037457",
+                  "name": "Jake Hansen",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.16,
+              "shift": -0.16,
+              "absent": 12,
+              "present": 14
+            }
+          ],
+          "home": 20.3,
+          "away": 23.7,
+          "margin": -3.4,
+          "total": 44,
+          "probabilities": {
+            "home": 0.36576,
+            "away": 0.6057,
+            "tie": 0.02854
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 20.5,
+            "away": 23.6
+          },
+          "units": [
+            {
+              "team": "HOU",
+              "affected": "WAS",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0037457",
+                  "name": "Jake Hansen",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.16,
+              "shift": 0,
+              "absent": 12,
+              "present": 14
+            }
+          ],
+          "home": 20.5,
+          "away": 23.7,
+          "margin": -3.2,
+          "total": 44.2,
+          "probabilities": {
+            "home": 0.36678,
+            "away": 0.60249,
+            "tie": 0.03073
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_14_LAC_LV",
+      "home_team": "LV",
+      "away_team": "LAC",
+      "starts_at": "2026-12-13T21:05:00+00:00",
+      "captured_at": "2026-12-12T04:09:32.619Z",
+      "source_generated_at": "2026-12-12T03:41:46.401881+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 24.1,
+            "away": 21.7
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "LV",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.17,
+              "shift": 0.98,
+              "absent": 4,
+              "present": 25
+            }
+          ],
+          "home": 24.4,
+          "away": 21.7,
+          "margin": 2.7,
+          "total": 46.1,
+          "probabilities": {
+            "home": 0.55554,
+            "away": 0.41186,
+            "tie": 0.0326
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 23.4,
+            "away": 21.7
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "LV",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.17,
+              "shift": 0.33,
+              "absent": 4,
+              "present": 25
+            }
+          ],
+          "home": 23.7,
+          "away": 21.7,
+          "margin": 2,
+          "total": 45.4,
+          "probabilities": {
+            "home": 0.53539,
+            "away": 0.43285,
+            "tie": 0.03176
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 23.3,
+            "away": 21.7
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "LV",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.17,
+              "shift": 0.17,
+              "absent": 4,
+              "present": 25
+            }
+          ],
+          "home": 23.6,
+          "away": 21.7,
+          "margin": 1.9,
+          "total": 45.3,
+          "probabilities": {
+            "home": 0.53191,
+            "away": 0.43642,
+            "tie": 0.03167
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 23.1,
+            "away": 21.7
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "LV",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.17,
+              "shift": 0,
+              "absent": 4,
+              "present": 25
+            }
+          ],
+          "home": 23.4,
+          "away": 21.7,
+          "margin": 1.7,
+          "total": 45.1,
+          "probabilities": {
+            "home": 0.52328,
+            "away": 0.44443,
+            "tie": 0.03229
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_14_KC_CIN",
+      "home_team": "CIN",
+      "away_team": "KC",
+      "starts_at": "2026-12-13T18:00:00+00:00",
+      "captured_at": "2026-12-12T04:09:33.946Z",
+      "source_generated_at": "2026-12-12T03:41:46.401881+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 25.3,
+            "away": 23.6
+          },
+          "units": [
+            {
+              "team": "KC",
+              "affected": "CIN",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040748",
+                  "name": "Omarr Norman-Lott",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.52,
+              "shift": 2.75,
+              "absent": 11,
+              "present": 5
+            }
+          ],
+          "home": 25.1,
+          "away": 23.7,
+          "margin": 1.4,
+          "total": 48.8,
+          "probabilities": {
+            "home": 0.52438,
+            "away": 0.45015,
+            "tie": 0.02547
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 23.5,
+            "away": 23.6
+          },
+          "units": [
+            {
+              "team": "KC",
+              "affected": "CIN",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040748",
+                  "name": "Omarr Norman-Lott",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.52,
+              "shift": 0.97,
+              "absent": 11,
+              "present": 5
+            }
+          ],
+          "home": 23.3,
+          "away": 23.7,
+          "margin": -0.4,
+          "total": 47,
+          "probabilities": {
+            "home": 0.46455,
+            "away": 0.50158,
+            "tie": 0.03387
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 23,
+            "away": 23.6
+          },
+          "units": [
+            {
+              "team": "KC",
+              "affected": "CIN",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040748",
+                  "name": "Omarr Norman-Lott",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.52,
+              "shift": 0.52,
+              "absent": 11,
+              "present": 5
+            }
+          ],
+          "home": 22.8,
+          "away": 23.7,
+          "margin": -0.9,
+          "total": 46.5,
+          "probabilities": {
+            "home": 0.45397,
+            "away": 0.5168,
+            "tie": 0.02923
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 22.5,
+            "away": 23.6
+          },
+          "units": [
+            {
+              "team": "KC",
+              "affected": "CIN",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040748",
+                  "name": "Omarr Norman-Lott",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.52,
+              "shift": 0,
+              "absent": 11,
+              "present": 5
+            }
+          ],
+          "home": 22.3,
+          "away": 23.7,
+          "margin": -1.4,
+          "total": 46,
+          "probabilities": {
+            "home": 0.43479,
+            "away": 0.53543,
+            "tie": 0.02978
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_14_BUF_GB",
+      "home_team": "GB",
+      "away_team": "BUF",
+      "starts_at": "2026-12-14T01:20:00+00:00",
+      "captured_at": "2026-12-12T04:09:35.286Z",
+      "source_generated_at": "2026-12-12T03:41:46.401881+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 23,
+            "away": 25.8
+          },
+          "units": [
+            {
+              "team": "GB",
+              "affected": "GB",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038090",
+                  "name": "Skyy Moore",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.12,
+              "shift": 0.62,
+              "absent": 5,
+              "present": 7
+            }
+          ],
+          "home": 23,
+          "away": 25.7,
+          "margin": -2.7,
+          "total": 48.7,
+          "probabilities": {
+            "home": 0.44109,
+            "away": 0.52271,
+            "tie": 0.0362
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 22.6,
+            "away": 25.8
+          },
+          "units": [
+            {
+              "team": "GB",
+              "affected": "GB",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038090",
+                  "name": "Skyy Moore",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.12,
+              "shift": 0.22,
+              "absent": 5,
+              "present": 7
+            }
+          ],
+          "home": 22.7,
+          "away": 25.7,
+          "margin": -3,
+          "total": 48.4,
+          "probabilities": {
+            "home": 0.41976,
+            "away": 0.54853,
+            "tie": 0.03171
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 22.5,
+            "away": 25.8
+          },
+          "units": [
+            {
+              "team": "GB",
+              "affected": "GB",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038090",
+                  "name": "Skyy Moore",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.12,
+              "shift": 0.12,
+              "absent": 5,
+              "present": 7
+            }
+          ],
+          "home": 22.6,
+          "away": 25.7,
+          "margin": -3.1,
+          "total": 48.3,
+          "probabilities": {
+            "home": 0.41976,
+            "away": 0.54853,
+            "tie": 0.03171
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 22.4,
+            "away": 25.8
+          },
+          "units": [
+            {
+              "team": "GB",
+              "affected": "GB",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038090",
+                  "name": "Skyy Moore",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.12,
+              "shift": 0,
+              "absent": 5,
+              "present": 7
+            }
+          ],
+          "home": 22.5,
+          "away": 25.7,
+          "margin": -3.2,
+          "total": 48.2,
+          "probabilities": {
+            "home": 0.41976,
+            "away": 0.54853,
+            "tie": 0.03171
           }
         }
       },
