@@ -1,0 +1,80 @@
+name: NBA source recovery equivalence
+on:
+  push:
+    branches: [nba-feed-recovery-only]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'nba_feed.py'
+      - '.github/workflows/nba-source-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  source-equivalence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compare source repair against original refresh with identical starting data
+        run: |
+          set -euo pipefail
+          cp data/nba_games.json /tmp/initial-games.json
+          cp data/nba_season_stats.json /tmp/initial-season.json
+          git show 3d20c82e950f61371ef5c4f9793ebb6ac7718282:nba_feed.py > nba_feed_baseline.py
+          time timeout 540 python -u nba_feed_baseline.py
+          cp data/nba_games.json /tmp/baseline-games.json
+          cp /tmp/initial-games.json data/nba_games.json
+          cp /tmp/initial-season.json data/nba_season_stats.json
+          time timeout 240 python -u nba_feed.py
+          python -m unittest -v test_nba_contracts.NBAContracts.test_feed
+          python - <<'PY'
+          import json,datetime
+          def read(path):
+              return json.load(open(path))
+          base=read('/tmp/baseline-games.json')
+          candidate=read('data/nba_games.json')
+          initial=read('/tmp/initial-games.json')
+          def valid(g):
+              return bool(g['home'] and g['away'] and g['home']!=g['away'] and g['home']!='TBD' and g['away']!='TBD')
+          def index(feed):
+              return {str(g['id']):g for g in feed['games'] if valid(g)}
+          b,c,i=map(index,(base,candidate,initial))
+          finals={k:g for k,g in b.items() if g['status']=='STATUS_FINAL' and g.get('season_type')==2 and g.get('players')}
+          def canonical(g):
+              return sorted(g['players'],key=lambda p:(str(p.get('id')),p.get('team',''),p.get('name') or ''))
+          missing=sorted(set(finals)-set(c))
+          differences=[]
+          for k,g in finals.items():
+              if k not in c:continue
+              h=c[k]
+              if any(g.get(field)!=h.get(field) for field in ('home','away','date','season_type','status')) or canonical(g)!=canonical(h):
+                  differences.append(k)
+          # Validate every model-bearing historical field, not just player box scores.
+          # Do not treat a provider correction or missing profile as automatically safe.
+          def model_game(g):
+              return {**g,'players':canonical(g)}
+          full_differences={k:sorted(field for field in set(g)|set(c[k]) if model_game(g).get(field)!=model_game(c[k]).get(field)) for k,g in finals.items() if k in c and model_game(g)!=model_game(c[k])}
+          cached_differences={k:sorted(field for field in set(g)|set(c[k]) if model_game(g).get(field)!=model_game(c[k]).get(field)) for k,g in i.items() if k in c and g.get('status')=='STATUS_FINAL' and g.get('season_type')==2 and g.get('players') and model_game(g)!=model_game(c[k])}
+          new_finals=sorted(k for k,g in c.items() if g['status']=='STATUS_FINAL' and g.get('players') and i.get(k,{}).get('status')!='STATUS_FINAL')
+          now=datetime.datetime.now(datetime.timezone.utc)
+          overdue=[k for k,g in c.items() if g['status']=='STATUS_SCHEDULED' and datetime.datetime.fromisoformat(g['date'].replace('Z','+00:00'))<=now-datetime.timedelta(hours=4)]
+          missing_scheduled=sorted(k for k,g in b.items() if g['status']=='STATUS_SCHEDULED' and k not in c)
+          report={'baseline_complete_regular_finals':len(finals),'candidate_valid_games':len(c),'missing_baseline_finals':missing,'changed_final_boxscores':differences,'changed_full_final_fields':full_differences,'changed_cached_final_fields':cached_differences,'missing_named_scheduled_games':missing_scheduled,'new_completed_games':new_finals,'overdue':overdue,'excluded_unresolved_base_events':sorted(str(g['id']) for g in base['games'] if not valid(g)),'candidate_generated_at':candidate['generated_at']}
+          print(json.dumps(report,indent=2))
+          with open('/tmp/source-equivalence.json','w') as f:json.dump(report,f,indent=2)
+          assert len(finals)>=100, 'Insufficient historical comparison coverage'
+          assert not missing and not differences and not missing_scheduled and not overdue, 'Source equivalence requires review'
+          assert not full_differences, 'Full historical game inputs differ from original refresh; inspect field report before release'
+          assert len(c)==len(candidate['games'])
+          assert 0<=(now-datetime.datetime.fromisoformat(candidate['generated_at'])).total_seconds()<300
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nba-source-equivalence-report
+          path: /tmp/source-equivalence.json
