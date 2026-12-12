@@ -49,7 +49,7 @@
   const signatures=new Map(),ambiguous=new Set();
   for(const c of candidates){const key=fixtureId(c?.fixture);if(!key)continue;const signature=JSON.stringify([c.fixture.home,c.fixture.away,c.fixture.kickoff_at]);if(signatures.has(key)&&signatures.get(key)!==signature)ambiguous.add(key);else signatures.set(key,signature)}
   const tie=c=>String(c.key||[fixtureId(c.fixture),id(c.p.player_id),c.market].join('|'));
-  const pool=candidates.map(c=>c?.market==='anytime_td'?(eligibleAnytime(c,now)&&c.p.availability==='ROSTER_ACTIVE'&&!/QUESTIONABLE|DOUBTFUL|DNP|\bQ\b/.test([c.p.injuryReportStatus,c.p.injuryPracticeStatus].join(' ').trim().toUpperCase())?c:null):draftCandidate(c,now)).filter(c=>c&&!ambiguous.has(fixtureId(c.fixture))&&(mode!=='same'||fixtureId(c.fixture)===selectedGame)&&(mode!=='custom'||selectedGames.has(fixtureId(c.fixture))))
+  const pool=candidates.map(c=>c?.market==='anytime_td'?(eligibleAnytime(c,now)&&c.researchScore>=MIN_RESEARCH_SCORE&&c.p.availability==='ROSTER_ACTIVE'&&!/QUESTIONABLE|DOUBTFUL|DNP|\bQ\b/.test([c.p.injuryReportStatus,c.p.injuryPracticeStatus].join(' ').trim().toUpperCase())?c:null):draftCandidate(c,now)).filter(c=>c&&!ambiguous.has(fixtureId(c.fixture))&&(mode!=='same'||fixtureId(c.fixture)===selectedGame)&&(mode!=='custom'||selectedGames.has(fixtureId(c.fixture))))
    .sort((a,b)=>(b.weatherRank??b.researchScore)-(a.weatherRank??a.researchScore)||b.score-a.score||(tie(a)<tie(b)?-1:tie(a)>tie(b)?1:0));
   const playerGames=new Map(),playerMarkets=new Set(),games=new Set(),legs=[];
   for(const c of pool){
@@ -65,7 +65,7 @@
  function eligibleAnytime(c,now){
    const p=c?.p,g=c?.fixture;
    if(!p||!g||c.market!=='anytime_td'||c.category!=='TD'||c.side!=='winner'||!id(p.player_id)||
-    !finite(c.researchScore)||c.researchScore<MIN_RESEARCH_SCORE||c.researchScore>100||!finite(c.score)||p.playerAppearancesVerified!==true||
+    !finite(c.researchScore)||c.researchScore<60||c.researchScore>100||!finite(c.score)||p.playerAppearancesVerified!==true||
     !['QB','RB','WR','TE'].includes(p.pos)||p.qbRole==='BACKUP'||board.isReserveQuarterback(p)||!['ROSTER_ACTIVE','QUESTIONABLE'].includes(String(p.availability).toUpperCase())||
     blockedTD.test(String(p.availability).toUpperCase())||blockedTD.test(String(p.injuryReportStatus||'').toUpperCase()))return false;
    const sample=p.seasonGamesPlayed??p.games;
