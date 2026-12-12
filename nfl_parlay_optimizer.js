@@ -73,8 +73,7 @@
   const intrinsic=r=>(r.quality+r.stability)/2;
   pool.sort((a,b)=>b.rate-a.rate||intrinsic(b)-intrinsic(a)||a.identity.localeCompare(b.identity));
   const distinctPlayers=onePlayer&&research;
-  if(distinctPlayers&&new Set(pool.map(r=>r.player)).size<count)return empty('Not enough distinct qualifying players for '+count+' legs. Choose fewer legs; no duplicate players or filler were added.',count);
-  if(pool.length<count)return empty('Not enough distinct lines meet current score, history and 50–75% simulated hit requirements. No filler legs were added.',count);
+  if(pool.length<(research?2:count))return empty('Not enough distinct lines meet current score, history and 50–75% simulated hit requirements. No filler legs were added.',count);
   let beam=[{legs:[],last:-1,key:'',score:0}],best=null,shorter=null;
   for(let depth=1;depth<=count;depth++){
    const next=[];
@@ -84,14 +83,14 @@
     const score=m.jointFrequency,quality=mean(legs.map(intrinsic));
     next.push({legs,last:index,score,quality,key:legs.map(r=>r.identity).sort().join('|')});
    }
-   next.sort((a,b)=>b.score-a.score||b.quality-a.quality||a.key.localeCompare(b.key));beam=next.slice(0,48);if(!beam.length)return empty(distinctPlayers?'No complete distinct-player ticket found for '+count+' legs. Choose fewer legs; no filler was added.':'Available book lines cannot form a complete supported ticket with distinct player markets and compatible shared outcomes.',count);best=beam[0];
+   next.sort((a,b)=>b.score-a.score||b.quality-a.quality||a.key.localeCompare(b.key));beam=next.slice(0,48);if(!beam.length){if(research&&best?.legs.length>=2)break;return empty(distinctPlayers?'No complete distinct-player ticket found for '+count+' legs. Choose fewer legs; no filler was added.':'Available book lines cannot form a complete supported ticket with distinct player markets and compatible shared outcomes.',count);}best=beam[0];
    if(depth===count-1&&depth>=2)shorter={count:depth,jointFrequency:best.score};
   }
   const final=metrics(best.legs,true);
-  return {available:true,status:'READY',requested:count,shortfall:0,objective:best.score,shorter,groups:final.groups,correlations:final.correlations,jointFrequency:final.jointFrequency,independentGames:final.independentGames,
+  return {available:true,status:'READY',requested:count,shortfall:count-best.legs.length,objective:best.score,shorter,groups:final.groups,correlations:final.correlations,jointFrequency:final.jointFrequency,independentGames:final.independentGames,
    legs:best.legs.map(r=>({...r.c,offerId:r.offer.id,bookLine:r.line,bookOdds:r.price?.american??null,offered:!research,scenarioRate:r.rate,pushRate:r.pushes/r.count,
     selectionReason:r.c.researchScore+'/100 matchup; '+(100*r.rate).toFixed(1)+'% simulated at the exact book '+(r.c.side==='under'?'UNDER':'OVER')+' '+r.line+'. Recent workload '+r.workload.toFixed(1)+' '+({passAttempts:'pass attempts',rushAttempts:'carries',rushRecOpportunities:'carries + targets',targets:'targets'}[r.volume])+'/game across '+r.historyGames+' recorded appearances. '+(final.independentGames?'Adds a distinct game.':'Counted jointly with this game’s other legs; targets and carries compete.')})),
-   reason:research?'Research draft selected by simulated all-legs hit frequency.':'Best all-legs hit frequency found among the eligible entered lines.',limits:[...limits],calibrated:false,play:false};
+   reason:research?(best.legs.length<count?'Found '+best.legs.length+' compatible qualifying legs of '+count+' requested. No filler legs added.':'Research draft selected by simulated all-legs hit frequency.'):'Best all-legs hit frequency found among the eligible entered lines.',limits:[...limits],calibrated:false,play:false};
  }
  return {optimize};
 });
