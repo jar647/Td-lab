@@ -7,6 +7,7 @@
  root.PropShopNFLParlay=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(goal,pricing,top,board){
  'use strict';
+ const MIN_RESEARCH_SCORE=70;
  const MIN_DRAFT_FREQUENCY=.50,MAX_DRAFT_FREQUENCY=.75;
  const markets=new Set(['passYards','rushYards','rushRecYards','recYards','receptions']);
  const positions={passYards:['QB'],rushYards:['QB','RB','WR'],rushRecYards:['RB'],recYards:['RB','WR','TE'],receptions:['RB','WR','TE']};
@@ -17,7 +18,7 @@
  function eligible(candidate,now){
   const c=candidate,p=c?.p,g=c?.fixture,market=c?.market;
   if(!p||!g||!markets.has(market)||!['at_least','under'].includes(c.side)||c.side==='under'&&(c.rating?.side!=='under'||c.rating?.score!==c.researchScore)||!id(p.player_id)||p.playerAppearancesVerified!==true||
-   !finite(c.researchScore)||c.researchScore<60||c.researchScore>100||!finite(c.score)||
+   !finite(c.researchScore)||c.researchScore<MIN_RESEARCH_SCORE||c.researchScore>100||!finite(c.score)||
    !finite(c.line)||c.line<(goal?.MIN_ALT?.[market]??Infinity)-(c.side==='under'?.5:0)||!finite(c.scenarioRate)||c.scenarioRate<0||c.scenarioRate>1||
    !positions[market].includes(p.pos)||String(p.availability).toUpperCase()!=='ROSTER_ACTIVE'||String(p.qbRole).toUpperCase()==='BACKUP')return false;
   const injury=[p.injuryReportStatus,p.injuryPracticeStatus].map(s=>String(s||'').toUpperCase()).join(' ');
@@ -37,7 +38,7 @@
   const best=options[0];if(!best)return null;if(best===c)return c;
   return {...c,line:best.line,scenarioRate:best.scenarioRate,hits:best.hits??c.hits,sample:best.sample??c.sample,modeledMean:best.modeledMean??c.modeledMean};
  }
- function generate(candidates,{count=3,mode='across',gameId,gameIds,now=Date.now()}={}){
+ function generate(candidates,{count=3,mode='across',gameId,gameIds,now=Date.now(),onePlayer=false}={}){
   const requested=Number.isInteger(count)&&count>=2&&count<=10?count:0;
   const empty=reason=>({legs:[],requested,shortfall:requested,reason});
   if(!requested)return empty('Choose 2 to 10 legs.');
@@ -48,17 +49,17 @@
   const signatures=new Map(),ambiguous=new Set();
   for(const c of candidates){const key=fixtureId(c?.fixture);if(!key)continue;const signature=JSON.stringify([c.fixture.home,c.fixture.away,c.fixture.kickoff_at]);if(signatures.has(key)&&signatures.get(key)!==signature)ambiguous.add(key);else signatures.set(key,signature)}
   const tie=c=>String(c.key||[fixtureId(c.fixture),id(c.p.player_id),c.market].join('|'));
-  const pool=candidates.map(c=>c?.market==='anytime_td'?(eligibleAnytime(c,now)&&c.p.availability==='ROSTER_ACTIVE'&&!/QUESTIONABLE|DOUBTFUL|DNP|\bQ\b/.test([c.p.injuryReportStatus,c.p.injuryPracticeStatus].join(' ').trim().toUpperCase())?c:null):draftCandidate(c,now)).filter(c=>c&&!ambiguous.has(fixtureId(c.fixture))&&(mode!=='same'||fixtureId(c.fixture)===selectedGame)&&(mode!=='custom'||selectedGames.has(fixtureId(c.fixture))))
+  const pool=candidates.map(c=>c?.market==='anytime_td'?(eligibleAnytime(c,now)&&c.researchScore>=MIN_RESEARCH_SCORE&&c.p.availability==='ROSTER_ACTIVE'&&!/QUESTIONABLE|DOUBTFUL|DNP|\bQ\b/.test([c.p.injuryReportStatus,c.p.injuryPracticeStatus].join(' ').trim().toUpperCase())?c:null):draftCandidate(c,now)).filter(c=>c&&!ambiguous.has(fixtureId(c.fixture))&&(mode!=='same'||fixtureId(c.fixture)===selectedGame)&&(mode!=='custom'||selectedGames.has(fixtureId(c.fixture))))
    .sort((a,b)=>(b.weatherRank??b.researchScore)-(a.weatherRank??a.researchScore)||b.score-a.score||(tie(a)<tie(b)?-1:tie(a)>tie(b)?1:0));
   const playerGames=new Map(),playerMarkets=new Set(),games=new Set(),legs=[];
   for(const c of pool){
    const player=id(c.p.player_id),game=fixtureId(c.fixture);
    const market=JSON.stringify([player,c.market]);
-   if(playerMarkets.has(market)||(playerGames.has(player)&&playerGames.get(player)!==game)||mode==='across'&&games.has(game))continue;
+   if(onePlayer&&playerGames.has(player)||playerMarkets.has(market)||(playerGames.has(player)&&playerGames.get(player)!==game)||mode==='across'&&games.has(game))continue;
    playerMarkets.add(market);playerGames.set(player,game);games.add(game);legs.push(c);if(legs.length===requested)break;
   }
   const shortfall=requested-legs.length;
-  return {legs,requested,shortfall,reason:shortfall?'Only '+legs.length+' supported '+(mode==='across'?'plays from different games':mode==='custom'?'player markets in selected games':'player markets in this game')+' available; simulated yardage/reception legs must meet the 50–75% hit band; no filler legs added.':'Research draft generated.'};
+  return {legs,requested,shortfall,reason:shortfall?'Only '+legs.length+' supported '+(mode==='across'?'plays from different games':mode==='custom'?'player markets in selected games':'player markets in this game')+' available; simulated yardage/reception legs must meet the '+MIN_RESEARCH_SCORE+'/100 research minimum and 50–75% hit band; no filler legs added.':'Research draft generated.'};
  }
  const blockedTD=/^(OUT|INACTIVE|SUSPENDED|IR|PUP|RES|DEV|CUT|RET|EXE|TRD|TRT|DOUBTFUL)$/;
  function eligibleAnytime(c,now){
@@ -108,5 +109,5 @@
   return {status:'ready',allWinRate,pushOnlyRate,lossRate,groups:[...groups],independentGames:groups.length>1,price,
    modelDifference:price&&!hasPushPath?allWinRate-price.implied:null,play:false,verifiedValue:false};
  }
- return {generate,generateAnytime,combine,eligible,draftCandidate,MIN_DRAFT_FREQUENCY,MAX_DRAFT_FREQUENCY};
+ return {generate,generateAnytime,combine,eligible,draftCandidate,MIN_RESEARCH_SCORE,MIN_DRAFT_FREQUENCY,MAX_DRAFT_FREQUENCY};
 });

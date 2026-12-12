@@ -6,6 +6,13 @@ const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 const key=(p,i)=>p.key||[p.sport,p.game,p.player,p.market,p.line,i].join('|');
 const number=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;
 function confidence(p){const scenario=number(p.scenarioRate);const sample=number(p.sampleSize),hits=number(p.sampleHits);return {scenario:scenario!==null&&scenario>=0&&scenario<=1?scenario:null,sample:sample>0&&hits!==null?hits/sample:null,score:[p.propScore,p.researchScore,p.matchupConfidence].map(number).find(value=>value!==null&&value>=0&&value<=100)??null}}
+function verdict(p){
+  const c=confidence(p),minimum=p.sport==='NBA'?80:(root.PropShopNFLParlay?.MIN_RESEARCH_SCORE??70);
+  const score=c.score!==null?c.score/100:p.sport==='NBA'?null:c.scenario;
+  if(score===null)return {icon:'⚠',label:'REVIEW',color:'#ffce7d',reason:'Insufficient verified evidence to recommend this leg'};
+  if(score<minimum/100)return {icon:'✕',label:'LEAVE OUT',color:'#ff7676',reason:c.score!==null?'Research score below '+minimum+'/100':'Uncalibrated scenario estimate below 70%; review against verified simulation'};
+  return {icon:'✓',label:'KEEP',color:'#72f1b8',reason:c.score!==null?'Research score '+c.score+'/100':'Scenario estimate '+(c.scenario*100).toFixed(1)+'% (uncalibrated)'};
+ }
 function relation(a,b){
  if(String(a.sport)!==String(b.sport))return null;
  const sameGame=a.gameId&&b.gameId?String(a.gameId)===String(b.gameId):a.game&&b.game&&String(a.game)===String(b.game);
@@ -29,13 +36,6 @@ function mount({host,slip,sport,getJoint,now=Date.now}){
  function showHistory(){history.innerHTML=placed.length?placed.map((s,i)=>'<p><b>'+escape(s.date)+'</b> · '+s.picks.length+' legs · '+escape(s.status||'Pending')+' <button type="button" data-smart-grade="'+i+'" data-grade="won">Won</button> <button type="button" data-smart-grade="'+i+'" data-grade="lost">Lost</button> <button type="button" data-smart-grade="'+i+'" data-grade="push">Push</button><br>'+s.picks.map(p=>escape(p.player+' '+p.prop)).join(' · ')+'</p>').join(''):'<p>No placed slips recorded.</p>'}
  function render(){const ps=picks(),valid=new Set(ps.map(p=>p._key));selected=new Set([...selected].filter(k=>valid.has(k)));list.innerHTML=ps.map((p,i)=>'<label style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" style="width:auto" data-smart-pick="'+i+'" '+(selected.has(p._key)?'checked':'')+'><span>'+escape(p.player)+' · '+escape(p.recommendation||p.market||'prop')+'</span></label>').join('')||'<p>Save player props to use the analyzer.</p>';showHistory()}
 
- function verdict(p){
-  const c=confidence(p),minimum=p.sport==='NBA'?80:70;
-  const score=c.score!==null?c.score/100:p.sport==='NBA'?null:c.scenario;
-  if(score===null)return {icon:'⚠',label:'REVIEW',color:'#ffce7d',reason:'Insufficient verified evidence to recommend this leg'};
-  if(score<minimum/100)return {icon:'✕',label:'LEAVE OUT',color:'#ff7676',reason:c.score!==null?'Research score below '+minimum+'/100':'Uncalibrated scenario estimate below 70%; review against verified simulation'};
-  return {icon:'✓',label:'KEEP',color:'#72f1b8',reason:c.score!==null?'Research score '+c.score+'/100':'Scenario estimate '+(c.scenario*100).toFixed(1)+'% (uncalibrated)'};
- }
  function clearJoint(message){stamp++;busy=false;expires=Infinity;if(timer!==null){clearTimeout(timer);timer=null;}const node=out.querySelector?.('[data-smart-joint]');if(node&&message)node.textContent=message;}
  function jointHTML(r){const pct=n=>(100*n).toFixed(1)+'%';const counts=[...new Set(r.groups.map(g=>g.sampleCount))].join(' / ');return '<div style="border-top:1px solid #315644;padding:14px 0;margin-top:4px"><div style="font-size:13px;font-weight:700">SIMULATED PARLAY HIT RATE</div><div style="font-size:30px;font-weight:900;color:#72f1b8">'+pct(r.win)+'</div><p class="quick-slip-help" style="margin:4px 0">All selected legs win · '+escape(counts)+' draws per game. '+(r.independentGames?'Same-game outcomes counted together; separate games assume independence.':'Shared game outcomes counted together.')+' Uncalibrated estimate, not sportsbook odds.</p>'+(r.push>0?'<p class="quick-slip-help">No losses with at least one push: '+pct(r.push)+'.</p>':'')+'</div>';}
  async function runJoint(ps){const token=stamp,node=out.querySelector('[data-smart-joint]');if(!node)return;if(ps.length>10){node.textContent='Simulated parlay hit rate unavailable: select at most 10 NBA legs.';return;}busy=true;node.textContent='Calculating simulated parlay hit rate…';try{const r=await getJoint(ps);if(token!==stamp)return;if(!Number.isFinite(r?.win)||r.win<0||r.win>1||!Number.isFinite(r.expires)||r.expires<=now()||!Array.isArray(r.groups)||!r.groups.length)throw Error('Current aligned outcomes unavailable.');expires=r.expires;node.innerHTML=jointHTML(r);timer=setTimeout(()=>clearJoint('Simulated parlay hit rate expired. Analyze selection again.'),Math.min(2147483647,Math.max(0,expires-now())));}catch(e){if(token===stamp)node.textContent='Simulated parlay hit rate unavailable · '+(e?.message||'Current aligned outcomes unavailable.');}finally{if(token===stamp)busy=false;}}
@@ -63,6 +63,6 @@ function mount({host,slip,sport,getJoint,now=Date.now}){
  slip.onChange(()=>{clearJoint();render();out.textContent='Saved picks changed. Reanalyze your selection.'});render();
  return {render,analyze,invalidate(){if(!busy)clearJoint('Simulated parlay hit rate expired. Analyze selection again.');}};
 }
-root.PropShopSmartSlip={mount,relation,confidence,rank};
-if(typeof module==='object'&&module.exports)module.exports={mount,relation,confidence,rank};
+root.PropShopSmartSlip={mount,relation,confidence,rank,verdict};
+if(typeof module==='object'&&module.exports)module.exports={mount,relation,confidence,rank,verdict};
 })(typeof window!=='undefined'?window:globalThis);

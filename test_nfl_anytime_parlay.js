@@ -23,6 +23,9 @@ const four=candidates.slice(0,4);generated=api.generateAnytime(four,{now});asser
 const base=candidates[0];
 const copy=()=>({...base,p:{...base.p},fixture:{...fixture}});
 const boundary=copy();boundary.researchScore=60;boundary.score=60;boundary.fixture.kickoff_at=new Date(now+7*86400000).toISOString();assert.equal(api.generateAnytime([boundary],{now}).legs[0],boundary,'score 60 and an exact seven-day kickoff remain valid');
+const mixedTD={...boundary,p:{...boundary.p,availability:'ROSTER_ACTIVE',injuryReportStatus:'ACTIVE',injuryPracticeStatus:''}};
+assert.equal(api.generate([mixedTD],{now,count:2}).legs.length,0,'mixed generator blocks TD scores below the Analyze floor');
+assert.equal(api.generate([{...mixedTD,researchScore:70}],{now,count:2}).legs.length,1,'mixed generator includes TD scores at the Analyze floor');
 const reserve=copy();reserve.p={...reserve.p,pos:'QB',season:2026,depthChart:{sourceStatus:'ok',unit:'reserve',order:2,position:'QB',season:2026,source:'https://example.com/team-depth',observedAt:stamp}};
 assert.equal(board.isReserveQuarterback(reserve.p),true);assert.deepEqual(api.generateAnytime([reserve],{now}).legs,[],'validated reserve quarterbacks are excluded with the exact board guard');
 const announced=copy();announced.p={...reserve.p,qbRole:'EXPECTED_STARTER',starterContext:{source:'https://example.com/team-announcement',note:'The team announced this quarterback as the expected starter.'}};
