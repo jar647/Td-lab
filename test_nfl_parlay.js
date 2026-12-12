@@ -18,14 +18,14 @@ for(const count of [0,1,11,2.5,'3',NaN,Infinity,null])assert.deepEqual(api.gener
 for(const options of [{mode:'same'},{mode:'same',gameId:'unknown'},{mode:'other'},{now:NaN}])assert.deepEqual(api.generate(pool,{now,...options}).legs,[]);
 assert.deepEqual(api.generate(null,{now}).legs,[]);
 const invalid=[
- c=>{c.researchScore=59},c=>{c.researchScore=101},c=>{c.researchScore=NaN},c=>{c.score=Infinity},c=>{c.market='anytime_td'},c=>{c.side='under'},c=>{c.side='over'},
+ c=>{c.researchScore=69},c=>{c.researchScore=101},c=>{c.researchScore=NaN},c=>{c.score=Infinity},c=>{c.market='anytime_td'},c=>{c.side='under'},c=>{c.side='over'},
  c=>{c.line=goal.MIN_ALT[c.market]-1},c=>{c.scenarioRate=null},c=>{c.scenarioRate='0.8'},c=>{c.scenarioRate=1.1},c=>{c.p.player_id=''},c=>{c.p.player_id=null},
  c=>{c.p.playerAppearancesVerified=false},c=>{delete c.p.playerAppearancesVerified},c=>{c.p.last5GamesPlayed=2},c=>{c.p.last5GameStats=[{recYards:30},{recYards:40}]},c=>{c.p.last5GameStats=[{recYards:30},{recYards:40},{recYards:null}]},
  c=>{c.p.availability='OUT'},c=>{c.p.availability='QUESTIONABLE'},c=>{c.p.injuryReportStatus='OUT'},c=>{c.p.injuryReportStatus='DOUBTFUL'},c=>{c.p.injuryReportStatus='QUESTIONABLE'},c=>{c.p.injuryReportStatus='Q'},c=>{c.p.injuryReportStatus='IR'},c=>{c.p.injuryPracticeStatus='DNP_PRACTICE'},
  c=>{c.fixture.kickoff_at=new Date(now).toISOString()},c=>{c.fixture.kickoff_at=new Date(now+7*86400000+1).toISOString()},c=>{c.fixture.kickoff_at='2026-11-15'},c=>{c.fixture.game_id=''},c=>{c.p.opp='Z'},c=>{c.fixture.home=c.fixture.away}
 ];
 for(const mutate of invalid){const c=candidate('invalid');mutate(c);assert.deepEqual(api.generate([c],{now,count:2}).legs,[],String(mutate))}
-const boundary=candidate('boundary');boundary.researchScore=60;boundary.scenarioRate=.75;boundary.fixture.kickoff_at=new Date(now+7*86400000).toISOString();assert.equal(api.generate([boundary],{now,count:2}).legs[0],boundary,'75% ceiling and exact score/date boundaries remain valid');
+const boundary=candidate('boundary');boundary.researchScore=70;boundary.scenarioRate=.75;boundary.fixture.kickoff_at=new Date(now+7*86400000).toISOString();assert.equal(api.generate([boundary],{now,count:2}).legs[0],boundary,'75% ceiling and exact score/date boundaries remain valid');
 for(const rate of [0,.4999,.7501,.97]){const c=candidate('rate');c.scenarioRate=rate;assert.equal(api.generate([c],{now,count:2}).legs.length,0,'reject out-of-band frequency '+rate);}
 const harder=candidate('harder');harder.scenarioRate=.9;harder.alternatives=[{line:harder.line+10,scenarioRate:.75},{line:harder.line+20,scenarioRate:.49}];assert.equal(api.generate([harder],{now,count:2}).legs[0].line,harder.line+10);assert.equal(harder.scenarioRate,.9);
 const floor=candidate('floor');floor.scenarioRate=.5;assert.equal(api.generate([floor],{now,count:2}).legs[0],floor);

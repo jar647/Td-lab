@@ -38,6 +38,23 @@ function inputValue(view,key,attribute){const tag=(view.host.innerHTML.match(/<i
 function visibleResult(view){const start=view.host.innerHTML.indexOf('data-parlay-result');return start<0?'':view.host.innerHTML.slice(start,view.host.innerHTML.indexOf('data-parlay-add',start))}
 async function complete(view,counts={}){const pending=view.controller.simulate();view.finishAll(counts);return pending}
 (async()=>{
+ const partial=mount();
+ partial.state.candidates=[candidate('keep1','AB',70),candidate('discard','CD',67),candidate('keep2','EF',85)];
+ partial.change('parlayCount',10);
+ assert.equal(partial.controller.generate().length,2);
+ assert.match(partial.host.innerHTML,/2 compatible qualifying legs of 10 requested/);
+ const researchButton={dataset:{parlayAddResearch:''},closest(){return this;}};
+ partial.host.listeners.click({target:researchButton});
+ const {verdict}=require('./quick_slip_smart.js');
+ assert.equal(partial.picks.length,3);
+ assert.deepEqual(partial.picks.slice(1).map(p=>verdict(p).label),['KEEP','KEEP']);
+ assert.equal(verdict({sport:'NFL',researchScore:67,scenarioRate:.75}).label,'LEAVE OUT');
+ partial.controller.destroy();
+ const pass=mount();
+ pass.state.candidates=[candidate('keep','AB',70),candidate('exclude','CD',69)];
+ assert.equal(pass.controller.generate().length,0);
+ assert.match(pass.host.innerHTML,/Fewer than two compatible legs/);
+ pass.controller.destroy();
  const html=fs.readFileSync('index.html','utf8');assert.match(html,/src="\.\/nfl_parlay_ui\.js\?v=/);assert.match(html,/id="nflParlayBuilder"/);
  const mixed=mount(), prior=mixed.state.candidates[0];
  const td={...prior,key:'anytime',market:'anytime_td',category:'TD',side:'winner',line:null,scenarioRate:null,
@@ -80,7 +97,7 @@ async function complete(view,counts={}){const pending=view.controller.simulate()
  view.host.listeners.input({target:{dataset:{parlayLine:first.key},value:'54.0'}});assert.equal(view.host.innerHTML,originalHTML,'typing does not recreate active input nodes');assert.match(resultNode.innerHTML,/Enter each leg/);assert.match(reviews[0].innerHTML,/10\.0% pushes/);assert.equal(combinedNode.value,'');
  view.input('parlayCombined','+700');view.input('parlayStake','15');assert.equal(view.host.innerHTML,originalHTML,'combined odds and stake also preserve focus');view.controller.refresh();assert.equal(view.host.innerHTML,originalHTML,'unchanged periodic refresh does not replace an active input');delete view.host.querySelector;delete view.host.querySelectorAll;
  view.controller.generate();assert.equal(inputValue(view,first.key,'data-parlay-line'),'54.0','regeneration preserves the entered line string for the same player');
- view.change('parlayGame','CD');assert.equal(view.controller.generate().length,1);assert.match(view.host.innerHTML,/no filler legs/);assert.equal(await view.controller.simulate(),null);assert.equal(view.controller.add(),false,'short tickets cannot be saved as a complete parlay');view.controller.destroy();assert.deepEqual(view.host.listeners,{});
+ view.change('parlayGame','CD');assert.equal(view.controller.generate().length,0);assert.match(view.host.innerHTML,/Fewer than two compatible legs/);assert.equal(await view.controller.simulate(),null);assert.equal(view.controller.add(),false,'short tickets cannot be saved as a complete parlay');view.controller.destroy();assert.deepEqual(view.host.listeners,{});
  // A changed local line cancels current workers and rejects their late output.
  const race=mount();race.controller.generate();fill(race);const oldRun=race.controller.simulate(),oldWorkers=[...race.jobs];assert(race.controller.setQuote(race.controller.getDraft()[0].key,{line:'54.5'}));assert(oldWorkers.every(j=>j.terminated));assert.equal(await oldRun,null);for(const job of oldWorkers)race.finish(job,{win:10000});assert.doesNotMatch(race.host.innerHTML,/All legs win:/);assert.equal(race.controller.add(),false);race.controller.destroy();
  // Imported main-board lines require the same protection, even without a

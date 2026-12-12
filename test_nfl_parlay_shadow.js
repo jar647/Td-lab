@@ -42,7 +42,7 @@ console.log('NFL shadow combination search tests passed');
  const batches=new Map([['g',{count:1000,outcomeSetId:'duplicates',playerOutcomes:allRows}]]),offers=original.map(c=>({id:c.key,candidateKey:c.key,line:c.line-.5}));
  const config={...opts,count:4,research:true};
  assert.equal(optimizer.optimize(original,offers,batches,config).legs.length,4,'legacy baseline can repeat a player across markets');
- for(const provisional of [true,false]){const result=adapter.select(original,offers,batches,{...config,provisional});assert.equal(result.available,false);assert.equal(result.legs.length,0);assert.match(result.reason,/distinct qualifying players/);}
+ for(const provisional of [true,false]){const result=adapter.select(original,offers,batches,{...config,provisional});assert.equal(result.available,true);assert.equal(result.legs.length,2);assert.equal(result.shortfall,2);assert.equal(new Set(result.legs.map(c=>c.p.player_id)).size,2);assert.match(result.reason,/compatible qualifying legs/);}
  const expanded=[...original,...['d','e'].map(id=>({...create(id,80),key:id}))];
  const expandedBatches=new Map([['g',{count:1000,outcomeSetId:'duplicates',playerOutcomes:[...allRows,...expanded.slice(4).map(c=>({id:c.p.player_id,market:c.market,values:arr(i=>i<600),outcomeSetId:'duplicates'}))]}]]);
  const expandedOffers=expanded.map(c=>({id:c.key,candidateKey:c.key,line:c.line-.5}));

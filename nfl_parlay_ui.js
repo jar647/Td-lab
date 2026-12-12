@@ -135,12 +135,12 @@
    if(!s.ready||noSelection()){message=noSelection()?'Select at least one matchup.':s.reason;render();return []}
    if(replaceKey){const old=draft.find(c=>c.key===replaceKey);if(old)excludedLegs.add(old.key)}else excludedLegs.clear();
    cancel();simulation=null;optimized=false;combinedOdds='';
-   const result=parlay.generate([...draftPool(s),...(s.candidates||[]).filter(isTD)].filter(c=>!excludedLegs.has(c.key)&&inScope(c)),{count,mode,gameId:game,gameIds:[...selectedGames],now:now()});
-   if(!mixedResearch&&typeof options.optimizerWorkerFactory==='function')return optimize(null,true,true);
    standardResearch=options.uniqueResearch===true&&!mixedResearch;
+   const result=parlay.generate([...draftPool(s),...(standardResearch?[]:(s.candidates||[]).filter(isTD))].filter(c=>!excludedLegs.has(c.key)&&inScope(c)),{count,mode,gameId:game,gameIds:[...selectedGames],now:now(),onePlayer:standardResearch});
+   if(!mixedResearch&&typeof options.optimizerWorkerFactory==='function')return optimize(null,true,true);
    draft=standardResearch?result.legs.filter(c=>!isTD(c)).filter((c,i,a)=>a.findIndex(x=>playerId(x)===playerId(c)||personName(x)===personName(c))===i):result.legs;
-   if(standardResearch&&draft.length!==count){draft=[];message='No complete distinct-player research ticket. Choose fewer legs.';render();return draft;}
-   message=result.shortfall?result.reason:hasTD()?'Mixed research draft selected by matchup rank. TD legs cannot enter the joint search.':'Draft ready. Enter each leg’s actual book line and price.';
+   if(draft.length<2){draft=[];message='Pass. Fewer than two compatible legs meet the '+parlay.MIN_RESEARCH_SCORE+'/100 research minimum and evidence checks.';render();return draft;}
+   message=draft.length<count?'Found '+draft.length+' compatible qualifying legs of '+count+' requested. No filler legs added.':hasTD()?'Mixed research draft selected by matchup rank. TD legs cannot enter the joint search.':'Draft ready. Enter each leg’s actual book line and price.';
    render();return draft;
   }
   function addOffer(candidateKey,values={}){
@@ -168,7 +168,7 @@
    const byKey=new Map(pool.map(c=>[c.key,c]));
    const selected=research?[...pool].sort((a,b)=>b.scenarioRate-a.scenarioRate||b.researchScore-a.researchScore).slice(0,120)
     .map(c=>({id:c.key,candidateKey:c.key,line:bookLine(c)})):offers.filter(o=>byKey.has(o.candidateKey));
-   if(selected.length<count){cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();message=research?'Not enough supported yardage and reception targets within the 50–75% hit band for this ticket.':'Add at least '+count+' offered alternatives before comparing a complete ticket.';render();return Promise.resolve(null)}
+   if(selected.length<(research?2:count)){cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();message=research?'Pass. Fewer than two legs meet the 70/100 research minimum and 50–75% simulated hit band.':'Add at least '+count+' offered alternatives before comparing a complete ticket.';render();return Promise.resolve(null)}
    cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();const runToken=token,source=s.signature,groups=new Map();
    for(const o of selected){const c=byKey.get(o.candidateKey),id=gameId(c);if(!groups.has(id))groups.set(id,{id,fixture:c.fixture,markets:new Map()});groups.get(id).markets.set(playerId(c)+'|'+c.market,{id:playerId(c),market:c.market})}
    const queue=[...groups.values()],results=new Map();let resolve;const promise=new Promise(r=>{resolve=r});
@@ -177,7 +177,7 @@
    function applyResult(result){
     if(destroyed||running!==task||token!==runToken)return;
     const fresh=state();if(!fresh.ready||fresh.signature!==source){stop('The player or game sources changed. Recheck your book options.');return}
-    if(!result||typeof result.available!=='boolean'||!Array.isArray(result.legs)||result.available&&result.legs.length!==count||!result.available&&result.legs.length){stop('A complete option comparison is unavailable.');return}
+    if(!result||typeof result.available!=='boolean'||!Array.isArray(result.legs)||result.available&&(research?(result.legs.length<2||result.legs.length>count):result.legs.length!==count)||!result.available&&result.legs.length){stop('A complete option comparison is unavailable.');return}
     const provisional=research&&options.provisional===true&&result.algorithm==='nfl-beam-provisional-v1';
     if((provisional||standardResearch)&&!uniquePlayers(result.legs)){stop('Automatic draft rejected: one prop per player is required. Choose fewer legs.');return;}
     const rates=parlay.combine(result.groups||[]);
@@ -201,7 +201,7 @@
     if(research){
      running=null;
      draft=result.legs.map(c=>{const base=byKey.get(c.key);return provisional?{...base,line:c.bookLine+.5,scenarioRate:c.scenarioRate}:base;});
-     message=result.available?(provisional?'Provisional weighted generator (not performance-validated). ':'Original generator. '+(result.fallbackReason?result.fallbackReason+' ':''))+'Joint research hit frequency '+percent(rates.allWinRate)+' at the suggested lines. Uncalibrated.'+shorterNote:[result.fallbackReason,result.reason].filter(Boolean).join(' ');
+     message=result.available?(provisional?'Provisional weighted generator (not performance-validated). ':'Original generator. '+(result.fallbackReason?result.fallbackReason+' ':''))+'Joint research hit frequency '+percent(rates.allWinRate)+' at the suggested lines. Uncalibrated.'+(draft.length<count?' Found '+draft.length+' compatible qualifying legs of '+count+' requested. No filler legs added.':'')+shorterNote:[result.fallbackReason,result.reason].filter(Boolean).join(' ');
      render();resolve(result);return;
     }
     running=null;optimized=result.available===true;draft=result.legs.map(c=>({...byKey.get(c.key),offered:true,offerId:c.offerId,bookLine:c.bookLine,bookOdds:c.bookOdds,scenarioRate:c.scenarioRate,selectionReason:c.selectionReason}));offeredOutcomes=results;
@@ -261,7 +261,7 @@
   }
   function simulate(){
    if(hasTD()){message=resultHTML(state());render();return null}
-   const s=current();if(!s||draft.length!==count){message='Generate a complete, current draft before simulating.';render();return Promise.resolve(null)}
+   const s=current();if(!s||draft.length<2){message='Generate a complete, current draft before simulating.';render();return Promise.resolve(null)}
    const checked=draft.map(c=>({c,r:review(c,s),q:quote(c,s)}));
    if(checked.some(x=>x.r.status!=='ready')){message='Enter a valid book OVER line and American odds for every leg.';render();return Promise.resolve(null)}
    cancel();simulation=null;const runToken=token,runFingerprint=fingerprint(s),groups=new Map();
@@ -301,8 +301,8 @@
   }
   function addResearch(){
    const s=current();
-   if(!s||!draft.length||optimized){message='Explore current unpriced research targets first.';render();return false}
-   if(standardResearch&&(!uniquePlayers(draft)||draft.length!==count)){message='Incomplete or duplicate-player automatic draft; no picks saved.';render();return false;}
+   if(!s||draft.length<2||optimized){message='Explore current unpriced research targets first.';render();return false}
+   if(standardResearch&&!uniquePlayers(draft)){message='Duplicate-player automatic draft; no picks saved.';render();return false;}
    const distinct=new Set(draft.map(c=>JSON.stringify([playerId(c),c.market])));
    if(distinct.size!==draft.length){message='Duplicate player markets in research draft; no picks saved.';render();return false}
    for(const c of draft){
@@ -321,7 +321,7 @@
    message='Added all '+draft.length+' suggested research picks to Quick Slip. Existing picks kept. No sportsbook prices were assumed.';render();return true;
   }
   function add(){
-   const s=current();if(!s||!simulation||simulation.fingerprint!==fingerprint(s)||draft.length!==count){message='Simulate the complete current ticket before saving its book legs.';render();return false}
+   const s=current();if(!s||!simulation||simulation.fingerprint!==fingerprint(s)||draft.length<2){message='Simulate the complete current ticket before saving its book legs.';render();return false}
    const checked=draft.map(c=>({c,q:quote(c,s),r:review(c,s)}));
    if(checked.some(x=>x.r.status!=='ready')){message='Every saved leg needs its actual book line and price.';render();return false}
    for(const {c,q,r}of checked)options.quickSlip.add({sport:'NFL',game:c.fixture.away+' @ '+c.fixture.home,gameId:gameId(c),

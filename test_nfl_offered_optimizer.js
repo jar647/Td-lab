@@ -72,7 +72,19 @@ assert.equal(api.optimize([b,{...u,rating:{side:'over',score:84}}],[offer(b),off
   const version=page.match(new RegExp(name+'\\.js\\?v=([\\w-]+)'))?.[1];
   assert(version&&worker.includes(name+'.js?v='+version),name+' worker and page must load identical versions');
  }
- for(const name of ['nfl_game_worker','nfl_parlay_optimizer_worker']){
-  assert(page.includes(name+'.js?v=two-sided-props-v1'),name+' must use the new release cache key');
- }
+ assert(page.includes('nfl_game_worker.js?v=two-sided-props-v1'));
+ assert(page.includes('nfl_parlay_optimizer_worker.js?v=shared-nfl-eligibility-v1'));
 }
+
+const low=candidate('below',69);
+const threshold=candidate('keep',70);
+const approved=candidate('approved',84);
+const restricted=[low,threshold,approved];
+const restrictedSim=new Map([['AB',simulation(restricted.map(c=>[c,values(600)]))]]);
+const partial=api.optimize(restricted,restricted.map(c=>offer(c)),restrictedSim,
+ {count:10,research:true,onePlayer:true,mode:'same',gameId:'AB',now});
+assert.equal(partial.available,true);
+assert.equal(partial.shortfall,8);
+assert.deepEqual(partial.legs.map(l=>l.p.player_id).sort(),['approved','keep']);
+assert.match(partial.reason,/2 compatible qualifying legs of 10/);
+assert.equal(api.optimize(restricted,restricted.map(c=>offer(c)),restrictedSim,{count:3,mode:'same',gameId:'AB',now}).available,false);
