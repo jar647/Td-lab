@@ -28,18 +28,18 @@
     },
     "NBA|nba-possession-strength-events-v1": {
       "frozen": 109,
-      "graded": 94,
+      "graded": 95,
       "baseline": {
-        "margin_mae": 12.344901063829791,
-        "margin_bias": 1.1573648936170216,
-        "spread_brier": 0.20977054316109423,
-        "interval80_coverage": 0.8617021276595744
+        "margin_mae": 12.311206315789478,
+        "margin_bias": 1.0489305263157898,
+        "spread_brier": 0.20951418013533835,
+        "interval80_coverage": 0.8631578947368421
       },
       "candidate": {
-        "margin_mae": 11.443308510638296,
-        "margin_bias": 0.9787276595744687,
-        "spread_brier": 0.1961246391641336,
-        "interval80_coverage": 0.8829787234042553
+        "margin_mae": 11.42005894736842,
+        "margin_bias": 0.8712189473684216,
+        "spread_brier": 0.1960285253834585,
+        "interval80_coverage": 0.8842105263157894
       }
     }
   },
@@ -5174,7 +5174,11 @@
           23
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 94,
+        "away": 84,
+        "graded_at": "2026-12-13T06:54:32.724Z"
+      }
     },
     {
       "sport": "NBA",
@@ -5793,7 +5797,76 @@
       "actual": null
     }
   ],
-  "latest_failures": [],
-  "updated_at": "2026-12-12T08:52:19.037Z",
+  "latest_failures": [
+    {
+      "game_id": "401910098",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910099",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910100",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910101",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910102",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910103",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910104",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910105",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910106",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910107",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910108",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910109",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910110",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910111",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910112",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910113",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    },
+    {
+      "game_id": "401910114",
+      "reason": "Fresh game, injury and roster feeds are required for rotation simulation"
+    }
+  ],
+  "updated_at": "2026-12-13T06:54:32.724Z",
   "limits": "First paired pregame freeze per model version. Synthetic fixed thresholds, not sportsbook lines; no profitability or live promotion implied."
 }
