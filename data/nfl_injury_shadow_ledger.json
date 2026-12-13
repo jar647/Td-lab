@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-12T19:39:18.322Z",
+  "generated_at": "2026-12-13T08:12:38.299Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -1658,6 +1658,156 @@
             "home": 0.41976,
             "away": 0.54853,
             "tie": 0.03171
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_14_PIT_JAX",
+      "home_team": "JAX",
+      "away_team": "PIT",
+      "starts_at": "2026-12-15T01:15:00+00:00",
+      "captured_at": "2026-12-13T08:12:38.298Z",
+      "source_generated_at": "2026-12-13T07:57:22.175625+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 24.2,
+            "away": 18.9
+          },
+          "units": [
+            {
+              "team": "JAX",
+              "affected": "JAX",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038606",
+                  "name": "Parker Washington",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.1,
+              "shift": -0.63,
+              "absent": 3,
+              "present": 26
+            }
+          ],
+          "home": 24.2,
+          "away": 18.4,
+          "margin": 5.8,
+          "total": 42.6,
+          "probabilities": {
+            "home": 0.65834,
+            "away": 0.30413,
+            "tie": 0.03753
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 24.6,
+            "away": 18.9
+          },
+          "units": [
+            {
+              "team": "JAX",
+              "affected": "JAX",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038606",
+                  "name": "Parker Washington",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.1,
+              "shift": -0.2,
+              "absent": 3,
+              "present": 26
+            }
+          ],
+          "home": 24.6,
+          "away": 18.4,
+          "margin": 6.2,
+          "total": 43,
+          "probabilities": {
+            "home": 0.67695,
+            "away": 0.28716,
+            "tie": 0.03589
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 24.7,
+            "away": 18.9
+          },
+          "units": [
+            {
+              "team": "JAX",
+              "affected": "JAX",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038606",
+                  "name": "Parker Washington",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.1,
+              "shift": -0.1,
+              "absent": 3,
+              "present": 26
+            }
+          ],
+          "home": 24.8,
+          "away": 18.4,
+          "margin": 6.4,
+          "total": 43.2,
+          "probabilities": {
+            "home": 0.67916,
+            "away": 0.28287,
+            "tie": 0.03797
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 24.8,
+            "away": 18.9
+          },
+          "units": [
+            {
+              "team": "JAX",
+              "affected": "JAX",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038606",
+                  "name": "Parker Washington",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.1,
+              "shift": 0,
+              "absent": 3,
+              "present": 26
+            }
+          ],
+          "home": 24.8,
+          "away": 18.4,
+          "margin": 6.4,
+          "total": 43.2,
+          "probabilities": {
+            "home": 0.68306,
+            "away": 0.28052,
+            "tie": 0.03642
           }
         }
       },
