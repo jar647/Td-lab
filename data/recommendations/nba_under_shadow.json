@@ -2558,12 +2558,74 @@
       "frozen": true,
       "actual": 0,
       "gradedAt": "2026-12-13T07:43:51.825Z"
+    },
+    {
+      "key": "401910111|2991230|threes|under-shadow",
+      "gameId": "401910111",
+      "game": {
+        "id": "401910111",
+        "date": "2026-12-15T01:30Z",
+        "status": "STATUS_SCHEDULED",
+        "season_type": 2,
+        "home": "Houston Rockets",
+        "away": "New York Knicks",
+        "players": []
+      },
+      "startsAt": "2026-12-15T01:30Z",
+      "playerId": "2991230",
+      "player": "Fred VanVleet",
+      "team": "Houston Rockets",
+      "opponent": "New York Knicks",
+      "position": "PG",
+      "market": "threes",
+      "side": "under",
+      "score": 81,
+      "line": 3.5,
+      "projection": 2.237,
+      "recordedBaseline": 2.4,
+      "simulatedFrequency": 0.813,
+      "simulatedRuns": 1000,
+      "sourceTimestamps": {
+        "games": "2026-12-13T23:06:05.653322+00:00",
+        "injuries": "2026-12-14T05:54:50.127303+00:00",
+        "rosters": "2026-12-13T23:06:11.200395+00:00"
+      },
+      "sampleDepth": 9,
+      "factors": [
+        {
+          "label": "Opponent suppression by position (shrunk and schedule-adjusted)",
+          "points": 37,
+          "max": 40
+        },
+        {
+          "label": "Supported and stable minutes",
+          "points": 25,
+          "max": 25
+        },
+        {
+          "label": "Simulated projection below recorded player baseline",
+          "points": 5,
+          "max": 20
+        },
+        {
+          "label": "Verified player and opponent samples",
+          "points": 14,
+          "max": 15
+        }
+      ],
+      "studyOnly": true,
+      "priceVerified": false,
+      "probabilityCalibrated": false,
+      "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
+      "capturedAt": "2026-12-14T05:58:33.999Z",
+      "result": "pending",
+      "frozen": true
     }
   ],
   "summary": {
-    "captured": 40,
+    "captured": 41,
     "graded": 38,
-    "pending": 0,
+    "pending": 1,
     "void": 2,
     "probabilitiesCalibrated": false,
     "betReady": false,
