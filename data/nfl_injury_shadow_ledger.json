@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-14T14:00:24.137Z",
+  "generated_at": "2026-12-15T11:24:58.407Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -2135,37 +2135,73 @@
           }
         }
       },
-      "grade": null,
+      "grade": {
+        "actual": {
+          "home": 27,
+          "away": 9
+        },
+        "graded_at": "2026-12-15T11:24:58.395Z",
+        "scores": {
+          "current": {
+            "home_error": -2.8000000000000007,
+            "away_error": 9.399999999999999,
+            "margin_error": -12.2,
+            "total_error": 6.600000000000001,
+            "brier": 0.07021170446666666
+          },
+          "shrink32": {
+            "home_error": -2.3999999999999986,
+            "away_error": 9.399999999999999,
+            "margin_error": -11.8,
+            "total_error": 7,
+            "brier": 0.06270342006666665
+          },
+          "shrink64": {
+            "home_error": -2.1999999999999993,
+            "away_error": 9.399999999999999,
+            "margin_error": -11.6,
+            "total_error": 7.200000000000003,
+            "brier": 0.06146515446666667
+          },
+          "none": {
+            "home_error": -2.1999999999999993,
+            "away_error": 9.399999999999999,
+            "margin_error": -11.6,
+            "total_error": 7.200000000000003,
+            "brier": 0.06015628346666666
+          }
+        }
+      },
       "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
     }
   ],
   "failures": [],
   "summary": {
-    "games": 10,
+    "games": 11,
     "results": {
       "current": {
-        "games": 10,
-        "margin_mae": 11.33,
-        "total_mae": 16.770000000000003,
-        "brier": 0.15079680934
+        "games": 11,
+        "margin_mae": 11.409090909090908,
+        "total_mae": 15.84545454545455,
+        "brier": 0.1434708907151515
       },
       "shrink32": {
-        "games": 10,
-        "margin_mae": 11.31,
-        "total_mae": 16.589999999999996,
-        "brier": 0.15009626653333333
+        "games": 11,
+        "margin_mae": 11.354545454545455,
+        "total_mae": 15.718181818181817,
+        "brier": 0.1421514623090909
       },
       "shrink64": {
-        "games": 10,
-        "margin_mae": 11.330000000000002,
-        "total_mae": 16.589999999999996,
-        "brier": 0.15032129801333333
+        "games": 11,
+        "margin_mae": 11.354545454545455,
+        "total_mae": 15.736363636363633,
+        "brier": 0.14224346678181818
       },
       "none": {
-        "games": 10,
-        "margin_mae": 11.330000000000002,
-        "total_mae": 16.57,
-        "brier": 0.15056446042666666
+        "games": 11,
+        "margin_mae": 11.354545454545457,
+        "total_mae": 15.718181818181817,
+        "brier": 0.14234553524848484
       }
     },
     "status": "RESEARCH_ONLY_NO_AUTO_PROMOTION"
@@ -2202,31 +2238,31 @@
       "status": "RESEARCH_ONLY_NO_AUTO_PROMOTION"
     },
     "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|matchup-lineup": {
-      "games": 8,
+      "games": 9,
       "results": {
         "current": {
-          "games": 8,
-          "margin_mae": 11.1375,
-          "total_mae": 17.1125,
-          "brier": 0.15502740168333334
+          "games": 9,
+          "margin_mae": 11.255555555555555,
+          "total_mae": 15.944444444444445,
+          "brier": 0.14560343532592593
         },
         "shrink32": {
-          "games": 8,
-          "margin_mae": 11.3375,
-          "total_mae": 17.112499999999997,
-          "brier": 0.15971839116666667
+          "games": 9,
+          "margin_mae": 11.38888888888889,
+          "total_mae": 15.988888888888887,
+          "brier": 0.14893894993333334
         },
         "shrink64": {
-          "games": 8,
-          "margin_mae": 11.4125,
-          "total_mae": 17.1625,
-          "brier": 0.16090648205
+          "games": 9,
+          "margin_mae": 11.433333333333332,
+          "total_mae": 16.055555555555557,
+          "brier": 0.14985744565185186
         },
         "none": {
-          "games": 8,
-          "margin_mae": 11.462500000000002,
-          "total_mae": 17.1875,
-          "brier": 0.16290187744999998
+          "games": 9,
+          "margin_mae": 11.47777777777778,
+          "total_mae": 16.077777777777776,
+          "brier": 0.15148570034074071
         }
       },
       "status": "RESEARCH_ONLY_NO_AUTO_PROMOTION"
