@@ -3169,20 +3169,538 @@
           }
         },
         "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      },
+      "actual": {
+        "home": 27.0,
+        "away": 9.0,
+        "home_team": "JAX",
+        "away_team": "PIT"
+      }
+    },
+    "2026_15_SF_LAC|opponent-score-ridge-v1": {
+      "game_id": "2026_15_SF_LAC",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-18T01:15:00+00:00",
+      "baseline": {
+        "home": 20.8,
+        "away": 26.1
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 19.4,
+        "away": 28.8,
+        "margin": -9.4,
+        "total": 48.2,
+        "training_games": 480,
+        "qb_basis": {
+          "LAC": {
+            "player_id": "00-0036355",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "SF": {
+            "player_id": "00-0037834",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_SEA_PHI|opponent-score-ridge-v1": {
+      "game_id": "2026_15_SEA_PHI",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-19T22:00:00+00:00",
+      "baseline": {
+        "home": 19.5,
+        "away": 23.3
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 16.3,
+        "away": 24.4,
+        "margin": -8.1,
+        "total": 40.7,
+        "training_games": 480,
+        "qb_basis": {
+          "PHI": {
+            "player_id": "00-0039398",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "SEA": {
+            "player_id": "00-0034869",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_CHI_BUF|opponent-score-ridge-v1": {
+      "game_id": "2026_15_CHI_BUF",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-20T01:20:00+00:00",
+      "baseline": {
+        "home": 25.5,
+        "away": 23.2
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 28.1,
+        "away": 25.6,
+        "margin": 2.5,
+        "total": 53.7,
+        "training_games": 480,
+        "qb_basis": {
+          "BUF": {
+            "player_id": "00-0034857",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "CHI": {
+            "player_id": "00-0039918",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_CIN_CAR|opponent-score-ridge-v1": {
+      "game_id": "2026_15_CIN_CAR",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-20T18:00:00+00:00",
+      "baseline": {
+        "home": 24.7,
+        "away": 25.8
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 26.1,
+        "away": 27.5,
+        "margin": -1.4,
+        "total": 53.6,
+        "training_games": 480,
+        "qb_basis": {
+          "CAR": {
+            "player_id": "00-0039150",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "CIN": {
+            "player_id": "00-0036442",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_MIA_GB|opponent-score-ridge-v1": {
+      "game_id": "2026_15_MIA_GB",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-20T18:00:00+00:00",
+      "baseline": {
+        "home": 25.1,
+        "away": 19.5
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 26.1,
+        "away": 17.1,
+        "margin": 9.0,
+        "total": 43.2,
+        "training_games": 480,
+        "qb_basis": {
+          "GB": {
+            "player_id": "00-0036264",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "MIA": {
+            "player_id": "00-0040014",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_JAX_HOU|opponent-score-ridge-v1": {
+      "game_id": "2026_15_JAX_HOU",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-20T18:00:00+00:00",
+      "baseline": {
+        "home": 22.0,
+        "away": 22.9
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 21.0,
+        "away": 23.7,
+        "margin": -2.7,
+        "total": 44.7,
+        "training_games": 480,
+        "qb_basis": {
+          "HOU": {
+            "player_id": "00-0039163",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "JAX": {
+            "player_id": "00-0036971",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_CLE_NYG|opponent-score-ridge-v1": {
+      "game_id": "2026_15_CLE_NYG",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-20T18:00:00+00:00",
+      "baseline": {
+        "home": 22.7,
+        "away": 20.8
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 22.0,
+        "away": 20.8,
+        "margin": 1.2,
+        "total": 42.8,
+        "training_games": 480,
+        "qb_basis": {
+          "NYG": {
+            "player_id": "00-0039923",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "CLE": {
+            "player_id": "00-0040668",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_BAL_PIT|opponent-score-ridge-v1": {
+      "game_id": "2026_15_BAL_PIT",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-20T18:00:00+00:00",
+      "baseline": {
+        "home": 24.4,
+        "away": 20.2
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 23.8,
+        "away": 21.9,
+        "margin": 1.9,
+        "total": 45.7,
+        "training_games": 480,
+        "qb_basis": {
+          "PIT": {
+            "player_id": "00-0034771",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "BAL": {
+            "player_id": "00-0033119",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_NO_TB|opponent-score-ridge-v1": {
+      "game_id": "2026_15_NO_TB",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-20T18:00:00+00:00",
+      "baseline": {
+        "home": 24.6,
+        "away": 21.2
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 25.4,
+        "away": 20.4,
+        "margin": 5.0,
+        "total": 45.8,
+        "training_games": 480,
+        "qb_basis": {
+          "TB": {
+            "player_id": "00-0034855",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "NO": {
+            "player_id": "00-0039376",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_IND_TEN|opponent-score-ridge-v1": {
+      "game_id": "2026_15_IND_TEN",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-20T18:00:00+00:00",
+      "baseline": {
+        "home": 23.1,
+        "away": 22.9
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 22.8,
+        "away": 26.9,
+        "margin": -4.1,
+        "total": 49.7,
+        "training_games": 480,
+        "qb_basis": {
+          "TEN": {
+            "player_id": "00-0040676",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "IND": {
+            "player_id": "00-0039164",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_ATL_WAS|opponent-score-ridge-v1": {
+      "game_id": "2026_15_ATL_WAS",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-20T18:00:00+00:00",
+      "baseline": {
+        "home": 23.7,
+        "away": 20.6
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 23.6,
+        "away": 19.6,
+        "margin": 4.0,
+        "total": 43.2,
+        "training_games": 480,
+        "qb_basis": {
+          "WAS": {
+            "player_id": "00-0039910",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "ATL": {
+            "player_id": "00-0027973",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_NYJ_ARI|opponent-score-ridge-v1": {
+      "game_id": "2026_15_NYJ_ARI",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-20T21:05:00+00:00",
+      "baseline": {
+        "home": 22.2,
+        "away": 23.8
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 25.2,
+        "away": 22.9,
+        "margin": 2.3,
+        "total": 48.1,
+        "training_games": 480,
+        "qb_basis": {
+          "ARI": {
+            "player_id": "00-0039577",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "NYJ": {
+            "player_id": "00-0030565",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_DAL_LA|opponent-score-ridge-v1": {
+      "game_id": "2026_15_DAL_LA",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-20T21:25:00+00:00",
+      "baseline": {
+        "home": 25.3,
+        "away": 22.2
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 29.8,
+        "away": 24.0,
+        "margin": 5.8,
+        "total": 53.8,
+        "training_games": 480,
+        "qb_basis": {
+          "LA": {
+            "player_id": "00-0026498",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "DAL": {
+            "player_id": "00-0033077",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_DEN_LV|opponent-score-ridge-v1": {
+      "game_id": "2026_15_DEN_LV",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-20T21:25:00+00:00",
+      "baseline": {
+        "home": 23.0,
+        "away": 23.9
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 20.0,
+        "away": 26.6,
+        "margin": -6.6,
+        "total": 46.6,
+        "training_games": 480,
+        "qb_basis": {
+          "LV": {
+            "player_id": "00-0041562",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "DEN": {
+            "player_id": "00-0039732",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_DET_MIN|opponent-score-ridge-v1": {
+      "game_id": "2026_15_DET_MIN",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-21T01:20:00+00:00",
+      "baseline": {
+        "home": 22.3,
+        "away": 21.3
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 23.1,
+        "away": 21.7,
+        "margin": 1.4,
+        "total": 44.8,
+        "training_games": 480,
+        "qb_basis": {
+          "MIN": {
+            "player_id": "00-0029604",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "DET": {
+            "player_id": "00-0033106",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      }
+    },
+    "2026_15_NE_KC|opponent-score-ridge-v1": {
+      "game_id": "2026_15_NE_KC",
+      "version": "opponent-score-ridge-v1",
+      "frozen_at": "2026-12-15T08:31:35.675251+00:00",
+      "kickoff_at": "2026-12-22T01:15:00+00:00",
+      "baseline": {
+        "home": 24.2,
+        "away": 19.0
+      },
+      "candidate": {
+        "version": "opponent-score-ridge-v1",
+        "status": "SHADOW_ONLY_NOT_VALIDATED",
+        "home": 22.5,
+        "away": 17.9,
+        "margin": 4.6,
+        "total": 40.4,
+        "training_games": 480,
+        "qb_basis": {
+          "KC": {
+            "player_id": "00-0033873",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          },
+          "NE": {
+            "player_id": "00-0038476",
+            "source": "LAST_OBSERVED_QB_PROXY",
+            "historical_effect_available": true
+          }
+        },
+        "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
       }
     }
   },
   "summary": {
-    "frozen": 87,
-    "graded": 86,
+    "frozen": 103,
+    "graded": 87,
     "models": {
       "baseline": {
-        "margin_mae": 10.3267,
-        "total_mae": 11.0988
+        "margin_mae": 10.354,
+        "total_mae": 11.0529
       },
       "candidate": {
-        "margin_mae": 9.6674,
-        "total_mae": 11.4349
+        "margin_mae": 9.6954,
+        "total_mae": 11.392
       }
     }
   },

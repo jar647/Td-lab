@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T11:02:31.318097+00:00",
+  "generated_at": "2026-12-15T08:31:35.080649+00:00",
   "games": {
     "2026_01_NE_SEA": {
       "home": 13.0,
@@ -1242,6 +1242,12 @@
       "away": 40.0,
       "home_team": "GB",
       "away_team": "BUF"
+    },
+    "2026_14_PIT_JAX": {
+      "home": 27.0,
+      "away": 9.0,
+      "home_team": "JAX",
+      "away_team": "PIT"
     }
   },
   "team_statistics": {
@@ -5547,6 +5553,27 @@
         }
       },
       "pace": 111,
+      "source": "nflverse PBP, schedule-score reconciled",
+      "definition": "Eligible run/pass plays with EPA, including sacks; full game, not regulation-normalized."
+    },
+    "2026_14_PIT_JAX": {
+      "teams": {
+        "JAX": {
+          "plays": 62,
+          "rush_attempts": 34,
+          "pass_plays": 28,
+          "rush_yards": 130.0,
+          "net_pass_yards": 175.0
+        },
+        "PIT": {
+          "plays": 53,
+          "rush_attempts": 21,
+          "pass_plays": 32,
+          "rush_yards": 56.0,
+          "net_pass_yards": 214.0
+        }
+      },
+      "pace": 115,
       "source": "nflverse PBP, schedule-score reconciled",
       "definition": "Eligible run/pass plays with EPA, including sacks; full game, not regulation-normalized."
     },
