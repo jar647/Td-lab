@@ -1,0 +1,25 @@
+name: NBA OVER defense score research
+on:
+  pull_request:
+    paths:
+      - nba_matchup_discovery.js
+      - nba_game_first.js
+      - tests/nba_over_defense_score.test.js
+      - scripts/replay_nba_over_defense_scores.cjs
+      - .github/workflows/nba-over-defense-research.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/nba_over_defense_score.test.js
+      - run: node scripts/replay_nba_over_defense_scores.cjs
