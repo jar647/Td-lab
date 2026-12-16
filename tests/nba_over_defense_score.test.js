@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {nflStyleScore,matchupFirstScore}=require('../nba_matchup_discovery');
+const base={production:1.25,opportunity:1.25,minutes:34.2,scenarioSpread:2,paceEstimate:100,restDays:1};
+const old=nflStyleScore({...base,allowance:26.3/30.9,exposure:1.25,trend:1.3});
+assert(old.score>=80,'Legacy scoring can qualify a strong-defense OVER');
+assert.equal(matchupFirstScore({...base,allowance:26.3/30.9,advantage:1.5}),null,'Suppression cannot qualify solely through high usage');
+assert.equal(matchupFirstScore({...base,allowance:1,advantage:1.5}),null,'Neutral defense cannot qualify');
+assert.equal(matchupFirstScore({...base,allowance:1.1,advantage:.49}),null,'Noise-level advantage cannot qualify');
+const weak=matchupFirstScore({...base,allowance:1.2,advantage:1.5});
+assert(weak.score>=80,'Supported exploitable weakness qualifies');
+assert.equal(weak.trendAdjustment,0);
+assert.equal(weak.roleAdjustment,0);
+assert.equal(matchupFirstScore({...base,allowance:1.2,advantage:1.5,trend:5}).score,weak.score,'Trend does not boost proposed matchup rating');
+assert.equal(matchupFirstScore({...base,allowance:1.2,advantage:1.5,opportunity:.79}),null,'Weak opportunity cannot qualify');
+assert.equal(matchupFirstScore({...base,allowance:1.2,advantage:1.5,production:.79}),null,'Weak exploitation ability cannot qualify');
+console.log('Synthetic strong/neutral/weak defense and no trend bonus checks PASS; not a replay of Bam actual adjusted inputs.');
