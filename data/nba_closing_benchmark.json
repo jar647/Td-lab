@@ -1,20 +1,20 @@
 {
   "status": "RESEARCH_ONLY",
-  "generated_at": "2026-12-15T13:24:07.334Z",
+  "generated_at": "2026-12-16T08:08:51.661Z",
   "provider": "ESPN explicit DraftKings closing spread",
   "historical_diagnostic": {
     "eligible": 39,
     "matched": 39,
     "missing": 0,
     "baseline": {
-      "margin_mae": 12.696794871794872,
-      "margin_bias": -2.283307692307693,
-      "rmse": 16.171612120927946
+      "margin_mae": 12.807666666666666,
+      "margin_bias": -2.6743333333333332,
+      "rmse": 16.45075815959985
     },
     "candidate": {
-      "margin_mae": 12.397731888332679,
-      "margin_bias": -2.2507578484513706,
-      "rmse": 15.835765182220337
+      "margin_mae": 12.475710834628083,
+      "margin_bias": -2.6400051821668824,
+      "rmse": 16.10055659564285
     },
     "market": {
       "margin_mae": 12.346153846153847,
@@ -25,26 +25,26 @@
       "closer_than_market": 18,
       "farther_than_market": 21,
       "equal": 0,
-      "mean_absolute_market_gap": 3.6641282051282045,
-      "within_3_points": 0.4358974358974359,
+      "mean_absolute_market_gap": 3.619923076923076,
+      "within_3_points": 0.38461538461538464,
       "over_7_points": 0.05128205128205128
     },
     "candidate_comparison": {
-      "closer_than_market": 21,
-      "farther_than_market": 18,
+      "closer_than_market": 22,
+      "farther_than_market": 17,
       "equal": 0,
-      "mean_absolute_market_gap": 3.4733587466148435,
+      "mean_absolute_market_gap": 3.3277651947519997,
       "within_3_points": 0.5384615384615384,
-      "over_7_points": 0.1282051282051282
+      "over_7_points": 0.07692307692307693
     },
     "baseline_gap3_ats": {
-      "win": 11,
-      "loss": 11,
+      "win": 12,
+      "loss": 12,
       "push": 0,
-      "pass": 17,
+      "pass": 15,
       "hit_rate": 0.5,
-      "priced": 22,
-      "diagnostic_roi": -0.04525587595033953
+      "priced": 24,
+      "diagnostic_roi": -0.043843043520515636
     },
     "candidate_gap3_ats": {
       "win": 9,
@@ -53,7 +53,7 @@
       "pass": 21,
       "hit_rate": 0.5,
       "priced": 18,
-      "diagnostic_roi": -0.046731736354391096
+      "diagnostic_roi": -0.04630797162856686
     }
   },
   "historical_development": {
@@ -61,14 +61,14 @@
     "matched": 41,
     "missing": 0,
     "baseline": {
-      "margin_mae": 10.648024390243902,
-      "margin_bias": 2.9543170731707304,
-      "rmse": 13.174217641416686
+      "margin_mae": 10.568512195121953,
+      "margin_bias": 3.0318780487804875,
+      "rmse": 13.066916290443718
     },
     "candidate": {
-      "margin_mae": 10.340261711441508,
-      "margin_bias": 2.541690163670892,
-      "rmse": 13.049455211576007
+      "margin_mae": 10.247397018237459,
+      "margin_bias": 2.5183506102890214,
+      "rmse": 13.071726704103813
     },
     "market": {
       "margin_mae": 9.841463414634147,
@@ -79,35 +79,35 @@
       "closer_than_market": 17,
       "farther_than_market": 24,
       "equal": 0,
-      "mean_absolute_market_gap": 4.999536585365852,
-      "within_3_points": 0.34146341463414637,
-      "over_7_points": 0.24390243902439024
+      "mean_absolute_market_gap": 4.721780487804878,
+      "within_3_points": 0.3902439024390244,
+      "over_7_points": 0.2926829268292683
     },
     "candidate_comparison": {
       "closer_than_market": 18,
       "farther_than_market": 23,
       "equal": 0,
-      "mean_absolute_market_gap": 4.241467633232247,
+      "mean_absolute_market_gap": 4.458214991152429,
       "within_3_points": 0.36585365853658536,
-      "over_7_points": 0.21951219512195122
+      "over_7_points": 0.24390243902439024
     },
     "baseline_gap3_ats": {
       "win": 14,
-      "loss": 13,
+      "loss": 11,
       "push": 0,
-      "pass": 14,
-      "hit_rate": 0.5185185185185185,
-      "priced": 27,
-      "diagnostic_roi": -0.01647332114236088
+      "pass": 16,
+      "hit_rate": 0.56,
+      "priced": 25,
+      "diagnostic_roi": 0.06220881316625032
     },
     "candidate_gap3_ats": {
-      "win": 13,
-      "loss": 13,
+      "win": 14,
+      "loss": 12,
       "push": 0,
       "pass": 15,
-      "hit_rate": 0.5,
+      "hit_rate": 0.5384615384615384,
       "priced": 26,
-      "diagnostic_roi": -0.05460138497049765
+      "diagnostic_roi": 0.017304969544552525
     }
   },
   "prospective": {
@@ -230,8 +230,8 @@
           "home": 101,
           "away": 125
         },
-        "baseline": 0.044,
-        "candidate": -2.535223950391032,
+        "baseline": -0.81,
+        "candidate": -2.770692685371774,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 2.5,
@@ -250,8 +250,8 @@
           "home": 105,
           "away": 113
         },
-        "baseline": 2.884,
-        "candidate": 3.00410531775998,
+        "baseline": 0.384,
+        "candidate": 0.23262563095718836,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 1.5,
@@ -270,8 +270,8 @@
           "home": 103,
           "away": 97
         },
-        "baseline": -3.962,
-        "candidate": -4.531645353943186,
+        "baseline": -2.083,
+        "candidate": -4.092312185475202,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -3.5,
@@ -290,8 +290,8 @@
           "home": 107,
           "away": 124
         },
-        "baseline": 5.759,
-        "candidate": 3.1310885042910077,
+        "baseline": 6.605,
+        "candidate": 3.450912063824824,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -1.5,
@@ -310,8 +310,8 @@
           "home": 105,
           "away": 100
         },
-        "baseline": 5.818,
-        "candidate": 2.5521684727989618,
+        "baseline": 3.995,
+        "candidate": 1.7333356553826123,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -3.5,
@@ -330,8 +330,8 @@
           "home": 123,
           "away": 117
         },
-        "baseline": 1.711,
-        "candidate": 1.4402662951508458,
+        "baseline": 1.289,
+        "candidate": 1.066884708370742,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 8.5,
@@ -350,8 +350,8 @@
           "home": 119,
           "away": 114
         },
-        "baseline": 6.643,
-        "candidate": 7.263236094100544,
+        "baseline": 7.863,
+        "candidate": 6.033149217309019,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -5.5,
@@ -370,8 +370,8 @@
           "home": 94,
           "away": 104
         },
-        "baseline": 6.054,
-        "candidate": 6.868083385541654,
+        "baseline": 8.578,
+        "candidate": 8.007067543943934,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -6.5,
@@ -390,8 +390,8 @@
           "home": 110,
           "away": 114
         },
-        "baseline": -2.264,
-        "candidate": -1.341135939469116,
+        "baseline": -6.351,
+        "candidate": -4.299465743772522,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -4.5,
@@ -410,8 +410,8 @@
           "home": 104,
           "away": 113
         },
-        "baseline": 1.035,
-        "candidate": 0.7349690731693193,
+        "baseline": 0.938,
+        "candidate": 0.442242031058659,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -4.5,
@@ -430,8 +430,8 @@
           "home": 119,
           "away": 103
         },
-        "baseline": 3.963,
-        "candidate": 1.3571111338517576,
+        "baseline": 1.841,
+        "candidate": 0.8808319253207306,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 8.5,
@@ -450,8 +450,8 @@
           "home": 97,
           "away": 89
         },
-        "baseline": -2.384,
-        "candidate": -1.8362603044438368,
+        "baseline": -2.363,
+        "candidate": -1.4564405393615751,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -3.5,
@@ -470,8 +470,8 @@
           "home": 105,
           "away": 99
         },
-        "baseline": 8.105,
-        "candidate": 5.55711278231171,
+        "baseline": 8.027,
+        "candidate": 5.753774760754563,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -11.5,
@@ -490,8 +490,8 @@
           "home": 120,
           "away": 109
         },
-        "baseline": 5.019,
-        "candidate": 8.008644643937716,
+        "baseline": 4.648,
+        "candidate": 5.783413492490143,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -16.5,
@@ -510,8 +510,8 @@
           "home": 119,
           "away": 127
         },
-        "baseline": 4.935,
-        "candidate": 5.75793561805832,
+        "baseline": 5.277,
+        "candidate": 5.925502968530239,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -5.5,
@@ -530,8 +530,8 @@
           "home": 111,
           "away": 119
         },
-        "baseline": 3.606,
-        "candidate": 3.867697946222064,
+        "baseline": 3.008,
+        "candidate": 3.6736031410120926,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -12.5,
@@ -550,8 +550,8 @@
           "home": 123,
           "away": 129
         },
-        "baseline": -3.114,
-        "candidate": -8.904318968967955,
+        "baseline": -1.397,
+        "candidate": -6.057353900634818,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 8.5,
@@ -570,8 +570,8 @@
           "home": 114,
           "away": 103
         },
-        "baseline": -2.84,
-        "candidate": -3.9262871419602607,
+        "baseline": -4.469,
+        "candidate": -4.3957900544725925,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 4.5,
@@ -590,8 +590,8 @@
           "home": 96,
           "away": 104
         },
-        "baseline": -4.469,
-        "candidate": -2.6574000379804916,
+        "baseline": -5.978,
+        "candidate": -3.1206133501779654,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -1.5,
@@ -610,8 +610,8 @@
           "home": 116,
           "away": 101
         },
-        "baseline": 5.936,
-        "candidate": 8.403155942870091,
+        "baseline": 8.036,
+        "candidate": 9.437521107087889,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -9.5,
@@ -630,8 +630,8 @@
           "home": 122,
           "away": 124
         },
-        "baseline": -9.015,
-        "candidate": -8.2639270845964,
+        "baseline": -8.484,
+        "candidate": -8.550582083951488,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 3.5,
@@ -650,8 +650,8 @@
           "home": 125,
           "away": 121
         },
-        "baseline": 10.527,
-        "candidate": 9.80187441023792,
+        "baseline": 11.31,
+        "candidate": 9.589441506175861,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -10.5,
@@ -670,8 +670,8 @@
           "home": 104,
           "away": 116
         },
-        "baseline": 4.471,
-        "candidate": 5.038669161672141,
+        "baseline": 4.203,
+        "candidate": 4.306912258198668,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 4.5,
@@ -690,8 +690,8 @@
           "home": 118,
           "away": 109
         },
-        "baseline": 3.523,
-        "candidate": 6.249008618844446,
+        "baseline": 4.724,
+        "candidate": 6.128337153611717,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -10.5,
@@ -710,8 +710,8 @@
           "home": 107,
           "away": 98
         },
-        "baseline": -0.132,
-        "candidate": 2.465018988053899,
+        "baseline": 0.93,
+        "candidate": 2.821119697851909,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 1.5,
@@ -730,8 +730,8 @@
           "home": 122,
           "away": 129
         },
-        "baseline": -5.754,
-        "candidate": -7.761887846898302,
+        "baseline": -7.11,
+        "candidate": -7.216682697931656,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 8.5,
@@ -750,8 +750,8 @@
           "home": 103,
           "away": 117
         },
-        "baseline": 1.3,
-        "candidate": 0.7951970866945903,
+        "baseline": 0.668,
+        "candidate": 0.7261685013049826,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 5.5,
@@ -770,8 +770,8 @@
           "home": 88,
           "away": 102
         },
-        "baseline": -1.512,
-        "candidate": 0.7201706198781017,
+        "baseline": -1.675,
+        "candidate": 1.0883789226824403,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -3.5,
@@ -790,8 +790,8 @@
           "home": 121,
           "away": 110
         },
-        "baseline": 7.189,
-        "candidate": 6.1782411856308155,
+        "baseline": 7.119,
+        "candidate": 4.7451185264911055,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -9.5,
@@ -810,8 +810,8 @@
           "home": 136,
           "away": 109
         },
-        "baseline": 1.907,
-        "candidate": 2.3556765309049084,
+        "baseline": 2.852,
+        "candidate": 1.9940416505408711,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -2.5,
@@ -830,8 +830,8 @@
           "home": 112,
           "away": 115
         },
-        "baseline": 6.866,
-        "candidate": 6.271511288650052,
+        "baseline": 7.907,
+        "candidate": 6.117936924012957,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -9.5,
@@ -850,8 +850,8 @@
           "home": 105,
           "away": 118
         },
-        "baseline": -2.51,
-        "candidate": -1.2386327029952788,
+        "baseline": -1.778,
+        "candidate": -0.7332726283538045,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -1.5,
@@ -870,8 +870,8 @@
           "home": 113,
           "away": 117
         },
-        "baseline": -1.1,
-        "candidate": -3.3060722413629775,
+        "baseline": 0.71,
+        "candidate": -2.7597826272910453,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -1.5,
@@ -890,8 +890,8 @@
           "home": 105,
           "away": 104
         },
-        "baseline": 11.748,
-        "candidate": 10.267643632256563,
+        "baseline": 10.692,
+        "candidate": 10.121645909870654,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -5.5,
@@ -910,8 +910,8 @@
           "home": 115,
           "away": 102
         },
-        "baseline": 4.816,
-        "candidate": 7.125056113779867,
+        "baseline": 6.996,
+        "candidate": 7.11926861205991,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -14.5,
@@ -930,8 +930,8 @@
           "home": 138,
           "away": 110
         },
-        "baseline": -3.362,
-        "candidate": -3.9181417075830494,
+        "baseline": -2.226,
+        "candidate": -3.930093109345233,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -3.5,
@@ -950,8 +950,8 @@
           "home": 117,
           "away": 111
         },
-        "baseline": 3.91,
-        "candidate": 1.1120325364895707,
+        "baseline": 4.155,
+        "candidate": 2.089621662039955,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -5.5,
@@ -970,8 +970,8 @@
           "home": 119,
           "away": 120
         },
-        "baseline": 5.269,
-        "candidate": -2.531741565529236,
+        "baseline": 6.715,
+        "candidate": 2.0275830329358575,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 3.5,
@@ -990,8 +990,8 @@
           "home": 91,
           "away": 118
         },
-        "baseline": 5.14,
-        "candidate": 6.245956099662249,
+        "baseline": 4.686,
+        "candidate": 6.099609521008396,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -1.5,
@@ -1010,8 +1010,8 @@
           "home": 97,
           "away": 111
         },
-        "baseline": 1.666,
-        "candidate": -0.20580468493194015,
+        "baseline": 1.55,
+        "candidate": 0.3988953442495813,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 5.5,
@@ -1030,8 +1030,8 @@
           "home": 91,
           "away": 109
         },
-        "baseline": -0.299,
-        "candidate": 0.5961447587405453,
+        "baseline": -0.675,
+        "candidate": 0.840513158912042,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 9.5,
@@ -1050,8 +1050,8 @@
           "home": 93,
           "away": 110
         },
-        "baseline": 3.352,
-        "candidate": -0.0874060712231346,
+        "baseline": 3.181,
+        "candidate": -0.10016990355763788,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -4.5,
@@ -1070,8 +1070,8 @@
           "home": 106,
           "away": 105
         },
-        "baseline": -0.851,
-        "candidate": -2.7668623908753456,
+        "baseline": -1.054,
+        "candidate": -3.1936989152723494,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 5.5,
@@ -1090,8 +1090,8 @@
           "home": 101,
           "away": 106
         },
-        "baseline": 4.574,
-        "candidate": 3.2509657470335185,
+        "baseline": 4.871,
+        "candidate": 2.796699086524024,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -8.5,
@@ -1110,8 +1110,8 @@
           "home": 103,
           "away": 114
         },
-        "baseline": -0.708,
-        "candidate": -0.9302895856960292,
+        "baseline": -1.211,
+        "candidate": -1.9441469650067726,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 4.5,
@@ -1130,8 +1130,8 @@
           "home": 139,
           "away": 89
         },
-        "baseline": 5.148,
-        "candidate": 5.3703433615411775,
+        "baseline": 6.058,
+        "candidate": 4.673222826955256,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -2.5,
@@ -1150,8 +1150,8 @@
           "home": 121,
           "away": 116
         },
-        "baseline": 4.056,
-        "candidate": 6.210545880094585,
+        "baseline": 3.598,
+        "candidate": 4.044419881088299,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 1.5,
@@ -1170,8 +1170,8 @@
           "home": 129,
           "away": 95
         },
-        "baseline": -2.534,
-        "candidate": -4.869804999967297,
+        "baseline": -3.586,
+        "candidate": -5.454227699525507,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -1.5,
@@ -1190,8 +1190,8 @@
           "home": 119,
           "away": 130
         },
-        "baseline": -0.799,
-        "candidate": -1.7138105407385815,
+        "baseline": -0.57,
+        "candidate": -2.556920948152054,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 7.5,
@@ -1210,8 +1210,8 @@
           "home": 104,
           "away": 123
         },
-        "baseline": -0.186,
-        "candidate": 3.177020641571639,
+        "baseline": -0.662,
+        "candidate": 3.8199490663571916,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 3.5,
@@ -1230,8 +1230,8 @@
           "home": 109,
           "away": 106
         },
-        "baseline": -8.202,
-        "candidate": -10.777086618883976,
+        "baseline": -9.131,
+        "candidate": -10.96544248626758,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 10.5,
@@ -1250,8 +1250,8 @@
           "home": 119,
           "away": 120
         },
-        "baseline": 1.585,
-        "candidate": 3.5902111861161408,
+        "baseline": 0.251,
+        "candidate": 2.8957277469790763,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -6.5,
@@ -1270,8 +1270,8 @@
           "home": 142,
           "away": 117
         },
-        "baseline": 0.532,
-        "candidate": -1.9505387236559737,
+        "baseline": -5.829,
+        "candidate": -4.835678151975946,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 1.5,
@@ -1290,8 +1290,8 @@
           "home": 113,
           "away": 127
         },
-        "baseline": -7.248,
-        "candidate": -7.803465580917857,
+        "baseline": -7.404,
+        "candidate": -8.07101797541889,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 9.5,
@@ -1310,8 +1310,8 @@
           "home": 94,
           "away": 84
         },
-        "baseline": -1.046,
-        "candidate": -1.1276209255620957,
+        "baseline": -0.34,
+        "candidate": -0.4934412405771543,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 2.5,
@@ -1330,8 +1330,8 @@
           "home": 136,
           "away": 103
         },
-        "baseline": 7.302,
-        "candidate": 9.380399108629272,
+        "baseline": 6.14,
+        "candidate": 8.543064330794532,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -8.5,
@@ -1350,8 +1350,8 @@
           "home": 90,
           "away": 96
         },
-        "baseline": 3.864,
-        "candidate": 0.18438127192926768,
+        "baseline": 3.515,
+        "candidate": 0.6470534183800514,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 1.5,
@@ -1370,8 +1370,8 @@
           "home": 100,
           "away": 118
         },
-        "baseline": -0.879,
-        "candidate": -0.5259535054009807,
+        "baseline": -0.596,
+        "candidate": -0.5934688970055577,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -1.5,
@@ -1390,8 +1390,8 @@
           "home": 106,
           "away": 116
         },
-        "baseline": 4.412,
-        "candidate": 0.4145627017900724,
+        "baseline": 6.39,
+        "candidate": 2.9366238024884455,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -3.5,
@@ -1410,8 +1410,8 @@
           "home": 104,
           "away": 98
         },
-        "baseline": 6.587,
-        "candidate": 4.970129936470162,
+        "baseline": 5.613,
+        "candidate": 4.812146561628035,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -1.5,
@@ -1430,8 +1430,8 @@
           "home": 119,
           "away": 131
         },
-        "baseline": -3.868,
-        "candidate": -3.3668229913344434,
+        "baseline": -3.707,
+        "candidate": -2.5661514227862057,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 1.5,
@@ -1450,8 +1450,8 @@
           "home": 123,
           "away": 137
         },
-        "baseline": 5.229,
-        "candidate": 3.2301004699511107,
+        "baseline": 2.428,
+        "candidate": 2.899556307155047,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 5.5,
@@ -1470,8 +1470,8 @@
           "home": 114,
           "away": 121
         },
-        "baseline": -1.284,
-        "candidate": 1.084143242087921,
+        "baseline": -0.615,
+        "candidate": 0.2741514512759502,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -1.5,
@@ -1490,8 +1490,8 @@
           "home": 105,
           "away": 115
         },
-        "baseline": -1.46,
-        "candidate": -6.055016738617926,
+        "baseline": -2.689,
+        "candidate": -5.890819470517903,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 7.5,
@@ -1510,8 +1510,8 @@
           "home": 116,
           "away": 110
         },
-        "baseline": 2.438,
-        "candidate": 0.45228285698272264,
+        "baseline": 1.653,
+        "candidate": -0.16859623174891958,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -3.5,
@@ -1530,8 +1530,8 @@
           "home": 122,
           "away": 108
         },
-        "baseline": -1.63,
-        "candidate": -1.2222082927329088,
+        "baseline": -1.85,
+        "candidate": -1.0146988088407671,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 1.5,
@@ -1550,8 +1550,8 @@
           "home": 115,
           "away": 107
         },
-        "baseline": -6.353,
-        "candidate": -3.951956101917563,
+        "baseline": -7.018,
+        "candidate": -3.9724728581574174,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 10.5,
@@ -1570,8 +1570,8 @@
           "home": 111,
           "away": 106
         },
-        "baseline": 9.283,
-        "candidate": 11.608110491806471,
+        "baseline": 9.73,
+        "candidate": 10.549659180194498,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -9.5,
@@ -1590,8 +1590,8 @@
           "home": 110,
           "away": 122
         },
-        "baseline": -1.923,
-        "candidate": 1.540006577782147,
+        "baseline": -2.036,
+        "candidate": -0.39651568814059646,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 5.5,
@@ -1610,8 +1610,8 @@
           "home": 133,
           "away": 101
         },
-        "baseline": 2.97,
-        "candidate": 4.507367272418441,
+        "baseline": 2.416,
+        "candidate": 4.234555345885267,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 2.5,
@@ -1630,8 +1630,8 @@
           "home": 106,
           "away": 108
         },
-        "baseline": 3.878,
-        "candidate": 5.98744979548003,
+        "baseline": 3.61,
+        "candidate": 5.558719470429047,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -8.5,
@@ -1650,8 +1650,8 @@
           "home": 110,
           "away": 99
         },
-        "baseline": 0.886,
-        "candidate": 0.45570228606237106,
+        "baseline": 2.159,
+        "candidate": -0.5913685053196507,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -1.5,
@@ -1670,8 +1670,8 @@
           "home": 134,
           "away": 103
         },
-        "baseline": 2.858,
-        "candidate": 9.912281873080167,
+        "baseline": 3.456,
+        "candidate": 9.408032532096378,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -7.5,
@@ -1690,8 +1690,8 @@
           "home": 135,
           "away": 129
         },
-        "baseline": 10.764,
-        "candidate": 8.53396564932471,
+        "baseline": 9.755,
+        "candidate": 9.878254638852626,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -1.5,
@@ -1710,8 +1710,8 @@
           "home": 119,
           "away": 104
         },
-        "baseline": 2.536,
-        "candidate": 5.350148408272082,
+        "baseline": 2.492,
+        "candidate": 4.904093882609218,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -7.5,
@@ -1730,8 +1730,8 @@
           "home": 120,
           "away": 125
         },
-        "baseline": -4.388,
-        "candidate": -2.4616108820971148,
+        "baseline": -5.217,
+        "candidate": -2.66695491060176,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 8.5,
@@ -1750,8 +1750,8 @@
           "home": 107,
           "away": 113
         },
-        "baseline": 6.35,
-        "candidate": 5.491631379839696,
+        "baseline": 6.369,
+        "candidate": 5.115896659497174,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -1.5,
@@ -1770,8 +1770,8 @@
           "home": 115,
           "away": 119
         },
-        "baseline": -1.072,
-        "candidate": -3.4986897937459602,
+        "baseline": -1.01,
+        "candidate": -3.7898644239522388,
         "quote": {
           "provider": "DraftKings",
           "home_spread": 5.5,
@@ -1790,8 +1790,8 @@
           "home": 124,
           "away": 106
         },
-        "baseline": -1.45,
-        "candidate": -2.378126917150203,
+        "baseline": -1.814,
+        "candidate": -2.212434492036967,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -1.5,
@@ -1810,8 +1810,8 @@
           "home": 111,
           "away": 103
         },
-        "baseline": 5.228,
-        "candidate": 10.005964432650293,
+        "baseline": 5.355,
+        "candidate": 7.526061701163351,
         "quote": {
           "provider": "DraftKings",
           "home_spread": -7.5,
