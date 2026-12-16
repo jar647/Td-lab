@@ -2621,12 +2621,74 @@
       "result": "void",
       "frozen": true,
       "gradedAt": "2026-12-15T08:05:27.758Z"
+    },
+    {
+      "key": "401910126|3136195|assists|under-shadow",
+      "gameId": "401910126",
+      "game": {
+        "id": "401910126",
+        "date": "2026-12-17T01:00Z",
+        "status": "STATUS_SCHEDULED",
+        "season_type": 2,
+        "home": "New Orleans Pelicans",
+        "away": "New York Knicks",
+        "players": []
+      },
+      "startsAt": "2026-12-17T01:00Z",
+      "playerId": "3136195",
+      "player": "Karl-Anthony Towns",
+      "team": "New York Knicks",
+      "opponent": "New Orleans Pelicans",
+      "position": "C",
+      "market": "assists",
+      "side": "under",
+      "score": 80,
+      "line": 5.5,
+      "projection": 3.985,
+      "recordedBaseline": 4.2,
+      "simulatedFrequency": 0.787,
+      "simulatedRuns": 1000,
+      "sourceTimestamps": {
+        "games": "2026-12-16T03:41:31.317299+00:00",
+        "injuries": "2026-12-16T07:58:48.541233+00:00",
+        "rosters": "2026-12-16T03:41:35.777676+00:00"
+      },
+      "sampleDepth": 10,
+      "factors": [
+        {
+          "label": "Opponent suppression by position (shrunk and schedule-adjusted)",
+          "points": 36,
+          "max": 40
+        },
+        {
+          "label": "Supported and stable minutes",
+          "points": 25,
+          "max": 25
+        },
+        {
+          "label": "Simulated projection below recorded player baseline",
+          "points": 4,
+          "max": 20
+        },
+        {
+          "label": "Verified player and opponent samples",
+          "points": 15,
+          "max": 15
+        }
+      ],
+      "studyOnly": true,
+      "priceVerified": false,
+      "probabilityCalibrated": false,
+      "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
+      "capturedAt": "2026-12-16T08:07:42.688Z",
+      "result": "pending",
+      "frozen": true
     }
   ],
   "summary": {
-    "captured": 41,
+    "captured": 42,
     "graded": 38,
-    "pending": 0,
+    "pending": 1,
     "void": 3,
     "probabilitiesCalibrated": false,
     "betReady": false,

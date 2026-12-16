@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "method": "logistic-game-balanced-v1",
-  "generatedAt": "2026-12-16T05:14:49.540Z",
+  "generatedAt": "2026-12-16T08:07:48.592Z",
   "mode": "SHADOW_ONLY",
   "automaticPromotion": false,
   "thresholds": {
@@ -16,14 +16,14 @@
     "bootstrapReplicates": 1000
   },
   "inventory": {
-    "public": 6109,
-    "candidates": 9289,
+    "public": 6421,
+    "candidates": 10749,
     "invalid": 0,
-    "unsupported": 2787,
-    "held": 4373,
+    "unsupported": 3073,
+    "held": 5040,
     "duplicate": 0
   },
-  "usableRows": 8238,
+  "usableRows": 9057,
   "groups": [
     {
       "key": "[\"NFL\",\"public\",\"Game analyst (top 3/default ticket)\",\"nfl-analyst-2f3343b893f3\",\"receptions\",\"at_least\",null]",
@@ -9153,7 +9153,7 @@
     },
     {
       "key": "[\"NBA\",\"public\",\"Game-first recommendations\",\"nba-game-first-c7c0eb749e3f\",\"Rebounds + Assists\",\"over\",null]",
-      "tracked": 12,
+      "tracked": 18,
       "training": {
         "rows": 11,
         "games": 8,
@@ -9192,7 +9192,7 @@
     },
     {
       "key": "[\"NBA\",\"public\",\"Game-first recommendations\",\"nba-game-first-c7c0eb749e3f\",\"Points + Assists\",\"over\",null]",
-      "tracked": 6,
+      "tracked": 9,
       "training": {
         "rows": 6,
         "games": 5,
@@ -9231,7 +9231,7 @@
     },
     {
       "key": "[\"NBA\",\"public\",\"Game-first recommendations\",\"nba-game-first-c7c0eb749e3f\",\"Points + Rebounds\",\"over\",null]",
-      "tracked": 9,
+      "tracked": 12,
       "training": {
         "rows": 7,
         "games": 7,
@@ -9270,7 +9270,7 @@
     },
     {
       "key": "[\"NBA\",\"public\",\"Game-first recommendations\",\"nba-game-first-c7c0eb749e3f\",\"PRA\",\"over\",null]",
-      "tracked": 1,
+      "tracked": 2,
       "training": {
         "rows": 1,
         "games": 1,
@@ -9348,7 +9348,7 @@
     },
     {
       "key": "[\"NBA\",\"public\",\"Competitive NBA Props\",\"nba-competitive-alt-v1-27060ce63bca\",\"Points + Rebounds\",\"over\",null]",
-      "tracked": 11,
+      "tracked": 13,
       "training": {
         "rows": 9,
         "games": 8,
@@ -9387,7 +9387,7 @@
     },
     {
       "key": "[\"NBA\",\"public\",\"Competitive NBA Props\",\"nba-competitive-alt-v1-27060ce63bca\",\"PRA\",\"over\",null]",
-      "tracked": 12,
+      "tracked": 15,
       "training": {
         "rows": 12,
         "games": 10,
@@ -9426,7 +9426,7 @@
     },
     {
       "key": "[\"NBA\",\"public\",\"Competitive NBA Props\",\"nba-competitive-alt-v1-27060ce63bca\",\"Rebounds + Assists\",\"over\",null]",
-      "tracked": 15,
+      "tracked": 20,
       "training": {
         "rows": 12,
         "games": 12,
@@ -9465,7 +9465,7 @@
     },
     {
       "key": "[\"NBA\",\"public\",\"Competitive NBA Props\",\"nba-competitive-alt-v1-27060ce63bca\",\"Points + Assists\",\"over\",null]",
-      "tracked": 11,
+      "tracked": 13,
       "training": {
         "rows": 9,
         "games": 9,
@@ -9582,6 +9582,45 @@
     },
     {
       "key": "[\"NBA\",\"public\",\"Game-first recommendations\",\"nba-game-first-c7c0eb749e3f\",\"PRA\",\"under\",null]",
+      "tracked": 1,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"public\",\"Game-first recommendations\",\"nba-game-first-c7c0eb749e3f\",\"rebounds\",\"under\",null]",
       "tracked": 1,
       "training": {
         "rows": 0,
@@ -14028,7 +14067,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"points\",\"at_least\",1000]",
-      "tracked": 151,
+      "tracked": 188,
       "training": {
         "rows": 141,
         "games": 34,
@@ -14067,7 +14106,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"points\",\"under\",1000]",
-      "tracked": 37,
+      "tracked": 49,
       "training": {
         "rows": 34,
         "games": 21,
@@ -14106,7 +14145,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"rebounds\",\"at_least\",1000]",
-      "tracked": 150,
+      "tracked": 186,
       "training": {
         "rows": 136,
         "games": 33,
@@ -14145,7 +14184,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"rebounds\",\"under\",1000]",
-      "tracked": 39,
+      "tracked": 47,
       "training": {
         "rows": 36,
         "games": 16,
@@ -14184,7 +14223,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"assists\",\"at_least\",1000]",
-      "tracked": 132,
+      "tracked": 170,
       "training": {
         "rows": 120,
         "games": 34,
@@ -14223,7 +14262,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"threes\",\"over\",1000]",
-      "tracked": 223,
+      "tracked": 281,
       "training": {
         "rows": 202,
         "games": 34,
@@ -14262,7 +14301,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"steals\",\"over\",1000]",
-      "tracked": 214,
+      "tracked": 270,
       "training": {
         "rows": 193,
         "games": 34,
@@ -14301,7 +14340,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"blocks\",\"over\",1000]",
-      "tracked": 108,
+      "tracked": 134,
       "training": {
         "rows": 96,
         "games": 31,
@@ -14340,7 +14379,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"stocks\",\"over\",1000]",
-      "tracked": 255,
+      "tracked": 323,
       "training": {
         "rows": 232,
         "games": 34,
@@ -14379,7 +14418,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"points_rebounds\",\"at_least\",1000]",
-      "tracked": 167,
+      "tracked": 211,
       "training": {
         "rows": 155,
         "games": 34,
@@ -14418,7 +14457,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"points_rebounds\",\"under\",1000]",
-      "tracked": 31,
+      "tracked": 44,
       "training": {
         "rows": 28,
         "games": 19,
@@ -14457,7 +14496,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"points_assists\",\"at_least\",1000]",
-      "tracked": 156,
+      "tracked": 198,
       "training": {
         "rows": 146,
         "games": 34,
@@ -14496,7 +14535,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"points_assists\",\"under\",1000]",
-      "tracked": 36,
+      "tracked": 51,
       "training": {
         "rows": 32,
         "games": 19,
@@ -14535,7 +14574,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"rebounds_assists\",\"at_least\",1000]",
-      "tracked": 163,
+      "tracked": 208,
       "training": {
         "rows": 151,
         "games": 34,
@@ -14574,7 +14613,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"rebounds_assists\",\"under\",1000]",
-      "tracked": 32,
+      "tracked": 41,
       "training": {
         "rows": 30,
         "games": 16,
@@ -14613,7 +14652,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"pra\",\"at_least\",1000]",
-      "tracked": 166,
+      "tracked": 210,
       "training": {
         "rows": 154,
         "games": 34,
@@ -14652,7 +14691,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"pra\",\"under\",1000]",
-      "tracked": 25,
+      "tracked": 37,
       "training": {
         "rows": 24,
         "games": 14,
@@ -14691,7 +14730,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"rebounds\",\"over\",1000]",
-      "tracked": 16,
+      "tracked": 19,
       "training": {
         "rows": 15,
         "games": 13,
@@ -14730,7 +14769,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"assists\",\"under\",1000]",
-      "tracked": 30,
+      "tracked": 43,
       "training": {
         "rows": 26,
         "games": 15,
@@ -14769,7 +14808,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"steals\",\"under\",1000]",
-      "tracked": 53,
+      "tracked": 61,
       "training": {
         "rows": 51,
         "games": 21,
@@ -14808,7 +14847,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"blocks\",\"under\",1000]",
-      "tracked": 52,
+      "tracked": 58,
       "training": {
         "rows": 48,
         "games": 26,
@@ -14847,7 +14886,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"stocks\",\"under\",1000]",
-      "tracked": 43,
+      "tracked": 47,
       "training": {
         "rows": 40,
         "games": 24,
@@ -14886,7 +14925,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"points_rebounds\",\"over\",1000]",
-      "tracked": 100,
+      "tracked": 126,
       "training": {
         "rows": 87,
         "games": 33,
@@ -14925,7 +14964,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"points_assists\",\"over\",1000]",
-      "tracked": 20,
+      "tracked": 27,
       "training": {
         "rows": 18,
         "games": 12,
@@ -14964,7 +15003,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"rebounds_assists\",\"over\",1000]",
-      "tracked": 31,
+      "tracked": 43,
       "training": {
         "rows": 27,
         "games": 18,
@@ -15003,7 +15042,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"assists\",\"over\",1000]",
-      "tracked": 48,
+      "tracked": 55,
       "training": {
         "rows": 39,
         "games": 22,
@@ -15042,7 +15081,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"rebounds_assists\",\"over\",1000]",
-      "tracked": 98,
+      "tracked": 120,
       "training": {
         "rows": 85,
         "games": 31,
@@ -15081,7 +15120,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"rebounds\",\"over\",1000]",
-      "tracked": 60,
+      "tracked": 79,
       "training": {
         "rows": 53,
         "games": 30,
@@ -15120,7 +15159,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"points\",\"over\",1000]",
-      "tracked": 76,
+      "tracked": 100,
       "training": {
         "rows": 68,
         "games": 29,
@@ -15159,7 +15198,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"threes\",\"under\",1000]",
-      "tracked": 31,
+      "tracked": 44,
       "training": {
         "rows": 28,
         "games": 18,
@@ -15198,7 +15237,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"points_assists\",\"over\",1000]",
-      "tracked": 97,
+      "tracked": 122,
       "training": {
         "rows": 85,
         "games": 31,
@@ -15237,7 +15276,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-c7c0eb749e3f\",\"pra\",\"over\",1000]",
-      "tracked": 80,
+      "tracked": 100,
       "training": {
         "rows": 69,
         "games": 30,
@@ -15276,7 +15315,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"points\",\"over\",1000]",
-      "tracked": 54,
+      "tracked": 62,
       "training": {
         "rows": 47,
         "games": 26,
@@ -15315,7 +15354,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"points_rebounds\",\"over\",1000]",
-      "tracked": 26,
+      "tracked": 32,
       "training": {
         "rows": 20,
         "games": 13,
@@ -15354,7 +15393,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"assists\",\"over\",1000]",
-      "tracked": 20,
+      "tracked": 22,
       "training": {
         "rows": 20,
         "games": 16,
@@ -15393,7 +15432,7 @@
     },
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"pra\",\"over\",1000]",
-      "tracked": 16,
+      "tracked": 20,
       "training": {
         "rows": 16,
         "games": 11,
@@ -15511,6 +15550,45 @@
     {
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"pra\",\"under\",1000]",
       "tracked": 2,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-c7c0eb749e3f\",\"rebounds\",\"under\",1000]",
+      "tracked": 1,
       "training": {
         "rows": 0,
         "games": 0,
