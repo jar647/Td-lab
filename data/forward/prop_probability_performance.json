@@ -2,8 +2,8 @@
   "status": "RESEARCH_ONLY_NOT_BET_READY",
   "bet_ready": false,
   "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
-  "graded": 22003,
-  "current_model_graded": 7439,
+  "graded": 22202,
+  "current_model_graded": 7545,
   "game_first_model_version": "game-first-volume-v4-depth-chart-qb",
   "game_first_graded": 1977,
   "game_first_distinct_weeks": 2,
@@ -369,13 +369,13 @@
   "eligible_for_research_review": false,
   "markets": {
     "PASS": {
-      "n": 484,
-      "model_brier": 0.186549,
-      "baseline_brier": 0.190607,
+      "n": 488,
+      "model_brier": 0.186944,
+      "baseline_brier": 0.19077,
       "beats_baseline": true,
       "distinct_weeks": 6,
-      "model_log_loss": 0.556412,
-      "baseline_log_loss": 0.566521,
+      "model_log_loss": 0.55725,
+      "baseline_log_loss": 0.566813,
       "calibration_bins": [
         {
           "range": "0-10%",
@@ -397,15 +397,15 @@
         },
         {
           "range": "30-40%",
-          "n": 63,
-          "predicted": 0.355,
-          "observed": 0.381
+          "n": 64,
+          "predicted": 0.3553,
+          "observed": 0.375
         },
         {
           "range": "40-50%",
-          "n": 41,
-          "predicted": 0.4371,
-          "observed": 0.3415
+          "n": 42,
+          "predicted": 0.4378,
+          "observed": 0.3333
         },
         {
           "range": "50-60%",
@@ -421,15 +421,15 @@
         },
         {
           "range": "70-80%",
-          "n": 67,
-          "predicted": 0.7458,
-          "observed": 0.8209
+          "n": 68,
+          "predicted": 0.7459,
+          "observed": 0.8088
         },
         {
           "range": "80-90%",
-          "n": 56,
-          "predicted": 0.8412,
-          "observed": 0.8214
+          "n": 57,
+          "predicted": 0.8415,
+          "observed": 0.8246
         },
         {
           "range": "90-100%",
@@ -438,134 +438,134 @@
           "observed": 0.8636
         }
       ],
-      "expected_calibration_error": 0.044091,
-      "distinct_player_games": 121,
-      "distinct_game_market_players": 121
+      "expected_calibration_error": 0.042083,
+      "distinct_player_games": 122,
+      "distinct_game_market_players": 122
     },
     "RUSH": {
-      "n": 920,
-      "model_brier": 0.159577,
-      "baseline_brier": 0.162841,
+      "n": 932,
+      "model_brier": 0.159282,
+      "baseline_brier": 0.162627,
       "beats_baseline": true,
       "distinct_weeks": 6,
-      "model_log_loss": 0.491024,
-      "baseline_log_loss": 0.49558,
+      "model_log_loss": 0.490078,
+      "baseline_log_loss": 0.494952,
       "calibration_bins": [
         {
           "range": "0-10%",
-          "n": 86,
-          "predicted": 0.0849,
-          "observed": 0.0581
+          "n": 88,
+          "predicted": 0.0851,
+          "observed": 0.0568
         },
         {
           "range": "10-20%",
-          "n": 257,
-          "predicted": 0.13,
-          "observed": 0.1362
+          "n": 259,
+          "predicted": 0.1302,
+          "observed": 0.1351
         },
         {
           "range": "20-30%",
-          "n": 111,
+          "n": 112,
           "predicted": 0.2403,
-          "observed": 0.2523
+          "observed": 0.25
         },
         {
           "range": "30-40%",
-          "n": 65,
-          "predicted": 0.3402,
-          "observed": 0.3385
+          "n": 66,
+          "predicted": 0.3398,
+          "observed": 0.3485
         },
         {
           "range": "40-50%",
-          "n": 62,
-          "predicted": 0.446,
-          "observed": 0.4194
+          "n": 63,
+          "predicted": 0.4458,
+          "observed": 0.4127
         },
         {
           "range": "50-60%",
-          "n": 59,
+          "n": 60,
           "predicted": 0.5469,
-          "observed": 0.5593
+          "observed": 0.55
         },
         {
           "range": "60-70%",
-          "n": 71,
-          "predicted": 0.6475,
-          "observed": 0.6197
+          "n": 72,
+          "predicted": 0.6479,
+          "observed": 0.6111
         },
         {
           "range": "70-80%",
-          "n": 66,
-          "predicted": 0.7502,
-          "observed": 0.7424
+          "n": 67,
+          "predicted": 0.7499,
+          "observed": 0.7463
         },
         {
           "range": "80-90%",
-          "n": 85,
-          "predicted": 0.8557,
-          "observed": 0.8588
+          "n": 86,
+          "predicted": 0.8558,
+          "observed": 0.8605
         },
         {
           "range": "90-100%",
-          "n": 58,
-          "predicted": 0.9124,
-          "observed": 0.8621
+          "n": 59,
+          "predicted": 0.9125,
+          "observed": 0.8644
         }
       ],
-      "expected_calibration_error": 0.014557,
-      "distinct_player_games": 230,
-      "distinct_game_market_players": 230
+      "expected_calibration_error": 0.014836,
+      "distinct_player_games": 233,
+      "distinct_game_market_players": 233
     },
     "REC": {
-      "n": 2600,
-      "model_brier": 0.142486,
-      "baseline_brier": 0.145003,
+      "n": 2640,
+      "model_brier": 0.142437,
+      "baseline_brier": 0.145005,
       "beats_baseline": true,
       "distinct_weeks": 6,
-      "model_log_loss": 0.4456,
-      "baseline_log_loss": 0.451926,
+      "model_log_loss": 0.445382,
+      "baseline_log_loss": 0.451955,
       "calibration_bins": [
         {
           "range": "0-10%",
-          "n": 410,
-          "predicted": 0.0843,
-          "observed": 0.0439
+          "n": 420,
+          "predicted": 0.0841,
+          "observed": 0.0429
         },
         {
           "range": "10-20%",
-          "n": 792,
-          "predicted": 0.1317,
-          "observed": 0.0896
+          "n": 805,
+          "predicted": 0.1318,
+          "observed": 0.0919
         },
         {
           "range": "20-30%",
-          "n": 301,
-          "predicted": 0.2456,
-          "observed": 0.2425
+          "n": 306,
+          "predicted": 0.2454,
+          "observed": 0.2386
         },
         {
           "range": "30-40%",
-          "n": 242,
-          "predicted": 0.3449,
-          "observed": 0.3017
+          "n": 243,
+          "predicted": 0.3451,
+          "observed": 0.3004
         },
         {
           "range": "40-50%",
-          "n": 175,
-          "predicted": 0.4418,
-          "observed": 0.4171
+          "n": 179,
+          "predicted": 0.4417,
+          "observed": 0.4246
         },
         {
           "range": "50-60%",
-          "n": 185,
-          "predicted": 0.5407,
-          "observed": 0.5135
+          "n": 188,
+          "predicted": 0.541,
+          "observed": 0.516
         },
         {
           "range": "60-70%",
-          "n": 162,
-          "predicted": 0.6444,
-          "observed": 0.6605
+          "n": 165,
+          "predicted": 0.6446,
+          "observed": 0.6545
         },
         {
           "range": "70-80%",
@@ -581,88 +581,88 @@
         },
         {
           "range": "90-100%",
-          "n": 51,
+          "n": 52,
           "predicted": 0.9134,
-          "observed": 0.902
+          "observed": 0.9038
         }
       ],
-      "expected_calibration_error": 0.032845,
-      "distinct_player_games": 650,
-      "distinct_game_market_players": 650
+      "expected_calibration_error": 0.03179,
+      "distinct_player_games": 660,
+      "distinct_game_market_players": 660
     },
     "CATCH": {
-      "n": 3435,
-      "model_brier": 0.178081,
-      "baseline_brier": 0.180709,
+      "n": 3485,
+      "model_brier": 0.17805,
+      "baseline_brier": 0.180766,
       "beats_baseline": true,
       "distinct_weeks": 6,
-      "model_log_loss": 0.53526,
-      "baseline_log_loss": 0.54195,
+      "model_log_loss": 0.535267,
+      "baseline_log_loss": 0.542153,
       "calibration_bins": [
         {
           "range": "0-10%",
-          "n": 174,
-          "predicted": 0.0828,
-          "observed": 0.092
+          "n": 178,
+          "predicted": 0.0826,
+          "observed": 0.0899
         },
         {
           "range": "10-20%",
-          "n": 652,
+          "n": 668,
           "predicted": 0.1418,
-          "observed": 0.1135
+          "observed": 0.1138
         },
         {
           "range": "20-30%",
-          "n": 427,
-          "predicted": 0.2385,
-          "observed": 0.2365
+          "n": 431,
+          "predicted": 0.2386,
+          "observed": 0.2367
         },
         {
           "range": "30-40%",
-          "n": 305,
-          "predicted": 0.3461,
-          "observed": 0.318
+          "n": 312,
+          "predicted": 0.3457,
+          "observed": 0.3205
         },
         {
           "range": "40-50%",
-          "n": 232,
+          "n": 234,
           "predicted": 0.4353,
-          "observed": 0.431
+          "observed": 0.4274
         },
         {
           "range": "50-60%",
-          "n": 340,
-          "predicted": 0.5386,
-          "observed": 0.5235
+          "n": 347,
+          "predicted": 0.5389,
+          "observed": 0.5303
         },
         {
           "range": "60-70%",
-          "n": 339,
+          "n": 343,
           "predicted": 0.6458,
-          "observed": 0.6283
+          "observed": 0.6239
         },
         {
           "range": "70-80%",
-          "n": 387,
-          "predicted": 0.745,
-          "observed": 0.6977
+          "n": 390,
+          "predicted": 0.7452,
+          "observed": 0.7
         },
         {
           "range": "80-90%",
-          "n": 392,
-          "predicted": 0.8412,
-          "observed": 0.7934
+          "n": 394,
+          "predicted": 0.8413,
+          "observed": 0.7944
         },
         {
           "range": "90-100%",
-          "n": 187,
+          "n": 188,
           "predicted": 0.9126,
-          "observed": 0.8824
+          "observed": 0.8777
         }
       ],
-      "expected_calibration_error": 0.024499,
-      "distinct_player_games": 687,
-      "distinct_game_market_players": 687
+      "expected_calibration_error": 0.024012,
+      "distinct_player_games": 697,
+      "distinct_game_market_players": 697
     }
   },
   "version_reports": {
@@ -1883,19 +1883,19 @@
       }
     },
     "game-first-volume-v5-counts-catch": {
-      "graded": 4263,
+      "graded": 4356,
       "distinct_weeks": 4,
-      "distinct_player_games": 607,
-      "distinct_games": 56,
+      "distinct_player_games": 620,
+      "distinct_games": 57,
       "markets": {
         "PASS": {
-          "n": 308,
-          "model_brier": 0.201925,
-          "baseline_brier": 0.190783,
+          "n": 312,
+          "model_brier": 0.201964,
+          "baseline_brier": 0.191347,
           "beats_baseline": false,
           "distinct_weeks": 4,
-          "model_log_loss": 0.612783,
-          "baseline_log_loss": 0.567833,
+          "model_log_loss": 0.612316,
+          "baseline_log_loss": 0.568998,
           "calibration_bins": [
             {
               "range": "0-10%",
@@ -1911,9 +1911,9 @@
             },
             {
               "range": "20-30%",
-              "n": 32,
-              "predicted": 0.2592,
-              "observed": 0.3438
+              "n": 33,
+              "predicted": 0.2587,
+              "observed": 0.3333
             },
             {
               "range": "30-40%",
@@ -1923,9 +1923,9 @@
             },
             {
               "range": "40-50%",
-              "n": 23,
-              "predicted": 0.4492,
-              "observed": 0.4783
+              "n": 24,
+              "predicted": 0.45,
+              "observed": 0.4583
             },
             {
               "range": "50-60%",
@@ -1941,9 +1941,9 @@
             },
             {
               "range": "70-80%",
-              "n": 32,
-              "predicted": 0.7554,
-              "observed": 0.7188
+              "n": 33,
+              "predicted": 0.7547,
+              "observed": 0.697
             },
             {
               "range": "80-90%",
@@ -1953,29 +1953,29 @@
             },
             {
               "range": "90-100%",
-              "n": 35,
-              "predicted": 0.9411,
-              "observed": 0.8571
+              "n": 36,
+              "predicted": 0.9407,
+              "observed": 0.8611
             }
           ],
-          "expected_calibration_error": 0.083193,
-          "distinct_player_games": 77,
-          "distinct_game_market_players": 77
+          "expected_calibration_error": 0.081952,
+          "distinct_player_games": 78,
+          "distinct_game_market_players": 78
         },
         "RUSH": {
-          "n": 460,
-          "model_brier": 0.159981,
-          "baseline_brier": 0.160274,
+          "n": 469,
+          "model_brier": 0.159094,
+          "baseline_brier": 0.159279,
           "beats_baseline": true,
           "distinct_weeks": 4,
-          "model_log_loss": 0.530204,
-          "baseline_log_loss": 0.492821,
+          "model_log_loss": 0.526193,
+          "baseline_log_loss": 0.49017,
           "calibration_bins": [
             {
               "range": "0-10%",
-              "n": 138,
-              "predicted": 0.0259,
-              "observed": 0.1087
+              "n": 142,
+              "predicted": 0.0265,
+              "observed": 0.1056
             },
             {
               "range": "10-20%",
@@ -2003,15 +2003,15 @@
             },
             {
               "range": "50-60%",
-              "n": 16,
-              "predicted": 0.5475,
+              "n": 18,
+              "predicted": 0.5485,
               "observed": 0.5
             },
             {
               "range": "60-70%",
-              "n": 30,
-              "predicted": 0.6473,
-              "observed": 0.5667
+              "n": 31,
+              "predicted": 0.6483,
+              "observed": 0.5484
             },
             {
               "range": "70-80%",
@@ -2027,47 +2027,47 @@
             },
             {
               "range": "90-100%",
-              "n": 102,
+              "n": 104,
               "predicted": 0.9646,
-              "observed": 0.9118
+              "observed": 0.9135
             }
           ],
-          "expected_calibration_error": 0.085151,
-          "distinct_player_games": 156,
-          "distinct_game_market_players": 156
+          "expected_calibration_error": 0.084636,
+          "distinct_player_games": 159,
+          "distinct_game_market_players": 159
         },
         "REC": {
-          "n": 1245,
-          "model_brier": 0.1543,
-          "baseline_brier": 0.153054,
+          "n": 1275,
+          "model_brier": 0.154105,
+          "baseline_brier": 0.152639,
           "beats_baseline": false,
           "distinct_weeks": 4,
-          "model_log_loss": 0.473066,
-          "baseline_log_loss": 0.470011,
+          "model_log_loss": 0.472371,
+          "baseline_log_loss": 0.468865,
           "calibration_bins": [
             {
               "range": "0-10%",
-              "n": 462,
+              "n": 478,
               "predicted": 0.028,
-              "observed": 0.0671
+              "observed": 0.0669
             },
             {
               "range": "10-20%",
-              "n": 149,
-              "predicted": 0.1453,
-              "observed": 0.2215
+              "n": 151,
+              "predicted": 0.1451,
+              "observed": 0.2252
             },
             {
               "range": "20-30%",
-              "n": 108,
-              "predicted": 0.2481,
-              "observed": 0.3333
+              "n": 112,
+              "predicted": 0.2486,
+              "observed": 0.3304
             },
             {
               "range": "30-40%",
-              "n": 116,
-              "predicted": 0.3468,
-              "observed": 0.5086
+              "n": 121,
+              "predicted": 0.3477,
+              "observed": 0.5124
             },
             {
               "range": "40-50%",
@@ -2077,9 +2077,9 @@
             },
             {
               "range": "50-60%",
-              "n": 90,
-              "predicted": 0.5494,
-              "observed": 0.6
+              "n": 92,
+              "predicted": 0.5493,
+              "observed": 0.5978
             },
             {
               "range": "60-70%",
@@ -2089,9 +2089,9 @@
             },
             {
               "range": "70-80%",
-              "n": 76,
-              "predicted": 0.7471,
-              "observed": 0.8421
+              "n": 77,
+              "predicted": 0.7472,
+              "observed": 0.8442
             },
             {
               "range": "80-90%",
@@ -2106,72 +2106,72 @@
               "observed": 0.8378
             }
           ],
-          "expected_calibration_error": 0.066105,
-          "distinct_player_games": 422,
-          "distinct_game_market_players": 422
+          "expected_calibration_error": 0.066539,
+          "distinct_player_games": 432,
+          "distinct_game_market_players": 432
         },
         "CATCH": {
-          "n": 2250,
-          "model_brier": 0.18237,
-          "baseline_brier": 0.181689,
+          "n": 2300,
+          "model_brier": 0.181867,
+          "baseline_brier": 0.181562,
           "beats_baseline": false,
           "distinct_weeks": 4,
-          "model_log_loss": 0.549818,
-          "baseline_log_loss": 0.544261,
+          "model_log_loss": 0.548442,
+          "baseline_log_loss": 0.544075,
           "calibration_bins": [
             {
               "range": "0-10%",
-              "n": 466,
-              "predicted": 0.0425,
-              "observed": 0.1052
+              "n": 483,
+              "predicted": 0.0426,
+              "observed": 0.1035
             },
             {
               "range": "10-20%",
-              "n": 316,
-              "predicted": 0.1461,
-              "observed": 0.2247
+              "n": 321,
+              "predicted": 0.1459,
+              "observed": 0.2243
             },
             {
               "range": "20-30%",
-              "n": 246,
-              "predicted": 0.2524,
-              "observed": 0.3537
+              "n": 255,
+              "predicted": 0.2521,
+              "observed": 0.3529
             },
             {
               "range": "30-40%",
-              "n": 195,
-              "predicted": 0.3525,
-              "observed": 0.4462
+              "n": 197,
+              "predicted": 0.3523,
+              "observed": 0.4467
             },
             {
               "range": "40-50%",
-              "n": 194,
-              "predicted": 0.4489,
-              "observed": 0.5052
+              "n": 199,
+              "predicted": 0.4491,
+              "observed": 0.5025
             },
             {
               "range": "50-60%",
-              "n": 167,
-              "predicted": 0.5478,
-              "observed": 0.6407
+              "n": 172,
+              "predicted": 0.5473,
+              "observed": 0.6453
             },
             {
               "range": "60-70%",
-              "n": 191,
-              "predicted": 0.6499,
-              "observed": 0.6911
+              "n": 193,
+              "predicted": 0.6502,
+              "observed": 0.6943
             },
             {
               "range": "70-80%",
-              "n": 177,
-              "predicted": 0.7474,
-              "observed": 0.7401
+              "n": 181,
+              "predicted": 0.7475,
+              "observed": 0.7403
             },
             {
               "range": "80-90%",
-              "n": 174,
-              "predicted": 0.8509,
-              "observed": 0.8276
+              "n": 175,
+              "predicted": 0.8511,
+              "observed": 0.8286
             },
             {
               "range": "90-100%",
@@ -2180,9 +2180,9 @@
               "observed": 0.9032
             }
           ],
-          "expected_calibration_error": 0.063231,
-          "distinct_player_games": 450,
-          "distinct_game_market_players": 450
+          "expected_calibration_error": 0.063298,
+          "distinct_player_games": 460,
+          "distinct_game_market_players": 460
         }
       }
     },
@@ -2443,19 +2443,19 @@
       }
     },
     "opportunity-2024-trained-eligible-fullseason-v2": {
-      "graded": 7439,
+      "graded": 7545,
       "distinct_weeks": 6,
-      "distinct_player_games": 924,
-      "distinct_games": 86,
+      "distinct_player_games": 937,
+      "distinct_games": 87,
       "markets": {
         "PASS": {
-          "n": 484,
-          "model_brier": 0.186549,
-          "baseline_brier": 0.190607,
+          "n": 488,
+          "model_brier": 0.186944,
+          "baseline_brier": 0.19077,
           "beats_baseline": true,
           "distinct_weeks": 6,
-          "model_log_loss": 0.556412,
-          "baseline_log_loss": 0.566521,
+          "model_log_loss": 0.55725,
+          "baseline_log_loss": 0.566813,
           "calibration_bins": [
             {
               "range": "0-10%",
@@ -2477,15 +2477,15 @@
             },
             {
               "range": "30-40%",
-              "n": 63,
-              "predicted": 0.355,
-              "observed": 0.381
+              "n": 64,
+              "predicted": 0.3553,
+              "observed": 0.375
             },
             {
               "range": "40-50%",
-              "n": 41,
-              "predicted": 0.4371,
-              "observed": 0.3415
+              "n": 42,
+              "predicted": 0.4378,
+              "observed": 0.3333
             },
             {
               "range": "50-60%",
@@ -2501,15 +2501,15 @@
             },
             {
               "range": "70-80%",
-              "n": 67,
-              "predicted": 0.7458,
-              "observed": 0.8209
+              "n": 68,
+              "predicted": 0.7459,
+              "observed": 0.8088
             },
             {
               "range": "80-90%",
-              "n": 56,
-              "predicted": 0.8412,
-              "observed": 0.8214
+              "n": 57,
+              "predicted": 0.8415,
+              "observed": 0.8246
             },
             {
               "range": "90-100%",
@@ -2518,134 +2518,134 @@
               "observed": 0.8636
             }
           ],
-          "expected_calibration_error": 0.044091,
-          "distinct_player_games": 121,
-          "distinct_game_market_players": 121
+          "expected_calibration_error": 0.042083,
+          "distinct_player_games": 122,
+          "distinct_game_market_players": 122
         },
         "RUSH": {
-          "n": 920,
-          "model_brier": 0.159577,
-          "baseline_brier": 0.162841,
+          "n": 932,
+          "model_brier": 0.159282,
+          "baseline_brier": 0.162627,
           "beats_baseline": true,
           "distinct_weeks": 6,
-          "model_log_loss": 0.491024,
-          "baseline_log_loss": 0.49558,
+          "model_log_loss": 0.490078,
+          "baseline_log_loss": 0.494952,
           "calibration_bins": [
             {
               "range": "0-10%",
-              "n": 86,
-              "predicted": 0.0849,
-              "observed": 0.0581
+              "n": 88,
+              "predicted": 0.0851,
+              "observed": 0.0568
             },
             {
               "range": "10-20%",
-              "n": 257,
-              "predicted": 0.13,
-              "observed": 0.1362
+              "n": 259,
+              "predicted": 0.1302,
+              "observed": 0.1351
             },
             {
               "range": "20-30%",
-              "n": 111,
+              "n": 112,
               "predicted": 0.2403,
-              "observed": 0.2523
+              "observed": 0.25
             },
             {
               "range": "30-40%",
-              "n": 65,
-              "predicted": 0.3402,
-              "observed": 0.3385
+              "n": 66,
+              "predicted": 0.3398,
+              "observed": 0.3485
             },
             {
               "range": "40-50%",
-              "n": 62,
-              "predicted": 0.446,
-              "observed": 0.4194
+              "n": 63,
+              "predicted": 0.4458,
+              "observed": 0.4127
             },
             {
               "range": "50-60%",
-              "n": 59,
+              "n": 60,
               "predicted": 0.5469,
-              "observed": 0.5593
+              "observed": 0.55
             },
             {
               "range": "60-70%",
-              "n": 71,
-              "predicted": 0.6475,
-              "observed": 0.6197
+              "n": 72,
+              "predicted": 0.6479,
+              "observed": 0.6111
             },
             {
               "range": "70-80%",
-              "n": 66,
-              "predicted": 0.7502,
-              "observed": 0.7424
+              "n": 67,
+              "predicted": 0.7499,
+              "observed": 0.7463
             },
             {
               "range": "80-90%",
-              "n": 85,
-              "predicted": 0.8557,
-              "observed": 0.8588
+              "n": 86,
+              "predicted": 0.8558,
+              "observed": 0.8605
             },
             {
               "range": "90-100%",
-              "n": 58,
-              "predicted": 0.9124,
-              "observed": 0.8621
+              "n": 59,
+              "predicted": 0.9125,
+              "observed": 0.8644
             }
           ],
-          "expected_calibration_error": 0.014557,
-          "distinct_player_games": 230,
-          "distinct_game_market_players": 230
+          "expected_calibration_error": 0.014836,
+          "distinct_player_games": 233,
+          "distinct_game_market_players": 233
         },
         "REC": {
-          "n": 2600,
-          "model_brier": 0.142486,
-          "baseline_brier": 0.145003,
+          "n": 2640,
+          "model_brier": 0.142437,
+          "baseline_brier": 0.145005,
           "beats_baseline": true,
           "distinct_weeks": 6,
-          "model_log_loss": 0.4456,
-          "baseline_log_loss": 0.451926,
+          "model_log_loss": 0.445382,
+          "baseline_log_loss": 0.451955,
           "calibration_bins": [
             {
               "range": "0-10%",
-              "n": 410,
-              "predicted": 0.0843,
-              "observed": 0.0439
+              "n": 420,
+              "predicted": 0.0841,
+              "observed": 0.0429
             },
             {
               "range": "10-20%",
-              "n": 792,
-              "predicted": 0.1317,
-              "observed": 0.0896
+              "n": 805,
+              "predicted": 0.1318,
+              "observed": 0.0919
             },
             {
               "range": "20-30%",
-              "n": 301,
-              "predicted": 0.2456,
-              "observed": 0.2425
+              "n": 306,
+              "predicted": 0.2454,
+              "observed": 0.2386
             },
             {
               "range": "30-40%",
-              "n": 242,
-              "predicted": 0.3449,
-              "observed": 0.3017
+              "n": 243,
+              "predicted": 0.3451,
+              "observed": 0.3004
             },
             {
               "range": "40-50%",
-              "n": 175,
-              "predicted": 0.4418,
-              "observed": 0.4171
+              "n": 179,
+              "predicted": 0.4417,
+              "observed": 0.4246
             },
             {
               "range": "50-60%",
-              "n": 185,
-              "predicted": 0.5407,
-              "observed": 0.5135
+              "n": 188,
+              "predicted": 0.541,
+              "observed": 0.516
             },
             {
               "range": "60-70%",
-              "n": 162,
-              "predicted": 0.6444,
-              "observed": 0.6605
+              "n": 165,
+              "predicted": 0.6446,
+              "observed": 0.6545
             },
             {
               "range": "70-80%",
@@ -2661,95 +2661,94 @@
             },
             {
               "range": "90-100%",
-              "n": 51,
+              "n": 52,
               "predicted": 0.9134,
-              "observed": 0.902
+              "observed": 0.9038
             }
           ],
-          "expected_calibration_error": 0.032845,
-          "distinct_player_games": 650,
-          "distinct_game_market_players": 650
+          "expected_calibration_error": 0.03179,
+          "distinct_player_games": 660,
+          "distinct_game_market_players": 660
         },
         "CATCH": {
-          "n": 3435,
-          "model_brier": 0.178081,
-          "baseline_brier": 0.180709,
+          "n": 3485,
+          "model_brier": 0.17805,
+          "baseline_brier": 0.180766,
           "beats_baseline": true,
           "distinct_weeks": 6,
-          "model_log_loss": 0.53526,
-          "baseline_log_loss": 0.54195,
+          "model_log_loss": 0.535267,
+          "baseline_log_loss": 0.542153,
           "calibration_bins": [
             {
               "range": "0-10%",
-              "n": 174,
-              "predicted": 0.0828,
-              "observed": 0.092
+              "n": 178,
+              "predicted": 0.0826,
+              "observed": 0.0899
             },
             {
               "range": "10-20%",
-              "n": 652,
+              "n": 668,
               "predicted": 0.1418,
-              "observed": 0.1135
+              "observed": 0.1138
             },
             {
               "range": "20-30%",
-              "n": 427,
-              "predicted": 0.2385,
-              "observed": 0.2365
+              "n": 431,
+              "predicted": 0.2386,
+              "observed": 0.2367
             },
             {
               "range": "30-40%",
-              "n": 305,
-              "predicted": 0.3461,
-              "observed": 0.318
+              "n": 312,
+              "predicted": 0.3457,
+              "observed": 0.3205
             },
             {
               "range": "40-50%",
-              "n": 232,
+              "n": 234,
               "predicted": 0.4353,
-              "observed": 0.431
+              "observed": 0.4274
             },
             {
               "range": "50-60%",
-              "n": 340,
-              "predicted": 0.5386,
-              "observed": 0.5235
+              "n": 347,
+              "predicted": 0.5389,
+              "observed": 0.5303
             },
             {
               "range": "60-70%",
-              "n": 339,
+              "n": 343,
               "predicted": 0.6458,
-              "observed": 0.6283
+              "observed": 0.6239
             },
             {
               "range": "70-80%",
-              "n": 387,
-              "predicted": 0.745,
-              "observed": 0.6977
+              "n": 390,
+              "predicted": 0.7452,
+              "observed": 0.7
             },
             {
               "range": "80-90%",
-              "n": 392,
-              "predicted": 0.8412,
-              "observed": 0.7934
+              "n": 394,
+              "predicted": 0.8413,
+              "observed": 0.7944
             },
             {
               "range": "90-100%",
-              "n": 187,
+              "n": 188,
               "predicted": 0.9126,
-              "observed": 0.8824
+              "observed": 0.8777
             }
           ],
-          "expected_calibration_error": 0.024499,
-          "distinct_player_games": 687,
-          "distinct_game_market_players": 687
+          "expected_calibration_error": 0.024012,
+          "distinct_player_games": 697,
+          "distinct_game_market_players": 697
         }
       }
     }
   },
   "skipped": {
-    "NO_OFFENSIVE_SNAPS": 2341,
-    "SNAP_DATA_INCOMPLETE": 2,
+    "NO_OFFENSIVE_SNAPS": 2364,
     "GAME_NOT_FINAL": 32
   },
   "records": [
@@ -75027,6 +75026,1278 @@
       "threshold": 5.5,
       "model_probability": 0.08333333,
       "baseline_probability": 0.08333333,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036971",
+      "market": "PASS",
+      "threshold": 149.5,
+      "model_probability": 0.85714286,
+      "baseline_probability": 0.85714286,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036971",
+      "market": "PASS",
+      "threshold": 199.5,
+      "model_probability": 0.75,
+      "baseline_probability": 0.71428571,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036971",
+      "market": "PASS",
+      "threshold": 249.5,
+      "model_probability": 0.46428571,
+      "baseline_probability": 0.42857143,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036971",
+      "market": "PASS",
+      "threshold": 299.5,
+      "model_probability": 0.375,
+      "baseline_probability": 0.35714286,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0040719",
+      "market": "RUSH",
+      "threshold": 24.5,
+      "model_probability": 0.91666667,
+      "baseline_probability": 0.91666667,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0040719",
+      "market": "RUSH",
+      "threshold": 49.5,
+      "model_probability": 0.72916667,
+      "baseline_probability": 0.66666667,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0040719",
+      "market": "RUSH",
+      "threshold": 74.5,
+      "model_probability": 0.3125,
+      "baseline_probability": 0.25,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0040719",
+      "market": "RUSH",
+      "threshold": 99.5,
+      "model_probability": 0.16666667,
+      "baseline_probability": 0.16666667,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.65384615,
+      "baseline_probability": 0.53846154,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.21153846,
+      "baseline_probability": 0.38461538,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "REC",
+      "threshold": 74.5,
+      "model_probability": 0.15384615,
+      "baseline_probability": 0.15384615,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.07692308,
+      "baseline_probability": 0.07692308,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.92307692,
+      "baseline_probability": 0.92307692,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.69230769,
+      "baseline_probability": 0.53846154,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.30769231,
+      "baseline_probability": 0.38461538,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.23076923,
+      "baseline_probability": 0.38461538,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.15384615,
+      "baseline_probability": 0.23076923,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.91071429,
+      "baseline_probability": 0.85714286,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.55357143,
+      "baseline_probability": 0.5,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "REC",
+      "threshold": 74.5,
+      "model_probability": 0.17857143,
+      "baseline_probability": 0.28571429,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.07142857,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.85714286,
+      "baseline_probability": 0.85714286,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.75,
+      "baseline_probability": 0.64285714,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.53571429,
+      "baseline_probability": 0.5,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.32142857,
+      "baseline_probability": 0.35714286,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.21428571,
+      "baseline_probability": 0.28571429,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.42857143,
+      "baseline_probability": 0.42857143,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.21428571,
+      "baseline_probability": 0.21428571,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "REC",
+      "threshold": 74.5,
+      "model_probability": 0.125,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.07142857,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.53571429,
+      "baseline_probability": 0.57142857,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.35714286,
+      "baseline_probability": 0.35714286,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.14285714,
+      "baseline_probability": 0.14285714,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.10714286,
+      "baseline_probability": 0.14285714,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.07142857,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "RUSH",
+      "threshold": 24.5,
+      "model_probability": 0.85714286,
+      "baseline_probability": 0.85714286,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "RUSH",
+      "threshold": 49.5,
+      "model_probability": 0.67857143,
+      "baseline_probability": 0.57142857,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "RUSH",
+      "threshold": 74.5,
+      "model_probability": 0.42857143,
+      "baseline_probability": 0.42857143,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "RUSH",
+      "threshold": 99.5,
+      "model_probability": 0.25,
+      "baseline_probability": 0.35714286,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.53571429,
+      "baseline_probability": 0.64285714,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.14285714,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "REC",
+      "threshold": 74.5,
+      "model_probability": 0.08928571,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.07142857,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.78571429,
+      "baseline_probability": 0.78571429,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.57142857,
+      "baseline_probability": 0.57142857,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.25,
+      "baseline_probability": 0.28571429,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.17857143,
+      "baseline_probability": 0.28571429,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.10714286,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036139",
+      "market": "RUSH",
+      "threshold": 24.5,
+      "model_probability": 0.54545455,
+      "baseline_probability": 0.54545455,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036139",
+      "market": "RUSH",
+      "threshold": 49.5,
+      "model_probability": 0.13636364,
+      "baseline_probability": 0.27272727,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036139",
+      "market": "RUSH",
+      "threshold": 74.5,
+      "model_probability": 0.09090909,
+      "baseline_probability": 0.09090909,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036139",
+      "market": "RUSH",
+      "threshold": 99.5,
+      "model_probability": 0.09090909,
+      "baseline_probability": 0.09090909,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.375,
+      "baseline_probability": 0.42857143,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.23214286,
+      "baseline_probability": 0.28571429,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "REC",
+      "threshold": 74.5,
+      "model_probability": 0.14285714,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.07142857,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.57142857,
+      "baseline_probability": 0.57142857,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.32142857,
+      "baseline_probability": 0.42857143,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.10714286,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.07142857,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.07142857,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.58928571,
+      "baseline_probability": 0.64285714,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.125,
+      "baseline_probability": 0.07142857,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "REC",
+      "threshold": 74.5,
+      "model_probability": 0.07142857,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.07142857,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.85714286,
+      "baseline_probability": 0.85714286,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.57142857,
+      "baseline_probability": 0.5,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.32142857,
+      "baseline_probability": 0.42857143,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.17857143,
+      "baseline_probability": 0.28571429,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.07142857,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.66071429,
+      "baseline_probability": 0.71428571,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.42857143,
+      "baseline_probability": 0.42857143,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "REC",
+      "threshold": 74.5,
+      "model_probability": 0.16071429,
+      "baseline_probability": 0.21428571,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.08928571,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.78571429,
+      "baseline_probability": 0.78571429,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.64285714,
+      "baseline_probability": 0.64285714,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.46428571,
+      "baseline_probability": 0.42857143,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.17857143,
+      "baseline_probability": 0.21428571,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.10714286,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.46428571,
+      "baseline_probability": 0.57142857,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.17857143,
+      "baseline_probability": 0.28571429,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "REC",
+      "threshold": 74.5,
+      "model_probability": 0.16071429,
+      "baseline_probability": 0.21428571,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.07142857,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.57142857,
+      "baseline_probability": 0.57142857,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.5,
+      "baseline_probability": 0.5,
+      "hit": 1
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.32142857,
+      "baseline_probability": 0.42857143,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.28571429,
+      "baseline_probability": 0.35714286,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.17857143,
+      "baseline_probability": 0.28571429,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.42857143,
+      "baseline_probability": 0.42857143,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.28571429,
+      "baseline_probability": 0.28571429,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "REC",
+      "threshold": 74.5,
+      "model_probability": 0.14285714,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.14285714,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.64285714,
+      "baseline_probability": 0.71428571,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.35714286,
+      "baseline_probability": 0.28571429,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.14285714,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.14285714,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.14285714,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.65,
+      "baseline_probability": 0.8,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.225,
+      "baseline_probability": 0.3,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "REC",
+      "threshold": 74.5,
+      "model_probability": 0.1,
+      "baseline_probability": 0.1,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.1,
+      "baseline_probability": 0.1,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.6,
+      "baseline_probability": 0.6,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.4,
+      "baseline_probability": 0.6,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.15,
+      "baseline_probability": 0.2,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.15,
+      "baseline_probability": 0.2,
+      "hit": 0
+    },
+    {
+      "model_version": "opportunity-2024-trained-eligible-fullseason-v2",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.1,
+      "baseline_probability": 0.1,
       "hit": 0
     },
     {
@@ -230583,6 +231854,1122 @@
       "threshold": 5.5,
       "model_probability": 0.0135,
       "baseline_probability": 0.08333333,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036971",
+      "market": "PASS",
+      "threshold": 149.5,
+      "model_probability": 0.9253,
+      "baseline_probability": 0.85714286,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036971",
+      "market": "PASS",
+      "threshold": 199.5,
+      "model_probability": 0.7321,
+      "baseline_probability": 0.75,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036971",
+      "market": "PASS",
+      "threshold": 249.5,
+      "model_probability": 0.4678,
+      "baseline_probability": 0.46428571,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036971",
+      "market": "PASS",
+      "threshold": 299.5,
+      "model_probability": 0.2441,
+      "baseline_probability": 0.375,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0040719",
+      "market": "RUSH",
+      "threshold": 24.5,
+      "model_probability": 0.9563,
+      "baseline_probability": 0.91666667,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0040719",
+      "market": "RUSH",
+      "threshold": 49.5,
+      "model_probability": 0.5375,
+      "baseline_probability": 0.72916667,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0040719",
+      "market": "RUSH",
+      "threshold": 99.5,
+      "model_probability": 0.0244,
+      "baseline_probability": 0.16666667,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.5688,
+      "baseline_probability": 0.65384615,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.2078,
+      "baseline_probability": 0.21153846,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.0171,
+      "baseline_probability": 0.07692308,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.7386,
+      "baseline_probability": 0.92307692,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.4984,
+      "baseline_probability": 0.69230769,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.2748,
+      "baseline_probability": 0.30769231,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.1376,
+      "baseline_probability": 0.23076923,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038935",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.0597,
+      "baseline_probability": 0.15384615,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.7564,
+      "baseline_probability": 0.91071429,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.3904,
+      "baseline_probability": 0.55357143,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.0492,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.8931,
+      "baseline_probability": 0.85714286,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.7407,
+      "baseline_probability": 0.75,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.5457,
+      "baseline_probability": 0.53571429,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.3553,
+      "baseline_probability": 0.32142857,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0034960",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.2065,
+      "baseline_probability": 0.21428571,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.3698,
+      "baseline_probability": 0.42857143,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.0949,
+      "baseline_probability": 0.21428571,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.0042,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.5438,
+      "baseline_probability": 0.53571429,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.2785,
+      "baseline_probability": 0.35714286,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.1152,
+      "baseline_probability": 0.14285714,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.0389,
+      "baseline_probability": 0.10714286,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041100",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.0105,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "RUSH",
+      "threshold": 24.5,
+      "model_probability": 0.9701,
+      "baseline_probability": 0.85714286,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "RUSH",
+      "threshold": 49.5,
+      "model_probability": 0.6787,
+      "baseline_probability": 0.67857143,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "RUSH",
+      "threshold": 99.5,
+      "model_probability": 0.077,
+      "baseline_probability": 0.25,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.3272,
+      "baseline_probability": 0.53571429,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.0579,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.0012,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.6674,
+      "baseline_probability": 0.78571429,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.4013,
+      "baseline_probability": 0.57142857,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.2011,
+      "baseline_probability": 0.25,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.0873,
+      "baseline_probability": 0.17857143,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0037228",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.0303,
+      "baseline_probability": 0.10714286,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036139",
+      "market": "RUSH",
+      "threshold": 24.5,
+      "model_probability": 0.5758,
+      "baseline_probability": 0.54545455,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036139",
+      "market": "RUSH",
+      "threshold": 49.5,
+      "model_probability": 0.0919,
+      "baseline_probability": 0.13636364,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036139",
+      "market": "RUSH",
+      "threshold": 99.5,
+      "model_probability": 0.0006,
+      "baseline_probability": 0.09090909,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.2937,
+      "baseline_probability": 0.375,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.0605,
+      "baseline_probability": 0.23214286,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.0021,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.4758,
+      "baseline_probability": 0.57142857,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.2143,
+      "baseline_probability": 0.32142857,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.0814,
+      "baseline_probability": 0.10714286,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.0251,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0038558",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.0059,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.2907,
+      "baseline_probability": 0.58928571,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.0372,
+      "baseline_probability": 0.125,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.0005,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.6835,
+      "baseline_probability": 0.85714286,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.4339,
+      "baseline_probability": 0.57142857,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.226,
+      "baseline_probability": 0.32142857,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.0987,
+      "baseline_probability": 0.17857143,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036894",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.0339,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.5252,
+      "baseline_probability": 0.66071429,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.1632,
+      "baseline_probability": 0.42857143,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.0071,
+      "baseline_probability": 0.08928571,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.7739,
+      "baseline_probability": 0.78571429,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.5289,
+      "baseline_probability": 0.64285714,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.3105,
+      "baseline_probability": 0.46428571,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.1606,
+      "baseline_probability": 0.17857143,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0035640",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.0737,
+      "baseline_probability": 0.10714286,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.377,
+      "baseline_probability": 0.46428571,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.068,
+      "baseline_probability": 0.17857143,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.0005,
+      "baseline_probability": 0.07142857,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.7431,
+      "baseline_probability": 0.57142857,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.5024,
+      "baseline_probability": 0.5,
+      "hit": 1
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.2847,
+      "baseline_probability": 0.32142857,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.1388,
+      "baseline_probability": 0.28571429,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0041489",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.057,
+      "baseline_probability": 0.17857143,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.2583,
+      "baseline_probability": 0.42857143,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.0438,
+      "baseline_probability": 0.28571429,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.0006,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.484,
+      "baseline_probability": 0.64285714,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.2328,
+      "baseline_probability": 0.35714286,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.0876,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.0275,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0036252",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.0059,
+      "baseline_probability": 0.14285714,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "REC",
+      "threshold": 24.5,
+      "model_probability": 0.3809,
+      "baseline_probability": 0.65,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "REC",
+      "threshold": 49.5,
+      "model_probability": 0.1045,
+      "baseline_probability": 0.225,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "REC",
+      "threshold": 99.5,
+      "model_probability": 0.0049,
+      "baseline_probability": 0.1,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "CATCH",
+      "threshold": 1.5,
+      "model_probability": 0.5267,
+      "baseline_probability": 0.6,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "CATCH",
+      "threshold": 2.5,
+      "model_probability": 0.2639,
+      "baseline_probability": 0.4,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "CATCH",
+      "threshold": 3.5,
+      "model_probability": 0.1094,
+      "baseline_probability": 0.15,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "CATCH",
+      "threshold": 4.5,
+      "model_probability": 0.0385,
+      "baseline_probability": 0.15,
+      "hit": 0
+    },
+    {
+      "model_version": "game-first-volume-v5-counts-catch",
+      "season": 2026,
+      "week": 14,
+      "game_id": "2026_14_PIT_JAX",
+      "player_id": "00-0039739",
+      "market": "CATCH",
+      "threshold": 5.5,
+      "model_probability": 0.0106,
+      "baseline_probability": 0.1,
       "hit": 0
     },
     {
