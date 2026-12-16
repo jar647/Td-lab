@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-15T11:24:58.407Z",
+  "generated_at": "2026-12-16T05:14:09.538Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -2172,6 +2172,306 @@
           }
         }
       },
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_15_CHI_BUF",
+      "home_team": "BUF",
+      "away_team": "CHI",
+      "starts_at": "2026-12-20T01:20:00+00:00",
+      "captured_at": "2026-12-16T05:14:08.344Z",
+      "source_generated_at": "2026-12-16T03:55:05.945264+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 28.1,
+            "away": 25.4
+          },
+          "units": [
+            {
+              "team": "CHI",
+              "affected": "CHI",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0040126",
+                  "name": "Colston Loveland",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.03,
+              "shift": -0.17,
+              "absent": 3,
+              "present": 27
+            }
+          ],
+          "home": 28.2,
+          "away": 25.5,
+          "margin": 2.7,
+          "total": 53.7,
+          "probabilities": {
+            "home": 0.58541,
+            "away": 0.40458,
+            "tie": 0.01001
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 28.1,
+            "away": 25.6
+          },
+          "units": [
+            {
+              "team": "CHI",
+              "affected": "CHI",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0040126",
+                  "name": "Colston Loveland",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.03,
+              "shift": -0.05,
+              "absent": 3,
+              "present": 27
+            }
+          ],
+          "home": 28.2,
+          "away": 25.7,
+          "margin": 2.5,
+          "total": 53.9,
+          "probabilities": {
+            "home": 0.57914,
+            "away": 0.41359,
+            "tie": 0.00727
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 28.1,
+            "away": 25.6
+          },
+          "units": [
+            {
+              "team": "CHI",
+              "affected": "CHI",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0040126",
+                  "name": "Colston Loveland",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.03,
+              "shift": -0.03,
+              "absent": 3,
+              "present": 27
+            }
+          ],
+          "home": 28.2,
+          "away": 25.7,
+          "margin": 2.5,
+          "total": 53.9,
+          "probabilities": {
+            "home": 0.57914,
+            "away": 0.41359,
+            "tie": 0.00727
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 28.1,
+            "away": 25.6
+          },
+          "units": [
+            {
+              "team": "CHI",
+              "affected": "CHI",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0040126",
+                  "name": "Colston Loveland",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.03,
+              "shift": 0,
+              "absent": 3,
+              "present": 27
+            }
+          ],
+          "home": 28.2,
+          "away": 25.7,
+          "margin": 2.5,
+          "total": 53.9,
+          "probabilities": {
+            "home": 0.57914,
+            "away": 0.41359,
+            "tie": 0.00727
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_15_JAX_HOU",
+      "home_team": "HOU",
+      "away_team": "JAX",
+      "starts_at": "2026-12-20T18:00:00+00:00",
+      "captured_at": "2026-12-16T05:14:09.538Z",
+      "source_generated_at": "2026-12-16T03:55:05.945264+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 18.2,
+            "away": 23.7
+          },
+          "units": [
+            {
+              "team": "HOU",
+              "affected": "HOU",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039857",
+                  "name": "Blake Fisher",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.53,
+              "shift": -2.83,
+              "absent": 5,
+              "present": 25
+            }
+          ],
+          "home": 18,
+          "away": 23.7,
+          "margin": -5.7,
+          "total": 41.7,
+          "probabilities": {
+            "home": 0.3077,
+            "away": 0.66816,
+            "tie": 0.02414
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 20,
+            "away": 23.7
+          },
+          "units": [
+            {
+              "team": "HOU",
+              "affected": "HOU",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039857",
+                  "name": "Blake Fisher",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.53,
+              "shift": -0.99,
+              "absent": 5,
+              "present": 25
+            }
+          ],
+          "home": 19.7,
+          "away": 23.7,
+          "margin": -4,
+          "total": 43.4,
+          "probabilities": {
+            "home": 0.34888,
+            "away": 0.62403,
+            "tie": 0.02709
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 20.5,
+            "away": 23.7
+          },
+          "units": [
+            {
+              "team": "HOU",
+              "affected": "HOU",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039857",
+                  "name": "Blake Fisher",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.53,
+              "shift": -0.53,
+              "absent": 5,
+              "present": 25
+            }
+          ],
+          "home": 20.2,
+          "away": 23.7,
+          "margin": -3.5,
+          "total": 43.9,
+          "probabilities": {
+            "home": 0.36166,
+            "away": 0.609,
+            "tie": 0.02934
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 21,
+            "away": 23.7
+          },
+          "units": [
+            {
+              "team": "HOU",
+              "affected": "HOU",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039857",
+                  "name": "Blake Fisher",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.53,
+              "shift": 0,
+              "absent": 5,
+              "present": 25
+            }
+          ],
+          "home": 20.7,
+          "away": 23.7,
+          "margin": -3,
+          "total": 44.4,
+          "probabilities": {
+            "home": 0.376,
+            "away": 0.59379,
+            "tie": 0.03021
+          }
+        }
+      },
+      "grade": null,
       "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
     }
   ],
