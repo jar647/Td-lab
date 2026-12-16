@@ -1,12 +1,12 @@
 {
   "status": "CURRENT_BOOTSTRAP_AUDIT_NOT_CALIBRATED",
   "method": "Exact enumeration of centered, paired, rounded/clipped historical score residuals from CookGameOdds.nflGame; strict earlier-week filtering. Target rest/travel context only. Realized target weather excluded.",
-  "games": 294,
-  "contextMatchedGames": 172,
+  "games": 337,
+  "contextMatchedGames": 198,
   "results": {
     "home_win": {
-      "games": 293,
-      "brier": 0.22842165703430523,
+      "games": 336,
+      "brier": 0.22681435638840064,
       "bins": [
         {
           "low": 20,
@@ -16,39 +16,39 @@
         },
         {
           "low": 30,
-          "games": 34,
-          "predicted": 0.35672371273509607,
-          "observed": 0.2647058823529412
+          "games": 38,
+          "predicted": 0.35914621429598753,
+          "observed": 0.3157894736842105
         },
         {
           "low": 40,
-          "games": 90,
-          "predicted": 0.45827727119098227,
-          "observed": 0.3333333333333333
+          "games": 103,
+          "predicted": 0.4580259981817494,
+          "observed": 0.33980582524271846
         },
         {
           "low": 50,
-          "games": 108,
-          "predicted": 0.5478129384608074,
-          "observed": 0.5370370370370371
+          "games": 122,
+          "predicted": 0.5481969318080292,
+          "observed": 0.5655737704918032
         },
         {
           "low": 60,
-          "games": 48,
-          "predicted": 0.6443939467270523,
-          "observed": 0.6875
+          "games": 57,
+          "predicted": 0.642514206537644,
+          "observed": 0.7192982456140351
         },
         {
           "low": 70,
-          "games": 15,
-          "predicted": 0.7332596743750043,
-          "observed": 0.8666666666666667
+          "games": 18,
+          "predicted": 0.7367814678192459,
+          "observed": 0.8888888888888888
         }
       ]
     },
     "home_cover": {
-      "games": 292,
-      "brier": 0.27190656969916815,
+      "games": 334,
+      "brier": 0.27570081794602275,
       "bins": [
         {
           "low": 10,
@@ -58,39 +58,39 @@
         },
         {
           "low": 20,
-          "games": 24,
-          "predicted": 0.268837048291425,
-          "observed": 0.5
+          "games": 30,
+          "predicted": 0.26540349487546505,
+          "observed": 0.5666666666666667
         },
         {
           "low": 30,
-          "games": 67,
-          "predicted": 0.35411324038515923,
-          "observed": 0.4925373134328358
+          "games": 79,
+          "predicted": 0.35408336620432074,
+          "observed": 0.5189873417721519
         },
         {
           "low": 40,
-          "games": 77,
-          "predicted": 0.4474718243273276,
-          "observed": 0.44155844155844154
+          "games": 82,
+          "predicted": 0.44674511411535733,
+          "observed": 0.43902439024390244
         },
         {
           "low": 50,
-          "games": 61,
-          "predicted": 0.5563128111346476,
-          "observed": 0.3770491803278688
+          "games": 69,
+          "predicted": 0.5567130960352424,
+          "observed": 0.4057971014492754
         },
         {
           "low": 60,
-          "games": 53,
-          "predicted": 0.6450217444602405,
-          "observed": 0.4339622641509434
+          "games": 62,
+          "predicted": 0.6456098094636267,
+          "observed": 0.46774193548387094
         },
         {
           "low": 70,
-          "games": 13,
-          "predicted": 0.7355996712537649,
-          "observed": 0.46153846153846156
+          "games": 15,
+          "predicted": 0.7320941927119213,
+          "observed": 0.4666666666666667
         },
         {
           "low": 80,
@@ -101,44 +101,44 @@
       ]
     },
     "over": {
-      "games": 294,
-      "brier": 0.2679181193963801,
+      "games": 337,
+      "brier": 0.2686657468653903,
       "bins": [
         {
           "low": 20,
-          "games": 12,
-          "predicted": 0.27112036684208585,
-          "observed": 0.5
+          "games": 15,
+          "predicted": 0.26590218351978784,
+          "observed": 0.4666666666666667
         },
         {
           "low": 30,
-          "games": 39,
-          "predicted": 0.36117790172686576,
-          "observed": 0.5128205128205128
+          "games": 42,
+          "predicted": 0.36080387889430127,
+          "observed": 0.5238095238095238
         },
         {
           "low": 40,
-          "games": 98,
-          "predicted": 0.44751352861464827,
-          "observed": 0.5918367346938775
+          "games": 110,
+          "predicted": 0.4482561326693847,
+          "observed": 0.6090909090909091
         },
         {
           "low": 50,
-          "games": 79,
-          "predicted": 0.5465755747135794,
-          "observed": 0.5316455696202531
+          "games": 89,
+          "predicted": 0.5459515247718856,
+          "observed": 0.5168539325842697
         },
         {
           "low": 60,
-          "games": 61,
-          "predicted": 0.6503632890443755,
-          "observed": 0.4262295081967213
+          "games": 72,
+          "predicted": 0.6490772845758146,
+          "observed": 0.4444444444444444
         },
         {
           "low": 70,
-          "games": 8,
-          "predicted": 0.7285084787618821,
-          "observed": 0.75
+          "games": 12,
+          "predicted": 0.728304655138554,
+          "observed": 0.5833333333333334
         },
         {
           "low": 80,
@@ -6192,28 +6192,6 @@
       }
     },
     {
-      "game_id": "2026_09_LV_SF",
-      "residualGames": 473,
-      "contextUsed": false,
-      "markets": {
-        "home_win": {
-          "p": 0.6385809312638581,
-          "y": 1,
-          "push": 0.046511627906976716
-        },
-        "home_cover": {
-          "p": 0.3403805496828753,
-          "y": 1,
-          "push": 0
-        },
-        "over": {
-          "p": 0.40380549682875266,
-          "y": 1,
-          "push": 0
-        }
-      }
-    },
-    {
       "game_id": "2026_09_GB_NE",
       "residualGames": 45,
       "contextUsed": true,
@@ -6253,6 +6231,28 @@
         "over": {
           "p": 0.6864864864864865,
           "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_09_LV_SF",
+      "residualGames": 473,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.6385809312638581,
+          "y": 1,
+          "push": 0.046511627906976716
+        },
+        "home_cover": {
+          "p": 0.3403805496828753,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.40380549682875266,
+          "y": 1,
           "push": 0
         }
       }
@@ -6605,6 +6605,947 @@
         "over": {
           "p": 0.639344262295082,
           "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_11_IND_HOU",
+      "residualGames": 43,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.6666666666666666,
+          "y": 1,
+          "push": 0.023255813953488413
+        },
+        "home_cover": {
+          "p": 0.23255813953488372,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.6046511627906976,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_11_MIA_BUF",
+      "residualGames": 191,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.726775956284153,
+          "y": 1,
+          "push": 0.041884816753926746
+        },
+        "home_cover": {
+          "p": 0.2513089005235602,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.5445026178010471,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_11_BAL_CAR",
+      "residualGames": 206,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.55,
+          "y": 1,
+          "push": 0.029126213592232997
+        },
+        "home_cover": {
+          "p": 0.46601941747572817,
+          "y": 0,
+          "push": 0
+        },
+        "over": {
+          "p": 0.6213592233009708,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_11_NO_CHI",
+      "residualGames": 502,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.6335403726708074,
+          "y": 1,
+          "push": 0.03784860557768921
+        },
+        "home_cover": {
+          "p": 0.26693227091633465,
+          "y": 0,
+          "push": 0
+        },
+        "over": {
+          "p": 0.448207171314741,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_11_TEN_DAL",
+      "residualGames": 236,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.5955555555555555,
+          "y": 1,
+          "push": 0.04661016949152541
+        },
+        "home_cover": {
+          "p": 0.3432203389830508,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.3008474576271186,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_11_TB_DET",
+      "residualGames": 502,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.5628865979381443,
+          "y": 1,
+          "push": 0.03386454183266929
+        },
+        "home_cover": {
+          "p": 0.4541832669322709,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.3884462151394422,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_11_ARI_KC",
+      "residualGames": 207,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.755,
+          "y": 1,
+          "push": 0.033816425120772986
+        },
+        "home_cover": {
+          "p": 0.2753623188405797,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.6521739130434783,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_11_PIT_PHI",
+      "residualGames": 502,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.4365904365904366,
+          "y": 1,
+          "push": 0.041832669322709126
+        },
+        "home_cover": {
+          "p": 0.549800796812749,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.6454183266932271,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_11_NYJ_LAC",
+      "residualGames": 47,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.4888888888888889,
+          "y": 0,
+          "push": 0.04255319148936165
+        },
+        "home_cover": {
+          "p": 0.35555555555555557,
+          "y": 0,
+          "push": 0.04255319148936165
+        },
+        "over": {
+          "p": 0.46808510638297873,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_11_LV_DEN",
+      "residualGames": 502,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.5896907216494846,
+          "y": 1,
+          "push": 0.03386454183266929
+        },
+        "home_cover": {
+          "p": 0.24701195219123506,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.6653386454183267,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_11_JAX_NYG",
+      "residualGames": 44,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.38095238095238093,
+          "y": 1,
+          "push": 0.045454545454545414
+        },
+        "home_cover": {
+          "p": 0.6190476190476191,
+          "y": 1,
+          "push": 0.045454545454545414
+        },
+        "over": {
+          "p": 0.4090909090909091,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_11_MIN_SF",
+      "residualGames": 502,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.5705263157894737,
+          "y": 1,
+          "push": 0.05378486055776888
+        },
+        "home_cover": {
+          "p": 0.4203187250996016,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.4402390438247012,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_11_CIN_WAS",
+      "residualGames": 502,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.3830227743271222,
+          "y": 1,
+          "push": 0.03784860557768921
+        },
+        "home_cover": {
+          "p": 0.5896907216494846,
+          "y": 1,
+          "push": 0.03386454183266929
+        },
+        "over": {
+          "p": 0.26294820717131473,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_GB_LA",
+      "residualGames": 515,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.5783132530120482,
+          "y": 1,
+          "push": 0.03300970873786413
+        },
+        "home_cover": {
+          "p": 0.5009708737864078,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.5145631067961165,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_CHI_DET",
+      "residualGames": 515,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.5398406374501992,
+          "y": 0,
+          "push": 0.025242718446601975
+        },
+        "home_cover": {
+          "p": 0.5864077669902913,
+          "y": 0,
+          "push": 0
+        },
+        "over": {
+          "p": 0.23300970873786409,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_PHI_DAL",
+      "residualGames": 515,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.6424242424242425,
+          "y": 0,
+          "push": 0.03883495145631066
+        },
+        "home_cover": {
+          "p": 0.35145631067961164,
+          "y": 0,
+          "push": 0
+        },
+        "over": {
+          "p": 0.4388349514563107,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_KC_BUF",
+      "residualGames": 47,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.5434782608695652,
+          "y": 1,
+          "push": 0.021276595744680882
+        },
+        "over": {
+          "p": 0.5106382978723404,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_DEN_PIT",
+      "residualGames": 171,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.50920245398773,
+          "y": 1,
+          "push": 0.04678362573099415
+        },
+        "home_cover": {
+          "p": 0.6783625730994152,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.7076023391812866,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_NO_CIN",
+      "residualGames": 244,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.6594827586206896,
+          "y": 1,
+          "push": 0.049180327868852514
+        },
+        "home_cover": {
+          "p": 0.3319672131147541,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.5245901639344263,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_BAL_HOU",
+      "residualGames": 515,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.6004016064257028,
+          "y": 1,
+          "push": 0.03300970873786413
+        },
+        "home_cover": {
+          "p": 0.38058252427184464,
+          "y": 0,
+          "push": 0
+        },
+        "over": {
+          "p": 0.4796116504854369,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_NYG_IND",
+      "residualGames": 44,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.475,
+          "y": 0,
+          "push": 0.09090909090909094
+        },
+        "home_cover": {
+          "p": 0.6363636363636364,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.5454545454545454,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_TEN_JAX",
+      "residualGames": 229,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.7813953488372093,
+          "y": 1,
+          "push": 0.06113537117903933
+        },
+        "home_cover": {
+          "p": 0.3231441048034934,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.47161572052401746,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_NYJ_MIA",
+      "residualGames": 209,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.46534653465346537,
+          "y": 0,
+          "push": 0.03349282296650713
+        },
+        "home_cover": {
+          "p": 0.6985645933014354,
+          "y": 0,
+          "push": 0
+        },
+        "over": {
+          "p": 0.631578947368421,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_ATL_MIN",
+      "residualGames": 515,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.6004016064257028,
+          "y": 1,
+          "push": 0.03300970873786413
+        },
+        "home_cover": {
+          "p": 0.38058252427184464,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.4796116504854369,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_NE_LAC",
+      "residualGames": 515,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.45824847250509165,
+          "y": 0,
+          "push": 0.04660194174757282
+        },
+        "home_cover": {
+          "p": 0.5531062124248497,
+          "y": 0,
+          "push": 0.031067961165048508
+        },
+        "over": {
+          "p": 0.7223300970873786,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_WAS_ARI",
+      "residualGames": 77,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.36486486486486486,
+          "y": 0,
+          "push": 0.038961038961038974
+        },
+        "home_cover": {
+          "p": 0.6301369863013698,
+          "y": 0,
+          "push": 0.051948051948051965
+        },
+        "over": {
+          "p": 0.5844155844155844,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_SEA_SF",
+      "residualGames": 515,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.6092184368737475,
+          "y": 1,
+          "push": 0.031067961165048508
+        },
+        "home_cover": {
+          "p": 0.6621359223300971,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.6349514563106796,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_LV_CLE",
+      "residualGames": 515,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.556,
+          "y": 0,
+          "push": 0.029126213592232997
+        },
+        "home_cover": {
+          "p": 0.34563106796116505,
+          "y": 0,
+          "push": 0
+        },
+        "over": {
+          "p": 0.7553398058252427,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_12_CAR_TB",
+      "residualGames": 270,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.5325670498084292,
+          "y": 0,
+          "push": 0.033333333333333326
+        },
+        "home_cover": {
+          "p": 0.4111111111111111,
+          "y": 0,
+          "push": 0
+        },
+        "over": {
+          "p": 0.5518518518518518,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_13_KC_LA",
+      "residualGames": 176,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.4880952380952381,
+          "y": 0,
+          "push": 0.045454545454545414
+        },
+        "home_cover": {
+          "p": 0.42613636363636365,
+          "y": 0,
+          "push": 0
+        },
+        "over": {
+          "p": 0.4375,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_13_DET_ATL",
+      "residualGames": 46,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.4090909090909091,
+          "y": 0,
+          "push": 0.04347826086956519
+        },
+        "home_cover": {
+          "p": 0.5869565217391305,
+          "y": 0,
+          "push": 0
+        },
+        "over": {
+          "p": 0.2391304347826087,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_13_JAX_CHI",
+      "residualGames": 49,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.5106382978723404,
+          "y": 1,
+          "push": 0.04081632653061229
+        },
+        "home_cover": {
+          "p": 0.34782608695652173,
+          "y": 1,
+          "push": 0.061224489795918324
+        },
+        "over": {
+          "p": 0.5714285714285714,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_13_CIN_CLE",
+      "residualGames": 190,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.3901098901098901,
+          "y": 1,
+          "push": 0.04210526315789476
+        },
+        "home_cover": {
+          "p": 0.6373626373626373,
+          "y": 1,
+          "push": 0.04210526315789476
+        },
+        "over": {
+          "p": 0.6421052631578947,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_13_GB_NO",
+      "residualGames": 531,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.4766536964980545,
+          "y": 0,
+          "push": 0.032015065913371
+        },
+        "home_cover": {
+          "p": 0.704331450094162,
+          "y": 0,
+          "push": 0
+        },
+        "over": {
+          "p": 0.4952919020715631,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_13_SF_NYG",
+      "residualGames": 45,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.4318181818181818,
+          "y": 0,
+          "push": 0.022222222222222254
+        },
+        "home_cover": {
+          "p": 0.6744186046511628,
+          "y": 0,
+          "push": 0.0444444444444444
+        },
+        "over": {
+          "p": 0.4222222222222222,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_13_LAC_TB",
+      "residualGames": 66,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.640625,
+          "y": 1,
+          "push": 0.030303030303030276
+        },
+        "home_cover": {
+          "p": 0.38461538461538464,
+          "y": 1,
+          "push": 0.015151515151515138
+        },
+        "over": {
+          "p": 0.5151515151515151,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_13_WAS_TEN",
+      "residualGames": 241,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.4206008583690987,
+          "y": 1,
+          "push": 0.03319502074688796
+        },
+        "home_cover": {
+          "p": 0.5518672199170125,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.6348547717842323,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_13_PHI_ARI",
+      "residualGames": 531,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.44509803921568625,
+          "y": 1,
+          "push": 0.039548022598870025
+        },
+        "home_cover": {
+          "p": 0.559322033898305,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.67984934086629,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_13_MIA_DEN",
+      "residualGames": 114,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.6396396396396397,
+          "y": 1,
+          "push": 0.02631578947368418
+        },
+        "home_cover": {
+          "p": 0.23684210526315788,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.6491228070175439,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_13_CAR_MIN",
+      "residualGames": 247,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.525,
+          "y": 1,
+          "push": 0.028340080971659964
+        },
+        "home_cover": {
+          "p": 0.32388663967611336,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.46153846153846156,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_13_BUF_NE",
+      "residualGames": 42,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.43902439024390244,
+          "y": 1,
+          "push": 0.023809523809523836
+        },
+        "home_cover": {
+          "p": 0.7142857142857143,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.5476190476190477,
+          "y": 1,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_13_HOU_PIT",
+      "residualGames": 190,
+      "contextUsed": true,
+      "markets": {
+        "home_win": {
+          "p": 0.4972677595628415,
+          "y": 1,
+          "push": 0.0368421052631579
+        },
+        "home_cover": {
+          "p": 0.6052631578947368,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.7263157894736842,
+          "y": 0,
+          "push": 0
+        }
+      }
+    },
+    {
+      "game_id": "2026_13_DAL_SEA",
+      "residualGames": 531,
+      "contextUsed": false,
+      "markets": {
+        "home_win": {
+          "p": 0.5525291828793775,
+          "y": 1,
+          "push": 0.032015065913371
+        },
+        "home_cover": {
+          "p": 0.3785310734463277,
+          "y": 1,
+          "push": 0
+        },
+        "over": {
+          "p": 0.3785310734463277,
+          "y": 0,
           "push": 0
         }
       }
