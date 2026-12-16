@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-16T16:19:04.994Z",
+  "generated_at": "2026-12-16T23:15:14.954Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -2468,6 +2468,220 @@
             "home": 0.376,
             "away": 0.59379,
             "tie": 0.03021
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_15_SF_LAC",
+      "home_team": "LAC",
+      "away_team": "SF",
+      "starts_at": "2026-12-18T01:15:00+00:00",
+      "captured_at": "2026-12-16T23:15:14.954Z",
+      "source_generated_at": "2026-12-16T22:41:02.392385+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 20.3,
+            "away": 29.4
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "LAC",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039391",
+                  "name": "Kimani Vidal",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.16,
+              "shift": 0.94,
+              "absent": 3,
+              "present": 24
+            },
+            {
+              "team": "LAC",
+              "affected": "SF",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.12,
+              "shift": 0.64,
+              "absent": 5,
+              "present": 25
+            }
+          ],
+          "home": 19.8,
+          "away": 29.8,
+          "margin": -10,
+          "total": 49.6,
+          "probabilities": {
+            "home": 0.20222,
+            "away": 0.78119,
+            "tie": 0.01659
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 19.7,
+            "away": 29
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "LAC",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039391",
+                  "name": "Kimani Vidal",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.16,
+              "shift": 0.3,
+              "absent": 3,
+              "present": 24
+            },
+            {
+              "team": "LAC",
+              "affected": "SF",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.12,
+              "shift": 0.23,
+              "absent": 5,
+              "present": 25
+            }
+          ],
+          "home": 19.2,
+          "away": 29.4,
+          "margin": -10.2,
+          "total": 48.6,
+          "probabilities": {
+            "home": 0.19974,
+            "away": 0.7851,
+            "tie": 0.01516
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 19.6,
+            "away": 28.9
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "LAC",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039391",
+                  "name": "Kimani Vidal",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.16,
+              "shift": 0.16,
+              "absent": 3,
+              "present": 24
+            },
+            {
+              "team": "LAC",
+              "affected": "SF",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.12,
+              "shift": 0.12,
+              "absent": 5,
+              "present": 25
+            }
+          ],
+          "home": 19.1,
+          "away": 29.3,
+          "margin": -10.2,
+          "total": 48.4,
+          "probabilities": {
+            "home": 0.19921,
+            "away": 0.7849,
+            "tie": 0.01589
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 19.4,
+            "away": 28.8
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "LAC",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039391",
+                  "name": "Kimani Vidal",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.16,
+              "shift": 0,
+              "absent": 3,
+              "present": 24
+            },
+            {
+              "team": "LAC",
+              "affected": "SF",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.12,
+              "shift": 0,
+              "absent": 5,
+              "present": 25
+            }
+          ],
+          "home": 18.9,
+          "away": 29.2,
+          "margin": -10.3,
+          "total": 48.1,
+          "probabilities": {
+            "home": 0.19729,
+            "away": 0.78541,
+            "tie": 0.0173
           }
         }
       },
