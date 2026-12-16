@@ -49,7 +49,7 @@ th{color:#abc9b4;font-weight:700}td strong{color:#e7fff1}
 <div class="brand"><img src="./cook-it-up-mark.svg" alt=""><div>CoOk <span>It Up</span> 🔥</div></div>
 <h1>🎲 Game Odds Simulator</h1>
 <div class="muted">100,000 simulated game scores · Moneyline · Against the spread · Total · NBA shared player outcomes</div>
-<nav><a href="./">NFL research</a><a href="./nba.html">NBA research</a><a href="./analyst.html">NFL player analyst</a><a href="./reliability.html">Model reliability</a></nav>
+<nav><a href="./">NFL research</a><a href="./nba.html">NBA research</a><a href="./analyst.html">NFL player analyst</a><a href="./reliability.html">Model reliability</a><a id="gameParlayLink" href="./game-parlay.html">Game Parlay Generator</a></nav>
 </header>
 <main>
 <section class="panel">
@@ -158,6 +158,7 @@ th{color:#abc9b4;font-weight:700}td strong{color:#e7fff1}
   $('runStatus').textContent=sport==='NFL'&&!selected.model?(selected.autoModelError||'Supported matchup evidence unavailable. Refresh later.'):'Ready for '+g.away+' @ '+g.home+'. '+(sport==='NBA'?'Latest availability will be checked when you simulate.':'The simulator automatically uses available pregame matchup and QB evidence.');
  }
  function refresh(){
+  $('gameParlayLink').href='./game-parlay.html?sport='+sport;
   $('nbaLedgerCard').hidden=sport!=='NBA';$('nflEvidence').hidden=true;$('nflAutoStatus').hidden=true;
   $('sportNFL').classList.toggle('current',sport==='NFL');
   $('sportNBA').classList.toggle('current',sport==='NBA');

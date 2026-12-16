@@ -203,6 +203,7 @@
   // Compact, exact settlement frequencies for post-simulation manual odds comparisons.
   // These bins are captured from the SAME draws; repricing never reruns or influences games.
   const scoreBins={margin:Object.create(null),total:Object.create(null),homePoints:Object.create(null),awayPoints:Object.create(null)};
+  const jointScores=options.captureJointScores===true?Object.create(null):null;
   // Independent random streams keep game outcomes reproducible and prices
   // out of the model. BOTH net passing and rushing yard draws occur within
   // the same game, and their deviations modestly influence final scores.
@@ -254,6 +255,7 @@
     a=Math.max(0,Math.round(a+scoreChanges[game.away]));
    }
    const margin=h-a,total=h+a;
+   if(jointScores){const key=h+','+a;jointScores[key]=(jointScores[key]||0)+1;}
    scoreBins.margin[margin]=(scoreBins.margin[margin]||0)+1;
    scoreBins.total[total]=(scoreBins.total[total]||0)+1;
    scoreBins.homePoints[h]=(scoreBins.homePoints[h]||0)+1;
@@ -350,7 +352,7 @@
   audit.passed=audit.winLossConservation&&audit.moneylineSymmetry&&audit.spreadSymmetry&&audit.totalSymmetry&&audit.finiteScores&&audit.playerScoreConservation&&audit.playerMinuteConservation;
   if(!audit.passed)throw Error('Simulation integrity check failed; predictions withheld');
   const candidates=markets.filter(m=>m.eligible).sort((a,b)=>b.ev-a.ev);
-  return {scoreBins,gameCandidate:game.gameCandidate||null,rushing,passing,possession:possession?{context:game.possessionModel.context,strengthAnchor:game.possessionModel.strengthAnchor||null,availabilityScenarios:possession.availabilityScenarios||null,model:game.possessionModel.strengthAnchor?.version||possession.model,players:possession.players,overtimeRate:possession.overtimeRate,overtimePeriods:possession.overtimePeriods,blowoutRate:possession.blowoutRate,legs:possession.legs,jointHitRate:possession.jointHitRate,pairHitRates:possession.pairHitRates,pace:game.possessionModel.pace,uncertain:game.possessionModel.uncertain,rotation:game.possessionModel.teams,baseline:game.baseline}:null,rotationFallback:game.rotationFallback||null,sport:game.sport,home:game.home,away:game.away,runCount:count,detailedGameCount:detailedCount,simulationMethod,seed,modelStatus:'RESEARCH ONLY · NOT CALIBRATED',
+  return {scoreBins,...(jointScores?{jointScores}:{}),gameCandidate:game.gameCandidate||null,rushing,passing,possession:possession?{context:game.possessionModel.context,strengthAnchor:game.possessionModel.strengthAnchor||null,availabilityScenarios:possession.availabilityScenarios||null,model:game.possessionModel.strengthAnchor?.version||possession.model,players:possession.players,overtimeRate:possession.overtimeRate,overtimePeriods:possession.overtimePeriods,blowoutRate:possession.blowoutRate,legs:possession.legs,jointHitRate:possession.jointHitRate,pairHitRates:possession.pairHitRates,pace:game.possessionModel.pace,uncertain:game.possessionModel.uncertain,rotation:game.possessionModel.teams,baseline:game.baseline}:null,rotationFallback:game.rotationFallback||null,sport:game.sport,home:game.home,away:game.away,runCount:count,detailedGameCount:detailedCount,simulationMethod,seed,modelStatus:'RESEARCH ONLY · NOT CALIBRATED',
    projection:{home:possession?round(homePoints/count):game.projectedHome,away:possession?round(awayPoints/count):game.projectedAway,margin:round(possession?(homePoints-awayPoints)/count:game.projectedHome-game.projectedAway),total:round(possession?(homePoints+awayPoints)/count:game.projectedHome+game.projectedAway)},
    simulated:{home:round(homePoints/count),away:round(awayPoints/count),homeWin:homeWin/count,awayWin:awayWin/count,tie:ties/count,
     margin:{p10:quantile(margins,.1),p25:quantile(margins,.25),median:quantile(margins,.5),p75:quantile(margins,.75),p90:quantile(margins,.9)},
