@@ -13,7 +13,22 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: memphis-portland
+            spec: b8c316b9a08cec9d2d59bbcfc35c890aedbb4191,2026-12-06T00:57:38Z,401909453
+          - label: december-12
+            spec: bbfc610d438fdb05bc01d2382115ba8afc4ce11c,2026-12-12T18:01:14Z,ALL
+          - label: december-13
+            spec: 5d62371c7e4ccbeea4c5d96bbebc3256434e4eea,2026-12-13T15:43:21Z,ALL
+          - label: december-15
+            spec: a7f08ab49a9a01650659317beef15cac58a786c6,2026-12-15T17:05:47Z,ALL
+          - label: bam-pregame
+            spec: f075b37dfb57ef82bc67bfad7096cb05a5e65ad6,2026-12-16T14:54:10Z,MIA_MEM
+    name: compare (${{ matrix.label }})
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,4 +37,6 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/nba_over_defense_score.test.js
-      - run: node scripts/replay_nba_over_defense_scores.cjs
+      - run: node scripts/replay_nba_over_defense_scores.cjs "$REPLAY_SPEC"
+        env:
+          REPLAY_SPEC: ${{ matrix.spec }}
