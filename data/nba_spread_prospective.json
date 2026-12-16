@@ -28,18 +28,18 @@
     },
     "NBA|nba-possession-strength-events-v1": {
       "frozen": 138,
-      "graded": 120,
+      "graded": 122,
       "baseline": {
-        "margin_mae": 12.067775000000001,
-        "margin_bias": 0.6429366666666667,
-        "spread_brier": 0.2038125185,
-        "interval80_coverage": 0.8666666666666667
+        "margin_mae": 11.984817213114754,
+        "margin_bias": 0.6774286885245902,
+        "spread_brier": 0.20309953498829042,
+        "interval80_coverage": 0.8688524590163934
       },
       "candidate": {
-        "margin_mae": 11.24783666666667,
-        "margin_bias": 0.6521800000000005,
-        "spread_brier": 0.19051225847619035,
-        "interval80_coverage": 0.8916666666666667
+        "margin_mae": 11.244500000000004,
+        "margin_bias": 0.6642770491803283,
+        "spread_brier": 0.19045005654566732,
+        "interval80_coverage": 0.8934426229508197
       }
     }
   },
@@ -6422,7 +6422,11 @@
           9
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 113,
+        "away": 117,
+        "graded_at": "2026-12-16T23:30:24.100Z"
+      }
     },
     {
       "sport": "NBA",
@@ -6466,7 +6470,11 @@
           25
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 111,
+        "away": 120,
+        "graded_at": "2026-12-16T23:30:24.100Z"
+      }
     },
     {
       "sport": "NBA",
@@ -7174,6 +7182,6 @@
     }
   ],
   "latest_failures": [],
-  "updated_at": "2026-12-16T08:08:10.198Z",
+  "updated_at": "2026-12-16T23:30:24.100Z",
   "limits": "First paired pregame freeze per model version. Synthetic fixed thresholds, not sportsbook lines; no profitability or live promotion implied."
 }
