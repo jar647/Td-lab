@@ -269,7 +269,7 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
     // Restore the previously deployed balanced rank; do not alter rotation or simulation safety.
     for(const side of options.includeUnderResearch===true&&defensiveSide==='under'?['over','under']:['over']){
      let rating;
-     if(side==='over')rating=nflStyleScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,exposure:leagueExposure>0?opponentExposure/leagueExposure:NaN,trend:earlierAverage>0?playerAverage/earlierAverage:1,minutes:role.projectedMinutes});
+     if(side==='over')rating=options.overScoreResearch==='defense_first_v3'?matchupFirstScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays}):nflStyleScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,exposure:leagueExposure>0?opponentExposure/leagueExposure:NaN,trend:earlierAverage>0?playerAverage/earlierAverage:1,minutes:role.projectedMinutes});
      else{
       // Keep recent and earlier samples disjoint. Missing evidence is a hold,
       // never a zero or a fabricated opportunity reduction.
@@ -282,6 +282,7 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
       if(!(earlierRate>0)||!(usualMinutes>0)||!(leaguePace>0)||!Number.isFinite(paceEstimate)||ownRatios.some(x=>x===null)||!Number.isFinite(role.minutesLow)||!Number.isFinite(role.minutesHigh))continue;
       rating=underMatchupScore({allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,rank:weakness.defenseRank,production:perMinute(latest)/earlierRate,opportunity:avg(ownRatios),minutesRatio:role.projectedMinutes/usualMinutes,scenarioSpread,paceRatio:paceEstimate/leaguePace});
      }
+    if(side==='over'&&typeof options.onOverScoreAudit==='function')options.onOverScoreAudit({playerId:player.id,player:player.name,market,rawAllowed:allowed,rawLeagueAverage:reference,defenseRank:weakness.defenseRank,adjustedAllowance:shrunk/adjustedReference,advantage:standardizedAdvantage,production:starterBaseline/peerProduction,opportunity:opportunityRatio,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays,score:rating?.score??null,factors:rating?.factors??[]});
     if(!rating)continue;
     const researchScore=rating.score,matchupRating={side,...rating};
     const selected=lineAPI?.select?.({market,side,samples,sampleKind:role.sampleKind||'role_adjusted_history'});
