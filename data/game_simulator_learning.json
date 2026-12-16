@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-16T15:25:30.648Z",
+  "generated_at": "2026-12-16T22:48:24.643Z",
   "mode": "GAME_ONLY_SHADOW_REVIEW",
   "runs": 100000,
   "coverage": {
@@ -12,8 +12,8 @@
     },
     "NFL": {
       "scheduled": 16,
-      "captured": 0,
-      "existing": 16,
+      "captured": 2,
+      "existing": 14,
       "held": 0
     }
   },
@@ -1309,8 +1309,8 @@
     },
     {
       "group": "NFL|matchup-lineup|ca9edbdf021b07fb3a53b24b834a20e0a3bf761ddc2660916fa0a034a3e9af20|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
-      "frozen": 29,
-      "unique_games": 29,
+      "frozen": 30,
+      "unique_games": 30,
       "graded": 14,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -1541,8 +1541,8 @@
     },
     {
       "group": "NFL|matchup|ca9edbdf021b07fb3a53b24b834a20e0a3bf761ddc2660916fa0a034a3e9af20|score-baseline-trust-v3+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
-      "frozen": 3,
-      "unique_games": 3,
+      "frozen": 4,
+      "unique_games": 4,
       "graded": 2,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -24781,6 +24781,152 @@
         "margin": 0.7292134831460686,
         "total": 228.15168539325845
       }
+    },
+    {
+      "key": "[\"NFL|matchup|ca9edbdf021b07fb3a53b24b834a20e0a3bf761ddc2660916fa0a034a3e9af20|score-baseline-trust-v3+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_15_NO_TB\",\"2026-12-20T18:00:00+00:00\"]",
+      "group": "NFL|matchup|ca9edbdf021b07fb3a53b24b834a20e0a3bf761ddc2660916fa0a034a3e9af20|score-baseline-trust-v3+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup",
+      "engine_version": "ca9edbdf021b07fb3a53b24b834a20e0a3bf761ddc2660916fa0a034a3e9af20",
+      "model_version": "score-baseline-trust-v3+nfl-matchup-multifactor-v2",
+      "game_id": "2026_15_NO_TB",
+      "starts_at": "2026-12-20T18:00:00+00:00",
+      "captured_at": "2026-12-16T22:48:24.292Z",
+      "home_team": "TB",
+      "away_team": "NO",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 24.8,
+        "away": 20.9,
+        "margin": 3.9,
+        "total": 45.7,
+        "simulated_home": 24.8,
+        "simulated_away": 20.9,
+        "underlying_projection": {
+          "home": 24.833000000000002,
+          "away": 20.904,
+          "margin": 3.9,
+          "total": 45.7
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.59151,
+          "away": 0.37706,
+          "tie": 0.03143
+        },
+        "pace": 126.06200000000001,
+        "margin_interval": {
+          "p10": -11,
+          "p25": -5,
+          "median": 3,
+          "p75": 15,
+          "p90": 21
+        },
+        "total_interval": {
+          "p10": 27,
+          "p25": 37,
+          "median": 46,
+          "p75": 55,
+          "p90": 63
+        },
+        "team_stats": {
+          "TB": {
+            "rush_yards": 150.6,
+            "net_pass_yards": 197.2,
+            "rush_attempts": 29.908,
+            "pass_plays": 33.308,
+            "plays": 63.216
+          },
+          "NO": {
+            "rush_yards": 95.5,
+            "net_pass_yards": 235,
+            "rush_attempts": 24.515,
+            "pass_plays": 38.331,
+            "plays": 62.846000000000004
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-16T22:41:02.392385+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|ca9edbdf021b07fb3a53b24b834a20e0a3bf761ddc2660916fa0a034a3e9af20|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_15_NYJ_ARI\",\"2026-12-20T21:05:00+00:00\"]",
+      "group": "NFL|matchup-lineup|ca9edbdf021b07fb3a53b24b834a20e0a3bf761ddc2660916fa0a034a3e9af20|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "ca9edbdf021b07fb3a53b24b834a20e0a3bf761ddc2660916fa0a034a3e9af20",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_15_NYJ_ARI",
+      "starts_at": "2026-12-20T21:05:00+00:00",
+      "captured_at": "2026-12-16T22:48:24.637Z",
+      "home_team": "ARI",
+      "away_team": "NYJ",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 25.2,
+        "away": 22.9,
+        "margin": 2.3,
+        "total": 48.1,
+        "simulated_home": 25.2,
+        "simulated_away": 22.9,
+        "underlying_projection": {
+          "home": 25.197,
+          "away": 22.907999999999998,
+          "margin": 2.3,
+          "total": 48.1
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.54394,
+          "away": 0.42213,
+          "tie": 0.03393
+        },
+        "pace": 122.146,
+        "margin_interval": {
+          "p10": -14,
+          "p25": -6,
+          "median": 2,
+          "p75": 10,
+          "p90": 20
+        },
+        "total_interval": {
+          "p10": 31,
+          "p25": 39,
+          "median": 48,
+          "p75": 56,
+          "p90": 66
+        },
+        "team_stats": {
+          "ARI": {
+            "rush_yards": 114.7,
+            "net_pass_yards": 193.4,
+            "rush_attempts": 26.146,
+            "pass_plays": 36.315,
+            "plays": 62.461
+          },
+          "NYJ": {
+            "rush_yards": 113.7,
+            "net_pass_yards": 220.2,
+            "rush_attempts": 27.085,
+            "pass_plays": 32.6,
+            "plays": 59.685
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-16T22:41:02.392385+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": null
     }
   ],
   "limits": [
