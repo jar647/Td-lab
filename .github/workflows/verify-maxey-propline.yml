@@ -1,0 +1,85 @@
+name: Verify Tyrese Maxey points prices
+on:
+  push:
+    branches: [validation/propline-hardrock-20261217]
+    paths: ['.github/workflows/verify-maxey-propline.yml']
+permissions:
+  contents: read
+concurrency:
+  group: propline-hardrock-validation
+  cancel-in-progress: false
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read Maxey's standard and alternate points prices
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import gzip, json, os, sys, urllib.error, urllib.parse, urllib.request
+          key = os.environ.get("PROPLINE_API_KEY", "").strip()
+          if not key:
+              sys.exit("Missing PROPLINE_API_KEY")
+          url = "https://api.prop-line.com/v1/sports/basketball_nba/odds?" + urllib.parse.urlencode(
+              {"bookmakers": "hardrock", "markets": "player_points", "max_age": 900})
+          req = urllib.request.Request(url, headers={"X-API-Key": key, "Accept-Encoding": "gzip", "Accept": "application/json"})
+          try:
+              with urllib.request.urlopen(req, timeout=40) as reply:
+                  raw = reply.read(20_000_001)
+                  if len(raw) > 20_000_000:
+                      sys.exit("Response too large")
+                  if reply.headers.get("Content-Encoding", "").lower() == "gzip":
+                      raw = gzip.decompress(raw)
+                  data = json.loads(raw)
+                  remaining = reply.headers.get("X-Daily-Remaining", "")
+                  if remaining.isdigit():
+                      print("QUOTA_REMAINING:", remaining)
+          except urllib.error.HTTPError as err:
+              sys.exit(f"Provider HTTP {err.code}; no retry")
+          except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+              sys.exit("Provider transport/response error")
+          if not isinstance(data, list):
+              sys.exit("Unexpected response")
+          now = dt.datetime.now(dt.timezone.utc)
+          candidates = []
+          for event in data:
+              try:
+                  start = dt.datetime.fromisoformat(str(event.get("commence_time")).replace("Z","+00:00"))
+              except ValueError:
+                  continue
+              if start.tzinfo is None or not now < start < now + dt.timedelta(days=2):
+                  continue
+              rows = []
+              for book in event.get("bookmakers", []):
+                  if book.get("key") != "hardrock":
+                      continue
+                  for m in book.get("markets", []):
+                      if m.get("key") != "player_points" or m.get("suspended_at") or m.get("period") or m.get("team"):
+                          continue
+                      for o in m.get("outcomes", []):
+                          if "tyrese maxey" not in str(o.get("description", "")).lower():
+                              continue
+                          p = o.get("price")
+                          if not isinstance(p, (int, float)) or abs(p) < 100:
+                              continue
+                          rows.append({"side": o.get("name"), "player": o.get("description"), "line": o.get("point"),
+                                       "price": p, "line_type": o.get("line_type") or m.get("line_type"),
+                                       "updated": m.get("last_update") or book.get("last_update")})
+              if rows:
+                  candidates.append((start, event, rows))
+          if not candidates:
+              sys.exit("No fresh Maxey points prices returned")
+          _, event, rows = min(candidates, key=lambda x:x[0])
+          print("MAXEY_EVENT:", json.dumps({k:event.get(k) for k in ["home_team","away_team","commence_time"]}))
+          seen = set()
+          for r in rows:
+              ident = tuple(r.get(k) for k in ("side","line","price","line_type"))
+              if ident in seen:
+                  continue
+              seen.add(ident)
+              print("MAXEY_PRICE:", json.dumps(r))
+          print("MAXEY_QUOTES:", len(seen))
+          PY
