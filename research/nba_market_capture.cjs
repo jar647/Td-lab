@@ -18,6 +18,18 @@ function resultFor(final,c){if(!final||final.status!=='STATUS_FINAL')return null
  if(/^\d+(?:\.\d+)?$/.test(raw))minutes=Number(raw);else if(/^\d+:\d{2}$/.test(raw)){const [m,s]=raw.split(':').map(Number);if(s<60)minutes=m+s/60;}
  const v=p.stats[{points:'PTS',rebounds:'REB',assists:'AST'}[c.market]],n=Number(v);
  if(!(minutes>0)||v==null||String(v).trim()===''||!Number.isInteger(n)||n<0)return null;return {count:n,minutes,actualStarter:p.starter===true};}
-function gradeCapture(c,final){verifyCapture(c);if(final){assert.equal(String(final.id),c.gameId,'Final game ID mismatch');assert.deepEqual([final.home,final.away],[c.home,c.away],'Final fixture teams mismatch');assert.equal(Date.parse(final.date),Date.parse(c.tipoff),'Final tipoff mismatch');}
- const rows=c.rows.map(({actual,...forecast})=>({...forecast,actual:resultFor(final,forecast)}));return {...forecastPayload(c),forecastHash:c.forecastHash,finalAvailable:final?.status==='STATUS_FINAL',rows};}
+// A minor source-reported delay is not a different fixture. Accept only the
+// exact same game and teams, a valid observed date no earlier than scheduled,
+// and a delay of at most 60 minutes. Larger changes or earlier starts are held;
+// no frozen identity, observation time or forecast is rewritten.
+function gradeCapture(c,final){
+ verifyCapture(c);if(final){assert.equal(String(final.id),c.gameId,'Final game ID mismatch');assert.deepEqual([final.home,final.away],[c.home,c.away],'Final fixture teams mismatch');}
+ const finalAvailable=final?.status==='STATUS_FINAL',finalDate=finalAvailable?(final.date||null):null;
+ const finalTime=Date.parse(finalDate||''),scheduled=Date.parse(c.tipoff),delta=finalTime-scheduled;
+ const delayMinutes=Number.isFinite(delta)?delta/60000:null;
+ const compatible=finalAvailable&&Number.isFinite(delta)&&delta>=0&&delta<=60*60000&&Date.parse(c.at)<finalTime&&(!c.prospective||!c.rows.length||Date.parse(c.createdAt)<finalTime);
+ const gradeStatus=!finalAvailable?'PENDING_FINAL':!compatible?'HOLD_CHANGED_FINAL_EVENT_TIME':!c.rows.length?'NO_FORECAST_ROWS':delta>0?'GRADED_MINOR_SOURCE_DELAY':'GRADED';
+ const rows=c.rows.map(({actual,...forecast})=>({...forecast,actual:compatible?resultFor(final,forecast):null}));
+ return {...forecastPayload(c),forecastHash:c.forecastHash,finalAvailable,finalEventDate:finalDate,finalEventDelayMinutes:delayMinutes,gradeStatus,rows};
+}
 module.exports={forecastPayload,forecastHash,verifyCapture,resultFor,gradeCapture};
