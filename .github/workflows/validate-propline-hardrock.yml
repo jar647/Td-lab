@@ -1,0 +1,161 @@
+name: Validate PropLine Hard Rock coverage
+on:
+  push:
+    branches: [validation/propline-hardrock-20261217]
+    paths: ['.github/workflows/validate-propline-hardrock.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: propline-hardrock-validation
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check Hard Rock coverage (max 6 requests; no writes)
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import collections
+          import datetime as dt
+          import gzip
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          key = os.environ.get("PROPLINE_API_KEY", "").strip()
+          if not key:
+              sys.exit("Missing PROPLINE_API_KEY repository secret; add it and rerun this job.")
+          budget = 6
+          used = 0
+          base = "https://api.prop-line.com/v1"
+          now = dt.datetime.now(dt.timezone.utc)
+
+          def fetch(path, **params):
+              global used
+              if used >= budget:
+                  sys.exit("Probe request cap reached")
+              used += 1
+              url = base + path + "?" + urllib.parse.urlencode(params)
+              request = urllib.request.Request(url, headers={
+                  "X-API-Key": key, "Accept-Encoding": "gzip",
+                  "Accept": "application/json", "User-Agent": "PropShopCoverageTest/1.0"
+              })
+              try:
+                  with urllib.request.urlopen(request, timeout=40) as reply:
+                      raw = reply.read(35_000_001)
+                      if len(raw) > 35_000_000:
+                          sys.exit("Response exceeded size limit")
+                      if reply.headers.get("Content-Encoding", "").lower() == "gzip":
+                          raw = gzip.decompress(raw)
+                      if len(raw) > 100_000_000:
+                          sys.exit("Expanded response exceeded size limit")
+                      remain = reply.headers.get("X-Daily-Remaining")
+                      if remain is not None and remain.isdigit():
+                          print(f"Request {used}/{budget}: remaining {remain}")
+                          if int(remain) < 50:
+                              sys.exit("Stopping to preserve provider quota")
+                      return json.loads(raw)
+              except urllib.error.HTTPError as error:
+                  sys.exit(f"Provider returned HTTP {error.code}; no retry attempted")
+              except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+                  sys.exit("Provider transport or response error (details withheld)")
+
+          def hardrock(payload):
+              if not isinstance(payload, dict):
+                  sys.exit("Unexpected coverage response shape")
+              return next((b for b in payload.get("bookmakers", []) if b.get("key") == "hardrock"), {})
+
+          sports = {
+              "basketball_nba": [
+                  "player_points", "player_rebounds", "player_assists",
+                  "player_points_rebounds_assists", "player_threes",
+                  "player_steals", "player_blocks", "player_blocks_steals"
+              ],
+              "football_nfl": [
+                  "player_pass_yds", "player_rush_yds", "player_reception_yds",
+                  "player_receptions", "player_anytime_td", "player_1st_td"
+              ]
+          }
+          all_ok = True
+          for sport, props in sports.items():
+              print(f"\n=== {sport} ===")
+              cov = fetch("/coverage/markets", sport=sport, days=3)
+              book = hardrock(cov)
+              print("Upcoming market coverage:", json.dumps({
+                  "total_events": cov.get("events"),
+                  "book_events": book.get("events"),
+                  "props": {str(m.get("market")): m.get("events") for m in book.get("props", [])
+                            if m.get("market") in props},
+                  "game_lines": {str(m.get("market")): m.get("events") for m in book.get("game_lines", [])
+                                 if m.get("market") in ["h2h", "spreads", "totals"]}
+              }, sort_keys=True))
+              hist = hardrock(fetch("/coverage/history", sport=sport))
+              print("Historical archive coverage:", json.dumps({
+                  k: hist.get(k) for k in ["history_start", "game_lines_start", "props_start", "latest_event", "events"]
+              }, sort_keys=True))
+              payload = fetch("/sports/" + sport + "/odds",
+                              bookmakers="hardrock",
+                              markets=",".join(["h2h", "spreads", "totals"] + props),
+                              max_age=900)
+              if not isinstance(payload, list):
+                  sys.exit("Unexpected bulk odds response shape")
+              counts = collections.Counter()
+              alternate = collections.Counter()
+              sides = collections.defaultdict(set)
+              priced_events = set()
+              prop_events = set()
+              upcoming = 0
+              for event in payload:
+                  try:
+                      start = dt.datetime.fromisoformat(str(event.get("commence_time")).replace("Z", "+00:00"))
+                  except ValueError:
+                      continue
+                  if start.tzinfo is None or start <= now or start > now + dt.timedelta(days=3):
+                      continue
+                  upcoming += 1
+                  for source in event.get("bookmakers", []):
+                      if source.get("key") != "hardrock":
+                          continue
+                      for market in source.get("markets", []):
+                          name = market.get("key")
+                          if name not in ["h2h", "spreads", "totals"] + props:
+                              continue
+                          if market.get("suspended_at") or market.get("period") or market.get("team"):
+                              continue
+                          for outcome in market.get("outcomes", []):
+                              price = outcome.get("price")
+                              if not isinstance(price, (int, float)) or abs(price) < 100:
+                                  continue
+                              counts[name] += 1
+                              priced_events.add(str(event.get("id")))
+                              if name in props:
+                                  prop_events.add(str(event.get("id")))
+                                  if outcome.get("name") in ("Over", "Under"):
+                                      sides[name].add(outcome["name"])
+                                  if (outcome.get("line_type") or market.get("line_type")) in ("alternate", "milestone"):
+                                      alternate[name] += 1
+              print("Fresh pregame outcome counts:", json.dumps(dict(counts), sort_keys=True))
+              print("Alternate/milestone outcome counts:", json.dumps(dict(alternate), sort_keys=True))
+              print("Observed prop directions:", json.dumps({m: sorted(s) for m, s in sides.items()}, sort_keys=True))
+              print(f"Upcoming events in window: {upcoming}; priced: {len(priced_events)}; props: {len(prop_events)}")
+              missing = [p for p in props if counts[p] == 0]
+              print("Unobserved requested prop markets:", ", ".join(missing) or "none")
+              # A missing market is not proof a book never offers it; timing and feed
+              # staleness can also explain gaps. This is a coverage test, not acceptance.
+              if not prop_events or not any(alternate.values()):
+                  all_ok = False
+                  print("RESULT: insufficient fresh Hard Rock prop or alternate-line coverage to validate.")
+              else:
+                  print("RESULT: fresh props and alternate/milestone outcomes observed; manually compare Florida prices.")
+          print(f"Provider requests attempted: {used}/{budget}; no raw quotes, key or files published.")
+          sys.exit(0 if all_ok else 1)
+          PY
