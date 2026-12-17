@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {nflStyleScore,matchupFirstScore}=require('../nba_matchup_discovery');
+const {nflStyleScore,matchupFirstScore,gatedBalancedOverScore}=require('../nba_matchup_discovery');
 const base={production:1.25,opportunity:1.25,minutes:34.2,scenarioSpread:2,paceEstimate:100,restDays:1};
 const old=nflStyleScore({...base,allowance:26.3/30.9,exposure:1.25,trend:1.3});
 assert(old.score>=80,'Legacy scoring can qualify a strong-defense OVER');
@@ -15,3 +15,17 @@ assert.equal(matchupFirstScore({...base,allowance:1.2,advantage:1.5,trend:5}).sc
 assert.equal(matchupFirstScore({...base,allowance:1.2,advantage:1.5,opportunity:.79}),null,'Weak opportunity cannot qualify');
 assert.equal(matchupFirstScore({...base,allowance:1.2,advantage:1.5,production:.79}),null,'Weak exploitation ability cannot qualify');
 console.log('Synthetic strong/neutral/weak defense and no trend bonus checks PASS; not a replay of Bam actual adjusted inputs.');
+
+const gatedBase={...base,exposure:1.25,allowance:1.2,advantage:1.5};
+assert.equal(gatedBalancedOverScore({...gatedBase,allowance:.9115}),null);
+assert.equal(gatedBalancedOverScore({...gatedBase,allowance:1}),null);
+assert.equal(gatedBalancedOverScore({...gatedBase,advantage:.49}),null);
+assert.equal(gatedBalancedOverScore({...gatedBase,production:.79}),null);
+assert.equal(gatedBalancedOverScore({...gatedBase,opportunity:.79}),null);
+assert.equal(gatedBalancedOverScore({...gatedBase,minutes:19.99}),null);
+assert.equal(gatedBalancedOverScore({...gatedBase,exposure:NaN}),null);
+const balanced=gatedBalancedOverScore(gatedBase);
+assert(balanced.score>=80);
+assert.equal(balanced.trendAdjustment,0);
+assert.deepEqual(gatedBalancedOverScore({...gatedBase,trend:999}),balanced);
+console.log('Balanced comparator shares defensive and exploitation gates; no recent-production trend bonus.');
