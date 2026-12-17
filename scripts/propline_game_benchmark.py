@@ -1,0 +1,211 @@
+"""Private, observational comparison of frozen game forecasts to closing markets.
+No provider calls, predictions, bets, raw prices, or automatic model adjustments.
+"""
+import collections
+import datetime as dt
+import json
+import os
+import urllib.parse
+from pathlib import Path
+
+from scripts.propline_price_benchmark import NFL_NAMES, SPORT, normalize, number
+from scripts.propline_provider import stamp, valid_price
+from scripts.propline_store import PrivateStore, StoreUnavailable, UTC
+
+
+def team(sport, value):
+    code = str(value or "").upper()
+    if sport == "NFL":
+        code = {"LA": "LAR", "JAC": "JAX", "WSH": "WAS"}.get(code, code)
+        value = NFL_NAMES.get(code, value)
+    return normalize(str(value or "").lower().replace("los angeles", "la"))
+
+
+def valid_forecast(row):
+    captured, start, graded = map(stamp, (row.get("captured_at"), row.get("starts_at"), row.get("graded_at")))
+    f = row.get("forecast") or {}
+    probabilities = f.get("probabilities") or {}
+    probs = [probabilities.get(key) for key in ("home", "away", "tie")]
+    return (
+        row.get("sport") in SPORT and row.get("game_id") and row.get("model_version")
+        and row.get("draws") == 100000 and captured and start and graded and captured < start <= graded
+        and all(isinstance(row.get(k), int) and not isinstance(row[k], bool) and row[k] >= 0 for k in ("actual_home", "actual_away"))
+        and all(number(f.get(k)) for k in ("margin", "total"))
+        and all(number(p) and 0 <= p <= 1 for p in probs) and abs(sum(probs)-1) < 1e-6
+        and team(row["sport"], row.get("home")) and team(row["sport"], row.get("away"))
+        and team(row["sport"], row["home"]) != team(row["sport"], row["away"])
+    )
+
+
+def scheduled_rows(ledger):
+    for r in ledger.get("records", []):
+        grade = r.get("grade") or {}; actual = grade.get("actual") or {}
+        mode = r.get("mode")
+        if mode not in ("ui-strength", "ui-fallback", "ui-unanchored", "matchup", "matchup-lineup", "candidate-shadow"):
+            continue
+        if (r.get("forecast") or {}).get("basis") != "simulated-score-v1":
+            continue
+        yield {**r, "cohort": "scheduled_candidate" if mode == "candidate-shadow" else "scheduled_primary",
+               "home": r.get("home_team"), "away": r.get("away_team"),
+               "graded_at": grade.get("graded_at"), "actual_home": actual.get("home"),
+               "actual_away": actual.get("away")}
+
+
+def interactive_rows(forecasts, grades):
+    by_id = {g["forecast_id"]: g for g in grades}
+    for row in forecasts:
+        g = by_id.get(row["id"])
+        if g and row.get("source") == "interactive":
+            snap = row.get("input_snapshot") or {}
+            yield {**row, **g, "cohort": "interactive", "starts_at": row.get("tipoff"),
+                   "home": row.get("home", snap.get("home")), "away": row.get("away", snap.get("away"))}
+
+
+def first_rows(rows):
+    out = {}
+    for row in rows:
+        if not valid_forecast(row):
+            continue
+        key = (row["sport"],row["cohort"],str(row["game_id"]))
+        old = out.get(key)
+        if not old or stamp(row["captured_at"]) < stamp(old["captured_at"]):
+            out[key] = row
+    return list(out.values())
+
+
+def matching_events(row, events):
+    sport = row["sport"]; start = stamp(row["starts_at"])
+    return [e for e in events if e.get("sport") == SPORT[sport]
+            and team(sport,e.get("home")) == team(sport,row["home"])
+            and team(sport,e.get("away")) == team(sport,row["away"])
+            and stamp(e.get("commence_time")) and abs((stamp(e["commence_time"])-start).total_seconds()) <= 1800]
+
+
+def main_pair(row, event, market):
+    """A complete, unambiguous, fresh main closing market only."""
+    start = min(stamp(row["starts_at"]), stamp(event["commence_time"]))
+    captured = stamp(row["captured_at"])
+    home, away = (team(row["sport"],row[k]) for k in ("home","away"))
+    sides = (home,away) if market != "totals" else ("over","under")
+    quotes = collections.defaultdict(list)
+    for q in event.get("closing") or []:
+        if q.get("market") != market or q.get("line_type") != "main" or q.get("is_stale") is not False or not valid_price(q.get("price")):
+            continue
+        closed = stamp(q.get("closing_at")); seen = stamp(q.get("closing_last_seen_at")) or closed
+        if not closed or not seen or not closed <= seen <= start or not captured <= seen or start-seen > dt.timedelta(minutes=30):
+            continue
+        side = team(row["sport"],q.get("side")) if market != "totals" else normalize(q.get("side"))
+        if side not in sides:
+            continue
+        line = q.get("line")
+        if market != "h2h" and not number(line):
+            continue
+        if market == "h2h" and line is not None:
+            continue
+        quotes[side].append((line,q["price"]))
+    if any(len(set(quotes[s])) != 1 for s in sides):
+        return None
+    a,b = (quotes[s][0] for s in sides)
+    if market == "spreads" and a[0] != -b[0]:
+        return None
+    if market == "totals" and (a[0] != b[0] or a[0]<=0):
+        return None
+    return a,b
+
+
+def implied(price):
+    return -price/(-price+100) if price < 0 else 100/(price+100)
+
+
+def relative_outcome(projected, observed, line):
+    # Only directional classification relative to a line, not a wager or ROI.
+    if abs(projected-line)<1e-9:
+        return "pass"
+    if abs(observed-line)<1e-9:
+        return "push"
+    return "correct" if (projected>line)==(observed>line) else "incorrect"
+
+
+def summarize(rows, events):
+    metrics = collections.defaultdict(list); counts=collections.Counter()
+    used = set()
+    for row in sorted(rows,key=lambda r: stamp(r["captured_at"])):
+        matches=matching_events(row,events)
+        if len(matches)!=1:
+            counts["no_unique_history_event"]+=1;continue
+        event=matches[0]
+        eid=event["provider_event_id"]
+        if eid in used:
+            counts["duplicate_provider_fixture"]+=1;continue
+        used.add(eid);counts["matched_games"]+=1
+        f=row["forecast"]; hm,aw=row["actual_home"],row["actual_away"]
+        margin=hm-aw;total=hm+aw
+        for market, field, actual in (("spreads","margin",margin),("totals","total",total)):
+            pair=main_pair(row,event,market)
+            if pair is None:
+                counts["missing_"+market]+=1;continue
+            line=-pair[0][0] if market=="spreads" else pair[0][0]
+            metrics[market].append((abs(f[field]-actual),abs(line-actual),relative_outcome(f[field],actual,line)))
+        pair=main_pair(row,event,"h2h")
+        if pair is None:
+            counts["missing_h2h"]+=1;continue
+        p=f["probabilities"]; den=p["home"]+p["away"]
+        if margin==0 or den<=0:
+            counts["moneyline_tie_or_undefined"]+=1;continue
+        imp=[implied(a[1]) for a in pair]
+        market_p=imp[0]/sum(imp);model_p=p["home"]/den;outcome=float(margin>0)
+        metrics["h2h"].append(((model_p-outcome)**2,(market_p-outcome)**2))
+    def mean(v):return round(sum(v)/len(v),5) if v else None
+    result={"eligible_unique_forecasts":len(rows),"coverage":dict(counts)}
+    for market in ("spreads","totals"):
+        x=metrics[market]
+        result[market]={"games":len(x),"model_mae":mean([a[0] for a in x]),"closing_market_mae":mean([a[1] for a in x]),"model_line_direction":dict(collections.Counter(a[2] for a in x))}
+    x=metrics["h2h"]
+    result["moneyline"]={"decided_games":len(x),"model_conditional_brier":mean([a[0] for a in x]),"no_vig_closing_brier":mean([a[1] for a in x])}
+    return result
+
+
+def benchmark(rows,events):
+    groups=collections.defaultdict(list)
+    for row in first_rows(rows):
+        groups[row["sport"],row["cohort"]].append(row)
+    return {"status":"OBSERVATIONAL_ONLY_NO_PROMOTION","history_events":len(events),
+            "groups":[{"sport":sport,"cohort":cohort,"model_versions":len({r["model_version"] for r in group}),**summarize(group,events)}
+                      for (sport,cohort),group in sorted(groups.items())],
+            "limits":["Closing markets may contain later pregame information than the frozen model.",
+                      "Paired MAE compares actual points; Brier conditions both moneyline probabilities on a decided game.",
+                      "First graded full simulation per physical game and cohort; cohorts may overlap and must not be pooled.",
+                      "No inferred entry price, traded return, or automatic model changes."]}
+
+
+def pages(store,table,select,order):
+    for offset in range(0,100000,100):
+        q=urllib.parse.urlencode({"select":select,"order":order,"limit":100,"offset":offset})
+        rows=store._request(table+"?"+q)
+        if not isinstance(rows,list) or len(rows)>100:
+            raise StoreUnavailable("Invalid benchmark page")
+        yield from rows
+        if len(rows)<100:return
+    raise StoreUnavailable("Benchmark pagination safety limit reached")
+
+
+def main():
+    store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY",""))
+    ledger=json.loads(Path("data/game_simulator_learning.json").read_text())
+    forecasts=list(pages(store,"game_simulator_forecasts","id,sport,game_id,tipoff,captured_at,model_version,draws,source,home:input_snapshot->>home,away:input_snapshot->>away,forecast","id.asc"))
+    grades=list(pages(store,"game_simulator_grades","forecast_id,graded_at,actual_home,actual_away","forecast_id.asc"))
+    rows=first_rows([*scheduled_rows(ledger),*interactive_rows(forecasts,grades)])
+    metadata=list(pages(store,"prop_shop_odds_history_events","sport,provider_event_id,home,away,commence_time","sport.asc,provider_event_id.asc"))
+    needed={(e["sport"],e["provider_event_id"]) for r in rows for e in matching_events(r,metadata)}
+    for e in metadata:
+        if (e["sport"],e["provider_event_id"]) in needed:
+            q=urllib.parse.urlencode({"select":"closing","sport":"eq."+e["sport"],"provider_event_id":"eq."+str(e["provider_event_id"])})
+            result=store._request("prop_shop_odds_history_events?"+q)
+            if not isinstance(result,list) or len(result)!=1:raise StoreUnavailable("Missing closing history")
+            e["closing"]=result[0]["closing"]
+    print("PRIVATE_GAME_MARKET_BENCHMARK:",json.dumps(benchmark(rows,metadata),allow_nan=False,separators=(",",":")))
+
+
+if __name__=="__main__":
+    try:main()
+    except StoreUnavailable as exc:raise SystemExit(str(exc)) from None
