@@ -125,7 +125,9 @@ def delay_for(starts, now):
     if not upcoming:
         return dt.timedelta(minutes=60)
     hours = (min(upcoming)-now).total_seconds()/3600
-    return dt.timedelta(minutes=5 if hours <= 1 else 10 if hours <= 24 else 60)
+    # A 5-minute due interval leaves room for scheduler delays before the
+    # 15-minute quote freshness limit; still at most 288 pulls per sport/day.
+    return dt.timedelta(minutes=5 if hours <= 24 else 60)
 
 
 def due(board, state, now):
