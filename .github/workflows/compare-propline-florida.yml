@@ -1,0 +1,108 @@
+name: Compare sample Hard Rock prices in Florida
+on:
+  push:
+    branches: [validation/propline-hardrock-20261217]
+    paths: ['.github/workflows/compare-propline-florida.yml']
+permissions:
+  contents: read
+concurrency:
+  group: propline-hardrock-validation
+  cancel-in-progress: false
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Read two small price samples (maximum two requests)
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import gzip
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          key = os.environ.get("PROPLINE_API_KEY", "").strip()
+          if not key:
+              sys.exit("Missing PROPLINE_API_KEY")
+          now = dt.datetime.now(dt.timezone.utc)
+          for sport, prop in [("basketball_nba", "player_points"), ("football_nfl", "player_reception_yds")]:
+              qs = urllib.parse.urlencode({"bookmakers": "hardrock", "markets": "h2h,spreads,totals," + prop, "max_age": 900})
+              req = urllib.request.Request("https://api.prop-line.com/v1/sports/" + sport + "/odds?" + qs,
+                  headers={"X-API-Key": key, "Accept-Encoding": "gzip", "Accept": "application/json"})
+              try:
+                  with urllib.request.urlopen(req, timeout=40) as res:
+                      raw = res.read(35_000_001)
+                      if len(raw) > 35_000_000:
+                          sys.exit("Response too large")
+                      if res.headers.get("Content-Encoding", "").lower() == "gzip":
+                          raw = gzip.decompress(raw)
+                      data = json.loads(raw)
+                      remaining = res.headers.get("X-Daily-Remaining", "")
+                      if remaining.isdigit():
+                          print("Remaining daily quota:", remaining)
+                          if int(remaining) < 50:
+                              sys.exit("Quota reserve reached")
+              except urllib.error.HTTPError as err:
+                  sys.exit(f"Provider HTTP {err.code}; no retry")
+              except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+                  sys.exit("Provider transport/response error")
+
+              if not isinstance(data, list):
+                  sys.exit("Unexpected odds response")
+              candidates = []
+              for event in data:
+                  try:
+                      start = dt.datetime.fromisoformat(str(event.get("commence_time")).replace("Z", "+00:00"))
+                  except ValueError:
+                      continue
+                  if start.tzinfo is None or not now < start < now + dt.timedelta(days=3):
+                      continue
+                  records = []
+                  for book in event.get("bookmakers", []):
+                      if book.get("key") != "hardrock":
+                          continue
+                      for m in book.get("markets", []):
+                          if m.get("suspended_at") or m.get("period") or m.get("team"):
+                              continue
+                          for o in m.get("outcomes", []):
+                              p = o.get("price")
+                              if not isinstance(p, (int, float)) or abs(p) < 100:
+                                  continue
+                              records.append({
+                                  "market": m.get("key"), "line_type": o.get("line_type") or m.get("line_type"),
+                                  "name": o.get("name"), "player": o.get("description"),
+                                  "point": o.get("point"), "price": p, "updated": m.get("last_update") or book.get("last_update")
+                              })
+                  if any(r["market"] == prop for r in records):
+                      candidates.append((start, event, records))
+              if not candidates:
+                  print("NO_SAMPLE:", sport)
+                  continue
+              _, event, rows = min(candidates, key=lambda x: x[0])
+              # Publish at most 6 game-line outcomes and 4 prop outcomes per league.
+              print("SAMPLE_EVENT:", json.dumps({k: event.get(k) for k in ["sport_key","home_team","away_team","commence_time"]}))
+              for market in ["h2h","spreads","totals"]:
+                  main = [r for r in rows if r["market"] == market and r["line_type"] == "main"]
+                  for r in main[:2]:
+                      print("SAMPLE_PRICE:", json.dumps(r))
+              prop_rows = [r for r in rows if r["market"] == prop and r.get("player")]
+              mains = [r for r in prop_rows if r["line_type"] == "main" and r["name"] == "Over"]
+              if mains:
+                  # Prefer a player with both standard and alternate lines.
+                  chosen = next((r for r in mains if any(a["player"] == r["player"] and a["line_type"] in ("alternate","milestone") for a in prop_rows)), mains[0])
+                  matching = [r for r in prop_rows if r["player"] == chosen["player"]]
+                  for r in [r for r in matching if r["line_type"] == "main"][:2]:
+                      print("SAMPLE_PRICE:", json.dumps(r))
+                  alts = [r for r in matching if r["line_type"] in ("alternate","milestone") and r["name"] == "Over" and isinstance(r["point"],(int,float))]
+                  if alts and isinstance(chosen["point"],(int,float)):
+                      alts.sort(key=lambda r: abs(r["point"]-chosen["point"]))
+                  for r in alts[:2]:
+                      print("SAMPLE_PRICE:", json.dumps(r))
+          print("Two requests maximum. Only small comparison samples displayed; no data files written.")
+          PY
