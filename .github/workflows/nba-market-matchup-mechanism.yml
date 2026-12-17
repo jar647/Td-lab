@@ -8,6 +8,7 @@ on:
       - 'research/nba_market_capture.cjs'
       - 'research/grade_nba_market_matchup_capture.cjs'
       - 'research/capture_nba_market_forward.cjs'
+      - 'research/nba_market_forward_request.json'
       - 'research/summarize_nba_market_matchup_capture.cjs'
       - '.github/workflows/nba-market-matchup-mechanism.yml'
   workflow_dispatch:
@@ -98,8 +99,8 @@ jobs:
     name: Grade previously frozen artifact (research only)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # On PRs, verify the existing Dec 16 artifact using the latest source.
-    # Manual runs must explicitly identify an earlier immutable artifact.
+    # PR checkpoint selects the immutable artifact; manual runs can override it.
+    # Neither is a model fit or a production write.
     if: ${{ github.event_name == 'pull_request' || (inputs.capture_run_id != '' && inputs.capture_artifact != '') }}
     steps:
       - uses: actions/checkout@v4
@@ -108,10 +109,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Resolve exact earlier research artifact
+        id: request
+        env:
+          RUN_OVERRIDE: ${{ inputs.capture_run_id }}
+          ARTIFACT_OVERRIDE: ${{ inputs.capture_artifact }}
+        run: |
+          node <<'NODE'
+          const assert=require('node:assert/strict'),fs=require('node:fs');
+          const request=JSON.parse(fs.readFileSync('research/nba_market_forward_request.json','utf8'));
+          assert(request.version===1&&Number.isFinite(Date.parse(request.requestedAt)),'Invalid research checkpoint');
+          const run=process.env.RUN_OVERRIDE||request.gradeRunId,artifact=process.env.ARTIFACT_OVERRIDE||request.gradeArtifact;
+          assert(/^\d+$/.test(run)&&/^market-mechanism-[A-Za-z0-9-]+$/.test(artifact),'Exact prior artifact required');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'run_id='+run+'\nartifact='+artifact+'\n');
+          NODE
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ inputs.capture_artifact || 'market-mechanism-new-dec16' }}
-          run-id: ${{ inputs.capture_run_id || '49971475809' }}
+          name: ${{ steps.request.outputs.artifact }}
+          run-id: ${{ steps.request.outputs.run_id }}
           github-token: ${{ github.token }}
           path: frozen-capture
       - name: Independently grade the exact earlier forecast
