@@ -1,0 +1,41 @@
+name: NBA market matchup mechanism research
+on:
+  pull_request:
+    paths:
+      - 'research/nba_market_matchup_evidence.cjs'
+      - 'research/nba_market_matchup_evidence.test.cjs'
+      - 'research/replay_nba_market_matchup_evidence.cjs'
+      - '.github/workflows/nba-market-matchup-mechanism.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: additional-dec01
+            spec: 'additional-dec01,ca3c56e8bb3b4cebb02303b500d0a71b3513cad5,2026-12-01T19:25:16Z,ALL'
+          - label: additional-dec03
+            spec: 'additional-dec03,df6cffba38c4990575dced0cb6de9226a67d4217,2026-12-03T19:17:00Z,ALL'
+          - label: additional-dec04
+            spec: 'additional-dec04,e41b7f0defd8c6f33e31f513b60ac7d792bfe88c,2026-12-04T19:59:15Z,ALL'
+          - label: new-dec16
+            spec: 'new-dec16,021005bca584392629f545bef941c62cabec8d25,2026-12-16T18:48:25Z,EXCLUDE:401910125'
+          - label: prospective-dec17
+            spec: 'prospective-dec17,62aa9a84c6fc3dbb6ad0ed0e88b320cfee05ed76,2026-12-17T03:33:11Z,ALL'
+    name: measure (${{ matrix.label }})
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node research/nba_market_matchup_evidence.test.cjs
+      - run: node research/replay_nba_market_matchup_evidence.cjs "$RESEARCH_SPEC"
+        env:
+          RESEARCH_SPEC: ${{ matrix.spec }}
