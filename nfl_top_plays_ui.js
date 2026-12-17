@@ -92,6 +92,23 @@
     '<p class="statsline" data-book-result="'+esc(row.key)+'" aria-live="polite">'+bookResult(row)+'</p>'+
     '<details class="nfl-top-evidence"><summary>How this comparison works</summary><p>A strict OVER wins above the line; a strict UNDER wins below it. Equality pushes on a whole-number book line. A 50+ milestone includes 50. Simulated yardage totals are rounded down to whole yards for this comparison. Your entered price does not change the matchup score or saved recommendation.</p></details></details>';
   }
+  function liveText(row,alt,fixture){
+   const q=options.getLiveQuote?.(row,alt,fixture);
+   if(!q)return 'Hard Rock: no fresh quote for this exact selection.';
+   const price=q.american_odds>0?'+'+q.american_odds:String(q.american_odds);
+   const v=options.reviewLiveQuote?.(row,alt,fixture,q);
+   const be=Number.isFinite(v?.breakEven)?' · '+(100*v.breakEven).toFixed(1)+'% break-even':'';
+   const ev=Number.isFinite(v?.estimatedEv)?' · model EV '+(v.estimatedEv>0?'+':'')+(100*v.estimatedEv).toFixed(1)+'% (uncalibrated research)':'';
+   return 'Hard Rock: '+q.display_selection+' '+price+be+ev;
+  }
+  function refreshPrices(){
+   if(!result)return;
+   const map=new Map(rowsFor(result).map(row=>[row.key,row]));
+   for(const node of host.querySelectorAll?.('[data-nfl-live-price]')||[]){
+    const row=map.get(node.dataset.nflLivePrice);
+    if(row)node.textContent=liveText(row,chosen(row),row.fixture||result?.fixture);
+   }
+  }
   function card(row,index){
    const p=row.p,alt=chosen(row),isTD=row.market==='anytime_td';
    const fixture=row.fixture||result.fixture;
@@ -121,7 +138,7 @@
     (weather?'<p class="statsline nfl-prop-weather">'+esc(weather)+'</p>':'')+
     (questionable?'<p class="notice">QUESTIONABLE · verify the official active list</p>':'')+'<p class="nfl-top-selection">'+esc(line)+'</p>'+
     '<div class="bar"><div style="width:'+row.researchScore+'%"></div></div><p class="statsline">'+esc(opposing||'Opponent evidence requires review.')+'</p><p class="statsline opponent-defense-rank"><strong>'+esc(evidence?.defensiveRankLabel||'Defensive rank unavailable')+'</strong></p>'+
-    (usage?'<p class="statsline">'+esc(usage)+'</p>':'')+'<p class="statsline">'+esc(recent)+'</p>'+alternatives+simulated+researchHTML+bookSection(row)+
+    (usage?'<p class="statsline">'+esc(usage)+'</p>':'')+'<p class="statsline">'+esc(recent)+'</p>'+alternatives+simulated+(options.getLiveQuote?'<p class="statsline" data-nfl-live-price="'+esc(row.key)+'">'+esc(liveText(row,alt,fixture))+'</p>':'')+researchHTML+bookSection(row)+
     '<button type="button" class="primary nfl-top-add" data-top-add="'+esc(row.key)+'"'+(held?' disabled':'')+'>＋ Add '+(isTD?'to':label(row,alt.line)+' to')+' Quick Slip</button>'+
     '<details class="nfl-top-evidence"><summary>Why this play?</summary>'+breakdown+
     selectionReasons(row,alt).map(s=>'<p>'+esc(s)+'</p>').join('')+'<p>'+esc(row.roleLabel||'Game-day starting status requires confirmation.')+'</p>'+
@@ -145,6 +162,7 @@
    if(status)status.textContent=loading&&category!=='TD'?'Analyzing '+completed+' of '+games.length+' games for the best plays…':
     error?(rows.length?'Showing supported TD research. ':'')+error:coverage+
     (unavailable?' · '+unavailable+' game simulation'+(unavailable===1?'':'s')+' unavailable':'')+' · Matchup scores, not win probabilities. Verify player status and sportsbook lines.';
+   options.requestLiveQuotes?.(rows.map(row=>row.fixture||result?.fixture).filter(Boolean));
    options.onUpdate?.();
   }
   function refresh(){
@@ -247,7 +265,7 @@
   const change=e=>{if(e.target.dataset.topLine)setLine(e.target.dataset.topLine,e.target.value)};
   const input=e=>{if(e.target.dataset.bookLine)setBookQuote(e.target.dataset.bookLine,{line:e.target.value});if(e.target.dataset.bookOdds)setBookQuote(e.target.dataset.bookOdds,{odds:e.target.value})};
   host.addEventListener('click',click);host.addEventListener('change',change);host.addEventListener('input',input);
-  return {refresh,setCategory,setLine,setBookQuote,getBuilderState,add,getResult:()=>result,destroy(){destroyed=true;cancel();if(timer)clearTimer(timer);host.removeEventListener('click',click);host.removeEventListener('change',change);host.removeEventListener('input',input)}};
+  return {refresh,refreshPrices,setCategory,setLine,setBookQuote,getBuilderState,add,getResult:()=>result,destroy(){destroyed=true;cancel();if(timer)clearTimer(timer);host.removeEventListener('click',click);host.removeEventListener('change',change);host.removeEventListener('input',input)}};
  }
  return {create,simulationPercent,bestSingles};
 });

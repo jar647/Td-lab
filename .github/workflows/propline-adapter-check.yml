@@ -1,0 +1,39 @@
+name: PropLine staging adapter check
+on:
+  push:
+    branches: [feature/propline-odds-adapter-20261217]
+    paths: ['scripts/propline_provider.py', 'tests/test_propline_provider.py', '.github/workflows/propline-adapter-check.yml']
+permissions:
+  contents: read
+concurrency:
+  group: propline-adapter-check
+  cancel-in-progress: false
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: python3 -m unittest -v tests.test_propline_provider
+      - name: Live normalization without writing or publishing prices
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import collections, json, os
+          from scripts.propline_provider import fetch_board
+          key = os.environ["PROPLINE_API_KEY"]
+          quota = None
+          for sport in ("basketball_nba", "football_nfl"):
+              result = fetch_board(sport, key, last_quota=quota)
+              quota = result["quota"]
+              counts = collections.Counter(r["market"] for r in result["markets"])
+              alts = collections.Counter(r["market"] for r in result["markets"] if r["line_type"] in ("alternate", "milestone"))
+              print("ADAPTER_SUMMARY:", json.dumps({"sport": sport, "markets": dict(counts),
+                  "alternate_milestone": dict(alts), "events": len(set(r["provider_event_id"] for r in result["markets"])),
+                  "quota": quota}, sort_keys=True))
+              required = {"points", "rebounds", "assists"} if sport == "basketball_nba" else {"pass_yds", "rush_yds", "rec_yds", "receptions", "anytime_td", "first_td"}
+              if not required.issubset(counts):
+                  raise SystemExit("One or more required quote types missing from normalized sample; investigate before release.")
+          PY

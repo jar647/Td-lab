@@ -40,10 +40,10 @@ function candidate(id,gameId='G1',score=94,market='points'){
 }
 function pool(){return [candidate('a'),candidate('b'),candidate('c'),candidate('d','G2',93),candidate('e','G3',92),candidate('f','G4',91)]}
 function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no});return {promise,resolve,reject}}
-function mount(candidates=pool(),search){
+function mount(candidates=pool(),search,priceOptions={}){
  const host=new Host(),existing={sport:'NFL',player:'Previously saved',line:50},picks=[existing];let clock=now,calls=0,loader=null;
  const state={signature:'source-1',ready:true,candidates};
- const controller=ui.create({root:host,search,now:()=>clock,getCandidates:async()=>{calls++;return loader?loader():state},quickSlip:{add(pick){picks.push(pick)}}});
+ const controller=ui.create({root:host,search,now:()=>clock,getCandidates:async()=>{calls++;return loader?loader():state},quickSlip:{add(pick){picks.push(pick)}},...priceOptions});
  const node=attr=>host.querySelector('[data-nba-parlay-'+attr+']');
  return {host,state,picks,existing,controller,node,calls:()=>calls,setTime:value=>{clock=value},setLoader:fn=>{loader=fn},
   result:()=>node('result')?.innerHTML||'',status:()=>node('status')?.textContent||'',
@@ -149,6 +149,14 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  const hostile=pool();hostile[0].name='<img src=x onerror="alert(1)">';hostile[0].key+='" onclick="alert(2)';const escaped=mount(hostile);await escaped.controller.generate();assert.doesNotMatch(escaped.host.innerHTML,/<img| onclick="alert/);assert.match(escaped.host.innerHTML,/&lt;img/);escaped.controller.destroy();
  const under=mount(pool().map(c=>({...c,side:'under'})));assert.equal((await under.controller.generate()).length,0);assert.equal(await under.controller.add(),false);under.controller.destroy();
  const stale=mount();await stale.controller.generate();fill(stale);stale.state.ready=false;stale.state.reason='A valid game feed from the last 12 hours is required.';assert.deepEqual(await stale.controller.generate(),[]);assert.equal(stale.status(),stale.state.reason,'provider refresh failures remain visible instead of a generic score-filter reason');assert.equal(stale.controller.getDraft().length,0);assert.equal(stale.node('add'),null);assert.equal(stale.picks.length,1);stale.controller.destroy();
+ let signed=true;
+ const priced=mount(pool(),undefined,{enablePriceScreen:true,prepareLiveOdds:async()=>{},getLiveQuote:c=>signed&&['d','e','f'].includes(c.playerId)?{display_selection:'Over '+c.line,american_odds:+110}:null,reviewLiveQuote:()=>({estimatedEv:.12})});
+ let screened=await priced.controller.generate(true);
+ assert.equal(screened.length,3);assert.deepEqual(new Set(screened.map(c=>c.playerId)),new Set(['d','e','f']));
+ assert.match(priced.host.innerHTML,/Price-screened research/);assert.match(priced.host.innerHTML,/individual leg only/);
+ assert(priced.host.querySelectorAll('[data-nba-parlay-line]').every(input=>input.value===''),'price research cannot impersonate user-entered book lines');
+ signed=false;assert.deepEqual(await priced.controller.generate(true),[]);assert.match(priced.status(),/No price-screened ticket/);
+ assert.equal((await priced.controller.generate()).length,3,'normal unpriced generator remains available');priced.controller.destroy();
  view.controller.destroy();assert.deepEqual(view.host.listeners,{});
  console.log('NBA parlay UI: supported full-pool drafts, exact-line joint frequencies, real book payouts, input focus, save metadata, source freshness and asynchronous race guards PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});
