@@ -1,0 +1,155 @@
+"""Scheduled, server-only odds refresh; never writes quotes to a git checkout."""
+import datetime as dt
+import json
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from scripts.propline_provider import MARKETS, ProviderUnavailable, fetch_board, reserve_reached, stamp
+
+UTC = dt.timezone.utc
+PROJECT_URL = "https://sztsnosjypcokgwpquxx.supabase.co"
+
+
+class StoreUnavailable(RuntimeError):
+    pass
+
+
+class PrivateStore:
+    def __init__(self, url, key, opener=None):
+        if url.rstrip("/") != PROJECT_URL or not key:
+            raise StoreUnavailable("Missing or unexpected private store configuration")
+        self.url = url.rstrip("/")
+        self.key = key
+        self.opener = opener or urllib.request.urlopen
+
+    def _request(self, path, data=None, *, upsert=False):
+        headers = {"apikey": self.key, "Authorization": "Bearer " + self.key,
+                   "Accept": "application/json"}
+        payload = None
+        if data is not None:
+            payload = json.dumps(data, separators=(",", ":"), allow_nan=False).encode()
+            headers["Content-Type"] = "application/json"
+            if upsert:
+                headers["Prefer"] = "resolution=merge-duplicates,return=minimal"
+        req = urllib.request.Request(self.url + "/rest/v1/" + path,
+                                     data=payload, headers=headers)
+        try:
+            with self.opener(req, timeout=100) as response:
+                raw = response.read(4_000_001)
+                if len(raw) > 4_000_000:
+                    raise StoreUnavailable("Private store response exceeded limit")
+                return json.loads(raw) if raw else None
+        except urllib.error.HTTPError as exc:
+            raise StoreUnavailable("Private store HTTP " + str(exc.code)) from None
+        except (OSError, ValueError, TimeoutError):
+            raise StoreUnavailable("Private store transport or response failure") from None
+
+    def metadata(self):
+        rows = self._request("prop_shop_odds_current?select=sport,fetched_at,quota,quote_count,event_starts")
+        states = self._request("prop_shop_odds_refresh_state?select=sport,attempted_at,next_due_at,status")
+        if not isinstance(rows, list) or not isinstance(states, list):
+            raise StoreUnavailable("Private metadata response invalid")
+        return ({r["sport"]: r for r in rows}, {r["sport"]: r for r in states})
+
+    def publish(self, batch):
+        # The parent row already identifies the provider/sport/book. Avoid
+        # repeating these constants tens of thousands of times in JSONB.
+        rows = [{k: v for k, v in r.items() if k not in ("sport", "provider", "bookmaker")}
+                for r in batch["markets"]]
+        result = self._request("rpc/prop_shop_store_odds", {
+            "p_sport": batch["sport"], "p_fetched_at": batch["fetched_at"],
+            "p_quota": batch["quota"], "p_markets": rows
+        })
+        if result != len(rows):
+            raise StoreUnavailable("Private store did not acknowledge full batch")
+        return result
+
+    def record(self, sport, now, next_due, status):
+        self._request("prop_shop_odds_refresh_state?on_conflict=sport", {
+            "sport": sport, "attempted_at": now.isoformat(),
+            "next_due_at": next_due.isoformat(), "status": status
+        }, upsert=True)
+
+
+def delay_for(starts, now):
+    upcoming = [t for t in (stamp(x) for x in starts or []) if t is not None and t > now]
+    if not upcoming:
+        return dt.timedelta(minutes=60)
+    hours = (min(upcoming)-now).total_seconds()/3600
+    return dt.timedelta(minutes=5 if hours <= 1 else 15 if hours <= 6 else 60 if hours <= 24 else 120)
+
+
+def due(board, state, now):
+    # A failed attempt's cooldown takes precedence over an old snapshot.
+    retry = stamp((state or {}).get("next_due_at"))
+    if state and state.get("status") != "ok" and retry and retry > now:
+        return False
+    fetched = stamp((board or {}).get("fetched_at"))
+    if not fetched:
+        return True
+    return now >= fetched + delay_for(board.get("event_starts"), now)
+
+
+def run(store, api_key, *, clock=None, fetch=fetch_board, force=False):
+    clock = clock or (lambda: dt.datetime.now(UTC))
+    boards, states = store.metadata()
+    newest = max(boards.values(), key=lambda x: x.get("fetched_at", ""), default={})
+    quota = newest.get("quota") or {}
+    report = []
+    for sport in MARKETS:
+        now = clock()
+        if not force and not due(boards.get(sport), states.get(sport), now):
+            report.append({"sport": sport, "status": "not_due"})
+            continue
+        if reserve_reached(quota, now):
+            reset = dt.datetime.fromtimestamp(quota["reset"], UTC)
+            store.record(sport, now, reset, "reserve")
+            report.append({"sport": sport, "status": "reserve"})
+            break
+        try:
+            batch = fetch(sport, api_key, last_quota=quota)
+            quota = batch["quota"]
+        except ProviderUnavailable as exc:
+            now = clock()
+            limited = str(exc) == "Provider HTTP 429"
+            # Preserve last-good odds and their old timestamps. Do not retry
+            # immediately or call the other league after provider throttling.
+            next_due = now + dt.timedelta(minutes=60 if limited else 30)
+            if limited and quota.get("reset") and quota.get("remaining", 1) <= 0:
+                next_due = max(next_due, dt.datetime.fromtimestamp(quota["reset"], UTC))
+            status = "rate_limited" if limited else "unavailable"
+            store.record(sport, now, next_due, status)
+            report.append({"sport": sport, "status": status})
+            if limited:
+                break
+            continue
+        try:
+            count = store.publish(batch)
+        except StoreUnavailable:
+            now = clock()
+            store.record(sport, now, now+dt.timedelta(minutes=30), "storage_unavailable")
+            report.append({"sport": sport, "status": "storage_unavailable"})
+            break
+        now = clock()
+        starts = [row["commence_time"] for row in batch["markets"]]
+        store.record(sport, now, now+delay_for(starts, now), "ok")
+        report.append({"sport": sport, "status": "ok", "quotes": count, "quota": quota})
+    return report
+
+
+def main():
+    api_key = os.environ.get("PROPLINE_API_KEY")
+    store = PrivateStore(os.environ.get("SUPABASE_URL", ""), os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
+    report = run(store, api_key, force="--force" in sys.argv)
+    print("PRIVATE_REFRESH_SUMMARY:", json.dumps(report, separators=(",", ":")))
+    if any(r["status"] in ("unavailable", "rate_limited", "storage_unavailable") for r in report):
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except StoreUnavailable as exc:
+        sys.exit(str(exc))
