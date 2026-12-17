@@ -1,18 +1,18 @@
 {
-  "generated_at_utc": "2026-12-16T22:39:58.027742+00:00",
+  "generated_at_utc": "2026-12-17T02:48:44.860076+00:00",
   "source": "Immutable pregame NBA tracker + ESPN final box scores",
   "status": "DAILY_RESEARCH_REVIEW_ONLY",
   "bet_ready": false,
   "automated_model_promotion": false,
   "schedule": "Every NBA data refresh; daily result reviews and pregame projections",
-  "source_age_hours": 0.03,
+  "source_age_hours": 0.02,
   "source_fresh": true,
-  "graded_projection_rows": 29474,
-  "distinct_graded_game_days": 44,
+  "graded_projection_rows": 29934,
+  "distinct_graded_game_days": 45,
   "inventory": {
-    "snapshots": 341,
-    "pending_predictions": 7950,
-    "dnp": 3452,
+    "snapshots": 353,
+    "pending_predictions": 9075,
+    "dnp": 3467,
     "ungraded": 1175,
     "invalid_pregame_locks": 0,
     "invalid_records": 0
@@ -97,18 +97,18 @@
     },
     "nba-ui-season-recent-matchup-v5": {
       "assists": {
-        "n": 5569,
-        "distinct_games": 283,
-        "distinct_days": 40,
-        "distinct_player_games": 5569,
-        "mae": 1.417,
-        "bias": 0.086,
-        "within_20pct": 0.7676,
-        "walk_forward_holdout_days": 37,
-        "walk_forward_holdout_forecasts": 5190,
-        "baseline_holdout_mae": 1.4157,
-        "bias_challenger_holdout_mae": 1.4103,
-        "bias_challenger_mae_improvement": 0.0038,
+        "n": 5661,
+        "distinct_games": 287,
+        "distinct_days": 41,
+        "distinct_player_games": 5661,
+        "mae": 1.415,
+        "bias": 0.088,
+        "within_20pct": 0.7684,
+        "walk_forward_holdout_days": 38,
+        "walk_forward_holdout_forecasts": 5282,
+        "baseline_holdout_mae": 1.4139,
+        "bias_challenger_holdout_mae": 1.4084,
+        "bias_challenger_mae_improvement": 0.0039,
         "eligible_for_research_review": true,
         "challenger_outperforms_baseline": false,
         "daily_walk_forward": [
@@ -370,22 +370,29 @@
             "train_rows": 5528,
             "holdout_rows": 41,
             "frozen_pregame_bias_adjustment": 0.0842
+          },
+          {
+            "day": "2026-12-16",
+            "train_days": 40,
+            "train_rows": 5569,
+            "holdout_rows": 92,
+            "frozen_pregame_bias_adjustment": 0.0852
           }
         ]
       },
       "minutes": {
-        "n": 5569,
-        "distinct_games": 283,
-        "distinct_days": 40,
-        "distinct_player_games": 5569,
-        "mae": 4.771,
-        "bias": 0.253,
-        "within_20pct": 0.5764,
-        "walk_forward_holdout_days": 37,
-        "walk_forward_holdout_forecasts": 5190,
-        "baseline_holdout_mae": 4.7963,
-        "bias_challenger_holdout_mae": 4.7978,
-        "bias_challenger_mae_improvement": -0.0003,
+        "n": 5661,
+        "distinct_games": 287,
+        "distinct_days": 41,
+        "distinct_player_games": 5661,
+        "mae": 4.775,
+        "bias": 0.273,
+        "within_20pct": 0.5753,
+        "walk_forward_holdout_days": 38,
+        "walk_forward_holdout_forecasts": 5282,
+        "baseline_holdout_mae": 4.7998,
+        "bias_challenger_holdout_mae": 4.8003,
+        "bias_challenger_mae_improvement": -0.0001,
         "eligible_for_research_review": true,
         "challenger_outperforms_baseline": false,
         "daily_walk_forward": [
@@ -647,22 +654,29 @@
             "train_rows": 5528,
             "holdout_rows": 41,
             "frozen_pregame_bias_adjustment": 0.247
+          },
+          {
+            "day": "2026-12-16",
+            "train_days": 40,
+            "train_rows": 5569,
+            "holdout_rows": 92,
+            "frozen_pregame_bias_adjustment": 0.25
           }
         ]
       },
       "points": {
-        "n": 5569,
-        "distinct_games": 283,
-        "distinct_days": 40,
-        "distinct_player_games": 5569,
-        "mae": 4.82,
-        "bias": 0.378,
-        "within_20pct": 0.3225,
-        "walk_forward_holdout_days": 37,
-        "walk_forward_holdout_forecasts": 5190,
-        "baseline_holdout_mae": 4.7916,
-        "bias_challenger_holdout_mae": 4.7589,
-        "bias_challenger_mae_improvement": 0.0068,
+        "n": 5661,
+        "distinct_games": 287,
+        "distinct_days": 41,
+        "distinct_player_games": 5661,
+        "mae": 4.813,
+        "bias": 0.38,
+        "within_20pct": 0.3222,
+        "walk_forward_holdout_days": 38,
+        "walk_forward_holdout_forecasts": 5282,
+        "baseline_holdout_mae": 4.7837,
+        "bias_challenger_holdout_mae": 4.7504,
+        "bias_challenger_mae_improvement": 0.007,
         "eligible_for_research_review": true,
         "challenger_outperforms_baseline": false,
         "daily_walk_forward": [
@@ -924,22 +938,29 @@
             "train_rows": 5528,
             "holdout_rows": 41,
             "frozen_pregame_bias_adjustment": 0.3755
+          },
+          {
+            "day": "2026-12-16",
+            "train_days": 40,
+            "train_rows": 5569,
+            "holdout_rows": 92,
+            "frozen_pregame_bias_adjustment": 0.3744
           }
         ]
       },
       "rebounds": {
-        "n": 5569,
-        "distinct_games": 283,
-        "distinct_days": 40,
-        "distinct_player_games": 5569,
-        "mae": 1.958,
-        "bias": 0.188,
-        "within_20pct": 0.6125,
-        "walk_forward_holdout_days": 37,
-        "walk_forward_holdout_forecasts": 5190,
-        "baseline_holdout_mae": 1.9574,
-        "bias_challenger_holdout_mae": 1.9366,
-        "bias_challenger_mae_improvement": 0.0107,
+        "n": 5661,
+        "distinct_games": 287,
+        "distinct_days": 41,
+        "distinct_player_games": 5661,
+        "mae": 1.955,
+        "bias": 0.191,
+        "within_20pct": 0.6131,
+        "walk_forward_holdout_days": 38,
+        "walk_forward_holdout_forecasts": 5282,
+        "baseline_holdout_mae": 1.9541,
+        "bias_challenger_holdout_mae": 1.933,
+        "bias_challenger_mae_improvement": 0.0108,
         "eligible_for_research_review": true,
         "challenger_outperforms_baseline": false,
         "daily_walk_forward": [
@@ -1201,22 +1222,29 @@
             "train_rows": 5528,
             "holdout_rows": 41,
             "frozen_pregame_bias_adjustment": 0.1843
+          },
+          {
+            "day": "2026-12-16",
+            "train_days": 40,
+            "train_rows": 5569,
+            "holdout_rows": 92,
+            "frozen_pregame_bias_adjustment": 0.1865
           }
         ]
       },
       "threes": {
-        "n": 5569,
-        "distinct_games": 283,
-        "distinct_days": 40,
-        "distinct_player_games": 5569,
-        "mae": 0.971,
-        "bias": 0.037,
-        "within_20pct": 0.8793,
-        "walk_forward_holdout_days": 37,
-        "walk_forward_holdout_forecasts": 5190,
-        "baseline_holdout_mae": 0.9655,
-        "bias_challenger_holdout_mae": 0.9648,
-        "bias_challenger_mae_improvement": 0.0007,
+        "n": 5661,
+        "distinct_games": 287,
+        "distinct_days": 41,
+        "distinct_player_games": 5661,
+        "mae": 0.969,
+        "bias": 0.036,
+        "within_20pct": 0.8795,
+        "walk_forward_holdout_days": 38,
+        "walk_forward_holdout_forecasts": 5282,
+        "baseline_holdout_mae": 0.9629,
+        "bias_challenger_holdout_mae": 0.9622,
+        "bias_challenger_mae_improvement": 0.0008,
         "eligible_for_research_review": true,
         "challenger_outperforms_baseline": false,
         "daily_walk_forward": [
@@ -1478,6 +1506,13 @@
             "train_rows": 5528,
             "holdout_rows": 41,
             "frozen_pregame_bias_adjustment": 0.0349
+          },
+          {
+            "day": "2026-12-16",
+            "train_days": 40,
+            "train_rows": 5569,
+            "holdout_rows": 92,
+            "frozen_pregame_bias_adjustment": 0.0365
           }
         ]
       }
