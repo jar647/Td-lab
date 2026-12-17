@@ -29,9 +29,14 @@ const contaminated=clone(forecast);contaminated.rows[0].actual={count:20};assert
 const final={id:'1',home:'A',away:'B',date:forecast.tipoff,status:'STATUS_FINAL',players:[{id:'A0',team:'A',starter:true,stats:{MIN:'31:30',PTS:'20'}}]};
 const graded=frozen.gradeCapture(forecast,final);assert.deepEqual(graded.rows[0].actual,{count:20,minutes:31.5,actualStarter:true});assert(!Object.hasOwn(forecast.rows[0],'actual'));assert.equal(graded.forecastHash,forecast.forecastHash);
 assert.throws(()=>frozen.gradeCapture(forecast,{...final,away:'C'}),/teams mismatch/);assert.equal(frozen.gradeCapture(forecast,null).rows[0].actual,null);
+const minor=frozen.gradeCapture(forecast,{...final,date:'2026-12-01T03:17:00Z'});
+assert.equal(minor.gradeStatus,'GRADED_MINOR_SOURCE_DELAY');assert.equal(minor.finalEventDelayMinutes,17);assert.equal(minor.forecastHash,forecast.forecastHash);assert.equal(minor.tipoff,forecast.tipoff);assert.equal(minor.rows[0].actual.count,20);
+for(const bad of ['2026-12-01T02:45:00Z','2026-12-01T04:01:00Z','invalid',null]){
+ const hold=frozen.gradeCapture(forecast,{...final,date:bad});assert.equal(hold.gradeStatus,'HOLD_CHANGED_FINAL_EVENT_TIME');assert.equal(hold.rows[0].actual,null);assert.equal(hold.forecastHash,forecast.forecastHash);
+}
 assert.equal(frozen.resultFor({...final,status:'STATUS_IN_PROGRESS'},row),null);assert.equal(frozen.resultFor({...final,players:[{...final.players[0],didNotPlay:true}]},row),null);
 assert.equal(frozen.resultFor({...final,players:[...final.players,...final.players]},row),null);
-console.log('Frozen capture tests PASS: pregame timing, fingerprints, identity, independent grading, DNP and incomplete results.');
+console.log('Frozen capture tests PASS: pregame timing, fingerprints, identity, independent grading, DNP, minor source delays, changed start holds and incomplete results.');
 const forward=require('./capture_nba_market_forward.cjs'),report=require('./summarize_nba_market_matchup_capture.cjs');
 const t0=Date.parse('2026-12-01T01:00:00Z'),gameAt=(id,delta,status='STATUS_SCHEDULED')=>({id:String(id),date:new Date(t0+delta*3600000).toISOString(),status});
 assert.deepEqual(forward.upcoming({games:[gameAt(1,-1),gameAt(2,0),gameAt(3,1),gameAt(4,4),gameAt(5,5),gameAt(6,1,'STATUS_FINAL')]},t0).map(g=>g.id),['3','4']);
