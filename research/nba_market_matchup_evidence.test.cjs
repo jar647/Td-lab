@@ -19,3 +19,16 @@ assert.throws(()=>m.rotation(A,{A0:40}),/240-minute/);assert.equal(m.assess(mode
 const missing=clone(model);delete missing.teams.B.allowFT;assert.equal(m.assess(missing,league,roles).ready,false);
 const pending=clone(model);pending.teams.A.players[0].pending=true;const p=m.assess(pending,league,roles);assert(p.ready&&!p.rows.some(r=>r.playerId==='A0'),'Pending player never receives evidence');
 console.log('Market mechanism tests PASS: neutral identity, shot mix, teammate makes, miss/board conservation, scenarios, immutable inputs and held coverage.');
+const frozen=require('./nba_market_capture.cjs');
+const row={key:'A0|points',playerId:'A0',team:'A',market:'points',minutes:32,neutral:15,mechanismShadow:15.1,oldPositional:15.2};
+const forecast={version:'test',label:'prospective-test',snapshot:'test-snapshot',at:'2026-12-01T01:00:00Z',tipoff:'2026-12-01T03:00:00Z',createdAt:'2026-12-01T02:00:00Z',engineCommit:'test-engine',gameId:'1',home:'A',away:'B',prospective:true,status:'CAPTURED',rows:[row]};
+forecast.forecastHash=frozen.forecastHash(forecast);assert(frozen.verifyCapture(forecast));
+const wrong=clone(forecast);wrong.rows[0].neutral=18;assert.throws(()=>frozen.verifyCapture(wrong),/fingerprint/);
+const late=clone(forecast);late.createdAt=late.tipoff;late.forecastHash=frozen.forecastHash(late);assert.throws(()=>frozen.verifyCapture(late),/before tipoff/);
+const contaminated=clone(forecast);contaminated.rows[0].actual={count:20};assert.throws(()=>frozen.verifyCapture(contaminated),/may not contain results/);
+const final={id:'1',home:'A',away:'B',date:forecast.tipoff,status:'STATUS_FINAL',players:[{id:'A0',team:'A',starter:true,stats:{MIN:'31:30',PTS:'20'}}]};
+const graded=frozen.gradeCapture(forecast,final);assert.deepEqual(graded.rows[0].actual,{count:20,minutes:31.5,actualStarter:true});assert(!Object.hasOwn(forecast.rows[0],'actual'));assert.equal(graded.forecastHash,forecast.forecastHash);
+assert.throws(()=>frozen.gradeCapture(forecast,{...final,away:'C'}),/teams mismatch/);assert.equal(frozen.gradeCapture(forecast,null).rows[0].actual,null);
+assert.equal(frozen.resultFor({...final,status:'STATUS_IN_PROGRESS'},row),null);assert.equal(frozen.resultFor({...final,players:[{...final.players[0],didNotPlay:true}]},row),null);
+assert.equal(frozen.resultFor({...final,players:[...final.players,...final.players]},row),null);
+console.log('Frozen capture tests PASS: pregame timing, fingerprints, identity, independent grading, DNP and incomplete results.');
