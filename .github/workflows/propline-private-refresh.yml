@@ -28,4 +28,9 @@ jobs:
           PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
           SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
-        run: python3 -m scripts.propline_store
+        run: |
+          if [ "${{ github.event_name }}" = push ]; then
+            python3 -m scripts.propline_store --force
+          else
+            python3 -m scripts.propline_store
+          fi

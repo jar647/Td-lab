@@ -1,6 +1,6 @@
 import datetime as dt
 import unittest
-from scripts.propline_store import due, delay_for, run, UTC
+from scripts.propline_store import due, delay_for, run, UTC, board_chunks, chunk_requests
 from scripts.propline_provider import ProviderUnavailable
 
 NOW = dt.datetime(2026,12,17,15,tzinfo=UTC)
@@ -44,6 +44,17 @@ class Tests(unittest.TestCase):
             raise ProviderUnavailable("Provider HTTP 429")
         self.assertEqual(run(s,"secret",clock=lambda:NOW,fetch=fetch),[{"sport":NBA,"status":"rate_limited"}])
         self.assertEqual(calls,[NBA]); self.assertEqual(s.published,[])
+    def test_large_board_is_chunked_and_count_preserved(self):
+        data={"sport":NBA,"fetched_at":NOW.isoformat(),"quota":{},
+              "markets":[{"provider_event_id":str(i//30),"commence_time":NOW.isoformat(),"description":"x"*500} for i in range(100)]}
+        chunks=board_chunks(data,max_bytes=3000)
+        self.assertEqual(sum(c["quote_count"] for c in chunks),100)
+        groups=list(chunk_requests(chunks,max_bytes=7000))
+        self.assertGreater(len(groups),1)
+        self.assertEqual(sum(len(g) for g in groups),len(chunks))
+    def test_global_cooldown_skips_other_league(self):
+        s=FakeStore(states={NFL:{"status":"rate_limited","next_due_at":(NOW+dt.timedelta(minutes=30)).isoformat()}})
+        self.assertEqual(run(s,"secret",clock=lambda:NOW,fetch=lambda *a,**k: self.fail("new request")), [{"status":"provider_cooldown"}])
     def test_fetch_then_atomic_publish_passes_quota(self):
         s=FakeStore(); quota={"limit":5000,"remaining":4900,"reset":int(NOW.timestamp())+600}
         seen=[]
