@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ui=require('./nfl_top_plays_ui.js'),top=require('./nfl_top_plays.js');
 const html=fs.readFileSync('index.html','utf8');
-assert(html.includes('src="./nfl_top_plays_ui.js?v=two-sided-props-v1"'));
+assert(html.includes('src="./nfl_top_plays_ui.js?v=private-odds-v2"'));
 for(const [rate,text]of [[0,'0.0%'],[.12345,'12.3%'],[1,'100.0%']])assert.equal(ui.simulationPercent(rate),text);
 for(const rate of [null,undefined,'0.8','',NaN,Infinity,-.1,1.01,false])assert.equal(ui.simulationPercent(rate),null,'missing or malformed rates are never displayed as zero');
 assert.match(html,/<button class="chip active" onclick="setMainCategory\('ALL',this\)">TOP PLAYS/);
@@ -30,13 +30,13 @@ const records=[player('rb'),player('wr','B','WR'),player('third','A','TE'),
  player('out','A','WR',{availability:'OUT'}),player('other','C','RB',{injuryReportStatus:'ACTIVE',defenseOpponentRatio:{RUSH:1.3},defenseLeagueRanks:{RUSH:{rank:32,total:32,tied:1,games:5,lookback:5,value:100}},playerTargets:0,playerRecYards:0,playerReceptions:0})];
 function simulation(players){return {markets:players.flatMap(p=>top.defs.filter(d=>d.positions.includes(p.pos)).flatMap(d=>d.steps.map(line=>{const rate=.9-line*.0005;return {id:p.player_id,market:d.key,line,modeledMean:d.key==='receptions'?8:110,scenarioRate:rate,hits:Math.round(rate*10000)}})))}}
 function node(){return {innerHTML:'',textContent:'',listeners:{},addEventListener(e,f){this.listeners[e]=f},removeEventListener(e){delete this.listeners[e]}}}
-function mount(){
+function mount(priceOptions={}){
  let selected='ALL',time=now,scheduled;const host=node(),heading=node(),status=node(),jobs=[],picks=[];
  const state={records,fixtures,feedGeneratedAt:stamp,fixturesGeneratedAt:stamp};
  const controller=ui.create({root:host,heading,status,getState:()=>state,getGame:()=>selected,now:()=>time,
   quickSlip:{add(p){picks.push(p)}},setTimeout:fn=>{scheduled=fn;return 1},clearTimeout:()=>{},workerFactory:()=>{
    const worker={terminate(){this.terminated=true},postMessage(message){this.message=message}};jobs.push(worker);return worker;
-  }});
+  },...priceOptions});
  return {controller,host,heading,status,state,jobs,picks,select(value){selected=value;return controller.refresh()},setTime(value){time=value},tick:()=>scheduled?.(),finish(job){job.onmessage({data:{result:simulation(job.message.players)}})}};
 }
 (async()=>{
@@ -94,5 +94,24 @@ function mount(){
  const outside=td.controller.getResult().candidates.find(c=>c.category==='TD'&&!tdLeaders.some(visible=>visible.key===c.key));assert(outside);assert.equal(td.controller.add(outside.key),false,'undisplayed lower-ranked TDs are not added through the page');
  td.finish(td.jobs[0]);td.finish(td.jobs[1]);await tdWork;await td.controller.setCategory('ALL');assert.equal((td.host.innerHTML.match(/class="matchrow nfl-top-play"/g)||[]).length,2,'Top Plays shows one best single from each of the two games');
  await td.controller.setCategory('RUSH');assert.equal((td.host.innerHTML.match(/class="matchrow nfl-top-play"/g)||[]).length,3,'other category limits are unchanged');td.controller.destroy();
+ // Verify the newly versioned price-aware presentation without changing the research rank.
+ let active=true,quotedLine=null,requestedFixtures=[];
+ const priced=mount({getLiveQuote:(row,alt,fixture)=>active&&row.p.player_id==='other'&&alt.line===quotedLine?
+  {american_odds:-115,display_selection:alt.line+'+ rushing yards'}:null,
+  reviewLiveQuote:()=>({breakEven:115/215,estimatedEv:.12}),
+  requestLiveQuotes:fixtures=>{requestedFixtures=fixtures}});
+ const priceWork=priced.controller.setCategory('RUSH');priced.jobs.forEach(job=>priced.finish(job));await priceWork;
+ const pRow=top.select(priced.controller.getResult(),'RUSH')[0];
+ quotedLine=pRow.line;assert(priced.controller.setLine(pRow.key,quotedLine));
+ assert.match(priced.host.innerHTML,/Hard Rock: .*rushing yards -115/);
+ assert.match(priced.host.innerHTML,/model EV \+12\.0% \(uncalibrated research\)/);
+ assert(requestedFixtures.some(f=>f.game_id==='CD'));
+ const otherLine=pRow.alternatives.find(a=>a.line!==quotedLine).line;
+ assert(priced.controller.setLine(pRow.key,otherLine));
+ assert.doesNotMatch(priced.host.innerHTML,/rushing yards -115/,'a price cannot follow a different alternative');
+ active=false;assert(priced.controller.setLine(pRow.key,quotedLine));
+ assert.doesNotMatch(priced.host.innerHTML,/rushing yards -115/,'signed-out price does not appear');
+ assert.equal(top.select(priced.controller.getResult(),'RUSH')[0].researchScore,pRow.researchScore);
+ priced.controller.destroy();
  console.log('NFL all-game category UI: one best single per game, unchanged category leaders, optional game filter, bounded cached simulations, fixture-specific Quick Slip and freshness/race safeguards PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});
