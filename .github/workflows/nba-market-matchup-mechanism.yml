@@ -5,6 +5,8 @@ on:
       - 'research/nba_market_matchup_evidence.cjs'
       - 'research/nba_market_matchup_evidence.test.cjs'
       - 'research/replay_nba_market_matchup_evidence.cjs'
+      - 'research/nba_market_capture.cjs'
+      - 'research/grade_nba_market_matchup_capture.cjs'
       - '.github/workflows/nba-market-matchup-mechanism.yml'
   workflow_dispatch:
 permissions:
@@ -36,6 +38,16 @@ jobs:
         with:
           node-version: '22'
       - run: node research/nba_market_matchup_evidence.test.cjs
-      - run: node research/replay_nba_market_matchup_evidence.cjs "$RESEARCH_SPEC"
+      - run: node research/replay_nba_market_matchup_evidence.cjs "$RESEARCH_SPEC" | tee market-mechanism.jsonl
+        shell: bash
         env:
           RESEARCH_SPEC: ${{ matrix.spec }}
+      - name: Verify frozen capture and separate grading
+        if: ${{ !startsWith(matrix.label, 'prospective') }}
+        run: node research/grade_nba_market_matchup_capture.cjs market-mechanism.jsonl 62aa9a84c6fc3dbb6ad0ed0e88b320cfee05ed76 > market-mechanism-graded.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: market-mechanism-${{ matrix.label }}
+          path: market-mechanism*.jsonl
+          if-no-files-found: error
+          retention-days: 30
