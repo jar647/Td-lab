@@ -25,15 +25,19 @@ class PrivateStore:
         self.key = key
         self.opener = opener or urllib.request.urlopen
 
-    def _request(self, path, data=None, *, upsert=False):
+    def _request(self, path, data=None, *, upsert=False, ignore_duplicates=False):
         headers = {"apikey": self.key, "Authorization": "Bearer " + self.key,
                    "Accept": "application/json"}
         payload = None
         if data is not None:
             payload = json.dumps(data, separators=(",", ":"), allow_nan=False).encode()
             headers["Content-Type"] = "application/json"
+            if upsert and ignore_duplicates:
+                raise StoreUnavailable("Conflicting write semantics")
             if upsert:
                 headers["Prefer"] = "resolution=merge-duplicates,return=minimal"
+            if ignore_duplicates:
+                headers["Prefer"] = "resolution=ignore-duplicates,return=representation"
         req = urllib.request.Request(self.url + "/rest/v1/" + path,
                                      data=payload, headers=headers)
         try:
