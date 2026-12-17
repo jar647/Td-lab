@@ -16,7 +16,7 @@
  const nameKey=v=>String(v||'').split(',').reverse().map(s=>s.trim()).join(' ').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\b(jr|sr|ii|iii|iv)\b/g,'').replace(/\s+/g,' ').trim();
  const normalizeTeam=v=>String(v||'').toLowerCase().replace('los angeles','la').replace(/[^a-z0-9]/g,'');
  const NFL_TEAMS={ARI:'Arizona Cardinals',ATL:'Atlanta Falcons',BAL:'Baltimore Ravens',BUF:'Buffalo Bills',CAR:'Carolina Panthers',CHI:'Chicago Bears',CIN:'Cincinnati Bengals',CLE:'Cleveland Browns',DAL:'Dallas Cowboys',DEN:'Denver Broncos',DET:'Detroit Lions',GB:'Green Bay Packers',HOU:'Houston Texans',IND:'Indianapolis Colts',JAX:'Jacksonville Jaguars',KC:'Kansas City Chiefs',LAC:'Los Angeles Chargers',LAR:'Los Angeles Rams',LV:'Las Vegas Raiders',MIA:'Miami Dolphins',MIN:'Minnesota Vikings',NE:'New England Patriots',NO:'New Orleans Saints',NYG:'New York Giants',NYJ:'New York Jets',PHI:'Philadelphia Eagles',PIT:'Pittsburgh Steelers',SEA:'Seattle Seahawks',SF:'San Francisco 49ers',TB:'Tampa Bay Buccaneers',TEN:'Tennessee Titans',WAS:'Washington Commanders'};
- const nflTeamKey=v=>normalizeTeam(NFL_TEAMS[String(v).toUpperCase()==='JAC'?'JAX':String(v).toUpperCase()]||v);
+ const nflTeamKey=v=>{const code=String(v||'').toUpperCase();const canonical=({JAC:'JAX',LA:'LAR',WSH:'WAS'})[code]||code;return normalizeTeam(NFL_TEAMS[canonical]||v)};
  const strictNameKey=v=>String(v||'').split(',').reverse().map(s=>s.trim()).join(' ').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
  function createClient({credential,fetchImpl=root.fetch,clock=Date.now,base=BASE}={}){
   if(typeof credential!=='function'||base!==BASE)throw Error('Private odds login unavailable');
@@ -135,11 +135,12 @@
   const markets=document.createElement('select');markets.setAttribute('aria-label','Odds market');
   const search=document.createElement('input');search.type='search';search.placeholder='Find a player or team';search.setAttribute('aria-label','Filter odds');
   const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Refresh from cache';
-  const controls=document.createElement('div');controls.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;';
+  const controls=document.createElement('div');controls.style.cssText='display:none;flex-wrap:wrap;gap:8px;margin:8px 0;';
+  const setControlsVisible=visible=>{controls.hidden=!visible;controls.style.display=visible?'flex':'none'};
   for(const el of [games,markets,search,refresh]){el.style.maxWidth='100%';controls.append(el)}
-  const output=document.createElement('div');output.style.overflowX='auto';details.append(status,controls,output);
+  const output=document.createElement('div');output.style.overflowX='auto';const availability=document.createElement('p');availability.className='muted';availability.textContent='Confirm exact lines and regional availability in your Hard Rock app.';details.append(status,availability,controls,output);
   const main=document.querySelector('main')||document.querySelector('.wrap')||document.body;main.prepend(details);
-  let boardRows=[],eventRows=[],seq=0;const clear=()=>{seq++;client.clear();boardRows=[];eventRows=[];games.replaceChildren();markets.replaceChildren();output.replaceChildren();controls.hidden=true;status.textContent='Sign in with your existing simulator account to view private odds. Public matchup research is unchanged.'};
+  let boardRows=[],eventRows=[],seq=0;const clear=()=>{seq++;client.clear();boardRows=[];eventRows=[];games.replaceChildren();markets.replaceChildren();output.replaceChildren();setControlsVisible(false);status.textContent='Sign in with your existing simulator account to view private odds. Public matchup research is unchanged.'};
   const option=(select,value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o)};
   function render(){
    output.replaceChildren();
@@ -179,8 +180,8 @@
   }
   async function load(){
    if(!auth()?.signedIn?.()){clear();return}
-   if(!details.open){status.textContent='Signed in · open to view the shared pregame board.';controls.hidden=true;return}
-   const token=++seq;status.textContent='Checking private odds…';controls.hidden=false;output.replaceChildren();
+   if(!details.open){status.textContent='Signed in · open to view the shared pregame board.';setControlsVisible(false);return}
+   const token=++seq;status.textContent='Checking private odds…';setControlsVisible(true);output.replaceChildren();
    try{
     const previous=games.value;eventRows=await client.events(sport);if(token!==seq)return;
     games.replaceChildren();for(const e of eventRows)option(games,e.provider_event_id,e.away+' @ '+e.home);

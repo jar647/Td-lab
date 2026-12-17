@@ -80,3 +80,12 @@ test('NFL Model camel-case market keys map to exact sportsbook markets',()=>{
   assert.equal(exactNFLQuote({...row,market:'rushRecYards'},{line:50},[quote],now),null);
  }
 });
+
+test('NFL Rams LA alias cannot match the Chargers',()=>{
+ const kickoff_at='2026-12-18T01:15:00Z';
+ const ram={provider_event_id:'rams',home:'Los Angeles Rams',away:'Dallas Cowboys',commence_time:kickoff_at};
+ const charger={...ram,provider_event_id:'chargers',home:'Los Angeles Chargers'};
+ assert.equal(matchEvent({home:'LA',away:'DAL',kickoff_at},[charger,ram]),ram);
+ assert.equal(matchEvent({home:'LAC',away:'DAL',kickoff_at},[ram,charger]),charger);
+ assert.equal(matchEvent({home:'LA',away:'DAL',kickoff_at},[charger]),null);
+});

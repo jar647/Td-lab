@@ -1,7 +1,7 @@
 name: PropLine private odds refresh
 on:
   push:
-    branches: [feature/propline-odds-adapter-20261217]
+    branches: [main, feature/propline-odds-adapter-20261217, fix/propline-production-polish-20261217]
     paths:
       - 'scripts/propline_store.py'
       - 'tests/test_propline_store.py'
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   schedule:
     # A cheap metadata check; provider pulls only when adaptive refresh is due.
-    - cron: '4-59/5 12-23,0-4 * * *'
+    - cron: '4-59/5 * * * *'
 permissions:
   contents: read
 concurrency:
