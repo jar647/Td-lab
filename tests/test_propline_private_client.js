@@ -30,3 +30,27 @@ test('NBA bridge joins only uniquely rostered names and preserves quote',()=>{
  assert.deepEqual(r.map(x=>[x.player_id,x.line,x.side,x.american_odds]),[['p',23.5,'over',-115]]);
  assert.deepEqual(nbaBridge(game,[q],hist,{teams:{'Miami Heat':[]}}),[]);
 });
+test('exact NBA price refuses wrong side, wrong line, old price, ambiguous quote',()=>{
+ const {exactNBAQuote}=require('../propline_private_client');
+ const game={id:'g',home:'LA Clippers',away:'Miami Heat'};
+ const hist=[{players:[{id:'p',name:'Player One',team:'Miami Heat'}]}];
+ const roster={teams:{'Miami Heat':['p']}};
+ const candidate={gameId:'g',playerId:'p',market:'points',side:'over'};
+ const milestone={...q,line:null,threshold:24,side:'24+ points',line_type:'milestone',american_odds:-120};
+ const rows=nbaBridge(game,[q,milestone],hist,roster);
+ assert.equal(exactNBAQuote(candidate,23.5,rows,now).american_odds,-115);
+ assert.equal(exactNBAQuote(candidate,23.5,[rows[1]],now).display_selection,'24+ points');
+ assert.equal(exactNBAQuote({...candidate,side:'under'},23.5,rows,now),null);
+ assert.equal(exactNBAQuote(candidate,24.5,rows,now),null);
+ assert.equal(exactNBAQuote(candidate,23.5,rows,now+16*60000),null);
+ assert.equal(exactNBAQuote(candidate,23.5,[rows[0],{...rows[0],american_odds:-150}],now),null);
+});
+test('clearing cache invalidates both pending and coalesced reads',async()=>{
+ let resolve;
+ const client=createClient({clock:()=>now,credential:async()=>({accessToken:'session',publishableKey:'public'}),fetchImpl:async()=>new Promise(r=>{resolve=r})});
+ const a=client.events('basketball_nba'),b=client.events('basketball_nba');
+ const settled=Promise.allSettled([a,b]);
+ await new Promise(r=>setImmediate(r));
+ client.clear();resolve({ok:true,json:async()=>[e]});
+ assert.deepEqual((await settled).map(x=>x.status),['rejected','rejected']);
+});

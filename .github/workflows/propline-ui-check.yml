@@ -1,0 +1,41 @@
+name: PropLine private UI regression
+on:
+  push:
+    branches: [feature/propline-odds-adapter-20261217]
+    paths:
+      - 'nba.html'
+      - 'index.html'
+      - 'game_simulator_capture_auth.js'
+      - 'nba_auto_alt_ui.js'
+      - 'propline_private_client.js'
+      - 'prop_value.js'
+      - 'tests/test_propline_private_client.js'
+      - '.github/workflows/propline-ui-check.yml'
+  pull_request:
+    paths:
+      - 'nba.html'
+      - 'index.html'
+      - 'game_simulator_capture_auth.js'
+      - 'nba_auto_alt_ui.js'
+      - 'propline_private_client.js'
+      - 'prop_value.js'
+      - 'tests/test_propline_private_client.js'
+      - '.github/workflows/propline-ui-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/test_propline_private_client.js tests/test_prop_value.js test_game_simulator_capture.js
+      - run: node test_auto_alt_lines.js
+      - run: node test_nba_selection_page.js
+      - run: node test_nba_ui.js
+      - run: node test_nfl_top_plays_ui.js
+      - run: node test_nba_parlay_ui.js && node test_nfl_parlay_ui.js

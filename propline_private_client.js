@@ -31,7 +31,7 @@
   }
   async function cached(key,loader){
    let entry=cache.get(key);
-   if(entry&&clock()-entry.at<45000)return entry.promise;
+   if(entry&&clock()-entry.at<45000){const gen=revision;const value=await entry.promise;if(gen!==revision)throw Error('Private odds session changed');return value;}
    const gen=revision,promise=loader().catch(e=>{if(revision===gen)cache.delete(key);throw e;});
    cache.set(key,{at:clock(),promise});
    const value=await promise;if(gen!==revision)throw Error('Private odds session changed');
@@ -73,13 +73,30 @@
   }
   const out=[];
   for(const r of rows){
-   if(!r.player_name||!['Over','Under'].includes(r.side)||r.line_type==='milestone'||!Number.isFinite(r.line)||r.line<=0)continue;
+   if(!r.player_name)continue;
+   const milestone=r.line_type==='milestone'&&Number.isSafeInteger(r.threshold)&&r.threshold>0;
+   const line=milestone?r.threshold-.5:r.line,side=milestone?'over':String(r.side).toLowerCase();
+   if(!['over','under'].includes(side)||!Number.isFinite(line)||line<=0)continue;
    const ids=nameIDs.get(nameKey(r.player_name));
    if(ids?.size!==1)continue;
-   out.push({game_id:String(game.id),player_id:[...ids][0],market:r.market,side:r.side.toLowerCase(),line:r.line,
-     american_odds:r.american_odds,bookmaker:'hardrockbet',observed_at:r.observed_at,line_type:r.line_type});
+   out.push({game_id:String(game.id),player_id:[...ids][0],market:r.market,side,line,
+     american_odds:r.american_odds,bookmaker:'hardrockbet',observed_at:r.observed_at,line_type:r.line_type,
+     display_selection:milestone?r.side:r.side+' '+r.line,commence_time:r.commence_time});
   }
   return out;
+ }
+ // For cards, only attach a quote for the precise model selection. An integer
+ // milestone is equivalent to a half-point over for integer-valued statistics.
+ function exactNBAQuote(candidate,line,quotes,now=Date.now()){
+  const market=({'Steals + Blocks':'stocks','PRA':'pra'})[candidate.market]||candidate.market;
+  const matches=(quotes||[]).filter(q=>q.game_id===String(candidate.gameId)&&q.player_id===String(candidate.playerId)&&q.market===market&&q.side===candidate.side&&q.line===line&&q.bookmaker==='hardrockbet'&&isFresh(q,now));
+  if(!matches.length)return null;
+  const order={main:0,alternate:1,milestone:2};
+  const rank=q=>order[q.line_type]??1;
+  const best=Math.min(...matches.map(rank));
+  const chosen=matches.filter(q=>rank(q)===best);
+  if(new Set(chosen.map(q=>q.american_odds)).size!==1)return null;
+  return chosen.sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0];
  }
  function mount(){
   const loc=root.location?.pathname||'';
@@ -145,7 +162,7 @@
     const previous=games.value;eventRows=await client.events(sport);if(token!==seq)return;
     games.replaceChildren();for(const e of eventRows)option(games,e.provider_event_id,e.away+' @ '+e.home);
     if(eventRows.some(e=>e.provider_event_id===previous))games.value=previous;
-    if(!eventRows.length){status.textContent='No fresh pregame board available. Automatic refresh will retry.';return}
+    if(!eventRows.length){boardRows=[];markets.replaceChildren();status.textContent='No fresh pregame board available. Automatic refresh will retry.';return}
     await select();
    }catch(e){if(token===seq)status.textContent=e.message||'Private odds unavailable'}
   }
@@ -154,6 +171,10 @@
   games.addEventListener('change',select);markets.addEventListener('change',render);search.addEventListener('input',render);
   refresh.addEventListener('click',()=>{client.clear();load()});
   clear();load();
+  // Re-check expiry even when the panel remains open. Client requests are
+  // Supabase cache reads only and never consume provider quota.
+  root.setInterval?.(()=>{if(!auth()?.signedIn?.()){if(eventRows.length||boardRows.length)clear();return}if(details.open){render();load()}},60000);
+  root.addEventListener('pagehide',()=>client.clear());
  }
- return {createClient,matchEvent,nbaBridge,isFresh,mount};
+ return {createClient,matchEvent,nbaBridge,exactNBAQuote,isFresh,mount};
 });

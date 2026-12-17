@@ -35,18 +35,18 @@ function createAuth({base=BASE,key=KEY,storage,fetchImpl=root.fetch,clock=Date.n
 function mount(){
  const auth=createAuth({storage:root.sessionStorage});
  // Config is set even before login so no unsaved forecast is silently displayed.
- root.CookGameCaptureConfig={endpoint:BASE+'/functions/v1/game-simulator-capture',credential:auth.credential};
+ root.CookGameCaptureConfig={endpoint:BASE+'/functions/v1/game-simulator-capture',credential:async()=>{try{return await auth.credential()}catch(e){update();throw e}},signedIn:auth.signedIn};
  const panel=document.createElement('details');panel.style.cssText='margin:12px;padding:12px;border:1px solid #777;border-radius:8px;';
- const summary=document.createElement('summary');summary.textContent='Private simulator capture';panel.appendChild(summary);
+ const summary=document.createElement('summary');summary.textContent='Private simulator capture & Hard Rock odds';panel.appendChild(summary);
  const form=document.createElement('form');form.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;';
  const email=document.createElement('input');email.type='email';email.required=true;email.placeholder='Email';email.autocomplete='username';email.setAttribute('aria-label','Email');
  const password=document.createElement('input');password.type='password';password.required=true;password.placeholder='Password';password.autocomplete='current-password';password.setAttribute('aria-label','Password');
  const submit=document.createElement('button');submit.type='submit';submit.textContent='Sign in';
  const logout=document.createElement('button');logout.type='button';logout.textContent='Sign out';
  const status=document.createElement('p');status.setAttribute('role','status');
- function update(){const signed=auth.signedIn();email.hidden=password.hidden=submit.hidden=signed;logout.hidden=!signed;status.textContent=signed?'Signed in for automatic forecast storage.':'Sign in once for this browser tab to enable automatic forecast storage.';}
+ function update(){const signed=auth.signedIn();email.hidden=password.hidden=submit.hidden=signed;logout.hidden=!signed;status.textContent=signed?'Signed in for automatic forecast storage and private odds.':'Sign in once for this browser tab to enable automatic forecast storage and private odds.';root.dispatchEvent?.(new Event('prop-shop-auth-change'));}
  form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;try{await auth.signIn(email.value.trim(),password.value);update();panel.open=false;}catch(err){status.textContent=err.message;}finally{password.value='';submit.disabled=false;}});
- logout.addEventListener('click',async()=>{await auth.signOut();update();});
+ logout.addEventListener('click',async()=>{const pending=auth.signOut();update();await pending;});
  form.append(email,password,submit,logout);panel.append(form,status);document.body.prepend(panel);update();
 }
 if(typeof module==='object'&&module.exports)module.exports={createAuth};
