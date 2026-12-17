@@ -125,7 +125,7 @@ def delay_for(starts, now):
     if not upcoming:
         return dt.timedelta(minutes=60)
     hours = (min(upcoming)-now).total_seconds()/3600
-    return dt.timedelta(minutes=5 if hours <= 1 else 15 if hours <= 6 else 60 if hours <= 24 else 120)
+    return dt.timedelta(minutes=5 if hours <= 1 else 10 if hours <= 24 else 60)
 
 
 def due(board, state, now):

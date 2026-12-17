@@ -1,0 +1,61 @@
+/* Independent price comparison. Never changes the underlying matchup score.
+ * This is a research layer, not an assertion of positive realized edge. */
+(function(root,factory){
+ const api=factory();
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ root.PropShopValue=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+ 'use strict';
+ const unit=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1;
+ const odds=raw=>{
+  if(!Number.isSafeInteger(raw)||Math.abs(raw)<100||Math.abs(raw)>100000)return null;
+  const decimal=raw>0?1+raw/100:1+100/-raw;
+  return {decimal,breakEven:1/decimal};
+ };
+ const timestamp=t=>typeof t==='string'?Date.parse(t):NaN;
+ const recent=(t,now,age)=>Number.isFinite(timestamp(t))&&timestamp(t)<=now&&now-timestamp(t)<=age;
+ function evaluate({matchupScore,minScore,forecast,quote,now=Date.now(),maxAgeMs=900000}={}){
+  const score=Number.isFinite(matchupScore)?matchupScore:null;
+  const base={matchupScore:score,validatedValue:false,recommendation:false,estimatedEv:null};
+  const pass=(status,extra={})=>({...base,status,...extra});
+  if(!Number.isFinite(minScore)||minScore<0||minScore>100||score===null||score<0||score>100)return pass('SCORE_UNAVAILABLE');
+  if(score<minScore)return pass('MATCHUP_FILTER');
+  if(!quote||quote.bookmaker!=='hardrockbet'||!recent(quote.observed_at,now,maxAgeMs)||timestamp(quote.commence_time)<=now||!Number.isFinite(timestamp(quote.commence_time)))return pass('PRICE_MISSING_OR_STALE');
+  const q=odds(quote.american_odds);if(!q)return pass('INVALID_PRICE');
+  // The caller must resolve identities and exact thresholds against the model;
+  // no inferred alternate line, side, or player substitutions here.
+  if(!forecast||!forecast.signature||forecast.signature!==quote.signature||
+     !unit(forecast.winProbability)||!unit(forecast.pushProbability)||
+     forecast.winProbability+forecast.pushProbability>1+1e-12)return pass('EXACT_FORECAST_UNAVAILABLE',{...q});
+  const p=forecast.winProbability,push=forecast.pushProbability,loss=Math.max(0,1-p-push);
+  if(push===1)return pass('NO_DECISIVE_OUTCOME',{...q});
+  const estimatedEv=p*(q.decimal-1)-loss;
+  const effectiveBreakEven=(1-push)*q.breakEven;
+  const extra={...q,estimatedEv,winProbability:p,pushProbability:push,effectiveBreakEven,
+   probabilityEdge:p-effectiveBreakEven,fairDecimal:p>0?(1-push)/p:null};
+  // An unvalidated projection can show math but must never become a value play.
+  const validation=forecast.validation;
+  const approved=validation?.status==='APPROVED_OUT_OF_SAMPLE'&&
+    typeof forecast.modelVersion==='string'&&forecast.modelVersion.length>0&&
+    validation.modelVersion===forecast.modelVersion&&
+    Number.isFinite(timestamp(validation.trainedThrough))&&
+    timestamp(validation.trainedThrough)<timestamp(quote.commence_time)&&
+    timestamp(validation.trainedThrough)<now&&unit(validation.conservativeWinProbability)&&
+    validation.conservativeWinProbability<=p;
+  if(!approved)return pass('UNCALIBRATED_RESEARCH_ONLY',extra);
+  const low=validation.conservativeWinProbability;
+  const conservativeEv=low*(q.decimal-1)-(1-low-push);
+  // Do not introduce a tuned PLAY threshold until walk-forward evaluation.
+  return pass(conservativeEv>0?'VALIDATED_VALUE_REVIEW':'PASS_PRICE',
+    {...extra,conservativeEv,validatedValue:conservativeEv>0});
+ }
+ function parlay({jointProbability,quotedDecimal,actualBookQuote=false,pushProbability=0}={}){
+  if(!unit(jointProbability)||!unit(pushProbability)||jointProbability+pushProbability>1)return {status:'JOINT_FORECAST_MISSING'};
+  const fairDecimal=jointProbability>0?(1-pushProbability)/jointProbability:null;
+  if(!actualBookQuote||!Number.isFinite(quotedDecimal)||quotedDecimal<=1)return {status:'COMBINED_PRICE_REQUIRED',fairDecimal,estimatedEv:null,recommendation:false};
+  // Combined book settlement can reprice pushes/voids. Use conservative
+  // full-loss treatment for non-winning paths until those terms are modeled.
+  return {status:'PARLAY_RESEARCH_ONLY',fairDecimal,estimatedEv:jointProbability*quotedDecimal-1,recommendation:false};
+ }
+ return {evaluate,parlay};
+});

@@ -24,11 +24,11 @@ def board(hours, age):
 class Tests(unittest.TestCase):
     def test_adaptive_polling(self):
         self.assertEqual(delay_for(board(.5,0)["event_starts"],NOW),dt.timedelta(minutes=5))
-        self.assertFalse(due(board(4,10),None,NOW))
+        self.assertFalse(due(board(4,9),None,NOW))
         self.assertTrue(due(board(.5,10),None,NOW))
-        self.assertFalse(due(board(10,40),None,NOW))
+        self.assertFalse(due(board(10,9),None,NOW))
         self.assertTrue(due(board(10,65),None,NOW))
-        self.assertFalse(due(board(30,65),None,NOW))
+        self.assertFalse(due(board(30,55),None,NOW))
     def test_failed_attempt_backoff_overrides_old_data(self):
         self.assertFalse(due(board(.5,65),{"status":"unavailable","next_due_at":(NOW+dt.timedelta(minutes=15)).isoformat()},NOW))
     def test_no_repeated_calls_when_not_due(self):

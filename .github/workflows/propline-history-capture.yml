@@ -1,0 +1,37 @@
+name: PropLine private historical capture
+on:
+  push:
+    branches: [feature/propline-odds-adapter-20261217]
+    paths:
+      - '.github/workflows/propline-history-capture.yml'
+      - 'scripts/propline_history.py'
+  workflow_dispatch:
+  schedule:
+    # Backfill recent and expiring history during the off-hours.
+    - cron: '37 6,9 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: propline-private-writer
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test historical capture and price calculations
+        run: |
+          python3 -m unittest -v tests.test_propline_history tests.test_propline_store tests.test_propline_provider
+          node --test tests/test_prop_value.js tests/test_propline_private_client.js
+      - name: Private historical transfer, never publish quote data
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ "${{ github.event_name }}" = push ]; then
+            python3 -m scripts.propline_history --per-sport 2
+          else
+            python3 -m scripts.propline_history --per-sport 12
+          fi

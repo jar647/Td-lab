@@ -1,0 +1,159 @@
+/* Private, cached Hard Rock quotes. Reads Supabase only; no provider key or calls. */
+(function(root,factory){
+ const api=factory(root);
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ root.PropShopPrivateOdds=api;
+ if(typeof document!=='undefined') {
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>api.mount(),{once:true});
+  else api.mount();
+ }
+})(typeof globalThis!=='undefined'?globalThis:this,function(root){
+ 'use strict';
+ const BASE='https://sztsnosjypcokgwpquxx.supabase.co';
+ const SPORTS=['basketball_nba','football_nfl'];
+ const LABELS={h2h:'Moneyline',spreads:'Spread',totals:'Game total',points:'Points',rebounds:'Rebounds',assists:'Assists',pra:'PTS + REB + AST',threes:'3-pointers',steals:'Steals',blocks:'Blocks',stocks:'Steals + Blocks',pass_yds:'Passing yards',rush_yds:'Rushing yards',rec_yds:'Receiving yards',receptions:'Receptions',anytime_td:'Anytime TD',first_td:'First TD'};
+ const isFresh=(q,now)=>q&&Number.isFinite(Date.parse(q.observed_at))&&Date.parse(q.observed_at)<=now&&now-Date.parse(q.observed_at)<=900000&&Date.parse(q.commence_time)>now&&Number.isSafeInteger(q.american_odds)&&Math.abs(q.american_odds)>=100;
+ const nameKey=v=>String(v||'').split(',').reverse().map(s=>s.trim()).join(' ').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\b(jr|sr|ii|iii|iv)\b/g,'').replace(/\s+/g,' ').trim();
+ const teamKey=v=>String(v||'').toLowerCase().replace('los angeles','la').replace(/[^a-z0-9]/g,'');
+ function createClient({credential,fetchImpl=root.fetch,clock=Date.now,base=BASE}={}){
+  if(typeof credential!=='function'||base!==BASE)throw Error('Private odds login unavailable');
+  let cache=new Map(),revision=0;
+  async function read(path,payload){
+   const token=await credential();
+   if(!token?.accessToken||!token?.publishableKey)throw Error('Sign in for private odds');
+   const headers={apikey:token.publishableKey,Authorization:'Bearer '+token.accessToken,Accept:'application/json'};
+   if(payload)headers['Content-Type']='application/json';
+   const response=await fetchImpl(base+'/rest/v1/'+path,{headers,method:payload?'POST':'GET',body:payload?JSON.stringify(payload):undefined,cache:'no-store'});
+   if(!response.ok)throw Error('Private odds temporarily unavailable');
+   const data=await response.json();
+   if(!Array.isArray(data))throw Error('Invalid odds response');
+   return data;
+  }
+  async function cached(key,loader){
+   let entry=cache.get(key);
+   if(entry&&clock()-entry.at<45000)return entry.promise;
+   const gen=revision,promise=loader().catch(e=>{if(revision===gen)cache.delete(key);throw e;});
+   cache.set(key,{at:clock(),promise});
+   const value=await promise;if(gen!==revision)throw Error('Private odds session changed');
+   return value;
+  }
+  async function events(sport){
+   if(!SPORTS.includes(sport))throw Error('Unsupported sport');
+   const rows=await cached('list:'+sport,()=>read('rpc/prop_shop_current_odds_events',{p_sport:sport}));
+   return rows.filter(e=>Date.parse(e.commence_time)>clock()&&e.provider_event_id);
+  }
+  async function board(sport,eventId){
+   if(!SPORTS.includes(sport)||!/^[A-Za-z0-9_-]{1,80}$/.test(String(eventId)))throw Error('Invalid event');
+   const key=sport+'|'+eventId;
+   const rows=await cached(key,async()=>{
+    const query=new URLSearchParams({select:'fetched_at,provider_event_id,chunk_index,quote_count,markets',sport:'eq.'+sport,provider_event_id:'eq.'+eventId,order:'chunk_index.asc'});
+    const chunks=await read('prop_shop_odds_board_chunks?'+query);
+    if(!chunks.length)return [];
+    if(chunks.some((c,i)=>c.provider_event_id!==String(eventId)||c.fetched_at!==chunks[0].fetched_at||c.chunk_index!==i||!Array.isArray(c.markets)||c.markets.length!==c.quote_count))throw Error('Odds refresh in progress; retry shortly');
+    return chunks.flatMap(c=>c.markets);
+   });
+   return rows.filter(q=>isFresh(q,clock()));
+  }
+  return {events,board,clear:()=>{revision++;cache.clear();}};
+ }
+ function matchEvent(game,events){
+  const starts=Date.parse(game.date||game.kickoff_at||game.commence_time);
+  if(!Number.isFinite(starts))return null;
+  const matches=events.filter(e=>teamKey(e.home)===teamKey(game.home)&&teamKey(e.away)===teamKey(game.away)&&Math.abs(Date.parse(e.commence_time)-starts)<=7200000);
+  return matches.length===1?matches[0]:null;
+ }
+ function nbaBridge(game,rows,historicalGames,rosterData){
+  if(!game||!rosterData?.teams)return [];
+  const nameIDs=new Map();
+  const sides=[game.home,game.away];
+  for(const g of historicalGames||[])for(const p of g.players||[]){
+   if(!sides.includes(p.team)||!(rosterData.teams[p.team]||[]).map(String).includes(String(p.id)))continue;
+   const k=nameKey(p.name);if(!k)continue;
+   if(!nameIDs.has(k))nameIDs.set(k,new Set());nameIDs.get(k).add(String(p.id));
+  }
+  const out=[];
+  for(const r of rows){
+   if(!r.player_name||!['Over','Under'].includes(r.side)||r.line_type==='milestone'||!Number.isFinite(r.line)||r.line<=0)continue;
+   const ids=nameIDs.get(nameKey(r.player_name));
+   if(ids?.size!==1)continue;
+   out.push({game_id:String(game.id),player_id:[...ids][0],market:r.market,side:r.side.toLowerCase(),line:r.line,
+     american_odds:r.american_odds,bookmaker:'hardrockbet',observed_at:r.observed_at,line_type:r.line_type});
+  }
+  return out;
+ }
+ function mount(){
+  const loc=root.location?.pathname||'';
+  if(!/(?:\/|index\.html|nba\.html)$/.test(loc)||document.getElementById('prop-shop-private-odds'))return;
+  const sport=loc.endsWith('nba.html')?'basketball_nba':'football_nfl';
+  const auth=()=>root.CookGameCaptureConfig;
+  const client=createClient({credential:()=>auth()?.credential()});
+  root.PropShopPrivateOdds.client=client;
+  const details=document.createElement('details');details.id='prop-shop-private-odds';details.className='panel';
+  const summary=document.createElement('summary');summary.textContent='Hard Rock Bet · private pregame odds';details.append(summary);
+  const status=document.createElement('p');status.className='muted';status.setAttribute('role','status');
+  const games=document.createElement('select');games.setAttribute('aria-label','Odds game');
+  const markets=document.createElement('select');markets.setAttribute('aria-label','Odds market');
+  const search=document.createElement('input');search.type='search';search.placeholder='Find a player or team';search.setAttribute('aria-label','Filter odds');
+  const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Refresh from cache';
+  const controls=document.createElement('div');controls.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;';
+  for(const el of [games,markets,search,refresh]){el.style.maxWidth='100%';controls.append(el)}
+  const output=document.createElement('div');output.style.overflowX='auto';details.append(status,controls,output);
+  const main=document.querySelector('main')||document.querySelector('.wrap')||document.body;main.prepend(details);
+  let boardRows=[],eventRows=[],seq=0;const clear=()=>{seq++;client.clear();boardRows=[];eventRows=[];games.replaceChildren();markets.replaceChildren();output.replaceChildren();controls.hidden=true;status.textContent='Sign in with your existing simulator account to view private odds. Public matchup research is unchanged.'};
+  const option=(select,value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o)};
+  function render(){
+   output.replaceChildren();
+   const term=search.value.trim().toLowerCase();
+   const filtered=boardRows.filter(q=>isFresh(q,Date.now())&&q.market===markets.value&&(!term||String(q.player_name||q.side).toLowerCase().includes(term)));
+   if(!filtered.length){output.textContent='No fresh matching quotes. Try another market or player.';return}
+   filtered.sort((a,b)=>String(a.player_name||a.side).localeCompare(String(b.player_name||b.side))||((a.line??a.threshold??0)-(b.line??b.threshold??0))||String(a.side).localeCompare(String(b.side)));
+   const table=document.createElement('table');table.style.width='100%';table.setAttribute('aria-label','Current Hard Rock odds');
+   const header=document.createElement('tr');
+   for(const title of ['Player / team','Line','Odds','Type']){const th=document.createElement('th');th.scope='col';th.textContent=title;header.append(th)}
+   table.append(header);
+   for(const row of filtered.slice(0,120)){
+    const tr=document.createElement('tr');
+    const line=row.threshold!=null?row.side:row.line!=null?row.side+' '+row.line:row.side;
+    for(const v of [row.player_name||(['h2h','spreads'].includes(row.market)?row.side:'Game'),line,row.american_odds>0?'+'+row.american_odds:String(row.american_odds),row.line_type==='main'?'Main':'Alternate']){
+     const cell=document.createElement('td');cell.textContent=v;tr.append(cell);
+    }
+    table.append(tr);
+   }
+   output.append(table);
+   if(filtered.length>120){const p=document.createElement('p');p.className='muted';p.textContent='Showing 120 of '+filtered.length+' quotes. Search for a player to see their full market.';output.append(p)}
+  }
+  async function select(){
+   const id=games.value,token=++seq;if(!id)return;
+   boardRows=[];output.replaceChildren();status.textContent='Reading the private cached board…';
+   try{
+    const rows=await client.board(sport,id);if(token!==seq||!auth()?.signedIn?.())return;
+    boardRows=rows;const previous=markets.value;markets.replaceChildren();
+    const values=[...new Set(rows.map(q=>q.market))];
+    values.sort((a,b)=>(a===(sport==='basketball_nba'?'points':'rec_yds')?-1:b===(sport==='basketball_nba'?'points':'rec_yds')?1:0)||String(a).localeCompare(String(b)));
+    for(const m of values)option(markets,m,LABELS[m]||m);
+    if(values.includes(previous))markets.value=previous;
+    const last=Math.max(...rows.map(q=>Date.parse(q.observed_at)));
+    status.textContent=rows.length?'Hard Rock Bet · newest quote '+new Date(last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · '+rows.length+' fresh outcomes.':'No fresh pregame quotes available.';
+    render();
+   }catch(e){if(token===seq)status.textContent=e.message||'Private odds unavailable';}
+  }
+  async function load(){
+   if(!auth()?.signedIn?.()){clear();return}
+   if(!details.open){status.textContent='Signed in · open to view the shared pregame board.';controls.hidden=true;return}
+   const token=++seq;status.textContent='Checking private odds…';controls.hidden=false;output.replaceChildren();
+   try{
+    const previous=games.value;eventRows=await client.events(sport);if(token!==seq)return;
+    games.replaceChildren();for(const e of eventRows)option(games,e.provider_event_id,e.away+' @ '+e.home);
+    if(eventRows.some(e=>e.provider_event_id===previous))games.value=previous;
+    if(!eventRows.length){status.textContent='No fresh pregame board available. Automatic refresh will retry.';return}
+    await select();
+   }catch(e){if(token===seq)status.textContent=e.message||'Private odds unavailable'}
+  }
+  details.addEventListener('toggle',()=>{if(details.open)load()});
+  root.addEventListener('prop-shop-auth-change',()=>{clear();load()});
+  games.addEventListener('change',select);markets.addEventListener('change',render);search.addEventListener('input',render);
+  refresh.addEventListener('click',()=>{client.clear();load()});
+  clear();load();
+ }
+ return {createClient,matchEvent,nbaBridge,isFresh,mount};
+});
