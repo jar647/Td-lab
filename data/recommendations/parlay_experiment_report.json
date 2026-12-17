@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-17T09:44:51.200Z",
+  "generatedAt": "2026-12-17T09:52:10.267Z",
   "mode": "SHADOW_ONLY",
   "automaticPromotion": false,
   "releaseThresholds": {
@@ -2916,27 +2916,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"same\",2,[1000]]",
       "controlSlots": 44,
-      "distinctGames": 31,
+      "distinctGames": 40,
       "challengerSlots": 44,
       "matched": 44,
       "unmatched": 0,
-      "settledPairs": 31,
+      "settledPairs": 40,
       "days": 6,
       "control": {
-        "allWin": 0.25806451612903225,
-        "meanForecast": 0.33216129032258074,
-        "brier": 0.19849596774193548,
-        "logLoss": 0.5874339870113844
+        "allWin": 0.275,
+        "meanForecast": 0.33299999999999996,
+        "brier": 0.2027701,
+        "logLoss": 0.5959919323662108
       },
       "challenger": {
-        "allWin": 0.3548387096774194,
-        "meanForecast": 0.3363225806451613,
-        "brier": 0.23147393548387094,
-        "logLoss": 0.6562442969482805
+        "allWin": 0.375,
+        "meanForecast": 0.3364749999999999,
+        "brier": 0.23760152499999995,
+        "logLoss": 0.6688563085055851
       },
-      "changedTickets": 9,
-      "winDelta": 0.0967741935483871,
-      "brierImprovement": -0.03297796774193548,
+      "changedTickets": 13,
+      "winDelta": 0.1,
+      "brierImprovement": -0.03483142499999999,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -2954,27 +2954,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"same\",2,[1000]]",
       "controlSlots": 44,
-      "distinctGames": 31,
+      "distinctGames": 40,
       "challengerSlots": 44,
       "matched": 44,
       "unmatched": 0,
-      "settledPairs": 31,
+      "settledPairs": 40,
       "days": 6,
       "control": {
-        "allWin": 0.25806451612903225,
-        "meanForecast": 0.33216129032258074,
-        "brier": 0.19849596774193548,
-        "logLoss": 0.5874339870113844
+        "allWin": 0.275,
+        "meanForecast": 0.33299999999999996,
+        "brier": 0.2027701,
+        "logLoss": 0.5959919323662108
       },
       "challenger": {
-        "allWin": 0.2903225806451613,
-        "meanForecast": 0.33651612903225814,
-        "brier": 0.21117483870967738,
-        "logLoss": 0.6141260958815775
+        "allWin": 0.3,
+        "meanForecast": 0.33652499999999996,
+        "brier": 0.21454387499999994,
+        "logLoss": 0.6211258380915335
       },
-      "changedTickets": 10,
-      "winDelta": 0.03225806451612903,
-      "brierImprovement": -0.012678870967741935,
+      "changedTickets": 14,
+      "winDelta": 0.025,
+      "brierImprovement": -0.011773774999999995,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -2992,27 +2992,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"same\",3,[1000]]",
       "controlSlots": 37,
-      "distinctGames": 25,
+      "distinctGames": 33,
       "challengerSlots": 37,
       "matched": 37,
       "unmatched": 0,
-      "settledPairs": 25,
+      "settledPairs": 33,
       "days": 5,
       "control": {
-        "allWin": 0.08,
-        "meanForecast": 0.18980000000000005,
-        "brier": 0.09066676000000001,
-        "logLoss": 0.343164975702229
+        "allWin": 0.09090909090909091,
+        "meanForecast": 0.18978787878787884,
+        "brier": 0.0965169393939394,
+        "logLoss": 0.35577038430249086
       },
       "challenger": {
-        "allWin": 0.12,
-        "meanForecast": 0.19392000000000004,
-        "brier": 0.11969808,
-        "logLoss": 0.4155008708760716
+        "allWin": 0.12121212121212122,
+        "meanForecast": 0.19263636363636366,
+        "brier": 0.11841536363636362,
+        "logLoss": 0.41024008400857304
       },
-      "changedTickets": 11,
-      "winDelta": 0.04,
-      "brierImprovement": -0.02903132,
+      "changedTickets": 13,
+      "winDelta": 0.030303030303030304,
+      "brierImprovement": -0.02189842424242424,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -3021,7 +3021,6 @@
         "reasons": [
           "Production-equivalent 100,000-draw trials required",
           "Fewer than 200 settled matched pairs",
-          "Fewer than 30 distinct games",
           "Fewer than 30 settled slate dates",
           "Fewer than 50 changed settled tickets"
         ],
@@ -3031,27 +3030,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"same\",3,[1000]]",
       "controlSlots": 37,
-      "distinctGames": 25,
+      "distinctGames": 33,
       "challengerSlots": 37,
       "matched": 37,
       "unmatched": 0,
-      "settledPairs": 25,
+      "settledPairs": 33,
       "days": 5,
       "control": {
-        "allWin": 0.08,
-        "meanForecast": 0.18980000000000005,
-        "brier": 0.09066676000000001,
-        "logLoss": 0.343164975702229
+        "allWin": 0.09090909090909091,
+        "meanForecast": 0.18978787878787884,
+        "brier": 0.0965169393939394,
+        "logLoss": 0.35577038430249086
       },
       "challenger": {
-        "allWin": 0.16,
-        "meanForecast": 0.19540000000000002,
-        "brier": 0.14381924000000001,
-        "logLoss": 0.4713266275335235
+        "allWin": 0.15151515151515152,
+        "meanForecast": 0.19406060606060607,
+        "brier": 0.13681260606060605,
+        "logLoss": 0.45291302024302765
       },
-      "changedTickets": 16,
-      "winDelta": 0.08,
-      "brierImprovement": -0.05315248,
+      "changedTickets": 19,
+      "winDelta": 0.06060606060606061,
+      "brierImprovement": -0.04029566666666667,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -3060,7 +3059,6 @@
         "reasons": [
           "Production-equivalent 100,000-draw trials required",
           "Fewer than 200 settled matched pairs",
-          "Fewer than 30 distinct games",
           "Fewer than 30 settled slate dates",
           "Fewer than 50 changed settled tickets"
         ],
@@ -3070,27 +3068,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"same\",4,[1000]]",
       "controlSlots": 27,
-      "distinctGames": 17,
+      "distinctGames": 24,
       "challengerSlots": 27,
       "matched": 27,
       "unmatched": 0,
-      "settledPairs": 17,
+      "settledPairs": 24,
       "days": 5,
       "control": {
-        "allWin": 0,
-        "meanForecast": 0.11111764705882353,
-        "brier": 0.012466529411764706,
-        "logLoss": 0.11786583933875432
+        "allWin": 0.041666666666666664,
+        "meanForecast": 0.10754166666666666,
+        "brier": 0.046534125000000016,
+        "logLoss": 0.21450545995012105
       },
       "challenger": {
-        "allWin": 0,
-        "meanForecast": 0.11294117647058824,
-        "brier": 0.012862941176470591,
-        "logLoss": 0.11991208159560891
+        "allWin": 0.041666666666666664,
+        "meanForecast": 0.109,
+        "brier": 0.046847083333333345,
+        "logLoss": 0.21613934994287012
       },
-      "changedTickets": 5,
+      "changedTickets": 7,
       "winDelta": 0,
-      "brierImprovement": -0.0003964117647058826,
+      "brierImprovement": -0.00031295833333333355,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -3109,27 +3107,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"same\",4,[1000]]",
       "controlSlots": 27,
-      "distinctGames": 16,
+      "distinctGames": 23,
       "challengerSlots": 27,
       "matched": 27,
       "unmatched": 0,
-      "settledPairs": 16,
+      "settledPairs": 23,
       "days": 5,
       "control": {
-        "allWin": 0,
-        "meanForecast": 0.11137499999999999,
-        "brier": 0.012530124999999998,
-        "logLoss": 0.11815941066582411
+        "allWin": 0.043478260869565216,
+        "meanForecast": 0.10756521739130435,
+        "brier": 0.04805956521739132,
+        "logLoss": 0.21891140611727247
       },
       "challenger": {
-        "allWin": 0,
-        "meanForecast": 0.114,
-        "brier": 0.013118000000000003,
-        "logLoss": 0.12111611909056842
+        "allWin": 0.043478260869565216,
+        "meanForecast": 0.10973913043478263,
+        "brier": 0.04854747826086959,
+        "logLoss": 0.22136058080335488
       },
-      "changedTickets": 8,
+      "changedTickets": 10,
       "winDelta": 0,
-      "brierImprovement": -0.0005878750000000005,
+      "brierImprovement": -0.0004879130434782613,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -3148,27 +3146,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"same\",5,[1000]]",
       "controlSlots": 17,
-      "distinctGames": 13,
+      "distinctGames": 14,
       "challengerSlots": 17,
       "matched": 17,
       "unmatched": 0,
-      "settledPairs": 13,
+      "settledPairs": 14,
       "days": 5,
       "control": {
         "allWin": 0,
-        "meanForecast": 0.06361538461538462,
-        "brier": 0.00412976923076923,
-        "logLoss": 0.0657760321776999
+        "meanForecast": 0.06335714285714286,
+        "brier": 0.004091928571428571,
+        "logLoss": 0.06549741585915615
       },
       "challenger": {
         "allWin": 0,
-        "meanForecast": 0.06253846153846154,
-        "brier": 0.0039960769230769225,
-        "logLoss": 0.06462774700762267
+        "meanForecast": 0.06264285714285714,
+        "brier": 0.004003214285714285,
+        "logLoss": 0.06473575097168856
       },
-      "changedTickets": 4,
+      "changedTickets": 5,
       "winDelta": 0,
-      "brierImprovement": 0.00013369230769230757,
+      "brierImprovement": 0.0000887142857142856,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -3187,27 +3185,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"same\",5,[1000]]",
       "controlSlots": 17,
-      "distinctGames": 13,
+      "distinctGames": 14,
       "challengerSlots": 17,
       "matched": 17,
       "unmatched": 0,
-      "settledPairs": 13,
+      "settledPairs": 14,
       "days": 5,
       "control": {
         "allWin": 0,
-        "meanForecast": 0.06361538461538462,
-        "brier": 0.00412976923076923,
-        "logLoss": 0.0657760321776999
+        "meanForecast": 0.06335714285714286,
+        "brier": 0.004091928571428571,
+        "logLoss": 0.06549741585915615
       },
       "challenger": {
         "allWin": 0,
-        "meanForecast": 0.06253846153846154,
-        "brier": 0.0039960769230769225,
-        "logLoss": 0.06462774700762267
+        "meanForecast": 0.06264285714285714,
+        "brier": 0.004003214285714285,
+        "logLoss": 0.06473575097168856
       },
-      "changedTickets": 5,
+      "changedTickets": 6,
       "winDelta": 0,
-      "brierImprovement": 0.00013369230769230757,
+      "brierImprovement": 0.0000887142857142856,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -3226,27 +3224,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"across\",2,[1000,1000]]",
       "controlSlots": 7,
-      "distinctGames": 12,
+      "distinctGames": 15,
       "challengerSlots": 7,
       "matched": 7,
       "unmatched": 0,
-      "settledPairs": 5,
-      "days": 5,
+      "settledPairs": 6,
+      "days": 6,
       "control": {
-        "allWin": 0.6,
-        "meanForecast": 0.3426036,
-        "brier": 0.31548372338,
-        "logLoss": 0.831008263541879
+        "allWin": 0.5,
+        "meanForecast": 0.337863,
+        "brier": 0.2793525204166667,
+        "logLoss": 0.7553587053868385
       },
       "challenger": {
-        "allWin": 0.4,
-        "meanForecast": 0.3440386,
-        "brier": 0.244218098105,
-        "logLoss": 0.6822225975626631
+        "allWin": 0.3333333333333333,
+        "meanForecast": 0.3437196666666667,
+        "brier": 0.22302333435833332,
+        "logLoss": 0.6383088871869184
       },
-      "changedTickets": 3,
-      "winDelta": -0.2,
-      "brierImprovement": 0.07126562527500002,
+      "changedTickets": 4,
+      "winDelta": -0.16666666666666666,
+      "brierImprovement": 0.05632918605833335,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -3265,27 +3263,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"across\",2,[1000,1000]]",
       "controlSlots": 7,
-      "distinctGames": 13,
+      "distinctGames": 16,
       "challengerSlots": 7,
       "matched": 7,
       "unmatched": 0,
-      "settledPairs": 5,
-      "days": 5,
+      "settledPairs": 6,
+      "days": 6,
       "control": {
-        "allWin": 0.6,
-        "meanForecast": 0.3426036,
-        "brier": 0.31548372338,
-        "logLoss": 0.831008263541879
+        "allWin": 0.5,
+        "meanForecast": 0.337863,
+        "brier": 0.2793525204166667,
+        "logLoss": 0.7553587053868385
       },
       "challenger": {
         "allWin": 0,
-        "meanForecast": 0.3463436,
-        "brier": 0.12000086793359999,
-        "logLoss": 0.4252282605615013
+        "meanForecast": 0.3456405,
+        "brier": 0.11950897588216665,
+        "logLoss": 0.42414693968595013
       },
-      "changedTickets": 4,
-      "winDelta": -0.6,
-      "brierImprovement": 0.19548285544640004,
+      "changedTickets": 5,
+      "winDelta": -0.5,
+      "brierImprovement": 0.15984354453450003,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -3304,27 +3302,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"across\",3,[1000,1000,1000]]",
       "controlSlots": 6,
-      "distinctGames": 15,
+      "distinctGames": 20,
       "challengerSlots": 6,
       "matched": 6,
       "unmatched": 0,
-      "settledPairs": 4,
-      "days": 4,
+      "settledPairs": 5,
+      "days": 5,
       "control": {
-        "allWin": 0.25,
-        "meanForecast": 0.1997721045,
-        "brier": 0.18838599719472648,
-        "logLoss": 0.5645269591458054
+        "allWin": 0.2,
+        "meanForecast": 0.1970770596,
+        "brier": 0.15765010325532808,
+        "logLoss": 0.4928535067066238
       },
       "challenger": {
-        "allWin": 0.25,
-        "meanForecast": 0.2003377665,
-        "brier": 0.18858764276299517,
-        "logLoss": 0.565214786988992
+        "allWin": 0.2,
+        "meanForecast": 0.1997514382,
+        "brier": 0.15866394984789928,
+        "logLoss": 0.4961531201164406
       },
-      "changedTickets": 3,
+      "changedTickets": 4,
       "winDelta": 0,
-      "brierImprovement": -0.0002016455682686477,
+      "brierImprovement": -0.0010138465925711646,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -3343,27 +3341,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"across\",3,[1000,1000,1000]]",
       "controlSlots": 6,
-      "distinctGames": 16,
+      "distinctGames": 21,
       "challengerSlots": 6,
       "matched": 6,
       "unmatched": 0,
-      "settledPairs": 4,
-      "days": 4,
+      "settledPairs": 5,
+      "days": 5,
       "control": {
-        "allWin": 0.25,
-        "meanForecast": 0.1997721045,
-        "brier": 0.18838599719472648,
-        "logLoss": 0.5645269591458054
+        "allWin": 0.2,
+        "meanForecast": 0.1970770596,
+        "brier": 0.15765010325532808,
+        "logLoss": 0.4928535067066238
       },
       "challenger": {
         "allWin": 0,
-        "meanForecast": 0.201539955,
-        "brier": 0.040650929851661695,
-        "logLoss": 0.22509598190313693
+        "meanForecast": 0.200918464,
+        "brier": 0.040395835292579355,
+        "logLoss": 0.22431400419963735
       },
-      "changedTickets": 4,
-      "winDelta": -0.25,
-      "brierImprovement": 0.1477350673430648,
+      "changedTickets": 5,
+      "winDelta": -0.2,
+      "brierImprovement": 0.11725426796274871,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -3382,27 +3380,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"across\",4,[1000,1000,1000,1000]]",
       "controlSlots": 5,
-      "distinctGames": 19,
+      "distinctGames": 25,
       "challengerSlots": 5,
       "matched": 5,
       "unmatched": 0,
-      "settledPairs": 4,
-      "days": 4,
+      "settledPairs": 5,
+      "days": 5,
       "control": {
         "allWin": 0,
-        "meanForecast": 0.11634835265099998,
-        "brier": 0.013591984357109522,
-        "logLoss": 0.12372757414081467
+        "meanForecast": 0.11312422640879997,
+        "brier": 0.012882706714698466,
+        "logLoss": 0.12010477361184704
       },
       "challenger": {
         "allWin": 0,
-        "meanForecast": 0.11739983298699999,
-        "brier": 0.013815371087009058,
-        "logLoss": 0.12490395727580855
+        "meanForecast": 0.1151607654396,
+        "brier": 0.013308175831868701,
+        "logLoss": 0.12237882019353075
       },
-      "changedTickets": 3,
+      "changedTickets": 4,
       "winDelta": 0,
-      "brierImprovement": -0.0002233867298995348,
+      "brierImprovement": -0.00042546911717023515,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -3421,27 +3419,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"across\",4,[1000,1000,1000,1000]]",
       "controlSlots": 5,
-      "distinctGames": 20,
+      "distinctGames": 27,
       "challengerSlots": 5,
       "matched": 5,
       "unmatched": 0,
-      "settledPairs": 4,
-      "days": 4,
+      "settledPairs": 5,
+      "days": 5,
       "control": {
         "allWin": 0,
-        "meanForecast": 0.11634835265099998,
-        "brier": 0.013591984357109522,
-        "logLoss": 0.12372757414081467
+        "meanForecast": 0.11312422640879997,
+        "brier": 0.012882706714698466,
+        "logLoss": 0.12010477361184704
       },
       "challenger": {
         "allWin": 0,
-        "meanForecast": 0.117081355655,
-        "brier": 0.013738186102530244,
-        "logLoss": 0.12454149125299208
+        "meanForecast": 0.11656419502399999,
+        "brier": 0.013612395190480247,
+        "logLoss": 0.12395275283954414
       },
-      "changedTickets": 4,
+      "changedTickets": 5,
       "winDelta": 0,
-      "brierImprovement": -0.00014620174542072156,
+      "brierImprovement": -0.0007296884757817812,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -3460,27 +3458,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"across\",5,[1000,1000,1000,1000,1000]]",
       "controlSlots": 5,
-      "distinctGames": 22,
+      "distinctGames": 29,
       "challengerSlots": 5,
       "matched": 5,
       "unmatched": 0,
-      "settledPairs": 4,
-      "days": 4,
+      "settledPairs": 5,
+      "days": 5,
       "control": {
         "allWin": 0,
-        "meanForecast": 0.064877503861953,
-        "brier": 0.004224709467173848,
-        "logLoss": 0.06708666156960977
+        "meanForecast": 0.0627065514607944,
+        "brier": 0.003963458901270539,
+        "logLoss": 0.06477667930294921
       },
       "challenger": {
         "allWin": 0,
-        "meanForecast": 0.067881820520533,
-        "brier": 0.004627781502850297,
-        "logLoss": 0.07030708519747948
+        "meanForecast": 0.0666251778654264,
+        "brier": 0.004461102885184991,
+        "logLoss": 0.06896116765067413
       },
-      "changedTickets": 3,
+      "changedTickets": 4,
       "winDelta": 0,
-      "brierImprovement": -0.00040307203567644886,
+      "brierImprovement": -0.0004976439839144522,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -3499,27 +3497,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"across\",5,[1000,1000,1000,1000,1000]]",
       "controlSlots": 5,
-      "distinctGames": 22,
+      "distinctGames": 29,
       "challengerSlots": 5,
       "matched": 5,
       "unmatched": 0,
-      "settledPairs": 4,
-      "days": 4,
+      "settledPairs": 5,
+      "days": 5,
       "control": {
         "allWin": 0,
-        "meanForecast": 0.064877503861953,
-        "brier": 0.004224709467173848,
-        "logLoss": 0.06708666156960977
+        "meanForecast": 0.0627065514607944,
+        "brier": 0.003963458901270539,
+        "logLoss": 0.06477667930294921
       },
       "challenger": {
         "allWin": 0,
-        "meanForecast": 0.06796832192288499,
-        "brier": 0.004640083485462943,
-        "logLoss": 0.07040019142720685
+        "meanForecast": 0.06669437898730798,
+        "brier": 0.004470944471275108,
+        "logLoss": 0.06903565263445602
       },
-      "changedTickets": 4,
+      "changedTickets": 5,
       "winDelta": 0,
-      "brierImprovement": -0.000415374018289095,
+      "brierImprovement": -0.000507485570004569,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -4767,27 +4765,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"same\",2,[100000]]",
       "controlSlots": 11,
-      "distinctGames": 4,
+      "distinctGames": 10,
       "challengerSlots": 11,
       "matched": 11,
       "unmatched": 0,
-      "settledPairs": 4,
-      "days": 2,
+      "settledPairs": 10,
+      "days": 3,
       "control": {
-        "allWin": 0.25,
-        "meanForecast": 0.326905,
-        "brier": 0.18947249475,
-        "logLoss": 0.5668009303699021
+        "allWin": 0.4,
+        "meanForecast": 0.33003499999999997,
+        "brier": 0.24375513023,
+        "logLoss": 0.6807168973857067
       },
       "challenger": {
         "allWin": 0.5,
-        "meanForecast": 0.33562000000000003,
-        "brier": 0.26826169865,
-        "logLoss": 0.7301441533774071
+        "meanForecast": 0.33117399999999997,
+        "brier": 0.27846524308,
+        "logLoss": 0.7534041513260213
       },
-      "changedTickets": 1,
-      "winDelta": 0.25,
-      "brierImprovement": -0.0787892039,
+      "changedTickets": 2,
+      "winDelta": 0.1,
+      "brierImprovement": -0.03471011284999998,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -4805,27 +4803,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"same\",2,[100000]]",
       "controlSlots": 11,
-      "distinctGames": 4,
+      "distinctGames": 10,
       "challengerSlots": 11,
       "matched": 11,
       "unmatched": 0,
-      "settledPairs": 4,
-      "days": 2,
+      "settledPairs": 10,
+      "days": 3,
       "control": {
-        "allWin": 0.25,
-        "meanForecast": 0.326905,
-        "brier": 0.18947249475,
-        "logLoss": 0.5668009303699021
+        "allWin": 0.4,
+        "meanForecast": 0.33003499999999997,
+        "brier": 0.24375513023,
+        "logLoss": 0.6807168973857067
       },
       "challenger": {
         "allWin": 0.5,
-        "meanForecast": 0.34055,
-        "brier": 0.2695607627,
-        "logLoss": 0.7334660930641789
+        "meanForecast": 0.333685,
+        "brier": 0.27938579307,
+        "logLoss": 0.7555910965693742
       },
-      "changedTickets": 2,
-      "winDelta": 0.25,
-      "brierImprovement": -0.08008826795000001,
+      "changedTickets": 4,
+      "winDelta": 0.1,
+      "brierImprovement": -0.03563066283999999,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -4843,27 +4841,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"same\",3,[100000]]",
       "controlSlots": 8,
-      "distinctGames": 3,
+      "distinctGames": 7,
       "challengerSlots": 8,
       "matched": 8,
       "unmatched": 0,
-      "settledPairs": 3,
-      "days": 1,
+      "settledPairs": 7,
+      "days": 2,
       "control": {
-        "allWin": 0,
-        "meanForecast": 0.18122000000000002,
-        "brier": 0.03301519746666666,
-        "logLoss": 0.20006945082493288
+        "allWin": 0.2857142857142857,
+        "meanForecast": 0.18519,
+        "brier": 0.21651514258571428,
+        "logLoss": 0.6352267217720424
       },
       "challenger": {
-        "allWin": 0.3333333333333333,
-        "meanForecast": 0.18963333333333332,
-        "brier": 0.22946182946666663,
-        "logLoss": 0.651556040322291
+        "allWin": 0.42857142857142855,
+        "meanForecast": 0.19205999999999998,
+        "brier": 0.3018762478,
+        "logLoss": 0.8326980179576344
       },
-      "changedTickets": 1,
-      "winDelta": 0.3333333333333333,
-      "brierImprovement": -0.19644663199999998,
+      "changedTickets": 2,
+      "winDelta": 0.14285714285714285,
+      "brierImprovement": -0.0853611052142857,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -4881,27 +4879,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"same\",3,[100000]]",
       "controlSlots": 8,
-      "distinctGames": 3,
+      "distinctGames": 7,
       "challengerSlots": 8,
       "matched": 8,
       "unmatched": 0,
-      "settledPairs": 3,
-      "days": 1,
+      "settledPairs": 7,
+      "days": 2,
       "control": {
-        "allWin": 0,
-        "meanForecast": 0.18122000000000002,
-        "brier": 0.03301519746666666,
-        "logLoss": 0.20006945082493288
+        "allWin": 0.2857142857142857,
+        "meanForecast": 0.18519,
+        "brier": 0.21651514258571428,
+        "logLoss": 0.6352267217720424
       },
       "challenger": {
-        "allWin": 0.3333333333333333,
-        "meanForecast": 0.18963333333333332,
-        "brier": 0.22946182946666663,
-        "logLoss": 0.651556040322291
+        "allWin": 0.42857142857142855,
+        "meanForecast": 0.19217571428571428,
+        "brier": 0.3019298986428572,
+        "logLoss": 0.8328485567308296
       },
-      "changedTickets": 1,
-      "winDelta": 0.3333333333333333,
-      "brierImprovement": -0.19644663199999998,
+      "changedTickets": 3,
+      "winDelta": 0.14285714285714285,
+      "brierImprovement": -0.08541475605714285,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -4919,23 +4917,23 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"same\",4,[100000]]",
       "controlSlots": 4,
-      "distinctGames": 1,
+      "distinctGames": 3,
       "challengerSlots": 4,
       "matched": 4,
       "unmatched": 0,
-      "settledPairs": 1,
-      "days": 1,
+      "settledPairs": 3,
+      "days": 2,
       "control": {
         "allWin": 0,
-        "meanForecast": 0.11449,
-        "brier": 0.013107960099999998,
-        "logLoss": 0.12159152876824354
+        "meanForecast": 0.10223333333333333,
+        "brier": 0.010526829399999998,
+        "logLoss": 0.1078919313943796
       },
       "challenger": {
         "allWin": 0,
-        "meanForecast": 0.11449,
-        "brier": 0.013107960099999998,
-        "logLoss": 0.12159152876824354
+        "meanForecast": 0.10223333333333333,
+        "brier": 0.010526829399999998,
+        "logLoss": 0.1078919313943796
       },
       "changedTickets": 0,
       "winDelta": 0,
@@ -4957,27 +4955,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"same\",4,[100000]]",
       "controlSlots": 4,
-      "distinctGames": 1,
+      "distinctGames": 3,
       "challengerSlots": 4,
       "matched": 4,
       "unmatched": 0,
-      "settledPairs": 1,
-      "days": 1,
+      "settledPairs": 3,
+      "days": 2,
       "control": {
         "allWin": 0,
-        "meanForecast": 0.11449,
-        "brier": 0.013107960099999998,
-        "logLoss": 0.12159152876824354
+        "meanForecast": 0.10223333333333333,
+        "brier": 0.010526829399999998,
+        "logLoss": 0.1078919313943796
       },
       "challenger": {
         "allWin": 0,
-        "meanForecast": 0.11449,
-        "brier": 0.013107960099999998,
-        "logLoss": 0.12159152876824354
+        "meanForecast": 0.10485333333333331,
+        "brier": 0.011053885533333333,
+        "logLoss": 0.11080494802671927
       },
-      "changedTickets": 0,
+      "changedTickets": 2,
       "winDelta": 0,
-      "brierImprovement": 0,
+      "brierImprovement": -0.0005270561333333337,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -4995,27 +4993,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"same\",5,[100000]]",
       "controlSlots": 3,
-      "distinctGames": 1,
+      "distinctGames": 2,
       "challengerSlots": 3,
       "matched": 3,
       "unmatched": 0,
-      "settledPairs": 1,
-      "days": 1,
+      "settledPairs": 2,
+      "days": 2,
       "control": {
         "allWin": 0,
-        "meanForecast": 0.06275,
-        "brier": 0.0039375625,
-        "logLoss": 0.06480522336611562
+        "meanForecast": 0.057800000000000004,
+        "brier": 0.0033653425,
+        "logLoss": 0.05955151338698241
       },
       "challenger": {
         "allWin": 0,
-        "meanForecast": 0.0673,
-        "brier": 0.00452929,
-        "logLoss": 0.06967167324931926
+        "meanForecast": 0.060075,
+        "brier": 0.00366120625,
+        "logLoss": 0.061984738328584234
       },
       "changedTickets": 1,
       "winDelta": 0,
-      "brierImprovement": -0.0005917275,
+      "brierImprovement": -0.00029586375,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -5033,27 +5031,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"same\",5,[100000]]",
       "controlSlots": 3,
-      "distinctGames": 1,
+      "distinctGames": 2,
       "challengerSlots": 3,
       "matched": 3,
       "unmatched": 0,
-      "settledPairs": 1,
-      "days": 1,
+      "settledPairs": 2,
+      "days": 2,
       "control": {
         "allWin": 0,
-        "meanForecast": 0.06275,
-        "brier": 0.0039375625,
-        "logLoss": 0.06480522336611562
+        "meanForecast": 0.057800000000000004,
+        "brier": 0.0033653425,
+        "logLoss": 0.05955151338698241
       },
       "challenger": {
         "allWin": 0,
-        "meanForecast": 0.0673,
-        "brier": 0.00452929,
-        "logLoss": 0.06967167324931926
+        "meanForecast": 0.059585,
+        "brier": 0.0036098934500000002,
+        "logLoss": 0.06146766428815781
       },
-      "changedTickets": 1,
+      "changedTickets": 2,
       "winDelta": 0,
-      "brierImprovement": -0.0005917275,
+      "brierImprovement": -0.00024455094999999995,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -5071,23 +5069,23 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"across\",2,[100000,100000]]",
       "controlSlots": 3,
-      "distinctGames": 4,
+      "distinctGames": 6,
       "challengerSlots": 3,
       "matched": 3,
       "unmatched": 0,
-      "settledPairs": 2,
-      "days": 2,
+      "settledPairs": 3,
+      "days": 3,
       "control": {
-        "allWin": 0.5,
-        "meanForecast": 0.3391791488,
-        "brier": 0.27050155784010244,
-        "logLoss": 0.7358029053308837
+        "allWin": 0.3333333333333333,
+        "meanForecast": 0.3353044910666667,
+        "brier": 0.2160985029141839,
+        "logLoss": 0.6228136756785617
       },
       "challenger": {
-        "allWin": 0.5,
-        "meanForecast": 0.3391791488,
-        "brier": 0.27050155784010244,
-        "logLoss": 0.7358029053308837
+        "allWin": 0.3333333333333333,
+        "meanForecast": 0.3353044910666667,
+        "brier": 0.2160985029141839,
+        "logLoss": 0.6228136756785617
       },
       "changedTickets": 0,
       "winDelta": 0,
@@ -5109,27 +5107,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"across\",2,[100000,100000]]",
       "controlSlots": 3,
-      "distinctGames": 4,
+      "distinctGames": 7,
       "challengerSlots": 3,
       "matched": 3,
       "unmatched": 0,
-      "settledPairs": 2,
-      "days": 2,
+      "settledPairs": 3,
+      "days": 3,
       "control": {
-        "allWin": 0.5,
-        "meanForecast": 0.3391791488,
-        "brier": 0.27050155784010244,
-        "logLoss": 0.7358029053308837
+        "allWin": 0.3333333333333333,
+        "meanForecast": 0.3353044910666667,
+        "brier": 0.2160985029141839,
+        "logLoss": 0.6228136756785617
       },
       "challenger": {
-        "allWin": 0.5,
-        "meanForecast": 0.3391791488,
-        "brier": 0.27050155784010244,
-        "logLoss": 0.7358029053308837
+        "allWin": 0.6666666666666666,
+        "meanForecast": 0.3354955758666667,
+        "brier": 0.3308048407514899,
+        "logLoss": 0.8619853343397729
       },
-      "changedTickets": 0,
-      "winDelta": 0,
-      "brierImprovement": 0,
+      "changedTickets": 1,
+      "winDelta": 0.3333333333333333,
+      "brierImprovement": -0.11470633783730601,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -5147,27 +5145,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"across\",3,[100000,100000,100000]]",
       "controlSlots": 2,
-      "distinctGames": 0,
+      "distinctGames": 3,
       "challengerSlots": 2,
       "matched": 2,
       "unmatched": 0,
-      "settledPairs": 0,
-      "days": 0,
+      "settledPairs": 1,
+      "days": 1,
       "control": {
-        "allWin": null,
-        "meanForecast": null,
-        "brier": null,
-        "logLoss": null
+        "allWin": 0,
+        "meanForecast": 0.1799915689922,
+        "brier": 0.032396964908273894,
+        "logLoss": 0.19844065705986552
       },
       "challenger": {
-        "allWin": null,
-        "meanForecast": null,
-        "brier": null,
-        "logLoss": null
+        "allWin": 0,
+        "meanForecast": 0.18967409998293602,
+        "brier": 0.03597626420433681,
+        "logLoss": 0.21031876653490053
       },
-      "changedTickets": 0,
-      "winDelta": null,
-      "brierImprovement": null,
+      "changedTickets": 1,
+      "winDelta": 0,
+      "brierImprovement": -0.0035792992960629183,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -5185,27 +5183,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"across\",3,[100000,100000,100000]]",
       "controlSlots": 2,
-      "distinctGames": 3,
+      "distinctGames": 6,
       "challengerSlots": 2,
       "matched": 2,
       "unmatched": 0,
-      "settledPairs": 1,
-      "days": 1,
+      "settledPairs": 2,
+      "days": 2,
       "control": {
         "allWin": 0,
-        "meanForecast": 0.193189991810976,
-        "brier": 0.03732237293592497,
-        "logLoss": 0.21466706818350104
+        "meanForecast": 0.186590780401588,
+        "brier": 0.034859668922099435,
+        "logLoss": 0.2065538626216833
       },
       "challenger": {
         "allWin": 0,
-        "meanForecast": 0.199258263090432,
-        "brier": 0.03970385540981581,
-        "logLoss": 0.22221680973491328
+        "meanForecast": 0.18962491604131598,
+        "brier": 0.03605041015904485,
+        "logLoss": 0.2103287333973894
       },
       "changedTickets": 1,
       "winDelta": 0,
-      "brierImprovement": -0.0023814824738908405,
+      "brierImprovement": -0.0011907412369454203,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -5223,27 +5221,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"across\",4,[100000,100000,100000,100000]]",
       "controlSlots": 2,
-      "distinctGames": 0,
+      "distinctGames": 5,
       "challengerSlots": 2,
       "matched": 2,
       "unmatched": 0,
-      "settledPairs": 0,
-      "days": 0,
+      "settledPairs": 1,
+      "days": 1,
       "control": {
-        "allWin": null,
-        "meanForecast": null,
-        "brier": null,
-        "logLoss": null
+        "allWin": 0,
+        "meanForecast": 0.10054509035473284,
+        "brier": 0.01010931519444139,
+        "logLoss": 0.10596635509118317
       },
       "challenger": {
-        "allWin": null,
-        "meanForecast": null,
-        "brier": null,
-        "logLoss": null
+        "allWin": 0,
+        "meanForecast": 0.11234017593789335,
+        "brier": 0.012620315129756832,
+        "logLoss": 0.11916669039538327
       },
-      "changedTickets": 0,
-      "winDelta": null,
-      "brierImprovement": null,
+      "changedTickets": 1,
+      "winDelta": 0,
+      "brierImprovement": -0.0025109999353154413,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -5261,27 +5259,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"across\",4,[100000,100000,100000,100000]]",
       "controlSlots": 2,
-      "distinctGames": 0,
+      "distinctGames": 5,
       "challengerSlots": 2,
       "matched": 2,
       "unmatched": 0,
-      "settledPairs": 0,
-      "days": 0,
+      "settledPairs": 1,
+      "days": 1,
       "control": {
-        "allWin": null,
-        "meanForecast": null,
-        "brier": null,
-        "logLoss": null
+        "allWin": 0,
+        "meanForecast": 0.10054509035473284,
+        "brier": 0.01010931519444139,
+        "logLoss": 0.10596635509118317
       },
       "challenger": {
-        "allWin": null,
-        "meanForecast": null,
-        "brier": null,
-        "logLoss": null
+        "allWin": 0,
+        "meanForecast": 0.10660540648270021,
+        "brier": 0.01136471269134174,
+        "logLoss": 0.11272692166369248
       },
-      "changedTickets": 0,
-      "winDelta": null,
-      "brierImprovement": null,
+      "changedTickets": 1,
+      "winDelta": 0,
+      "brierImprovement": -0.001255397496900349,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -5299,27 +5297,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"a\",\"across\",5,[100000,100000,100000,100000,100000]]",
       "controlSlots": 2,
-      "distinctGames": 0,
+      "distinctGames": 5,
       "challengerSlots": 2,
       "matched": 2,
       "unmatched": 0,
-      "settledPairs": 0,
-      "days": 0,
+      "settledPairs": 1,
+      "days": 1,
       "control": {
-        "allWin": null,
-        "meanForecast": null,
-        "brier": null,
-        "logLoss": null
+        "allWin": 0,
+        "meanForecast": 0.05955084611530116,
+        "brier": 0.0035463032730482795,
+        "logLoss": 0.061397694557685435
       },
       "challenger": {
-        "allWin": null,
-        "meanForecast": null,
-        "brier": null,
-        "logLoss": null
+        "allWin": 0,
+        "meanForecast": 0.0627543456806666,
+        "brier": 0.003938107901808598,
+        "logLoss": 0.06480986000601034
       },
-      "changedTickets": 0,
-      "winDelta": null,
-      "brierImprovement": null,
+      "changedTickets": 1,
+      "winDelta": 0,
+      "brierImprovement": -0.0003918046287603185,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
@@ -5337,27 +5335,27 @@
     {
       "key": "[\"NBA\",\"nba-ticket-6ffa0bd6da76\",\"b\",\"across\",5,[100000,100000,100000,100000,100000]]",
       "controlSlots": 2,
-      "distinctGames": 0,
+      "distinctGames": 5,
       "challengerSlots": 2,
       "matched": 2,
       "unmatched": 0,
-      "settledPairs": 0,
-      "days": 0,
+      "settledPairs": 1,
+      "days": 1,
       "control": {
-        "allWin": null,
-        "meanForecast": null,
-        "brier": null,
-        "logLoss": null
+        "allWin": 0,
+        "meanForecast": 0.05955084611530116,
+        "brier": 0.0035463032730482795,
+        "logLoss": 0.061397694557685435
       },
       "challenger": {
-        "allWin": null,
-        "meanForecast": null,
-        "brier": null,
-        "logLoss": null
+        "allWin": 0,
+        "meanForecast": 0.05955084611530116,
+        "brier": 0.0035463032730482795,
+        "logLoss": 0.061397694557685435
       },
       "changedTickets": 0,
-      "winDelta": null,
-      "brierImprovement": null,
+      "winDelta": 0,
+      "brierImprovement": 0,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
