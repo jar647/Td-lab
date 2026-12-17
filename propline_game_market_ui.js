@@ -1,0 +1,104 @@
+/* Private read-only game market comparisons. No engine inputs, prediction storage,
+ * provider requests, or automatic betting decisions. */
+(function(root,factory){
+ const api=factory(root);
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ root.PropShopGameMarket=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(root){
+ 'use strict';
+ const NUMERIC_FIELDS=['homeML','awayML','homeATS','awayATS','homeSpread','total','over','under'];
+ const validPrice=p=>Number.isSafeInteger(p)&&Math.abs(p)>=100&&Math.abs(p)<=100000;
+ const validLine=n=>Number.isFinite(n)&&Number.isInteger(2*n);
+ const stamp=x=>Date.parse(x);
+ const fresh=(q,event,now)=>q?.bookmaker==='hardrockbet'&&String(q.provider_event_id)===String(event.provider_event_id)&&
+  stamp(q.commence_time)===stamp(event.commence_time)&&stamp(event.commence_time)>now&&Number.isFinite(stamp(q.observed_at))&&
+  stamp(q.observed_at)<=now&&now-stamp(q.observed_at)<=900000&&validPrice(q.american_odds)&&q.line_type==='main'&&!q.player_name;
+
+ function mainMarkets(event,quotes,now=Date.now()){
+  if(!event?.home||!event?.away||event.home===event.away||!Number.isFinite(stamp(event.commence_time))||stamp(event.commence_time)<=now)return null;
+  const raw={},used=[],labels={};
+  const pair=(market,sides,validate)=>{
+   const list=(quotes||[]).filter(q=>q.market===market&&fresh(q,event,now));
+   const groups=sides.map(s=>list.filter(q=>q.side===s));
+   // An ambiguous side/line or price is never resolved by preference.
+   if(groups.some(group=>group.length!==1))return null;
+   const [a,b]=groups.map(g=>g[0]);
+   if(!validate(a,b))return null;
+   used.push(a,b);return [a,b];
+  };
+  const ml=pair('h2h',[event.home,event.away],(a,b)=>a.line==null&&b.line==null);
+  if(ml){raw.homeML=ml[0].american_odds;raw.awayML=ml[1].american_odds;labels.homeML=event.home+' ML';labels.awayML=event.away+' ML'}
+  const ats=pair('spreads',[event.home,event.away],(a,b)=>validLine(a.line)&&validLine(b.line)&&a.line===-b.line);
+  if(ats){raw.homeSpread=ats[0].line;raw.homeATS=ats[0].american_odds;raw.awayATS=ats[1].american_odds;
+   labels.homeATS=event.home+' '+(ats[0].line>0?'+':'')+ats[0].line;labels.awayATS=event.away+' '+(ats[1].line>0?'+':'')+ats[1].line}
+  const total=pair('totals',['Over','Under'],(a,b)=>validLine(a.line)&&a.line>0&&a.line===b.line);
+  if(total){raw.total=total[0].line;raw.over=total[0].american_odds;raw.under=total[1].american_odds;labels.over='Over '+raw.total;labels.under='Under '+raw.total}
+  if(!used.length)return null;
+  return {raw,labels,observedAt:Math.min(...used.map(q=>stamp(q.observed_at))),
+   expiresAt:Math.min(stamp(event.commence_time),...used.map(q=>stamp(q.observed_at)+900000))};
+ }
+ function compare(model,result,snapshot,now=Date.now(),analyze=root.CookGameOddsManualReview?.analyze){
+  if(!model||!Number.isFinite(stamp(model.date))||!snapshot||!Number.isFinite(snapshot.expiresAt)||now>=snapshot.expiresAt||now>=stamp(model.date)||result?.runCount!==100000||result?.audit?.passed!==true||typeof analyze!=='function')return null;
+  // Use only the already-completed score distribution. No simulated PLAY labels.
+  const input=Object.fromEntries(NUMERIC_FIELDS.filter(k=>Object.hasOwn(snapshot.raw,k)).map(k=>[k,String(snapshot.raw[k])]));
+  const reviewed=analyze(model,result,input,now);
+  if(!Array.isArray(reviewed?.rows))return null;
+  const rows=reviewed.rows.filter(r=>Object.hasOwn(input,r.key)&&Number(r.price)===snapshot.raw[r.key]&&
+   Number.isFinite(r.win)&&r.win>=0&&r.win<=1&&Number.isFinite(r.breakEven)&&r.breakEven>=0&&r.breakEven<=1&&Number.isFinite(r.push)&&r.push>=0&&r.push<=1)
+   .map(r=>({label:snapshot.labels[r.key],price:Number(r.price),win:r.win,push:r.push,breakEven:r.breakEven,edge:r.win-r.breakEven}));
+  return rows.length?{rows,observedAt:snapshot.observedAt,expiresAt:Math.min(snapshot.expiresAt,stamp(model.date))}:null;
+ }
+ function mount(host,{getCurrent,clock=Date.now,auth=()=>root.CookGameCaptureConfig,oddsAPI=root.PropShopPrivateOdds}={}){
+  if(!host||typeof getCurrent!=='function'||!oddsAPI)return {refresh:async()=>{},reset:()=>{}};
+  const status=document.createElement('p');status.className='muted';status.setAttribute('role','status');
+  const refreshButton=document.createElement('button');refreshButton.type='button';refreshButton.textContent='Refresh Hard Rock prices';
+  const output=document.createElement('div');output.style.overflowX='auto';
+  host.append(refreshButton,status,output);
+  const client=oddsAPI.createClient({credential:()=>auth()?.credential()});
+  let revision=0,shown=null;
+  const reset=()=>{
+   revision++;shown=null;output.replaceChildren();refreshButton.disabled=!auth()?.signedIn?.()||!getCurrent()?.model;
+   status.textContent=auth()?.signedIn?.()?'Run a pregame simulation to compare fresh Hard Rock lines.':'Sign in using your existing account to view private odds.';
+  };
+  const current=(context,token)=>{const c=getCurrent();return token===revision&&auth()?.signedIn?.()===true&&c?.model===context.model&&c?.result===context.result};
+  async function refresh(){
+   reset();const context=getCurrent();
+   if(!auth()?.signedIn?.()||!context?.model||!context.result||stamp(context.model.date)<=clock())return;
+   const token=revision,model=context.model,sport=model.sport==='NFL'?'football_nfl':model.sport==='NBA'?'basketball_nba':null;
+   if(!sport)return;
+   refreshButton.disabled=true;status.textContent='Reading private pregame prices…';
+   try{
+    const starts=stamp(model.date);
+    const events=(await client.events(sport)).filter(e=>Math.abs(stamp(e.commence_time)-starts)<=1800000);
+    if(!current(context,token))return;
+    const fixture={home:model.home,away:model.away,...(model.sport==='NFL'?{kickoff_at:model.date}:{date:model.date})};
+    const event=oddsAPI.matchEvent(fixture,events);
+    if(!event){status.textContent='No uniquely matched fresh Hard Rock fixture.';return}
+    const quotes=await client.board(sport,event.provider_event_id);
+    if(!current(context,token))return;
+    const comparison=compare(model,context.result,mainMarkets(event,quotes,clock()),clock());
+    if(!comparison){status.textContent='No complete fresh main-market price pairs available.';return}
+    shown={context,expiresAt:comparison.expiresAt};
+    const f=p=>(100*p).toFixed(1)+'%';
+    status.textContent='Fresh Hard Rock main lines · observed '+new Date(comparison.observedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'. Same 100,000 simulated games; no change to projections.';
+    const table=document.createElement('table');table.style.width='100%';table.setAttribute('aria-label','Private Hard Rock market comparison');
+    const head=document.createElement('tr');
+    for(const title of ['Selection','Odds','Simulated win','Break-even*','Difference']){const cell=document.createElement('th');cell.scope='col';cell.textContent=title;head.append(cell)}
+    table.append(head);
+    for(const row of comparison.rows){const tr=document.createElement('tr');for(const value of [row.label,row.price>0?'+'+row.price:String(row.price),f(row.win),f(row.breakEven),(row.edge>=0?'+':'')+(100*row.edge).toFixed(1)+' pp']){
+     const cell=document.createElement('td');cell.textContent=value;tr.append(cell);
+    }table.append(tr)}
+    const note=document.createElement('p');note.className='muted';note.textContent='*Break-even accounts for simulated pushes. Differences are uncalibrated research, not verified edges. Confirm line availability and price in your Hard Rock app.';
+    output.append(table,note);
+   }catch(_){if(current(context,token))status.textContent='Private market comparison unavailable. Refresh or sign in again.'}
+   finally{if(current(context,token))refreshButton.disabled=false}
+  }
+  refreshButton.addEventListener('click',()=>{client.clear();refresh()});
+  root.addEventListener?.('prop-shop-auth-change',()=>{client.clear();reset();if(auth()?.signedIn?.()&&getCurrent()?.model)refresh()});
+  root.addEventListener?.('pagehide',()=>{client.clear();reset()});
+  root.setInterval?.(()=>{if(shown&&(!current(shown.context,revision)||clock()>=shown.expiresAt)){reset();if(auth()?.signedIn?.()&&getCurrent()?.model)status.textContent='Stored quote expired. Refresh for current prices.'}},1000);
+  reset();
+  return {refresh,reset};
+ }
+ return {mainMarkets,compare,mount};
+});
