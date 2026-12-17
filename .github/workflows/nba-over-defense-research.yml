@@ -28,6 +28,14 @@ jobs:
             spec: a7f08ab49a9a01650659317beef15cac58a786c6,2026-12-15T17:05:47Z,ALL
           - label: bam-pregame
             spec: f075b37dfb57ef82bc67bfad7096cb05a5e65ad6,2026-12-16T14:54:10Z,MIA_MEM
+          - label: holdout-december-07
+            spec: fee735364dfe81780431df64fc744f110ceb9c70,2026-12-07T19:12:44Z,ALL
+          - label: holdout-december-08
+            spec: 3b51205fa9a3eb8db8396c3848e1a648471b9bcf,2026-12-08T17:04:47Z,ALL
+          - label: holdout-december-10
+            spec: 522d4838079d7ef30d570c0b253c4bdaa62abb0d,2026-12-10T19:06:17Z,ALL
+          - label: holdout-december-11
+            spec: af86a09a473706b8a712b3cbeb1de7e55e5be586,2026-12-11T19:29:40Z,ALL
     name: compare (${{ matrix.label }})
     steps:
       - uses: actions/checkout@v4
