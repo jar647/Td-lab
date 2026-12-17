@@ -1,0 +1,69 @@
+name: Verify Hobby historical pricing and grading
+on:
+  push:
+    branches: [feature/propline-odds-adapter-20261217]
+    paths: ['.github/workflows/propline-history-check.yml']
+permissions:
+  contents: read
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe recent closing quotes, movement and settled outcomes (eight calls max)
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import json, gzip, io, os, sys, urllib.request, urllib.parse, urllib.error
+          key=os.environ.get("PROPLINE_API_KEY","")
+          if not key: sys.exit("Missing private key")
+          used=0
+          def query(path, **params):
+              global used
+              used+=1
+              if used>8: sys.exit("Probe limit")
+              req=urllib.request.Request("https://api.prop-line.com/v1"+path+"?"+urllib.parse.urlencode(params),
+                  headers={"X-API-Key":key,"Accept-Encoding":"gzip"})
+              try:
+                  with urllib.request.urlopen(req,timeout=40) as res:
+                      raw=res.read(20_000_001)
+                      if len(raw)>20_000_000: sys.exit("Response too large")
+                      if res.headers.get("Content-Encoding","").lower()=="gzip":
+                          with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream: raw=stream.read(60_000_001)
+                      if len(raw)>60_000_000: sys.exit("Expanded response too large")
+                      remaining=res.headers.get("X-Daily-Remaining","")
+                      if remaining.isdigit() and int(remaining)<100: sys.exit("Quota reserve")
+                      return json.loads(raw)
+              except urllib.error.HTTPError as error: sys.exit("History provider HTTP "+str(error.code))
+              except (OSError, ValueError, TimeoutError, EOFError): sys.exit("History provider unavailable")
+          def rows(obj):
+              return [o for b in obj.get("bookmakers",[]) if b.get("key")=="hardrock"
+                      for m in b.get("markets",[]) if not m.get("period") and not m.get("team")
+                      for o in m.get("outcomes",[])]
+          def history_count(obj):
+              if isinstance(obj,dict):
+                  return int("recorded_at" in obj and isinstance(obj.get("price"),(int,float)))+sum(history_count(v) for v in obj.values())
+              if isinstance(obj,list): return sum(history_count(v) for v in obj)
+              return 0
+          ok=True
+          for sport, prop in [("basketball_nba","player_points"),("football_nfl","player_reception_yds")]:
+              scores=query("/sports/"+sport+"/scores",days_from=7)
+              candidates=[e for e in scores if e.get("status")=="final" and str(e.get("id","")).isdigit()]
+              if not candidates: sys.exit("No recent final in "+sport)
+              e=sorted(candidates,key=lambda v:v.get("commence_time",""),reverse=True)[0]
+              endpoint="/sports/"+sport+"/events/"+str(e["id"])
+              closing=query(endpoint+"/odds/closing",bookmakers="hardrock",markets="h2h,spreads,totals,"+prop)
+              movement=query(endpoint+"/odds/history",bookmakers="hardrock",markets=prop,relative_from="-3h",relative_to="0",interval="15m",changes_only="true")
+              results=query(endpoint+"/results",bookmakers="hardrock",markets=prop)
+              closed=[o for o in rows(closing) if isinstance(o.get("price"),(int,float)) and o.get("closing_at")]
+              graded=[o for o in rows(results) if o.get("resolution") in ("won","lost","push","void")]
+              historical=history_count(movement)
+              print("HISTORY_SUMMARY:",json.dumps({"sport":sport,"event_date":e.get("commence_time"),"closing_outcomes":len(closed),
+                 "opening_outcomes":sum(isinstance(o.get("opening_price"),(int,float)) for o in closed),
+                 "historical_snapshots":historical,"graded_outcomes":len(graded)}))
+              ok &= bool(closed and historical and graded)
+          print("HISTORY_REQUESTS_USED:",used)
+          sys.exit(0 if ok else 1)
+          PY
