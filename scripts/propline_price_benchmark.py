@@ -35,7 +35,9 @@ def player_name(text):
     return normalize(" ".join(reversed(text.split(","))))
 
 def team_name(text):
-    text = NFL_NAMES.get("JAX" if text == "JAC" else text, text)
+    code = str(text or "").upper()
+    code = {"JAC":"JAX","LA":"LAR","WSH":"WAS"}.get(code,code)
+    text = NFL_NAMES.get(code, text)
     return normalize(str(text or "").lower().replace("los angeles", "la"))
 
 def fixture(row, nba_games):

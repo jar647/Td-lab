@@ -1,12 +1,13 @@
 name: PropLine private historical capture
 on:
   push:
-    branches: [feature/propline-odds-adapter-20261217]
+    branches: [feature/propline-odds-adapter-20261217, feature/propline-targeted-history-20261217]
     paths:
       - '.github/workflows/propline-history-capture.yml'
       - 'scripts/propline_history.py'
       - 'scripts/propline_price_benchmark.py'
       - 'tests/test_propline_price_benchmark.py'
+      - 'tests/test_propline_history.py'
   workflow_dispatch:
   schedule:
     # Backfill recent and expiring history during the off-hours.
@@ -24,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test historical capture and price calculations
         run: |
-          python3 -m unittest -v tests.test_propline_history tests.test_propline_store tests.test_propline_provider tests.test_propline_price_benchmark
+          python3 -m unittest -v tests.test_propline_history tests.test_propline_store tests.test_propline_provider tests.test_propline_price_benchmark tests.test_propline_game_benchmark
           node --test tests/test_prop_value.js tests/test_propline_private_client.js
       - name: Private historical transfer, never publish quote data
         env:
@@ -41,4 +42,6 @@ jobs:
         env:
           SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
-        run: python3 -m scripts.propline_price_benchmark --max-events 60
+        run: |
+          python3 -m scripts.propline_price_benchmark --max-events 60
+          python3 -m scripts.propline_game_benchmark

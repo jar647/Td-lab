@@ -10,8 +10,10 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from scripts.propline_provider import MARKETS, GAME_MARKETS, ProviderUnavailable, stamp, valid_price, quota_headers, reserve_reached
 from scripts.propline_store import PrivateStore, StoreUnavailable, UTC
+from scripts.propline_price_benchmark import SPORT, THRESHOLD, first_forecasts, fixture, number, team_name
 
 
 class HistoryAPI:
@@ -88,23 +90,101 @@ def grade_rows(sport,data,kickoff):
     return rows
 
 
-def choose_events(rows, known, now, limit):
+def build_targets(ledger, prop_rows, nba_games, interactive=()):
+    """Rank by immutable forecast coverage, never by a game's result or payout."""
+    targets={}
+    def add(sport, home, away, start, captured, kind):
+        start,captured=stamp(start),stamp(captured)
+        home,away=team_name(home),team_name(away)
+        if sport not in SPORT or not start or not captured or captured>=start or not home or not away or home==away:
+            return
+        key=(SPORT[sport],home,away,start)
+        targets.setdefault(key,set()).add(kind)
+    for row in ledger.get("records",[]):
+        if row.get("draws")!=100000 or row.get("mode") not in ("ui-strength","ui-fallback","ui-unanchored","matchup","matchup-lineup","candidate-shadow"):
+            continue
+        if (row.get("forecast") or {}).get("basis")!="simulated-score-v1":
+            continue
+        add(row.get("sport"),row.get("home_team"),row.get("away_team"),row.get("starts_at"),row.get("captured_at"),"game")
+    for row in interactive:
+        if row.get("source")=="interactive" and row.get("draws")==100000:
+            add(row.get("sport"),row.get("home"),row.get("away"),row.get("tipoff"),row.get("captured_at"),"game")
+    for row in first_forecasts(prop_rows):
+        if row.get("eligible") is not True or row.get("reviewRequired") is not False or not number(row.get("score")) or row["score"]<THRESHOLD[row["sport"]]:
+            continue
+        teams=fixture(row,nba_games)
+        if teams:
+            add(row["sport"],*teams,row.get("startsAt"),row.get("capturedAt"),"prop")
+    return targets
+
+
+def read_targets(store):
+    ledger=json.loads(Path("data/game_simulator_learning.json").read_text())
+    nba=json.loads(Path("data/nba_games.json").read_text())
+    games={str(g["id"]):g for g in nba.get("games",[])}
+    prop_rows=[]
+    for name in ("full_scale_candidate_learning.json","nba_candidate_learning.json","nfl_candidate_learning.json"):
+        prop_rows.extend(json.loads((Path("data/recommendations")/name).read_text()).get("rows",[]))
+    interactive=[]
+    for offset in range(0,100000,100):
+        query=urllib.parse.urlencode({"select":"sport,tipoff,captured_at,draws,source,home:input_snapshot->>home,away:input_snapshot->>away","order":"id.asc","limit":100,"offset":offset})
+        batch=store._request("game_simulator_forecasts?"+query)
+        if not isinstance(batch,list) or len(batch)>100:
+            raise StoreUnavailable("Invalid simulator forecast metadata")
+        interactive.extend(batch)
+        if len(batch)<100:break
+    else:
+        raise StoreUnavailable("Simulator forecast metadata limit reached")
+    return build_targets(ledger,prop_rows,games,interactive)
+
+
+def prioritize(rows, targets, sport):
+    # Match complete provider fixture identity, never infer from dates alone.
+    # A target that matches multiple provider IDs is ambiguous and gets no boost.
+    priority={}
+    fixtures={}
+    for event in rows:
+        key=(team_name(event.get("home_team")),team_name(event.get("away_team")))
+        fixtures.setdefault(key,[]).append(event)
+    for (provider_sport,home,away,start),kinds in targets.items():
+        if provider_sport!=sport:
+            continue
+        matches=[e for e in fixtures.get((home,away),[]) if abs((stamp(e["commence_time"])-start).total_seconds())<=1800]
+        if len(matches)==1:
+            priority.setdefault(str(matches[0]["id"]),set()).update(kinds)
+    return priority
+
+
+def eligible_events(rows,now):
     valid={}
     for event in rows:
         eid=str(event.get("id","")); start=stamp(event.get("commence_time"))
-        if eid.isdigit() and eid not in known and event.get("status")=="final" and start and now-dt.timedelta(days=30)<start<now:
+        if eid.isdigit() and event.get("status")=="final" and start and now-dt.timedelta(days=30)<start<now:
             valid[eid]=event
-    ordered=sorted(valid.values(),key=lambda e:e["commence_time"])
-    # Save expiring history first, but also capture recent results without
-    # waiting for the entire backlog.
+    return list(valid.values())
+
+
+def choose_events(rows, known, now, limit, targets=None, sport=None):
+    eligible=eligible_events(rows,now)
+    ordered=sorted((e for e in eligible if str(e["id"]) not in known),key=lambda e:(stamp(e["commence_time"]),str(e["id"])))
+    priority=prioritize(eligible,targets or {},sport)
     output=[]
+    # Preserve expiring history with one reserved oldest slot per four.
+    # Remaining capacity prefers games with both frozen game and prop coverage,
+    # then either kind, retaining chronological tie-breaking and the old
+    # newest/oldest fallback. No extra API requests or hindsight selection.
     while ordered and len(output)<limit:
-        output.append(ordered.pop(0))
-        if ordered and len(output)<limit: output.append(ordered.pop())
+        if len(output)%4==0 or not priority:
+            selected=ordered[0] if len(output)%2==0 or priority else ordered[-1]
+        else:
+            ranked=[e for e in ordered if priority.get(str(e["id"]))]
+            selected=max(ranked,key=lambda e:(len(priority[str(e["id"])]),stamp(e["commence_time"]),str(e["id"]))) if ranked else ordered[-1]
+        ordered.remove(selected)
+        output.append(selected)
     return output
 
 
-def collect(store,api,per_sport=2,now=None):
+def collect(store,api,per_sport=2,now=None,targets=None):
     now=now or dt.datetime.now(UTC)
     cutoff=(now-dt.timedelta(days=30)).isoformat()
     known=store._request("prop_shop_odds_history_events?select=sport,provider_event_id&commence_time=gte."+urllib.parse.quote(cutoff,safe="")+"&limit=1000")
@@ -114,7 +194,8 @@ def collect(store,api,per_sport=2,now=None):
         scores=api.get("/sports/"+sport+"/scores",days_from=30)
         if not isinstance(scores,list): raise ProviderUnavailable("Malformed score history")
         ids={str(x["provider_event_id"]) for x in known if x["sport"]==sport}
-        new=choose_events(scores,ids,now,per_sport)
+        new=choose_events(scores,ids,now,per_sport,targets,sport)
+        priorities=prioritize(eligible_events(scores,now),targets or {},sport)
         saved=skipped=quotes=grades=0
         for event in new:
             eid=str(event["id"]); start=stamp(event["commence_time"])
@@ -134,7 +215,9 @@ def collect(store,api,per_sport=2,now=None):
                 "closing":closing,"grades":actual},upsert=True)
             saved+=1;quotes+=len(closing);grades+=len(actual)
         report.append({"sport":sport,"events_saved":saved,"events_skipped":skipped,
-                       "closing_quotes":quotes,"graded_outcomes":grades})
+                       "closing_quotes":quotes,"graded_outcomes":grades,
+                       "targeted_games_selected":sum(bool(priorities.get(str(e["id"]))) for e in new),
+                       "dual_coverage_games_selected":sum(len(priorities.get(str(e["id"]),set()))==2 for e in new)})
     return report
 
 
@@ -144,7 +227,15 @@ def main():
     args=parser.parse_args()
     store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
     api=HistoryAPI(os.environ.get("PROPLINE_API_KEY"),2+4*args.per_sport)
-    report=collect(store,api,args.per_sport)
+    targets=read_targets(store)
+    # If current shared quota is already in reserve, do not even make a scores request.
+    manifests=store._request("prop_shop_odds_board_manifest?select=quota")
+    if not isinstance(manifests,list):raise StoreUnavailable("Private quota metadata unavailable")
+    quotas=[r["quota"] for r in manifests if isinstance(r.get("quota"),dict) and reserve_reached(r["quota"],dt.datetime.now(UTC))]
+    if quotas:
+        print("PRIVATE_HISTORY_SUMMARY:",json.dumps({"report":[],"provider_requests":0,"status":"QUOTA_RESERVE"}))
+        return
+    report=collect(store,api,args.per_sport,targets=targets)
     print("PRIVATE_HISTORY_SUMMARY:",json.dumps({"report":report,"provider_requests":api.calls,"quota":api.quota}))
 
 
