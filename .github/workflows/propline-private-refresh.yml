@@ -1,0 +1,31 @@
+name: PropLine private odds refresh
+on:
+  push:
+    branches: [feature/propline-odds-adapter-20261217]
+    paths:
+      - 'scripts/propline_store.py'
+      - 'tests/test_propline_store.py'
+      - '.github/workflows/propline-private-refresh.yml'
+  workflow_dispatch:
+  schedule:
+    # A cheap metadata check; provider pulls only when adaptive refresh is due.
+    - cron: '4-59/5 12-23,0-4 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: propline-private-writer
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Provider and refresh regressions
+        run: python3 -m unittest -v tests.test_propline_provider tests.test_propline_store
+      - name: Refresh private boards (never publish raw prices to GitHub)
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: python3 -m scripts.propline_store
