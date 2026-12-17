@@ -78,8 +78,14 @@ for(const spec of specs){
   };
   for(const p of removed)reasons[reason(p)]++;
   const retained={over:grade(over(after)),under:grade(under(after)),overPlayers:new Set(over(after).map(p=>p.key.split('|')[1])).size};
+  // Raw per-game rank is descriptive: flag any disagreement with the
+  // direction of the normalized, schedule-adjusted defensive evidence.
+  const rankDisagreements=over(after).map(p=>{
+   const [,playerId,market]=p.key.split('|'),r=audits.get(playerId+'|'+market);
+   return r&&r.defenseRank?.rank<=10&&r.adjustedAllowance>1?{key:p.key,name:p.name,market:p.market,score:p.score,rawRank:r.defenseRank.rank,adjustedAllowance:r.adjustedAllowance,advantage:r.advantage,actual:p.actual}:null;
+  }).filter(Boolean);
   const focus=gameId==='MIA_MEM'?after.audit.filter(r=>String(r.playerId)==='4066261').map(r=>({...r,legacy:before.audit.find(p=>p.playerId===r.playerId&&p.market===r.market)?.score??null})):undefined;
-  console.log('DEFENSE_REPLAY_V2 '+JSON.stringify({snapshot,at,gameId:fixtureId,home:game.home,away:game.away,finalRef,finalBlob,variant,finalAvailable:!!finalGame,baseline,retained,removedReasons:reasons,removedOutcomes:grade(removed),addedOutcomes:grade(added),keptOutcomes:grade(kept.map(p=>p.after)),kept:kept.length,removed:removed.length,added:added.length,focus}));
+  console.log('DEFENSE_REPLAY_V2 '+JSON.stringify({snapshot,at,gameId:fixtureId,home:game.home,away:game.away,finalRef,finalBlob,variant,finalAvailable:!!finalGame,baseline,retained,removedReasons:reasons,removedOutcomes:grade(removed),addedOutcomes:grade(added),keptOutcomes:grade(kept.map(p=>p.after)),kept:kept.length,removed:removed.length,added:added.length,rankDisagreements,focus}));
  }
 }
 }
