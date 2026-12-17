@@ -53,6 +53,15 @@ function nflStyleScore({production,opportunity,allowance,exposure,trend,minutes}
  const roleAdjustment=clamp((minutes-28)/4,-3,3);
  return {score:Math.round(clamp(factors.reduce((sum,f)=>sum+f.points,0)+trendAdjustment+roleAdjustment,0,100)),factors,trendAdjustment,roleAdjustment,method:'nfl_style_v1'};
 }
+// Research alternative: retain the balanced rating scale only when the
+// adjusted positional evidence supports a directional, non-noise OVER edge.
+// Raw defensive rank is descriptive; the adjusted allowance determines fit.
+function gatedBalancedOverScore({production,opportunity,allowance,exposure,advantage,minutes}){
+ if([production,opportunity,allowance,exposure,advantage,minutes].some(v=>!Number.isFinite(v)||v<0))return null;
+ if(allowance<=1||advantage<.5||production<.8||opportunity<.8||minutes<20)return null;
+ const score=nflStyleScore({production,opportunity,allowance,exposure,trend:1,minutes});
+ return score?{...score,method:'gated_balanced_over_research_v1'}:null;
+}
 // Provisional research score, not a calibrated probability. No line or hit-rate inputs.
 // Direction-specific UNDER research. No odds, line, or historical clears enter this rating.
 // Require supported defensive suppression; compare workload to the player's own role.
@@ -269,7 +278,7 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
     // Restore the previously deployed balanced rank; do not alter rotation or simulation safety.
     for(const side of options.includeUnderResearch===true&&defensiveSide==='under'?['over','under']:['over']){
      let rating;
-     if(side==='over')rating=nflStyleScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,exposure:leagueExposure>0?opponentExposure/leagueExposure:NaN,trend:earlierAverage>0?playerAverage/earlierAverage:1,minutes:role.projectedMinutes});
+     if(side==='over')rating=options.overScoreResearch==='defense_first_v3'?matchupFirstScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays}):options.overScoreResearch==='gated_balanced_v1'?gatedBalancedOverScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,exposure:leagueExposure>0?opponentExposure/leagueExposure:NaN,advantage:standardizedAdvantage,minutes:role.projectedMinutes}):nflStyleScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,exposure:leagueExposure>0?opponentExposure/leagueExposure:NaN,trend:earlierAverage>0?playerAverage/earlierAverage:1,minutes:role.projectedMinutes});
      else{
       // Keep recent and earlier samples disjoint. Missing evidence is a hold,
       // never a zero or a fabricated opportunity reduction.
@@ -282,6 +291,7 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
       if(!(earlierRate>0)||!(usualMinutes>0)||!(leaguePace>0)||!Number.isFinite(paceEstimate)||ownRatios.some(x=>x===null)||!Number.isFinite(role.minutesLow)||!Number.isFinite(role.minutesHigh))continue;
       rating=underMatchupScore({allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,rank:weakness.defenseRank,production:perMinute(latest)/earlierRate,opportunity:avg(ownRatios),minutesRatio:role.projectedMinutes/usualMinutes,scenarioSpread,paceRatio:paceEstimate/leaguePace});
      }
+    if(side==='over'&&typeof options.onOverScoreAudit==='function')options.onOverScoreAudit({playerId:player.id,player:player.name,team:attacking,opponent,position:primary,market,neutralProjection:starterBaseline,peerProjection:peerProduction,defenseGames:marketSample.length,rawAllowed:allowed,rawLeagueAverage:reference,defenseRank:weakness.defenseRank,adjustedAllowance:shrunk/adjustedReference,advantage:standardizedAdvantage,production:starterBaseline/peerProduction,opportunity:opportunityRatio,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays,score:rating?.score??null,factors:rating?.factors??[]});
     if(!rating)continue;
     const researchScore=rating.score,matchupRating={side,...rating};
     const selected=lineAPI?.select?.({market,side,samples,sampleKind:role.sampleKind||'role_adjusted_history'});
@@ -310,5 +320,5 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
   roleSummary:{ready:roleEvidence.ready===true,reason:roleEvidence.reason||null,heldPlayers:Object.values(roles).filter(r=>r.eligible!==true).length},roleEvidence,
   method:'ESPN primary positions with verified box-score possessions and positional minutes. Defensive rates are normalized per 100 possessions and 48 positional minutes, adjusted for supported earlier opponent production and shrunk toward league average. Raw per-game totals remain descriptive. Shared rotation evidence supplies minutes and observed opportunity proxies; unknown official tracking is not invented. Recorded hit rates are historical; role-adjusted line samples are not observed hits or calibrated probabilities.'};
 }
-return {underMatchupScore,matchupFirstScore,nflStyleScore,productionProjection,matchupProjection,dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence,defenseRank};
+return {underMatchupScore,matchupFirstScore,gatedBalancedOverScore,nflStyleScore,productionProjection,matchupProjection,dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence,defenseRank};
 });
