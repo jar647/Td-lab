@@ -14,7 +14,10 @@
  const LABELS={h2h:'Moneyline',spreads:'Spread',totals:'Game total',points:'Points',rebounds:'Rebounds',assists:'Assists',pra:'PTS + REB + AST',threes:'3-pointers',steals:'Steals',blocks:'Blocks',stocks:'Steals + Blocks',pass_yds:'Passing yards',rush_yds:'Rushing yards',rec_yds:'Receiving yards',receptions:'Receptions',anytime_td:'Anytime TD',first_td:'First TD'};
  const isFresh=(q,now)=>q&&Number.isFinite(Date.parse(q.observed_at))&&Date.parse(q.observed_at)<=now&&now-Date.parse(q.observed_at)<=900000&&Date.parse(q.commence_time)>now&&Number.isSafeInteger(q.american_odds)&&Math.abs(q.american_odds)>=100;
  const nameKey=v=>String(v||'').split(',').reverse().map(s=>s.trim()).join(' ').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\b(jr|sr|ii|iii|iv)\b/g,'').replace(/\s+/g,' ').trim();
- const teamKey=v=>String(v||'').toLowerCase().replace('los angeles','la').replace(/[^a-z0-9]/g,'');
+ const normalizeTeam=v=>String(v||'').toLowerCase().replace('los angeles','la').replace(/[^a-z0-9]/g,'');
+ const NFL_TEAMS={ARI:'Arizona Cardinals',ATL:'Atlanta Falcons',BAL:'Baltimore Ravens',BUF:'Buffalo Bills',CAR:'Carolina Panthers',CHI:'Chicago Bears',CIN:'Cincinnati Bengals',CLE:'Cleveland Browns',DAL:'Dallas Cowboys',DEN:'Denver Broncos',DET:'Detroit Lions',GB:'Green Bay Packers',HOU:'Houston Texans',IND:'Indianapolis Colts',JAX:'Jacksonville Jaguars',KC:'Kansas City Chiefs',LAC:'Los Angeles Chargers',LAR:'Los Angeles Rams',LV:'Las Vegas Raiders',MIA:'Miami Dolphins',MIN:'Minnesota Vikings',NE:'New England Patriots',NO:'New Orleans Saints',NYG:'New York Giants',NYJ:'New York Jets',PHI:'Philadelphia Eagles',PIT:'Pittsburgh Steelers',SEA:'Seattle Seahawks',SF:'San Francisco 49ers',TB:'Tampa Bay Buccaneers',TEN:'Tennessee Titans',WAS:'Washington Commanders'};
+ const nflTeamKey=v=>normalizeTeam(NFL_TEAMS[String(v).toUpperCase()==='JAC'?'JAX':String(v).toUpperCase()]||v);
+ const strictNameKey=v=>String(v||'').split(',').reverse().map(s=>s.trim()).join(' ').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
  function createClient({credential,fetchImpl=root.fetch,clock=Date.now,base=BASE}={}){
   if(typeof credential!=='function'||base!==BASE)throw Error('Private odds login unavailable');
   let cache=new Map(),revision=0;
@@ -59,6 +62,7 @@
  function matchEvent(game,events){
   const starts=Date.parse(game.date||game.kickoff_at||game.commence_time);
   if(!Number.isFinite(starts))return null;
+  const teamKey=game.kickoff_at?nflTeamKey:normalizeTeam;
   const matches=events.filter(e=>teamKey(e.home)===teamKey(game.home)&&teamKey(e.away)===teamKey(game.away)&&Math.abs(Date.parse(e.commence_time)-starts)<=7200000);
   return matches.length===1?matches[0]:null;
  }
@@ -98,6 +102,24 @@
   if(new Set(chosen.map(q=>q.american_odds)).size!==1)return null;
   return chosen.sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0];
  }
+ function exactNFLQuote(row,alt,quotes,now=Date.now()){
+  if(!row?.p?.player||!['pass_yds','rush_yds','rec_yds','receptions','anytime_td'].includes(row.market))return null;
+  const td=row.market==='anytime_td',under=row.side==='under';
+  const threshold=td?null:under?alt?.line:Number.isSafeInteger(alt?.line)?alt.line-.5:null;
+  if(!td&&!Number.isFinite(threshold))return null;
+  const candidates=(quotes||[]).filter(q=>{
+   if(q.bookmaker!=='hardrockbet'||q.market!==row.market||strictNameKey(q.player_name)!==strictNameKey(row.p.player)||!isFresh(q,now))return false;
+   if(td)return q.side==='Yes';
+   if(q.line_type==='milestone')return !under&&q.threshold===alt.line;
+   return String(q.side).toLowerCase()===(under?'under':'over')&&q.line===threshold;
+  });
+  const rank=q=>q.line_type==='main'?0:q.line_type==='milestone'?2:1;
+  if(!candidates.length)return null;
+  const best=Math.min(...candidates.map(rank)),chosen=candidates.filter(q=>rank(q)===best);
+  if(new Set(chosen.map(q=>q.american_odds)).size!==1)return null;
+  const q=chosen.sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0];
+  return {...q,display_selection:td?'Anytime TD':q.line_type==='milestone'?q.side:q.side+' '+q.line};
+ }
  function mount(){
   const loc=root.location?.pathname||'';
   if(!/(?:\/|index\.html|nba\.html)$/.test(loc)||document.getElementById('prop-shop-private-odds'))return;
@@ -105,7 +127,7 @@
   const auth=()=>root.CookGameCaptureConfig;
   const client=createClient({credential:()=>auth()?.credential()});
   root.PropShopPrivateOdds.client=client;
-  const details=document.createElement('details');details.id='prop-shop-private-odds';details.className='panel';
+  const details=document.createElement('details');details.id='prop-shop-private-odds';details.className='private-odds-panel';details.style.cssText='margin:12px 0;padding:12px;border:1px solid #49645a;border-radius:10px';
   const summary=document.createElement('summary');summary.textContent='Hard Rock Bet · private pregame odds';details.append(summary);
   const status=document.createElement('p');status.className='muted';status.setAttribute('role','status');
   const games=document.createElement('select');games.setAttribute('aria-label','Odds game');
@@ -176,5 +198,5 @@
   root.setInterval?.(()=>{if(!auth()?.signedIn?.()){if(eventRows.length||boardRows.length)clear();return}if(details.open){render();load()}},60000);
   root.addEventListener('pagehide',()=>client.clear());
  }
- return {createClient,matchEvent,nbaBridge,exactNBAQuote,isFresh,mount};
+ return {createClient,matchEvent,nbaBridge,exactNBAQuote,exactNFLQuote,isFresh,mount};
 });

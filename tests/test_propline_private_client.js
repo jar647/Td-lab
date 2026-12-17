@@ -54,3 +54,19 @@ test('clearing cache invalidates both pending and coalesced reads',async()=>{
  client.clear();resolve({ok:true,json:async()=>[e]});
  assert.deepEqual((await settled).map(x=>x.status),['rejected','rejected']);
 });
+test('NFL team abbreviations resolve only the correct fixture and time',()=>{
+ const event={provider_event_id:'nfl',home:'Los Angeles Chargers',away:'San Francisco 49ers',commence_time:'2026-12-18T01:15:00Z'};
+ assert.equal(matchEvent({home:'LAC',away:'SF',kickoff_at:event.commence_time},[event]),event);
+ assert.equal(matchEvent({home:'LAR',away:'SF',kickoff_at:event.commence_time},[event]),null);
+});
+test('NFL exact quote respects integer milestone, strict under, TD and name suffix',()=>{
+ const {exactNFLQuote}=require('../propline_private_client');
+ const row={p:{player:'Player One Jr.'},market:'rec_yds',side:'at_least'};
+ const base={...q,player_name:'Player One Jr',market:'rec_yds',bookmaker:'hardrockbet'};
+ assert.equal(exactNFLQuote(row,{line:50},[{...base,line:49.5}],now).american_odds,-115);
+ assert.equal(exactNFLQuote(row,{line:50},[{...base,threshold:50,line:null,line_type:'milestone',side:'50+ receiving yards'}],now).display_selection,'50+ receiving yards');
+ assert.equal(exactNFLQuote(row,{line:50},[{...base,line:50.5}],now),null);
+ assert.equal(exactNFLQuote(row,{line:50},[{...base,line:49.5,player_name:'Player One'}],now),null);
+ assert.equal(exactNFLQuote({...row,side:'under'},{line:49.5},[{...base,line:49.5,side:'Under'}],now).american_odds,-115);
+ assert.equal(exactNFLQuote({...row,market:'anytime_td',side:'winner'},{},[{...base,market:'anytime_td',line:null,side:'Yes'}],now).display_selection,'Anytime TD');
+});
