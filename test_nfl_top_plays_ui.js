@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ui=require('./nfl_top_plays_ui.js'),top=require('./nfl_top_plays.js');
 const html=fs.readFileSync('index.html','utf8');
-assert(html.includes('src="./nfl_top_plays_ui.js?v=propline-decision-v1"'));
+assert(html.includes('src="./nfl_top_plays_ui.js?v=quote-refresh-v1"'));
 for(const [rate,text]of [[0,'0.0%'],[.12345,'12.3%'],[1,'100.0%']])assert.equal(ui.simulationPercent(rate),text);
 for(const rate of [null,undefined,'0.8','',NaN,Infinity,-.1,1.01,false])assert.equal(ui.simulationPercent(rate),null,'missing or malformed rates are never displayed as zero');
 assert.match(html,/<button class="chip active" onclick="setMainCategory\('ALL',this\)">TOP PLAYS/);
@@ -95,17 +95,21 @@ function mount(priceOptions={}){
  td.finish(td.jobs[0]);td.finish(td.jobs[1]);await tdWork;await td.controller.setCategory('ALL');assert.equal((td.host.innerHTML.match(/class="matchrow nfl-top-play"/g)||[]).length,2,'Top Plays shows one best single from each of the two games');
  await td.controller.setCategory('RUSH');assert.equal((td.host.innerHTML.match(/class="matchrow nfl-top-play"/g)||[]).length,3,'other category limits are unchanged');td.controller.destroy();
  // Verify the newly versioned price-aware presentation without changing the research rank.
- let active=true,quotedLine=null,requestedFixtures=[];
+ let active=true,quotedLine=null,requestedFixtures=[],quoteRequests=0;
  const priced=mount({getLiveQuote:(row,alt,fixture)=>active&&row.p.player_id==='other'&&alt.line===quotedLine?
   {american_odds:-115,display_selection:alt.line+'+ rushing yards'}:null,
   reviewLiveQuote:()=>({breakEven:115/215,estimatedEv:.12}),
-  requestLiveQuotes:fixtures=>{requestedFixtures=fixtures}});
+  requestLiveQuotes:fixtures=>{requestedFixtures=fixtures;quoteRequests++}});
  const priceWork=priced.controller.setCategory('RUSH');priced.jobs.forEach(job=>priced.finish(job));await priceWork;
  const pRow=top.select(priced.controller.getResult(),'RUSH')[0];
  quotedLine=pRow.line;assert(priced.controller.setLine(pRow.key,quotedLine));
  assert.match(priced.host.innerHTML,/Hard Rock: .*rushing yards -115/);
  assert.match(priced.host.innerHTML,/model EV \+12\.0% \(uncalibrated research\)/);
  assert(requestedFixtures.some(f=>f.game_id==='CD'));
+ const requestsBeforeRefresh=quoteRequests;
+ global.window={PropShopValue:require('./prop_value')};
+ try{priced.controller.refreshPrices()}finally{delete global.window}
+ assert.equal(quoteRequests,requestsBeforeRefresh,'a quote-triggered redraw cannot request another quote refresh');
  const otherLine=pRow.alternatives.find(a=>a.line!==quotedLine).line;
  assert(priced.controller.setLine(pRow.key,otherLine));
  assert.doesNotMatch(priced.host.innerHTML,/rushing yards -115/,'a price cannot follow a different alternative');
