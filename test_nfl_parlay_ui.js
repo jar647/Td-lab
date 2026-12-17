@@ -15,7 +15,7 @@ function candidate(id,game='AB',score=80,market='recYards'){
 function candidates(){return [candidate('a','AB',99),candidate('b','AB',98),candidate('c','AB',97),candidate('a','AB',96,'receptions'),candidate('d','CD',90),candidate('e','EF',85),candidate('f','GH',80)]}
 function node(){return {innerHTML:'',listeners:{},addEventListener(name,fn){this.listeners[name]=fn},removeEventListener(name){delete this.listeners[name]}}}
 function settlement(c){return {id:c.p.player_id,market:c.market,count:10000,bins:c.market==='receptions'?[[0,1000],[4,2000],[5,3000],[8,4000]]:[[0,1000],[40,1000],[50,2000],[54,1000],[55,1000],[60,2000],[100,2000]]}}
-function mount(){
+function mount(priceOptions={}){
  let clock=now,maxActive=0,timerId=0;const host=node(),pool=candidates(),jobs=[],timers=new Map(),existing={sport:'NBA',player:'Existing saved pick',line:6},picks=[existing];
  const fixtures=[...new Map(pool.map(c=>[c.fixture.game_id,c.fixture])).values()],records=[...new Map(pool.map(c=>[c.p.player_id,c.p])).values()];
  const simulations=new Map(fixtures.map(g=>[g.game_id,{settlements:pool.filter(c=>c.fixture.game_id===g.game_id).map(settlement)}]));
@@ -23,7 +23,7 @@ function mount(){
  const controller=ui.create({root:host,getState:()=>state,now:()=>clock,quickSlip:{add(pick){picks.push(pick)}},
   setTimeout(fn,delay){const id=++timerId;timers.set(id,{fn,delay});return id},clearTimeout(id){timers.delete(id)},workerFactory(){
    const job={terminated:false,terminate(){this.terminated=true},postMessage(message){this.message=message;maxActive=Math.max(maxActive,jobs.filter(j=>!j.terminated).length)}};jobs.push(job);return job;
-  }});
+  },...priceOptions});
  function finish(job,counts={},override={}){
   const win=counts.win??6000,push=counts.push??0,count=10000;
   const parlay={count,legs:job.message.options.parlayLegs.length,allWinCount:win,nonLossCount:win+push,pushOnlyCount:push,lossCount:count-win-push,allWinRate:win/count,nonLossRate:(win+push)/count,pushOnlyRate:push/count,lossRate:(count-win-push)/count};
@@ -117,5 +117,20 @@ async function complete(view,counts={}){const pending=view.controller.simulate()
  const topPending=board.refresh();assert.equal(board.getBuilderState().ready,false);for(const worker of topJobs){const players=worker.message.players,markets=players.flatMap(p=>top.defs.filter(d=>d.positions.includes(p.pos)).flatMap(d=>d.steps.map(line=>({id:p.player_id,market:d.key,line,scenarioRate:.9-line*.0005,modeledMean:d.key==='receptions'?8:110}))));worker.onmessage({data:{result:{markets,settlements:[]}}})}await topPending;
  let supplied=board.getBuilderState();assert.equal(supplied.ready,true);assert(supplied.candidates.length>3);assert(supplied.candidates.every(c=>c.fixture?.game_id));assert.equal(supplied.fixtures.length,4);assert(supplied.simulations instanceof Map);const signature=supplied.signature;
  await board.setCategory('REC');assert.equal(board.getBuilderState().signature,signature,'category selection does not discard the builder source');const mainRow=top.select(board.getResult(),'REC')[0];assert(board.setBookQuote(mainRow.key,{line:'54.5',odds:'-115'}));supplied=board.getBuilderState();assert.deepEqual(supplied.quotes[mainRow.key],{line:'54.5',odds:'-115'});supplied.quotes[mainRow.key].odds='-999';assert.equal(board.getBuilderState().quotes[mainRow.key].odds,'-115','builder cannot mutate the main card quote snapshot');topState.records=topState.records.map(p=>({...p}));assert.equal(board.getBuilderState().ready,false,'changed feed content blocks stale builder state before refresh');board.destroy();
+ let signed=true;
+ const priced=mount({uniqueResearch:true,enablePriceScreen:true,prepareLiveOdds:async()=>{},getLiveQuote:c=>signed&&['d','e','f'].includes(c.p.player_id)?{display_selection:c.line+'+ receiving yards',american_odds:110}:null,reviewLiveQuote:()=>({estimatedEv:.10})});
+ const pricedWork=priced.controller.generatePriceScreened();
+ await Promise.resolve();await Promise.resolve();
+ for(let i=0;i<priced.jobs.length;i++){
+  const worker=priced.jobs[i],request=worker.message;
+  const outcomeSetId='priced-'+i;
+  const playerOutcomes=request.options.collectPlayerOutcomes.map(m=>({id:m.id,market:m.market,outcomeSetId,values:Array.from({length:10000},(_,k)=>k<5500?70:40)}));
+  worker.onmessage({data:{requestId:request.requestId,result:{count:10000,seed:982451653,outcomeSetId,playerOutcomes}}});
+ }
+ await pricedWork;
+ assert.deepEqual(new Set(priced.controller.getDraft().map(c=>c.p.player_id)),new Set(['d','e','f']));
+ assert.match(priced.host.innerHTML,/Price-screened research/);assert.match(priced.host.innerHTML,/individual leg only/);
+ signed=false;await priced.controller.generatePriceScreened();assert.equal(priced.controller.getDraft().length,0);assert.match(priced.host.innerHTML,/No price-screened ticket/);
+ priced.controller.destroy();
  console.log('NFL parlay UI: full-pool drafts, exact quoted lines, joint game outcomes, bounded workers, price/push handling, saved legs, input persistence and stale-result guards PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});

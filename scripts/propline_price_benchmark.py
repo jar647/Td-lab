@@ -134,7 +134,8 @@ def pair(row,event):
     if len({q["price"] for q in chosen})!=1:
         return None,"ambiguous_price"
     q=chosen[0]
-    grades={g["grade"] for g in event.get("grades",[]) if market_identity(g,sport)==key and g.get("grade") in ("won","lost","push","void") and stamp(g.get("resolved_at")) and stamp(g["resolved_at"])>=kickoff}
+    grade_rows=[g for g in event.get("grades",[]) if market_identity(g,sport)==key and g.get("grade") in ("won","lost","push","void") and stamp(g.get("resolved_at")) and stamp(g["resolved_at"])>=kickoff]
+    grades={g["grade"] for g in grade_rows}
     if len(grades)!=1:
         return None,"unverified_grade"
     grade=next(iter(grades))
@@ -148,7 +149,9 @@ def pair(row,event):
     profit=gain if grade=="won" else -1 if grade=="lost" else 0
     return {"game":row["gameId"],"sport":row["sport"],"version":row["modelVersion"],
             "score":row["score"],"ev":model_ev,"profit":profit,"grade":grade,
-            "p":p/(1-push) if push<1 else None,"break_even":1/(1+gain)},"paired"
+            "p":p/(1-push) if push<1 else None,"break_even":1/(1+gain),
+            "kickoff":kickoff.isoformat(),"captured":captured.isoformat(),
+            "resolved":max(stamp(g["resolved_at"]) for g in grade_rows).isoformat()},"paired"
 
 def summarize(rows):
     n=len(rows)
@@ -160,6 +163,48 @@ def summarize(rows):
             "mean_model_ev":round(sum(r["ev"] for r in rows)/n,5) if n else None,
             "brier_resolved":round(sum((r["p"]-(r["grade"]=="won"))**2 for r in resolved)/len(resolved),5) if resolved else None,
             "market_brier_resolved":round(sum((r["break_even"]-(r["grade"]=="won"))**2 for r in resolved)/len(resolved),5) if resolved else None}
+
+def calibration_holdout(rows, min_train_games=30, min_test_games=10, min_train_rows=200, min_test_rows=100):
+    """Fit a game-balanced reliability correction only on earlier settlements.
+    Promotion is deliberately disabled; the result is a diagnostic holdout, not a
+    model training artifact or instruction to start ranking wagers by raw EV.
+    """
+    by_game={}
+    for r in rows:
+        by_game.setdefault(r["game"],r["kickoff"])
+    ordered=sorted(by_game,key=lambda g:(by_game[g],g))
+    test_count=max(min_test_games,math.ceil(len(ordered)*.2))
+    cut=max(0,len(ordered)-test_count)
+    test_ids=set(ordered[cut:])
+    raw_test=[r for r in rows if r["game"] in test_ids]
+    first_test_capture=min((stamp(r["captured"]) for r in raw_test),default=None)
+    train=[r for r in rows if r["game"] not in test_ids and first_test_capture and stamp(r["resolved"])<first_test_capture and r["grade"]!="push" and r["p"] is not None]
+    test=[r for r in raw_test if r["grade"]!="push" and r["p"] is not None]
+    coverage={"train_games":len({r["game"] for r in train}),"test_games":len({r["game"] for r in test}),"train_resolved":len(train),"test_resolved":len(test)}
+    result={"status":"INSUFFICIENT_GAME_COVERAGE","promote":False,**coverage,
+            "required":{"train_games":min_train_games,"test_games":min_test_games,"train_resolved":min_train_rows,"test_resolved":min_test_rows}}
+    if any(coverage[k]<v for k,v in result["required"].items()):return result
+    def pbin(p):return min(9,int(p*10))
+    def mean(x):return sum(x)/len(x)
+    buckets=collections.defaultdict(lambda:collections.defaultdict(list))
+    for r in train:buckets[pbin(r["p"])][r["game"]].append(float(r["grade"]=="won"))
+    corrected=[]
+    for r in test:
+        games=buckets[pbin(r["p"])]
+        if len(games)<10:continue
+        observed=mean([mean(v) for v in games.values()])
+        weight=len(games)/(len(games)+20)
+        corrected.append({**r,"calibrated_p":(1-weight)*r["p"]+weight*observed})
+    if len(corrected)<min_test_rows or len({r["game"] for r in corrected})<min_test_games:
+        return {**result,"status":"INSUFFICIENT_BIN_COVERAGE","corrected_rows":len(corrected)}
+    def game_balanced_brier(field):
+        groups=collections.defaultdict(list)
+        for r in corrected:groups[r["game"]].append((r[field]-(r["grade"]=="won"))**2)
+        return round(mean([mean(v) for v in groups.values()]),5)
+    return {**result,"status":"HOLDOUT_DIAGNOSTIC_ONLY","corrected_rows":len(corrected),
+            "raw_brier_game_balanced":game_balanced_brier("p"),"calibrated_brier_game_balanced":game_balanced_brier("calibrated_p"),
+            "raw_screen":summarize([r for r in corrected if r["p"]>r["break_even"]]),
+            "calibrated_screen":summarize([r for r in corrected if r["calibrated_p"]>r["break_even"]])}
 
 def benchmark(rows,events,nba_games):
     counts=collections.Counter();paired=[]
@@ -174,7 +219,7 @@ def benchmark(rows,events,nba_games):
     groups={}
     for row in paired:groups.setdefault((row["sport"],row["version"]),[]).append(row)
     return {"status":"RESEARCH_ONLY","history_events":len(events),"counts":dict(counts),"groups":[
-        {"sport":sport,"model":version,"matched_baseline":summarize(group),"positive_estimated_ev":summarize([r for r in group if r["ev"]>0])}
+        {"sport":sport,"model":version,"matched_baseline":summarize(group),"positive_estimated_ev":summarize([r for r in group if r["ev"]>0]),"calibration_holdout":calibration_holdout(group)}
         for (sport,version),group in sorted(groups.items())],
         "limits":["Hypothetical closing-price outcome, not executed bets or closing-line value.",
                   "Repeated picks from the same game are dependent; no significance or model promotion inferred.",

@@ -26,6 +26,27 @@
   const draftPool=s=>researchPool(s).map(c=>parlay.draftCandidate(c,now())).filter(Boolean);
   const allKeys=s=>new Set([...(s.candidates||[]),...researchPool(s)].map(c=>c.key));
   const state=()=>options.getState();
+  function liveReview(c){
+   const actual=c.offered?{...c,line:c.side==='under'?c.bookLine:Number.isInteger(c.bookLine+.5)?c.bookLine+.5:NaN}:c;
+   const q=options.getLiveQuote?.(c,actual,c.fixture);if(!q)return null;
+   const v=options.reviewLiveQuote?.(c,actual,c.fixture,q);return {q,v};
+  }
+  const positivePrice=c=>{const x=liveReview(c);return !!x&&Number.isFinite(x.v?.estimatedEv)&&x.v.estimatedEv>0};
+  function priceText(c){
+   const x=liveReview(c);
+   if(!x)return 'Hard Rock: no fresh exact price for this draft line.';
+   const {q,v}=x;
+   return 'Hard Rock: '+q.display_selection+' '+(q.american_odds>0?'+':'')+q.american_odds+
+    (Number.isFinite(v?.estimatedEv)?' · model EV '+(v.estimatedEv>0?'+':'')+percent(v.estimatedEv)+' (uncalibrated; individual leg only).':'');
+  }
+  function refreshPrices(){
+   for(const n of host.querySelectorAll?.('[data-parlay-live-price]')||[]){
+    const c=draft.find(c=>c.key===n.dataset.parlayLivePrice);if(c)n.textContent=priceText(c);
+   }
+  }
+  function primeDraftPrices(){
+   if(options.prepareLiveOdds&&draft.length)Promise.resolve(options.prepareLiveOdds(draft)).then(refreshPrices).catch(()=>{});
+  }
   function cancel(){
    token++;
    if(running){for(const job of running.active){job.worker.terminate();clearTimer(job.timer)}running.resolve(null);running=null}
@@ -96,6 +117,7 @@
     '<div data-parlay-offer-list>'+offers.map(o=>{const c=researchPool(s).find(c=>c.key===o.candidateKey);return '<p class="statsline">'+esc(c?.p.player||'Unavailable player')+' · '+direction(c).toUpperCase()+' '+esc(o.line)+' '+esc(c?.d.label||'')+' · '+esc(Number(o.odds)>0?'+'+Number(o.odds):o.odds)+' <button type="button" class="smallbtn" data-parlay-offer-remove="'+esc(o.id)+'">Remove option</button></p>'}).join('')+'</div></details>'+
     '<button type="button" class="primary" data-parlay-optimize'+(!s.ready||running||noSelection()?' disabled':'')+'>Compare my options · '+count+' legs</button>'+
     '<button type="button" class="smallbtn" data-parlay-generate'+(!s.ready||noSelection()?' disabled':'')+'>Generate '+count+' research legs</button>'+
+    (options.enablePriceScreen===true&&options.prepareLiveOdds?'<button type="button" class="smallbtn" data-parlay-price-screen'+(!s.ready||noSelection()||running?' disabled':'')+'>Generate price-screened research draft</button><p class="muted">Requires fresh exact Hard Rock prices and positive uncalibrated individual EV. Combined ticket value requires the actual book price.</p>':'')+
     ((s.candidates||[]).some(isTD)?'<button type="button" class="smallbtn" data-parlay-mixed-research'+(!s.ready||noSelection()?' disabled':'')+'>Explore mixed research with Anytime TDs</button>':'')+
     '<button type="button" class="primary" data-parlay-add-research'+(!draft.length||optimized||!s.ready?' disabled':'')+'>＋ Add all '+draft.length+' picks to Quick Slip</button>'+ 
     '<p class="statsline" data-parlay-status role="status">'+esc(message||(!s.ready?s.reason:'Research drafts include supported yardage and reception props within the 50–75% simulated hit band, plus unchanged Anytime TD research.'))+'</p>'+
@@ -107,6 +129,7 @@
       (optimized?'<p class="statsline"><strong>Selected book '+direction(c).toUpperCase()+' '+esc(c.bookLine)+' '+esc(c.d.label)+'</strong> · '+percent(c.scenarioRate)+' simulated.</p><p class="statsline">'+esc(c.selectionReason)+'</p>':'<p class="statsline">Research target: '+researchLabel(c)+' · '+percent(c.scenarioRate)+' simulated. Availability at your book is unconfirmed.</p>')+
       '<div class="grid"><label>Book '+direction(c).toUpperCase()+' line<input type="number" min="0" max="10000" step="0.5" inputmode="decimal" data-parlay-line="'+esc(c.key)+'" value="'+esc(q.line)+'"'+(optimized?' readonly':'')+' aria-label="Parlay book '+direction(c).toUpperCase()+' line for '+esc(c.p.player)+'"></label>'+
       '<label>American odds<input type="text" data-parlay-odds="'+esc(c.key)+'" value="'+esc(q.odds)+'" placeholder="-110 or +150" aria-label="Parlay American odds for '+esc(c.p.player)+'"></label></div>'+
+      (options.getLiveQuote?'<p class="statsline" data-parlay-live-price="'+esc(c.key)+'">'+esc(priceText(c))+'</p>':'')+
       '<p class="statsline" data-parlay-review="'+esc(c.key)+'">'+legReviewHTML(c,s)+'</p>'))+
       '<button type="button" class="smallbtn" data-parlay-replace="'+esc(c.key)+'">Replace leg</button></section>';
     }).join('')+'</div>'+
@@ -141,7 +164,7 @@
    draft=standardResearch?result.legs.filter(c=>!isTD(c)).filter((c,i,a)=>a.findIndex(x=>playerId(x)===playerId(c)||personName(x)===personName(c))===i):result.legs;
    if(draft.length<2){draft=[];message='Pass. Fewer than two compatible legs meet the '+parlay.MIN_RESEARCH_SCORE+'/100 research minimum and evidence checks.';render();return draft;}
    message=draft.length<count?'Found '+draft.length+' compatible qualifying legs of '+count+' requested. No filler legs added.':hasTD()?'Mixed research draft selected by matchup rank. TD legs cannot enter the joint search.':'Draft ready. Enter each leg’s actual book line and price.';
-   render();return draft;
+   render();primeDraftPrices();return draft;
   }
   function addOffer(candidateKey,values={}){
    refresh();const s=state(),c=researchPool(s).find(c=>c.key===candidateKey);
@@ -158,17 +181,27 @@
    if(!offers.some(o=>o.id===id))return false;
    cancel();offers=offers.filter(o=>o.id!==id);draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();message='Book options changed. Compare again.';render();return true;
   }
-  function optimize(replaceKey=null,research=false,keepExclusions=false){
+  async function generatePriceScreened(){
+   if(options.enablePriceScreen!==true)return null;
+   refresh();const s=state();
+   if(!s.ready||noSelection()||!options.prepareLiveOdds){message='Private odds or current matchup research unavailable.';render();return null}
+   cancel();const begin=token,source=s.signature;draft=[];simulation=null;combinedOdds='';message='Reading fresh private Hard Rock prices…';render();
+   try{await options.prepareLiveOdds(draftPool(s).filter(inScope));}
+   catch(_){if(begin===token){message='Private quotes could not be loaded. No price-screened ticket.';render()}return null}
+   if(destroyed||begin!==token||state().signature!==source)return null;
+   return optimize(null,true,false,true);
+  }
+  function optimize(replaceKey=null,research=false,keepExclusions=false,priceScreen=false){
    refresh();const s=state();
    if(noSelection()){message='Select at least one matchup.';render();return Promise.resolve(null)}
    if(!s.ready||!optimizer){message=s.reason||'Offered-line comparison is unavailable. Refresh and retry.';render();return Promise.resolve(null)}
    if(replaceKey){const old=draft.find(c=>c.key===replaceKey);if(old)excludedLegs.add(old.key)}else if(!keepExclusions)excludedLegs.clear();
    standardResearch=research&&options.uniqueResearch===true;
-   const pool=(research?draftPool(s):researchPool(s)).filter(c=>!excludedLegs.has(c.key)&&inScope(c)&&(!research||parlay.eligible(c,now())));
+   const pool=(research?draftPool(s):researchPool(s)).filter(c=>!excludedLegs.has(c.key)&&inScope(c)&&(!research||parlay.eligible(c,now()))&&(!priceScreen||positivePrice(c)));
    const byKey=new Map(pool.map(c=>[c.key,c]));
    const selected=research?[...pool].sort((a,b)=>b.scenarioRate-a.scenarioRate||b.researchScore-a.researchScore).slice(0,120)
     .map(c=>({id:c.key,candidateKey:c.key,line:bookLine(c)})):offers.filter(o=>byKey.has(o.candidateKey));
-   if(selected.length<(research?2:count)){cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();message=research?'Pass. Fewer than two legs meet the 70/100 research minimum and 50–75% simulated hit band.':'Add at least '+count+' offered alternatives before comparing a complete ticket.';render();return Promise.resolve(null)}
+   if(selected.length<(research?2:count)){cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();message=priceScreen?'No price-screened ticket: fewer than two qualifying exact prices with positive model-estimated EV. Sign in or retry with fresh odds.':research?'Pass. Fewer than two legs meet the 70/100 research minimum and 50–75% simulated hit band.':'Add at least '+count+' offered alternatives before comparing a complete ticket.';render();return Promise.resolve(null)}
    cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();const runToken=token,source=s.signature,groups=new Map();
    for(const o of selected){const c=byKey.get(o.candidateKey),id=gameId(c);if(!groups.has(id))groups.set(id,{id,fixture:c.fixture,markets:new Map()});groups.get(id).markets.set(playerId(c)+'|'+c.market,{id:playerId(c),market:c.market})}
    const queue=[...groups.values()],results=new Map();let resolve;const promise=new Promise(r=>{resolve=r});
@@ -178,7 +211,7 @@
     if(destroyed||running!==task||token!==runToken)return;
     const fresh=state();if(!fresh.ready||fresh.signature!==source){stop('The player or game sources changed. Recheck your book options.');return}
     if(!result||typeof result.available!=='boolean'||!Array.isArray(result.legs)||result.available&&(research?(result.legs.length<2||result.legs.length>count):result.legs.length!==count)||!result.available&&result.legs.length){stop('A complete option comparison is unavailable.');return}
-    const provisional=research&&options.provisional===true&&result.algorithm==='nfl-beam-provisional-v1';
+    const provisional=!priceScreen&&research&&options.provisional===true&&result.algorithm==='nfl-beam-provisional-v1';
     if((provisional||standardResearch)&&!uniquePlayers(result.legs)){stop('Automatic draft rejected: one prop per player is required. Choose fewer legs.');return;}
     const rates=parlay.combine(result.groups||[]);
     const shorter=result.shorter;
@@ -198,11 +231,12 @@
      const checked=offer?book.evaluate({settlement,line:offer.line,odds:offer.odds,side:direction(base)}):null;
      return !base||checked?.status!=='ready'||!Number.isFinite(c.scenarioRate)||Math.abs(checked.winRate-c.scenarioRate)>1e-10||checked.american!==c.bookOdds;
     })){stop('The selected options do not match the current exact book lines.');return}
+    if(priceScreen&&result.available&&!result.legs.every(c=>{const base=byKey.get(c.key);return !!base&&positivePrice(base)})){stop('Fresh exact individual prices changed. Recheck the price-screened draft. No unpriced fallback.');return}
     if(research){
      running=null;
      draft=result.legs.map(c=>{const base=byKey.get(c.key);return provisional?{...base,line:c.bookLine+.5,scenarioRate:c.scenarioRate}:base;});
-     message=result.available?(provisional?'Provisional weighted generator (not performance-validated). ':'Original generator. '+(result.fallbackReason?result.fallbackReason+' ':''))+'Joint research hit frequency '+percent(rates.allWinRate)+' at the suggested lines. Uncalibrated.'+(draft.length<count?' Found '+draft.length+' compatible qualifying legs of '+count+' requested. No filler legs added.':'')+shorterNote:[result.fallbackReason,result.reason].filter(Boolean).join(' ');
-     render();resolve(result);return;
+     message=result.available?(priceScreen?'Price-screened research: positive estimated individual EV, not verified parlay value. ':provisional?'Provisional weighted generator (not performance-validated). ':'Original generator. '+(result.fallbackReason?result.fallbackReason+' ':''))+'Joint research hit frequency '+percent(rates.allWinRate)+' at the suggested lines. Uncalibrated.'+(draft.length<count?' Found '+draft.length+' compatible qualifying legs of '+count+' requested. No filler legs added.':'')+shorterNote:[result.fallbackReason,result.reason].filter(Boolean).join(' ');
+     render();if(!priceScreen)primeDraftPrices();resolve(result);return;
     }
     running=null;optimized=result.available===true;draft=result.legs.map(c=>({...byKey.get(c.key),offered:true,offerId:c.offerId,bookLine:c.bookLine,bookOdds:c.bookOdds,scenarioRate:c.scenarioRate,selectionReason:c.selectionReason}));offeredOutcomes=results;
     for(const c of draft)quotes.set(c.key,{line:String(c.bookLine),odds:String(c.bookOdds)});
@@ -228,7 +262,7 @@
     }
     if(!queue.length&&!task.active.size){
      const currentState=state();if(!currentState.ready||currentState.signature!==source){stop('The player or game sources changed. Recheck your book options.');return}
-     const config={count,mode,gameId:game,gameIds:[...selectedGames],now:now(),research,provisional:options.provisional===true&&!pool.some(c=>c.side==='under'),onePlayer:standardResearch};
+     const config={count,mode,gameId:game,gameIds:[...selectedGames],now:now(),research,provisional:!priceScreen&&options.provisional===true&&!pool.some(c=>c.side==='under'),onePlayer:standardResearch};
      if(typeof options.optimizerWorkerFactory==='function'){
       let worker;try{worker=options.optimizerWorkerFactory()}catch{stop('The option comparison worker could not start.');return}
       const job={worker,timer:null};task.active.add(job);job.timer=setTimer(()=>stop('Option search timed out. Review fewer alternatives and retry.'),45000);
@@ -354,7 +388,7 @@
    const button=event.target.closest?.('button');if(!button)return;
    if(Object.hasOwn(button.dataset,'parlaySelectAll')){for(const g of state().fixtures||[])if(Date.parse(g.kickoff_at)>now())selectedGames.add(String(g.game_id??g.id));resetScope()}
    if(Object.hasOwn(button.dataset,'parlayClearGames')){selectedGames.clear();resetScope()}
-   if(Object.hasOwn(button.dataset,'parlayGenerate'))generate();
+   if(Object.hasOwn(button.dataset,'parlayGenerate'))generate();if(Object.hasOwn(button.dataset,'parlayPriceScreen'))generatePriceScreened();
    if(Object.hasOwn(button.dataset,'parlayOfferAdd'))addOffer(offerChoice,{line:offerLine,odds:offerOdds});
    if(button.dataset.parlayOfferRemove)removeOffer(button.dataset.parlayOfferRemove);
    if(Object.hasOwn(button.dataset,'parlayOfferImport')){const s=state();for(const [key,q]of Object.entries(s.quotes||{}))if(String(q.line??'').trim()&&String(q.odds??'').trim()&&researchPool(s).some(c=>c.key===key&&inScope(c)))addOffer(key,q)}
@@ -366,7 +400,7 @@
    if(Object.hasOwn(button.dataset,'parlayAdd'))add();
   }
   host.addEventListener('click',click);host.addEventListener('change',change);host.addEventListener('input',input);refresh();
-  return {refresh,generate,setQuote,simulate,add,addOffer,removeOffer,optimize,getOffers:()=>offers.map(o=>({...o})),getDraft:()=>draft.map(c=>({...c})),destroy(){destroyed=true;cancel();host.removeEventListener('click',click);host.removeEventListener('change',change);host.removeEventListener('input',input)}};
+  return {refresh,refreshPrices,generate,generatePriceScreened,setQuote,simulate,add,addOffer,removeOffer,optimize,getOffers:()=>offers.map(o=>({...o})),getDraft:()=>draft.map(c=>({...c})),destroy(){destroyed=true;cancel();host.removeEventListener('click',click);host.removeEventListener('change',change);host.removeEventListener('input',input)}};
  }
  return {create};
 });

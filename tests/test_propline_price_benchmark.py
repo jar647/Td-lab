@@ -1,6 +1,6 @@
 import unittest
 import datetime as dt
-from scripts.propline_price_benchmark import benchmark, pair, first_forecasts, candidate_identity
+from scripts.propline_price_benchmark import benchmark, pair, first_forecasts, candidate_identity, calibration_holdout
 from scripts.propline_store import UTC
 
 KICK=dt.datetime(2026,12,16,23,tzinfo=UTC)
@@ -45,4 +45,20 @@ class Tests(unittest.TestCase):
         for grade in ("void","push","lost"):
             e=event();e["grades"][0]["grade"]=grade
             self.assertIsNone(pair(forecast(),e)[0])
+    def test_small_holdout_cannot_promote(self):
+        result=benchmark([forecast()],[event()],fixtures)["groups"][0]["calibration_holdout"]
+        self.assertEqual(result["status"],"INSUFFICIENT_GAME_COVERAGE")
+        self.assertFalse(result["promote"])
+    def test_game_balanced_holdout_uses_earlier_settlements_only(self):
+        rows=[]
+        for game in range(50):
+            start=KICK+dt.timedelta(days=game)
+            for i in range(10):
+                rows.append({"game":str(game),"grade":"won" if i<5 else "lost","p":.8,"break_even":.55,"ev":.45,"profit":1 if i<5 else -1,"kickoff":start.isoformat(),"captured":(start-dt.timedelta(hours=1)).isoformat(),"resolved":(start+dt.timedelta(hours=2)).isoformat()})
+        report=calibration_holdout(rows)
+        self.assertEqual(report["status"],"HOLDOUT_DIAGNOSTIC_ONLY")
+        self.assertLess(report["calibrated_brier_game_balanced"],report["raw_brier_game_balanced"])
+        self.assertFalse(report["promote"])
+        for r in rows[:400]:r["resolved"]=(KICK+dt.timedelta(days=49)).isoformat()
+        self.assertEqual(calibration_holdout(rows)["status"],"INSUFFICIENT_GAME_COVERAGE")
 if __name__=="__main__":unittest.main()
