@@ -1,0 +1,57 @@
+name: Private game simulator market benchmark
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/propline-game-benchmark.yml'
+      - 'scripts/propline_game_benchmark.py'
+      - 'scripts/propline_price_benchmark.py'
+      - 'scripts/propline_provider.py'
+      - 'scripts/propline_store.py'
+      - 'tests/test_propline_game_benchmark.py'
+  push:
+    branches: [main, feature/propline-game-market-benchmark-20261217]
+    paths:
+      - '.github/workflows/propline-game-benchmark.yml'
+      - 'scripts/propline_game_benchmark.py'
+      - 'scripts/propline_price_benchmark.py'
+      - 'scripts/propline_provider.py'
+      - 'scripts/propline_store.py'
+      - 'tests/test_propline_game_benchmark.py'
+  workflow_dispatch:
+  schedule:
+    # After the overnight history-capture jobs; before the morning report.
+    - cron: '17 10 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: propline-game-market-benchmark
+  cancel-in-progress: false
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate paired game markets and regression guards
+        run: python3 -m unittest -v tests.test_propline_game_benchmark tests.test_propline_price_benchmark tests.test_propline_store
+  benchmark:
+    needs: regression
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Score historical market benchmarks without provider requests
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 -m scripts.propline_game_benchmark > "$RUNNER_TEMP/game_market_benchmark.txt"
+          cat "$RUNNER_TEMP/game_market_benchmark.txt"
+      - name: Retain aggregate game simulator comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-market-benchmark-aggregate
+          path: ${{ runner.temp }}/game_market_benchmark.txt
+          retention-days: 30
+          if-no-files-found: error
