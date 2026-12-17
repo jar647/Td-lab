@@ -118,7 +118,7 @@ async function complete(view,counts={}){const pending=view.controller.simulate()
  let supplied=board.getBuilderState();assert.equal(supplied.ready,true);assert(supplied.candidates.length>3);assert(supplied.candidates.every(c=>c.fixture?.game_id));assert.equal(supplied.fixtures.length,4);assert(supplied.simulations instanceof Map);const signature=supplied.signature;
  await board.setCategory('REC');assert.equal(board.getBuilderState().signature,signature,'category selection does not discard the builder source');const mainRow=top.select(board.getResult(),'REC')[0];assert(board.setBookQuote(mainRow.key,{line:'54.5',odds:'-115'}));supplied=board.getBuilderState();assert.deepEqual(supplied.quotes[mainRow.key],{line:'54.5',odds:'-115'});supplied.quotes[mainRow.key].odds='-999';assert.equal(board.getBuilderState().quotes[mainRow.key].odds,'-115','builder cannot mutate the main card quote snapshot');topState.records=topState.records.map(p=>({...p}));assert.equal(board.getBuilderState().ready,false,'changed feed content blocks stale builder state before refresh');board.destroy();
  let signed=true;
- const priced=mount({uniqueResearch:true,enablePriceScreen:true,prepareLiveOdds:async()=>{},getLiveQuote:c=>signed&&['d','e','f'].includes(c.p.player_id)?{display_selection:c.line+'+ receiving yards',american_odds:110}:null,reviewLiveQuote:()=>({estimatedEv:.10})});
+ const priced=mount({uniqueResearch:true,enablePriceScreen:true,canUseLiveOdds:()=>signed,prepareLiveOdds:async()=>{},getLiveQuote:c=>signed&&['d','e','f'].includes(c.p.player_id)?{display_selection:c.line+'+ receiving yards',american_odds:110}:null,reviewLiveQuote:()=>({estimatedEv:.10})});
  const pricedWork=priced.controller.generatePriceScreened();
  await Promise.resolve();await Promise.resolve();
  for(let i=0;i<priced.jobs.length;i++){
@@ -130,7 +130,7 @@ async function complete(view,counts={}){const pending=view.controller.simulate()
  await pricedWork;
  assert.deepEqual(new Set(priced.controller.getDraft().map(c=>c.p.player_id)),new Set(['d','e','f']));
  assert.match(priced.host.innerHTML,/Price-screened research/);assert.match(priced.host.innerHTML,/individual leg only/);
- signed=false;await priced.controller.generatePriceScreened();assert.equal(priced.controller.getDraft().length,0);assert.match(priced.host.innerHTML,/No price-screened ticket/);
+ signed=false;await priced.controller.generatePriceScreened();assert.equal(priced.controller.getDraft().length,0);assert.match(priced.host.innerHTML,/Sign in/);
  priced.controller.destroy();
  console.log('NFL parlay UI: full-pool drafts, exact quoted lines, joint game outcomes, bounded workers, price/push handling, saved legs, input persistence and stale-result guards PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});

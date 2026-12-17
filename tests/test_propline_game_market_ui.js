@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
-const {mainMarkets,compare}=require('../propline_game_market_ui');
+const {mainMarkets,compare,marketProjection}=require('../propline_game_market_ui');
 const now=Date.parse('2026-12-17T18:00:00Z'),start='2026-12-18T01:15:00Z',observed='2026-12-17T17:55:00Z';
 const event={provider_event_id:'1',home:'Los Angeles Rams',away:'Dallas Cowboys',commence_time:start};
 function q(market,side,line,price=-110){return {provider_event_id:'1',bookmaker:'hardrockbet',market,side,line,line_type:'main',american_odds:price,commence_time:start,observed_at:observed}}
@@ -70,4 +70,16 @@ test('real comparison engine evaluates exact current spread and total from seale
  const ml=data.rows.find(x=>x.label==='Los Angeles Rams ML'),ats=data.rows.find(x=>x.label==='Los Angeles Rams -3.5'),over=data.rows.find(x=>x.label==='Over 45.5');
  assert.equal(ml.win,.7);assert.equal(ml.push,.1);assert.ok(Math.abs(ml.breakEven-.54)<1e-9);
  assert.equal(ats.win,.7);assert.equal(over.win,.6);assert.equal(JSON.stringify(result),before);
+});
+test('market context adjusts a separate forecast only for a fresh audited simulation',()=>{
+ const result={runCount:100000,audit:{passed:true},simulated:{home:22,away:20,homeWin:.55,awayWin:.43,tie:.02}};
+ const snapshot=mainMarkets(event,quotes,now);
+ const contextual=marketProjection(result,snapshot,now);
+ assert.equal(contextual.margin,2.375);
+ assert.equal(contextual.total,42.875);
+ assert.equal(contextual.home+contextual.away,contextual.total);
+ assert.ok(Math.abs(contextual.homeWin+contextual.awayWin+contextual.tie-1)<1e-12);
+ assert.equal(result.simulated.home,22);
+ assert.equal(marketProjection(result,snapshot,snapshot.expiresAt),null);
+ assert.equal(marketProjection({...result,runCount:1000},snapshot,now),null);
 });

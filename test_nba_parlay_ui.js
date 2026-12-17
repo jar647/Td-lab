@@ -150,12 +150,12 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  const under=mount(pool().map(c=>({...c,side:'under'})));assert.equal((await under.controller.generate()).length,0);assert.equal(await under.controller.add(),false);under.controller.destroy();
  const stale=mount();await stale.controller.generate();fill(stale);stale.state.ready=false;stale.state.reason='A valid game feed from the last 12 hours is required.';assert.deepEqual(await stale.controller.generate(),[]);assert.equal(stale.status(),stale.state.reason,'provider refresh failures remain visible instead of a generic score-filter reason');assert.equal(stale.controller.getDraft().length,0);assert.equal(stale.node('add'),null);assert.equal(stale.picks.length,1);stale.controller.destroy();
  let signed=true;
- const priced=mount(pool(),undefined,{enablePriceScreen:true,prepareLiveOdds:async()=>{},getLiveQuote:c=>signed&&['d','e','f'].includes(c.playerId)?{display_selection:'Over '+c.line,american_odds:+110}:null,reviewLiveQuote:()=>({estimatedEv:.12})});
+ const priced=mount(pool(),undefined,{enablePriceScreen:true,canUseLiveOdds:()=>signed,prepareLiveOdds:async()=>{},getLiveQuote:c=>signed&&['d','e','f'].includes(c.playerId)?{display_selection:'Over '+c.line,american_odds:+110}:null,reviewLiveQuote:()=>({estimatedEv:.12})});
  let screened=await priced.controller.generate(true);
  assert.equal(screened.length,3);assert.deepEqual(new Set(screened.map(c=>c.playerId)),new Set(['d','e','f']));
  assert.match(priced.host.innerHTML,/Price-screened research/);assert.match(priced.host.innerHTML,/individual leg only/);
  assert(priced.host.querySelectorAll('[data-nba-parlay-line]').every(input=>input.value===''),'price research cannot impersonate user-entered book lines');
- signed=false;assert.deepEqual(await priced.controller.generate(true),[]);assert.match(priced.status(),/No price-screened ticket/);
+ signed=false;assert.deepEqual(await priced.controller.generate(true),[]);assert.match(priced.status(),/Sign in/);
  assert.equal((await priced.controller.generate()).length,3,'normal unpriced generator remains available');priced.controller.destroy();
  view.controller.destroy();assert.deepEqual(view.host.listeners,{});
  console.log('NBA parlay UI: supported full-pool drafts, exact-line joint frequencies, real book payouts, input focus, save metadata, source freshness and asynchronous race guards PASS');
