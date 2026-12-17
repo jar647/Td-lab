@@ -18,7 +18,7 @@ test('client uses bearer session and cached requests, never provider API',async(
   calls.push({url,opts});return {ok:true,json:async()=>url.includes('/rpc/')?[e]:[{provider_event_id:'1',chunk_index:0,quote_count:1,fetched_at:q.observed_at,markets:[q]}]};
  }});
  assert.equal((await client.events('basketball_nba')).length,1);
- assert.equal((await client.board('basketball_nba','1')).length,1);
+ const hydrated=await client.board('basketball_nba','1');assert.equal(hydrated.length,1);assert.equal(hydrated[0].bookmaker,'hardrockbet');
  assert.equal((await client.board('basketball_nba','1')).length,1);
  assert.equal(calls.length,2);assert.ok(calls.every(x=>x.url.includes('supabase.co')&&x.opts.headers.Authorization==='Bearer secret-session'));
  client.clear();await client.board('basketball_nba','1');assert.equal(calls.length,3);
@@ -69,4 +69,14 @@ test('NFL exact quote respects integer milestone, strict under, TD and name suff
  assert.equal(exactNFLQuote(row,{line:50},[{...base,line:49.5,player_name:'Player One'}],now),null);
  assert.equal(exactNFLQuote({...row,side:'under'},{line:49.5},[{...base,line:49.5,side:'Under'}],now).american_odds,-115);
  assert.equal(exactNFLQuote({...row,market:'anytime_td',side:'winner'},{},[{...base,market:'anytime_td',line:null,side:'Yes'}],now).display_selection,'Anytime TD');
+});
+
+test('NFL Model camel-case market keys map to exact sportsbook markets',()=>{
+ const {exactNFLQuote}=require('../propline_private_client');
+ for(const [model,market] of [['passYards','pass_yds'],['rushYards','rush_yds'],['recYards','rec_yds']]){
+  const row={p:{player:'Player One'},market:model,side:'at_least'};
+  const quote={...q,market,bookmaker:'hardrockbet',line:49.5};
+  assert.equal(exactNFLQuote(row,{line:50},[quote],now).american_odds,-115);
+  assert.equal(exactNFLQuote({...row,market:'rushRecYards'},{line:50},[quote],now),null);
+ }
 });

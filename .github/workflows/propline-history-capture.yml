@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/propline-history-capture.yml'
       - 'scripts/propline_history.py'
+      - 'scripts/propline_price_benchmark.py'
+      - 'tests/test_propline_price_benchmark.py'
   workflow_dispatch:
   schedule:
     # Backfill recent and expiring history during the off-hours.
@@ -22,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test historical capture and price calculations
         run: |
-          python3 -m unittest -v tests.test_propline_history tests.test_propline_store tests.test_propline_provider
+          python3 -m unittest -v tests.test_propline_history tests.test_propline_store tests.test_propline_provider tests.test_propline_price_benchmark
           node --test tests/test_prop_value.js tests/test_propline_private_client.js
       - name: Private historical transfer, never publish quote data
         env:
@@ -31,7 +33,12 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
         run: |
           if [ "${{ github.event_name }}" = push ]; then
-            python3 -m scripts.propline_history --per-sport 2
+            python3 -m scripts.propline_history --per-sport 6
           else
             python3 -m scripts.propline_history --per-sport 12
           fi
+      - name: Compare frozen forecasts with exact historical closing prices
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: python3 -m scripts.propline_price_benchmark --max-events 60

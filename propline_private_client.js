@@ -55,7 +55,7 @@
     if(chunks.some((c,i)=>c.provider_event_id!==String(eventId)||c.fetched_at!==chunks[0].fetched_at||c.chunk_index!==i||!Array.isArray(c.markets)||c.markets.length!==c.quote_count))throw Error('Odds refresh in progress; retry shortly');
     return chunks.flatMap(c=>c.markets);
    });
-   return rows.filter(q=>isFresh(q,clock()));
+   return rows.filter(q=>String(q.provider_event_id)===String(eventId)&&(!q.bookmaker||q.bookmaker==='hardrockbet')&&isFresh(q,clock())).map(q=>({...q,sport,provider:'PropLine',bookmaker:'hardrockbet'}));
   }
   return {events,board,clear:()=>{revision++;cache.clear();}};
  }
@@ -103,12 +103,13 @@
   return chosen.sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0];
  }
  function exactNFLQuote(row,alt,quotes,now=Date.now()){
-  if(!row?.p?.player||!['pass_yds','rush_yds','rec_yds','receptions','anytime_td'].includes(row.market))return null;
-  const td=row.market==='anytime_td',under=row.side==='under';
+  const market=({passYards:'pass_yds',rushYards:'rush_yds',recYards:'rec_yds'})[row?.market]||row?.market;
+  if(!row?.p?.player||!['pass_yds','rush_yds','rec_yds','receptions','anytime_td'].includes(market))return null;
+  const td=market==='anytime_td',under=row.side==='under';
   const threshold=td?null:under?alt?.line:Number.isSafeInteger(alt?.line)?alt.line-.5:null;
   if(!td&&!Number.isFinite(threshold))return null;
   const candidates=(quotes||[]).filter(q=>{
-   if(q.bookmaker!=='hardrockbet'||q.market!==row.market||strictNameKey(q.player_name)!==strictNameKey(row.p.player)||!isFresh(q,now))return false;
+   if(q.bookmaker!=='hardrockbet'||q.market!==market||strictNameKey(q.player_name)!==strictNameKey(row.p.player)||!isFresh(q,now))return false;
    if(td)return q.side==='Yes';
    if(q.line_type==='milestone')return !under&&q.threshold===alt.line;
    return String(q.side).toLowerCase()===(under?'under':'over')&&q.line===threshold;
