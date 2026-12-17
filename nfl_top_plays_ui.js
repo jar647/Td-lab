@@ -53,6 +53,14 @@
   }
   function chosen(row){
    const value=lines.get(row.key),alternatives=row.alternatives||[];
+   if(value===undefined&&row.market!=='anytime_td'&&typeof window!=='undefined'){
+    const fixture=row.fixture||result?.fixture;
+    const best=window.PropShopValue?.bestOffer(alternatives,alt=>{
+     const q=options.getLiveQuote?.(row,alt,fixture);
+     return q?{q,v:options.reviewLiveQuote?.(row,alt,fixture,q)}:null;
+    });
+    if(best)return best.line;
+   }
    return alternatives.find(a=>Number(a.line)===value)||alternatives.find(a=>Number(a.line)===Number(row.line))||
     {line:row.line,hits:row.hits,sample:row.sample,scenarioRate:row.scenarioRate};
   }
@@ -103,6 +111,9 @@
   }
   function refreshPrices(){
    if(!result)return;
+   if(typeof window!=='undefined'&&window.PropShopValue&&!host.contains?.(host.ownerDocument?.activeElement)){
+    render(!!pending);return;
+   }
    const map=new Map(rowsFor(result).map(row=>[row.key,row]));
    for(const node of host.querySelectorAll?.('[data-nfl-live-price]')||[]){
     const row=map.get(node.dataset.nflLivePrice);

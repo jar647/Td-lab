@@ -1,5 +1,4 @@
-/* Private read-only game market comparisons. No engine inputs, prediction storage,
- * provider requests, or automatic betting decisions. */
+/* Private market context alongside the independent simulation. */
 (function(root,factory){
  const api=factory(root);
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -36,6 +35,21 @@
   if(!used.length)return null;
   return {raw,labels,observedAt:Math.min(...used.map(q=>stamp(q.observed_at))),
    expiresAt:Math.min(stamp(event.commence_time),...used.map(q=>stamp(q.observed_at)+900000))};
+ }
+ function marketProjection(result,snapshot,now=Date.now()){
+  const raw=snapshot?.raw,sim=result?.simulated;
+  if(!raw||!sim||snapshot.expiresAt<=now||result.runCount!==100000||result.audit?.passed!==true||
+     ![sim.home,sim.away,sim.homeWin,sim.awayWin,sim.tie,raw.homeSpread,raw.total].every(Number.isFinite)||
+     !validPrice(raw.homeML)||!validPrice(raw.awayML))return null;
+  const implied=price=>price<0?-price/(100-price):100/(price+100);
+  const home=implied(raw.homeML),away=implied(raw.awayML);
+  const marketHome=home/(home+away),marketWeight=.25;
+  const retain=1-marketWeight,margin=retain*(sim.home-sim.away)-marketWeight*raw.homeSpread;
+  const total=retain*(sim.home+sim.away)+marketWeight*raw.total;
+  const homeWin=retain*sim.homeWin+marketWeight*(1-sim.tie)*marketHome;
+  return {marketWeight,margin,total,home:(total+margin)/2,away:(total-margin)/2,
+   homeWin,awayWin:1-sim.tie-homeWin,tie:sim.tie,marketHome,
+   marginDifference:sim.home-sim.away+raw.homeSpread,totalDifference:sim.home+sim.away-raw.total};
  }
  function compare(model,result,snapshot,now=Date.now(),analyze=root.CookGameOddsManualReview?.analyze){
   if(!model||!Number.isFinite(stamp(model.date))||!snapshot||!Number.isFinite(snapshot.expiresAt)||now>=snapshot.expiresAt||now>=stamp(model.date)||result?.runCount!==100000||result?.audit?.passed!==true||typeof analyze!=='function')return null;
@@ -80,7 +94,7 @@
     if(!comparison){status.textContent='No complete fresh main-market price pairs available.';return}
     shown={context,expiresAt:comparison.expiresAt};
     const f=p=>(100*p).toFixed(1)+'%';
-    status.textContent='Fresh Hard Rock main lines · observed '+new Date(comparison.observedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'. Same 100,000 simulated games; no change to projections.';
+    status.textContent='Fresh Hard Rock main lines · observed '+new Date(comparison.observedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'. Independent simulation and market-informed research shown below.';
     const table=document.createElement('table');table.style.width='100%';table.setAttribute('aria-label','Private Hard Rock market comparison');
     const head=document.createElement('tr');
     for(const title of ['Selection','Odds','Simulated win','Break-even*','Difference']){const cell=document.createElement('th');cell.scope='col';cell.textContent=title;head.append(cell)}
@@ -90,6 +104,18 @@
     }table.append(tr)}
     const note=document.createElement('p');note.className='muted';note.textContent='*Break-even accounts for simulated pushes. Differences are uncalibrated research, not verified edges. Confirm line availability and price in your Hard Rock app.';
     output.append(table,note);
+    const contextProjection=marketProjection(context.result,mainMarkets(event,quotes,clock()),clock());
+    if(contextProjection){
+     const title=document.createElement('h3');title.textContent='Market-informed projection';
+     const scores=document.createElement('p');
+     scores.textContent=model.away+' '+contextProjection.away.toFixed(1)+' at '+model.home+' '+contextProjection.home.toFixed(1)+
+      ' · Home margin '+contextProjection.margin.toFixed(1)+' · Total '+contextProjection.total.toFixed(1)+
+      ' · Home win '+f(contextProjection.homeWin)+' · Away win '+f(contextProjection.awayWin);
+     const method=document.createElement('p');method.className='muted';
+     method.textContent='Research blend: 75% independent simulation, 25% market. Moneyline removes the book margin. Independent model minus book: home margin '+
+      contextProjection.marginDifference.toFixed(1)+', total '+contextProjection.totalDifference.toFixed(1)+'. The blend has not been calibrated.';
+     output.append(title,scores,method);
+    }
    }catch(_){if(current(context,token))status.textContent='Private market comparison unavailable. Refresh or sign in again.'}
    finally{if(current(context,token))refreshButton.disabled=false}
   }
@@ -100,5 +126,5 @@
   reset();
   return {refresh,reset};
  }
- return {mainMarkets,compare,mount};
+ return {mainMarkets,compare,marketProjection,mount};
 });

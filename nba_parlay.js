@@ -1,5 +1,5 @@
 /* NBA research drafts: supported roles, exact lines and shared game outcomes.
- * Book prices never enter selection. Model frequencies are not calibrated odds. */
+ * Priced research uses actual individual quote EV. Model frequencies are not calibrated odds. */
 (function(root,factory){
  const api=factory(typeof module==='object'&&module.exports?require('./nba_prop_lines.js'):root.CookNBAPropLines);
  if(typeof module==='object'&&module.exports)module.exports=api;root.PropShopNBAParlay=api;
@@ -179,7 +179,7 @@
   return '';
  }
  function draftLineIssue(market,line,frequency){return lines.researchLineIssue(market,line,frequency)||(frequency>MAX_DRAFT_FREQUENCY?'Simulated hit frequency exceeds the 60% generator ceiling.':null);}
- function generate(candidates,{count=3,mode='cross_game',gameId,now=Date.now(),weights=WEIGHTS}={}){
+ function generate(candidates,{count=3,mode='cross_game',gameId,now=Date.now(),weights=WEIGHTS,priceAware=false}={}){
   const requested=Number.isInteger(count)&&count>=2&&count<=10?count:0,selectedGame=id(gameId);
   const fail=reason=>empty(reason,{requested,mode,gameId:selectedGame});
   if(!requested)return fail('Choose two to ten legs.');
@@ -190,9 +190,10 @@
   const exclude=(c,reason)=>exclusions.set(String(c?.key||''),{key:String(c?.key||''),name:String(c?.name||'Player'),market:String(c?.market||''),score:finite(c?.score)?c.score:null,reason});
   for(const raw of candidates){
    let c=raw;
+   if(priceAware&&(!finite(c?.priceEv)||c.priceEv<=0))continue;
    // An UNDER alternate may be easier than the intended draft band. Choose
    // a competitive strict line from the same draws, never change its rating.
-   if(lines.underEvidence(c)){
+   if(!priceAware&&lines.underEvidence(c)){
     const exact=lines.evaluateSide(c.samples,c.line,c.side);
     if(exact.available&&exact.winFrequency>MAX_DRAFT_FREQUENCY){
      const target=lines.competitive(c);
@@ -222,13 +223,15 @@
    if(lineIssue){exclude(p.raw,lineIssue);continue;}
    if(!unique.has(p.key))unique.set(p.key,p);
   }
-  const individual=p=>weightedScore({simulation:p.probability,...p.components},weights);
+  const priceScore=p=>priceAware?.15*clamp(p.raw.priceEv):0;
+  const individual=p=>weightedScore({simulation:p.probability,...p.components},weights)+priceScore(p);
   const compare=(a,b)=>b.objective.score-a.objective.score||b.objective.meanMatchupScore-a.objective.meanMatchupScore||a.key.localeCompare(b.key);
   const pool=[...unique.values()].sort((a,b)=>individual(b)-individual(a)||b.raw.score-a.raw.score||a.key.localeCompare(b.key));
   const cache=new Map();
+  const rankObjective=(combo,result)=>{const objective=utility(combo,result,weights);return {...objective,score:objective.score+mean(combo.map(priceScore))};};
   const scored=combo=>{
    const result=metrics(combo,cache);
-   return result&&result.jointFrequency>0?{combo,result,objective:utility(combo,result,weights),key:JSON.stringify(combo.map(p=>p.key))}:null;
+   return result&&result.jointFrequency>0?{combo,result,objective:rankObjective(combo,result),key:JSON.stringify(combo.map(p=>p.key))}:null;
   };
   const validMode=combo=>mode!=='multi_game'||combo.length===1||combo.some(p=>p.gameId!==combo[0].gameId);
   const capacity=rows=>new Set(rows.map(p=>mode==='cross_game'?p.gameId:personKey(p.raw))).size;

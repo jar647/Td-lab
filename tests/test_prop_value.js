@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),test=require('node:test');
-const {evaluate,parlay}=require('../prop_value');
+const {evaluate,parlay,bestOffer}=require('../prop_value');
 const now=Date.parse('2026-12-17T15:00:00Z');
 const quote={bookmaker:'hardrockbet',observed_at:'2026-12-17T14:59:00Z',commence_time:'2026-12-17T20:00:00Z',signature:'game:p:points:over:23.5',american_odds:100};
 const forecast={signature:quote.signature,winProbability:.6,pushProbability:0,modelVersion:'model-v1'};
@@ -32,4 +32,14 @@ test('never assumes multiplied or invented parlay payouts',()=>{
  assert.equal(parlay({jointProbability:.2}).status,'COMBINED_PRICE_REQUIRED');
  const p=parlay({jointProbability:.2,quotedDecimal:6,actualBookQuote:true});
  assert.ok(Math.abs(p.estimatedEv-.2)<1e-12);assert.equal(p.recommendation,false);
+});
+test('offered alternate selection responds to actual prices and filters unusable quotes',()=>{
+ const review=(price,line)=>{
+  const offered={...quote,signature:'points:over:'+line,american_odds:price};
+  return {q:offered,v:evaluate({...args,quote:offered,forecast:{...forecast,signature:offered.signature,winProbability:line===22.5?.66:.6}})};
+ };
+ const select=price=>bestOffer([22.5,23.5,24.5],line=>line===24.5?null:review(line===22.5?price:100,line),{minOdds:-200});
+ assert.equal(select(100).line,22.5);
+ assert.equal(select(-225).line,23.5);
+ assert.equal(select(-195).line,23.5);
 });

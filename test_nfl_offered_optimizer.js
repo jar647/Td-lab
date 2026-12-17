@@ -73,7 +73,7 @@ assert.equal(api.optimize([b,{...u,rating:{side:'over',score:84}}],[offer(b),off
   assert(version&&worker.includes(name+'.js?v='+version),name+' worker and page must load identical versions');
  }
  assert(page.includes('nfl_game_worker.js?v=two-sided-props-v1'));
- assert(page.includes('nfl_parlay_optimizer_worker.js?v=shared-nfl-eligibility-v1'));
+ assert(page.includes('nfl_parlay_optimizer_worker.js?v=propline-decision-v1'));
 }
 
 const low=candidate('below',69);

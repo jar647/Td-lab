@@ -49,6 +49,16 @@
   return pass(conservativeEv>0?'VALIDATED_VALUE_REVIEW':'PASS_PRICE',
     {...extra,conservativeEv,validatedValue:conservativeEv>0});
  }
+ function bestOffer(lines,review,{minOdds=-100000}={}){
+  let best=null;
+  for(const line of lines){
+   const result=review(line);
+   const price=result?.q?.american_odds,ev=result?.v?.estimatedEv;
+   if(!odds(price)||price<minOdds||!Number.isFinite(ev)||ev<=0)continue;
+   if(!best||ev>best.v.estimatedEv)best={line,...result};
+  }
+  return best;
+ }
  function parlay({jointProbability,quotedDecimal,actualBookQuote=false,pushProbability=0}={}){
   if(!unit(jointProbability)||!unit(pushProbability)||jointProbability+pushProbability>1)return {status:'JOINT_FORECAST_MISSING'};
   const fairDecimal=jointProbability>0?(1-pushProbability)/jointProbability:null;
@@ -57,5 +67,5 @@
   // full-loss treatment for non-winning paths until those terms are modeled.
   return {status:'PARLAY_RESEARCH_ONLY',fairDecimal,estimatedEv:jointProbability*quotedDecimal-1,recommendation:false};
  }
- return {evaluate,parlay};
+ return {evaluate,parlay,bestOffer};
 });

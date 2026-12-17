@@ -1,9 +1,9 @@
 /* NBA research tickets: supported players, shared outcomes, and exact book lines. */
 (function(root,factory){
  const common=typeof module==='object'&&module.exports;
- const api=factory(common?require('./nba_parlay.js'):root.PropShopNBAParlay,common?require('./market_odds.js'):root.CookItUpPricing);
+ const api=factory(common?require('./nba_parlay.js'):root.PropShopNBAParlay,common?require('./market_odds.js'):root.CookItUpPricing,common?require('./prop_value.js'):root.PropShopValue);
  if(common)module.exports=api;root.PropShopNBAParlayUI=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(parlay,pricing){
+})(typeof globalThis!=='undefined'?globalThis:this,function(parlay,pricing,value){
  'use strict';
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const percent=value=>Number.isFinite(value)?(100*value).toFixed(1)+'%':'unavailable';
@@ -35,22 +35,29 @@
   const quotes=new Map();
   const quote=c=>quotes.get(c.key)||{line:'',odds:''};
   const games=()=>[...new Map(pool.map(c=>[gameId(c),{id:gameId(c),label:gameLabel(c),date:sourceTime(c)}])).values()].filter(g=>g.id&&Date.parse(g.date)>now()).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||a.id.localeCompare(b.id));
-  function priceReview(c){
-   const q=options.getLiveQuote?.(c,c.line);
+  function priceReview(c,line=c.line){
+   const q=options.getLiveQuote?.(c,line);
    if(!q)return null;
-   const exact=parlay.evaluateLeg(c,{now:now()});
-   if(!exact?.available||parlay.draftLineIssue(c.market,c.line,exact.winFrequency))return null;
-   const v=options.reviewLiveQuote?.(c,c.line,{probability:exact.winFrequency,pushProbability:exact.pushFrequency||0},q);
+   const exact=parlay.evaluateLeg({...c,line},{now:now()});
+   if(!exact?.available||parlay.draftLineIssue(c.market,line,exact.winFrequency))return null;
+   const v=options.reviewLiveQuote?.(c,line,{probability:exact.winFrequency,pushProbability:exact.pushFrequency||0},q);
    return Number.isFinite(v?.estimatedEv)?{q,v}:null;
   }
-  const positivePrice=c=>{const x=priceReview(c);return !!x&&x.v.estimatedEv>0};
+  const positivePrice=c=>{const x=priceReview(c);return !!x&&x.q.american_odds>=-200&&x.v.estimatedEv>0};
+  function pricedCandidate(c){
+   const offered=value.bestOffer(options.getLiveLines?.(c)||[c.line],line=>priceReview(c,line),{minOdds:-200});
+   return offered?{...c,line:offered.line,priceEv:offered.v.estimatedEv}:null;
+  }
   function priceText(c){
    const x=priceReview(c);
    if(!x)return 'Hard Rock: no fresh exact price for this draft line.';
    const {q,v}=x;
    return 'Hard Rock: '+q.display_selection+' '+(q.american_odds>0?'+':'')+q.american_odds+' · model EV '+(v.estimatedEv>0?'+':'')+percent(v.estimatedEv)+' (uncalibrated; individual leg only).';
   }
+  const canUseLiveOdds=()=>options.canUseLiveOdds?.()===true;
   function refreshPrices(){
+   const control=host.querySelector?.("[data-live-odds-controls]");
+   if(control)control.hidden=!canUseLiveOdds();
    for(const n of host.querySelectorAll?.('[data-nba-parlay-live-price]')||[]){
     const c=draft.find(c=>c.key===n.dataset.nbaParlayLivePrice);if(c)n.textContent=priceText(c);
    }
@@ -114,7 +121,7 @@
     '<label>Ticket type<select data-nba-parlay-mode aria-label="NBA parlay ticket type"><option value="cross_game"'+(mode==='cross_game'?' selected':'')+'>Different games</option><option value="sgp"'+(mode==='sgp'?' selected':'')+'>Same game</option></select></label></div>'+
     (mode==='sgp'?'<label>Matchup<select data-nba-parlay-game aria-label="NBA parlay matchup">'+(fixtures.length?fixtures.map(g=>'<option value="'+esc(g.id)+'"'+(g.id===game?' selected':'')+'>'+esc(g.label)+'</option>').join(''):'<option value="">Load current matchups with Generate</option>')+'</select></label>':'')+
     '<button type="button" class="primary" data-nba-parlay-generate'+(pending?' disabled':'')+'>Generate '+count+' research legs</button>'+
-    (options.enablePriceScreen===true&&options.prepareLiveOdds?'<button type="button" data-nba-parlay-price-screen'+(pending?' disabled':'')+'>Generate price-screened research draft</button><p class="muted">Requires fresh exact Hard Rock prices and positive uncalibrated individual EV. Combined ticket value requires the actual book price.</p>':'')+
+    (options.enablePriceScreen===true&&options.prepareLiveOdds?'<div data-live-odds-controls'+(canUseLiveOdds()?'':' hidden')+'><button type="button" data-nba-parlay-price-screen'+(pending?' disabled':'')+'>Generate price-screened research draft</button><p class="muted">Requires fresh exact Hard Rock prices and positive uncalibrated individual EV. Combined ticket value requires the actual book price.</p></div>':'')+
     '<p class="muted" data-nba-parlay-status role="status">'+esc(message||'Distinct players, supported minutes and no filler legs.')+'</p>'+
     (draft.length>0?'<button type="button" class="primary" data-nba-parlay-add-research'+(pending?' disabled':'')+'>＋ '+(draft.length===1?'Add 1 pick':'Add all '+draft.length+' picks')+' to Quick Slip</button>':'')+'<div data-nba-parlay-legs>'+draft.map((c,index)=>{
      const evidence=(c.matchupEvidence||[]).find(e=>e.defenseRank),dr=evidence?.defenseRank;
@@ -171,6 +178,7 @@
   async function generate(priceScreen=false){
    priceScreen=priceScreen===true;
    if(destroyed||priceScreen&&options.enablePriceScreen!==true)return [];
+   if(priceScreen&&!canUseLiveOdds()){clearDraft("Sign in to generate a price-screened draft.");render();return [];}
    const id=++operation;pending=true;clearDraft();message='Checking current NBA matchups and shared game outcomes…';render();
    try{
     const payload=await load();if(destroyed||id!==operation)return [];
@@ -182,7 +190,8 @@
      if(!options.prepareLiveOdds||!options.getLiveQuote){pending=false;clearDraft('Private odds are unavailable.');render();return []}
      await options.prepareLiveOdds(pool);
      if(destroyed||id!==operation)return [];
-     searchPool=pool.filter(c=>(mode!=='sgp'||gameId(c)===game)&&positivePrice(c));
+     searchPool=pool.filter(c=>mode!=='sgp'||gameId(c)===game).map(pricedCandidate).filter(Boolean);
+     settings.priceAware=true;
      if(searchPool.length<2){pending=false;clearDraft('No price-screened ticket: fewer than two qualifying exact prices with positive model-estimated EV. Sign in or retry with fresh odds.');render();return []}
     }
     const experimental=!priceScreen&&options.provisional===true&&count>=2&&count<=5&&mode!=='multi_game';
