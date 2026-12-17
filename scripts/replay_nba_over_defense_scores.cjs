@@ -1,7 +1,67 @@
 'use strict';
 // Read-only research; frozen pregame inputs, fixed simulation seed, separate final outcomes.
 const assert=require('node:assert/strict'),path=require('node:path'),{execFileSync}=require('node:child_process');
-const root=path.resolve(__dirname,'..'),gf=require('../nba_game_first'),policy=require('../nba_prop_lines');
+const root=path.resolve(__dirname,'..'),gf=require('../nba_game_first'),policy=require('../nba_prop_lines'),matchups=require('../nba_matchup_discovery');
+// Direct signal audit: no alternate line, hit streak, or rating threshold enters
+// this cohort. Use observed counts and paired neutral/shadow expectations.
+const statFields={points:['PTS'],rebounds:['REB'],assists:['AST'],pr:['PTS','REB'],pa:['PTS','AST'],ra:['REB','AST'],pra:['PTS','REB','AST'],steals:['STL'],blocks:['BLK'],stocks:['STL','BLK']};
+function observedProduction(player,market){
+ if(!player||player.didNotPlay||!player.stats)return null;
+ const raw=String(player.stats.MIN??'').trim();
+ let min=NaN;
+ if(/^\d+(?:\.\d+)?$/.test(raw))min=Number(raw);
+ else if(/^\d+:\d{2}$/.test(raw)){const [m,s]=raw.split(':').map(Number);if(s<60)min=m+s/60;}
+ if(!(Number.isFinite(min)&&min>0))return null;
+ if(market==='threes'){const count=matchups.madeThrees(player.stats);return count===null?null:{minutes:min,count};}
+ const fields=statFields[market];
+ if(!fields||!fields.every(k=>player.stats[k]!=null&&String(player.stats[k]).trim()!==''&&Number.isInteger(Number(player.stats[k]))&&Number(player.stats[k])>=0))return null;
+ return {minutes:min,count:fields.reduce((n,k)=>n+Number(player.stats[k]),0)};
+}
+function signalSummary(audit,finalGame){
+ const by=new Map(),seen=new Set(),players=new Map((finalGame?.players||[]).map(p=>[String(p.id)+'|'+p.team,p]));
+ let audited=0,observed=0,ungraded=0,invalid=0,actualNonstarter=0;
+ for(const row of audit){
+  const key=[String(row.playerId),row.team,row.market].join('|');
+  assert(!seen.has(key),'Duplicate pre-line signal observation '+key);seen.add(key);audited++;
+  if(![row.neutralProjection,row.minutes,row.adjustedAllowance,row.advantage,row.rawAllowed,row.rawLeagueAverage].every(Number.isFinite)||row.neutralProjection<0||row.minutes<=0||row.adjustedAllowance<0||row.rawAllowed<0||row.rawLeagueAverage<=0){invalid++;continue;}
+  const p=players.get(String(row.playerId)+'|'+row.team),actual=observedProduction(p,row.market);
+  if(!finalGame||finalGame.status!=='STATUS_FINAL'||!actual){ungraded++;continue;}
+  observed++;if(p.starter!==true)actualNonstarter++;
+  const bucket=row.advantage<.5||row.adjustedAllowance===1?'noise_or_neutral':row.adjustedAllowance>1?'adjusted_leak':'adjusted_suppression';
+  // Pre-existing, fixed 25% shadow adjustment (no fitted coefficients).
+  const neutral=row.neutralProjection,adjusted=matchups.matchupProjection(neutral,row.adjustedAllowance,1).projected,
+   raw=matchups.matchupProjection(neutral,row.rawAllowed,row.rawLeagueAverage).projected;
+  const scale=actual.minutes/row.minutes;
+  const labels=[row.market+'|'+bucket,row.market+'|ALL'];
+  for(const label of labels){
+   const stats=by.get(label)||{market:row.market,bucket:label.split('|')[1],count:0,actual:0,observedMinutes:0,expectedMinutes:0,neutral:0,adjusted:0,raw:0,neutralAtActualMinutes:0,adjustedAtActualMinutes:0,rawAtActualMinutes:0,neutralAE:0,adjustedAE:0,rawAE:0,neutralRateAE:0,adjustedRateAE:0,rawRateAE:0};
+   stats.count++;stats.actual+=actual.count;stats.observedMinutes+=actual.minutes;stats.expectedMinutes+=row.minutes;
+   stats.neutral+=neutral;stats.adjusted+=adjusted;stats.raw+=raw;
+   stats.neutralAtActualMinutes+=neutral*scale;stats.adjustedAtActualMinutes+=adjusted*scale;stats.rawAtActualMinutes+=raw*scale;
+   stats.neutralAE+=Math.abs(actual.count-neutral);stats.adjustedAE+=Math.abs(actual.count-adjusted);stats.rawAE+=Math.abs(actual.count-raw);
+   stats.neutralRateAE+=Math.abs(actual.count-neutral*scale);stats.adjustedRateAE+=Math.abs(actual.count-adjusted*scale);stats.rawRateAE+=Math.abs(actual.count-raw*scale);
+   by.set(label,stats);
+  }
+ }
+ assert.equal(audited,observed+ungraded+invalid);
+ return {audited,observed,ungraded,invalid,actualNonstarter,buckets:[...by.values()].sort((a,b)=>a.market.localeCompare(b.market)||a.bucket.localeCompare(b.bucket))};
+}
+function signalSelfTest(){
+ const a={playerId:'1',team:'A',market:'points',neutralProjection:20,minutes:30,adjustedAllowance:1.2,advantage:1,rawAllowed:11,rawLeagueAverage:10};
+ const final={status:'STATUS_FINAL',players:[{id:'1',team:'A',starter:true,stats:{MIN:'36:00',PTS:24}}]};
+ const s=signalSummary([a],final),p=s.buckets.find(x=>x.bucket==='adjusted_leak');
+ assert.equal(s.observed,1);assert.equal(p.neutral,20);assert.equal(p.neutralAtActualMinutes,24);assert.equal(p.neutralRateAE,0);
+ assert(Math.abs(p.adjustedAtActualMinutes-25.2)<1e-8);assert(Math.abs(p.rawAtActualMinutes-24.6)<1e-8);
+ assert.equal(signalSummary([a],null).ungraded,1);
+ assert.equal(signalSummary([{...a,team:'B'}],final).ungraded,1);
+ assert.equal(signalSummary([{...a,neutralProjection:NaN}],final).invalid,1);
+ assert.throws(()=>signalSummary([a,a],final),/Duplicate/);
+ assert.equal(observedProduction({stats:{MIN:'10:90',PTS:5}},'points'),null);
+ assert.equal(observedProduction({stats:{MIN:20,PTS:''}},'points'),null);
+ assert.equal(observedProduction({stats:{MIN:20,'3PT':'2-5'}},'threes').count,2);
+}
+signalSelfTest();
+if(process.argv.includes('--signal-self-test')){console.log('Direct defensive signal metric tests PASS');process.exit(0);}
 const specs=process.argv.slice(2);if(!specs.length)specs.push('b8c316b9a08cec9d2d59bbcfc35c890aedbb4191,2026-12-06T00:57:38Z,401909453');
 const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',maxBuffer:128*1024*1024}).trim();
 // Pin the grading dataset independently from the frozen pregame inputs.
@@ -40,6 +100,8 @@ for(const spec of specs){
   return {audit,picks,rows:result.rows};
  };
  const before=run(undefined);
+ const signal=signalSummary(before.audit,finalGame);
+ console.log('DEFENSE_SIGNAL '+JSON.stringify({snapshot,at,gameId:fixtureId,home:game.home,away:game.away,finalRef,finalBlob,finalAvailable:!!finalGame,...signal}));
  const under=r=>r.picks.filter(p=>p.side==='under');
  const over=r=>r.picks.filter(p=>p.side==='over');
  const grade=picks=>Object.fromEntries(['win','loss','push','ungraded'].map(k=>[k,picks.filter(p=>(p.actual?.settlement||'ungraded')===k).length]));
