@@ -17,9 +17,9 @@ function summarize(captures){
   assert.equal(c.forecastHash,forecastHash(c),'Forecast hash changed during grading');
   const label=c.label||'unknown',id=label+'|'+c.gameId;
   assert(!seen.has(id),'Duplicate cohort fixture: '+id);seen.add(id);
-  if(!cohorts.has(label))cohorts.set(label,{label,prospective:c.prospective===true,fixtures:0,finalFixtures:0,heldFixtures:0,rows:0,gradedRows:0,markets:new Map()});
+  if(!cohorts.has(label))cohorts.set(label,{label,prospective:c.prospective===true,fixtures:0,finalFixtures:0,heldFixtures:0,gradeTimeHolds:0,minorSourceDelays:0,rows:0,gradedRows:0,markets:new Map()});
   const cohort=cohorts.get(label);assert.equal(cohort.prospective,c.prospective===true,'Mixed cohort timing');
-  cohort.fixtures++;if(c.finalAvailable)cohort.finalFixtures++;if(!c.rows.length)cohort.heldFixtures++;
+  cohort.fixtures++;if(c.finalAvailable)cohort.finalFixtures++;if(!c.rows.length)cohort.heldFixtures++;if(c.gradeStatus==='HOLD_CHANGED_FINAL_EVENT_TIME')cohort.gradeTimeHolds++;if(c.gradeStatus==='GRADED_MINOR_SOURCE_DELAY')cohort.minorSourceDelays++;
   for(const r of c.rows){
    const basis=r.baselineBasis||'unknown',key=r.market+'|'+basis;
    if(!cohort.markets.has(key))cohort.markets.set(key,{market:r.market,basis,forecasts:0,n:0,neutralError:0,shadowError:0,oldError:0,oldN:0,neutralBias:0,shadowBias:0,shadowWins:0,ties:0,games:new Map()});
