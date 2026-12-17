@@ -32,3 +32,11 @@ assert.throws(()=>frozen.gradeCapture(forecast,{...final,away:'C'}),/teams misma
 assert.equal(frozen.resultFor({...final,status:'STATUS_IN_PROGRESS'},row),null);assert.equal(frozen.resultFor({...final,players:[{...final.players[0],didNotPlay:true}]},row),null);
 assert.equal(frozen.resultFor({...final,players:[...final.players,...final.players]},row),null);
 console.log('Frozen capture tests PASS: pregame timing, fingerprints, identity, independent grading, DNP and incomplete results.');
+const forward=require('./capture_nba_market_forward.cjs'),report=require('./summarize_nba_market_matchup_capture.cjs');
+const t0=Date.parse('2026-12-01T01:00:00Z'),gameAt=(id,delta,status='STATUS_SCHEDULED')=>({id:String(id),date:new Date(t0+delta*3600000).toISOString(),status});
+assert.deepEqual(forward.upcoming({games:[gameAt(1,-1),gameAt(2,0),gameAt(3,1),gameAt(4,4),gameAt(5,5),gameAt(6,1,'STATUS_FINAL')]},t0).map(g=>g.id),['3','4']);
+assert.throws(()=>forward.upcoming({games:[gameAt(3,1),gameAt(3,2)]},t0),/Duplicate/);
+const summary=report.summarize([graded]);assert.equal(summary[0].gradedRows,1);assert.equal(summary[0].markets[0].neutralMAE,5);assert.equal(summary[0].markets[0].shadowMAE,4.9);assert.equal(summary[0].markets[0].clusterInterval95,null);
+assert.throws(()=>report.summarize([graded,graded]),/Duplicate cohort fixture/);
+assert.deepEqual(report.interval(Array.from({length:10},()=>({diff:2,n:1}))),[2,2]);
+console.log('Forward validation tests PASS: no after-tipoff or unbounded windows, duplicate protection, paired error and game-level resampling.');
