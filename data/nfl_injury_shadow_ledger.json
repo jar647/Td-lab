@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-16T23:15:14.954Z",
+  "generated_at": "2026-12-17T03:33:11.667Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -2682,6 +2682,156 @@
             "home": 0.19729,
             "away": 0.78541,
             "tie": 0.0173
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_15_NYJ_ARI",
+      "home_team": "ARI",
+      "away_team": "NYJ",
+      "starts_at": "2026-12-20T21:05:00+00:00",
+      "captured_at": "2026-12-17T03:33:11.667Z",
+      "source_generated_at": "2026-12-17T02:54:21.490792+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 23.4,
+            "away": 22.9
+          },
+          "units": [
+            {
+              "team": "NYJ",
+              "affected": "ARI",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040196",
+                  "name": "Tyler Baron",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.36,
+              "shift": -1.8,
+              "absent": 11,
+              "present": 6
+            }
+          ],
+          "home": 23.4,
+          "away": 22.9,
+          "margin": 0.5,
+          "total": 46.3,
+          "probabilities": {
+            "home": 0.48186,
+            "away": 0.48598,
+            "tie": 0.03216
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 24.5,
+            "away": 22.9
+          },
+          "units": [
+            {
+              "team": "NYJ",
+              "affected": "ARI",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040196",
+                  "name": "Tyler Baron",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.36,
+              "shift": -0.66,
+              "absent": 11,
+              "present": 6
+            }
+          ],
+          "home": 24.5,
+          "away": 22.9,
+          "margin": 1.6,
+          "total": 47.4,
+          "probabilities": {
+            "home": 0.51727,
+            "away": 0.44905,
+            "tie": 0.03368
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 24.8,
+            "away": 22.9
+          },
+          "units": [
+            {
+              "team": "NYJ",
+              "affected": "ARI",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040196",
+                  "name": "Tyler Baron",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.36,
+              "shift": -0.36,
+              "absent": 11,
+              "present": 6
+            }
+          ],
+          "home": 24.8,
+          "away": 22.9,
+          "margin": 1.9,
+          "total": 47.7,
+          "probabilities": {
+            "home": 0.5308,
+            "away": 0.43624,
+            "tie": 0.03296
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 25.2,
+            "away": 22.9
+          },
+          "units": [
+            {
+              "team": "NYJ",
+              "affected": "ARI",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040196",
+                  "name": "Tyler Baron",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.36,
+              "shift": 0,
+              "absent": 11,
+              "present": 6
+            }
+          ],
+          "home": 25.2,
+          "away": 22.9,
+          "margin": 2.3,
+          "total": 48.1,
+          "probabilities": {
+            "home": 0.54394,
+            "away": 0.42213,
+            "tie": 0.03393
           }
         }
       },
