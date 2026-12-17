@@ -5,15 +5,34 @@ const ENABLED=true; // Operator-approved release after hosted end-to-end accepta
 const BASE='https://sztsnosjypcokgwpquxx.supabase.co';
 const KEY="sb_publishable_KyvwkfbfFfN1lzOIl_E5FQ_LB-PfhvR";
 const SESSION='prop-shop-capture-session-v1';
-function createAuth({base=BASE,key=KEY,storage,fetchImpl=root.fetch,clock=Date.now}){
+const AUTH_TIMEOUT_MS=12000;
+function createAuth({base=BASE,key=KEY,storage,fetchImpl=root.fetch,clock=Date.now,timeoutMs=AUTH_TIMEOUT_MS}){
  const url=new URL(base);if(url.protocol!=='https:'||!key.startsWith('sb_publishable_'))throw Error('Invalid public auth configuration');
  let refresh=null;
  function read(){try{return JSON.parse(storage.getItem(SESSION)||'null');}catch(_){return null;}}
  function clear(){storage.removeItem(SESSION);}
  async function token(grant,body){
-  const response=await fetchImpl(new URL('/auth/v1/token?grant_type='+grant,url),{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
-  if(!response.ok)throw Error('Sign-in or session refresh failed');
-  const t=await response.json();
+  const controller=new AbortController();
+  let timer;
+  const deadline=new Promise((_,reject)=>{
+   timer=setTimeout(()=>{
+    reject(Error('Sign-in service took too long to respond. Please try again.'));
+    controller.abort();
+   },timeoutMs);
+  });
+  let t;
+  try{
+   const request=async()=>{
+    const response=await fetchImpl(new URL('/auth/v1/token?grant_type='+grant,url),{
+     method:'POST',headers:{apikey:key,'Content-Type':'application/json'},
+     body:JSON.stringify(body),cache:'no-store',signal:controller.signal
+    });
+    if(response.status===429)throw Error('Too many sign-in attempts. Wait a moment before trying again.');
+    if(!response.ok)throw Error('Sign-in or session refresh failed');
+    return response.json();
+   };
+   t=await Promise.race([request(),deadline]);
+  }finally{clearTimeout(timer);}
   if(!t.access_token||!t.refresh_token||!Number.isFinite(t.expires_in)||t.expires_in<=0)throw Error('Invalid session response');
   if(t.user?.is_anonymous||t.user?.app_metadata?.prop_shop_capture!==true)throw Error('Account is not authorized for simulator capture');
   const s={accessToken:t.access_token,refreshToken:t.refresh_token,expiresAt:clock()+1000*t.expires_in};
@@ -45,7 +64,17 @@ function mount(){
  const logout=document.createElement('button');logout.type='button';logout.textContent='Sign out';
  const status=document.createElement('p');status.setAttribute('role','status');
  function update(){const signed=auth.signedIn();email.hidden=password.hidden=submit.hidden=signed;logout.hidden=!signed;status.textContent=signed?'Signed in for automatic forecast storage and private odds.':'Sign in once for this browser tab to enable automatic forecast storage and private odds.';root.dispatchEvent?.(new Event('prop-shop-auth-change'));}
- form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;try{await auth.signIn(email.value.trim(),password.value);update();panel.open=false;}catch(err){status.textContent=err.message;}finally{password.value='';submit.disabled=false;}});
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(submit.disabled)return;
+  submit.disabled=true;
+  form.setAttribute('aria-busy','true');
+  status.textContent='Signing in…';
+  password.blur();
+  try{await auth.signIn(email.value.trim(),password.value);update();panel.open=false;}
+  catch(err){status.textContent=err instanceof TypeError?'Could not reach the sign-in service. Check your connection and try again.':err.message;}
+  finally{password.value='';submit.disabled=false;form.removeAttribute('aria-busy');}
+ });
  logout.addEventListener('click',async()=>{const pending=auth.signOut();update();await pending;});
  form.append(email,password,submit,logout);panel.append(form,status);document.body.prepend(panel);update();
 }

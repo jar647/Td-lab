@@ -249,3 +249,21 @@ test('archived replay uses exact trusted history and promotes only matching preg
   assert.equal(writes[2].reason,'Not a pregame submission');
  }finally{archive?.cleanup();fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('stalled sign-in aborts, leaves no session, and allows retry',async()=>{
+ const values=new Map(),storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ const payload={access_token:'token',refresh_token:'refresh',expires_in:3600,user:{app_metadata:{prop_shop_capture:true}}};
+ let finished,signal,calls=0;
+ const auth=createAuth({base:'https://example.com',key:'sb_publishable_test',storage,timeoutMs:20,fetchImpl:async(_,opts)=>{
+  signal=opts.signal;
+  if(++calls===1)return {ok:true,json:()=>new Promise(resolve=>{finished=resolve})};
+  return {ok:true,json:async()=>payload};
+ }});
+ await assert.rejects(auth.signIn('test@example.com','fixture'),/took too long/);
+ assert.equal(signal.aborted,true);
+ finished(payload);
+ await Promise.resolve();
+ assert.equal(auth.signedIn(),false);
+ await auth.signIn('test@example.com','fixture');
+ assert.equal((await auth.credential()).accessToken,'token');
+});
