@@ -17,16 +17,19 @@ from scripts.propline_price_benchmark import SPORT, THRESHOLD, first_forecasts, 
 
 
 class HistoryAPI:
-    def __init__(self, key, call_cap, opener=None):
+    def __init__(self, key, call_cap, opener=None, renew=None):
         if not key:
             raise ProviderUnavailable("Missing PROPLINE_API_KEY")
         self.key, self.call_cap, self.calls = key, call_cap, 0
         self.quota = {}
+        self.renew = renew
         self.opener = opener or urllib.request.urlopen
 
     def get(self, path, **params):
         if self.calls >= self.call_cap or reserve_reached(self.quota, dt.datetime.now(UTC)):
             raise ProviderUnavailable("Historical request budget reached")
+        if self.renew:
+            self.renew()
         self.calls += 1
         url = "https://api.prop-line.com/v1" + path + "?" + urllib.parse.urlencode(params)
         req = urllib.request.Request(url, headers={"X-API-Key":self.key,"Accept-Encoding":"gzip"})
@@ -226,17 +229,21 @@ def main():
     parser.add_argument("--per-sport",type=int,default=2,choices=range(1,17))
     args=parser.parse_args()
     store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
-    api=HistoryAPI(os.environ.get("PROPLINE_API_KEY"),2+4*args.per_sport)
     targets=read_targets(store)
-    # If current shared quota is already in reserve, do not even make a scores request.
-    manifests=store._request("prop_shop_odds_board_manifest?select=quota")
-    if not isinstance(manifests,list):raise StoreUnavailable("Private quota metadata unavailable")
-    quotas=[r["quota"] for r in manifests if isinstance(r.get("quota"),dict) and reserve_reached(r["quota"],dt.datetime.now(UTC))]
-    if quotas:
-        print("PRIVATE_HISTORY_SUMMARY:",json.dumps({"report":[],"provider_requests":0,"status":"QUOTA_RESERVE"}))
-        return
-    report=collect(store,api,args.per_sport,targets=targets)
-    print("PRIVATE_HISTORY_SUMMARY:",json.dumps({"report":report,"provider_requests":api.calls,"quota":api.quota}))
+    with store.writer_lease(300) as renew:
+        if not renew:
+            print("PRIVATE_HISTORY_SUMMARY:",json.dumps({"report":[],"provider_requests":0,"status":"WRITER_BUSY"}))
+            return
+        api=HistoryAPI(os.environ.get("PROPLINE_API_KEY"),2+4*args.per_sport,renew=renew)
+        # If current shared quota is already in reserve, do not even make a scores request.
+        manifests=store._request("prop_shop_odds_board_manifest?select=quota")
+        if not isinstance(manifests,list):raise StoreUnavailable("Private quota metadata unavailable")
+        quotas=[r["quota"] for r in manifests if isinstance(r.get("quota"),dict) and reserve_reached(r["quota"],dt.datetime.now(UTC))]
+        if quotas:
+            print("PRIVATE_HISTORY_SUMMARY:",json.dumps({"report":[],"provider_requests":0,"status":"QUOTA_RESERVE"}))
+            return
+        report=collect(store,api,args.per_sport,targets=targets)
+        print("PRIVATE_HISTORY_SUMMARY:",json.dumps({"report":report,"provider_requests":api.calls,"quota":api.quota}))
 
 
 if __name__=="__main__":
