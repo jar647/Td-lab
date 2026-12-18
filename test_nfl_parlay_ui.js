@@ -132,5 +132,15 @@ async function complete(view,counts={}){const pending=view.controller.simulate()
  assert.match(priced.host.innerHTML,/Price-screened research/);assert.match(priced.host.innerHTML,/individual leg only/);
  signed=false;await priced.controller.generatePriceScreened();assert.equal(priced.controller.getDraft().length,0);assert.match(priced.host.innerHTML,/Sign in/);
  priced.controller.destroy();
+ const diagnostics=mount({uniqueResearch:true,enablePriceScreen:true,canUseLiveOdds:()=>true,prepareLiveOdds:async()=>{},
+  getLiveQuote:c=>['a','b','c'].includes(c.p.player_id)?{american_odds:c.p.player_id==='b'?-250:110,display_selection:'exact'}:null,
+  reviewLiveQuote:c=>({estimatedEv:c.p.player_id==='c'?-.1:.1})});
+ diagnostics.state.candidates=[{...candidate('a'),scenarioRate:.80},candidate('b'),candidate('c'),candidate('d','CD')];
+ assert.equal(await diagnostics.controller.generatePriceScreened(),null);
+ assert.equal(diagnostics.controller.getDraft().length,0);
+ assert.match(diagnostics.host.innerHTML,/3 fresh exact quotes matched eligible research. 1 failed the simulation rules, 1 failed the price rules, and 1 lacked positive model-estimated value/);
+ assert.doesNotMatch(diagnostics.host.innerHTML,/Sign in or retry/);
+ assert.equal(diagnostics.jobs.length,0);
+ diagnostics.controller.destroy();
  console.log('NFL parlay UI: full-pool drafts, exact quoted lines, joint game outcomes, bounded workers, price/push handling, saved legs, input persistence and stale-result guards PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});

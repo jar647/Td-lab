@@ -31,10 +31,18 @@
    const q=options.getLiveQuote?.(c,actual,c.fixture);if(!q)return null;
    const v=options.reviewLiveQuote?.(c,actual,c.fixture,q);return {q,v};
   }
-  function pricedCandidate(c){
+  function pricedCandidate(c,counts){
    if(!parlay.eligible(c,now()))return null;
-   const accepted=[c,...(c.alternatives||[])].filter(a=>a.scenarioRate>=parlay.MIN_DRAFT_FREQUENCY&&a.scenarioRate<=parlay.MAX_DRAFT_FREQUENCY);
-   const best=value.bestOffer(accepted,a=>liveReview({...c,...a}),{minOdds:-200});
+   const best=value.bestOffer([c,...(c.alternatives||[])],a=>{
+    const review=liveReview({...c,...a});
+    if(!review)return null;
+    counts.matched++;
+    if(!(a.scenarioRate>=parlay.MIN_DRAFT_FREQUENCY&&a.scenarioRate<=parlay.MAX_DRAFT_FREQUENCY)){counts.line++;return null}
+    const odds=review.q.american_odds,ev=review.v?.estimatedEv;
+    if(!Number.isSafeInteger(odds)||Math.abs(odds)<100||Math.abs(odds)>100000||odds<-200){counts.price++;return null}
+    if(!Number.isFinite(ev)||ev<=0){counts.value++;return null}
+    return review;
+   },{minOdds:-200});
    return best?{...c,...best.line,priceOdds:best.q.american_odds,priceEv:best.v.estimatedEv}:null;
   }
   function priceText(c){
@@ -208,11 +216,12 @@
    if(replaceKey){const old=draft.find(c=>c.key===replaceKey);if(old)excludedLegs.add(old.key)}else if(!keepExclusions)excludedLegs.clear();
    standardResearch=research&&options.uniqueResearch===true;
    const basePool=(research&&!priceScreen?draftPool(s):researchPool(s)).filter(c=>!excludedLegs.has(c.key)&&inScope(c)&&(!research||parlay.eligible(c,now())));
-   const pool=priceScreen?basePool.map(pricedCandidate).filter(Boolean):basePool;
+   const counts={matched:0,line:0,price:0,value:0};
+   const pool=priceScreen?basePool.map(c=>pricedCandidate(c,counts)).filter(Boolean):basePool;
    const byKey=new Map(pool.map(c=>[c.key,c]));
    const selected=research?[...pool].sort((a,b)=>(priceScreen?b.priceEv-a.priceEv:0)||b.scenarioRate-a.scenarioRate||b.researchScore-a.researchScore).slice(0,120)
     .map(c=>({id:c.key,candidateKey:c.key,line:bookLine(c),...(priceScreen?{odds:c.priceOdds}:{})})):offers.filter(o=>byKey.has(o.candidateKey));
-   if(selected.length<(research?2:count)){cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();message=priceScreen?'No price-screened ticket: fewer than two qualifying exact prices with positive model-estimated EV. Sign in or retry with fresh odds.':research?'Pass. Fewer than two legs meet the 70/100 research minimum and 50–75% simulated hit band.':'Add at least '+count+' offered alternatives before comparing a complete ticket.';render();return Promise.resolve(null)}
+   if(selected.length<(research?2:count)){cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();message=priceScreen?'No price-screened ticket. '+counts.matched+' fresh exact quotes matched eligible research. '+counts.line+' failed the simulation rules, '+counts.price+' failed the price rules, and '+counts.value+' lacked positive model-estimated value. At least two compatible legs must qualify.':research?'Pass. Fewer than two legs meet the 70/100 research minimum and 50–75% simulated hit band.':'Add at least '+count+' offered alternatives before comparing a complete ticket.';render();return Promise.resolve(null)}
    cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();const runToken=token,source=s.signature,groups=new Map();
    for(const o of selected){const c=byKey.get(o.candidateKey),id=gameId(c);if(!groups.has(id))groups.set(id,{id,fixture:c.fixture,markets:new Map()});groups.get(id).markets.set(playerId(c)+'|'+c.market,{id:playerId(c),market:c.market})}
    const queue=[...groups.values()],results=new Map();let resolve;const promise=new Promise(r=>{resolve=r});
