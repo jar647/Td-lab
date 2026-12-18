@@ -37,22 +37,30 @@
   const games=()=>[...new Map(pool.map(c=>[gameId(c),{id:gameId(c),label:gameLabel(c),date:sourceTime(c)}])).values()].filter(g=>g.id&&Date.parse(g.date)>now()).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||a.id.localeCompare(b.id));
   function priceReview(c,line=c.line){
    const q=options.getLiveQuote?.(c,line);
-   if(!q)return null;
+   if(!q)return {status:'missing'};
    const exact=parlay.evaluateLeg({...c,line},{now:now()});
-   if(!exact?.available||parlay.draftLineIssue(c.market,line,exact.winFrequency))return null;
+   if(!exact?.available||parlay.draftLineIssue(c.market,line,exact.winFrequency))return {status:'line'};
+   if(q.american_odds<-200)return {status:'juice'};
    const v=options.reviewLiveQuote?.(c,line,{probability:exact.winFrequency,pushProbability:exact.pushFrequency||0},q);
-   return Number.isFinite(v?.estimatedEv)?{q,v}:null;
+   if(!Number.isFinite(v?.estimatedEv)||v.estimatedEv<=0)return {status:'value'};
+   return {status:'qualified',q,v};
   }
-  const positivePrice=c=>{const x=priceReview(c);return !!x&&x.q.american_odds>=-200&&x.v.estimatedEv>0};
-  function pricedCandidate(c){
-   const offered=value.bestOffer(options.getLiveLines?.(c)||[c.line],line=>priceReview(c,line),{minOdds:-200});
+  const positivePrice=c=>priceReview(c).status==='qualified';
+  function pricedCandidate(c,counts){
+   const offered=value.bestOffer(options.getLiveLines?.(c)||[c.line],line=>{
+    const review=priceReview(c,line);
+    if(review.status!=='missing')counts.matched++;
+    if(review.status!=='qualified'&&review.status!=='missing')counts[review.status]++;
+    return review.status==='qualified'?review:null;
+   },{minOdds:-200});
    return offered?{...c,line:offered.line,priceEv:offered.v.estimatedEv}:null;
   }
   function priceText(c){
-   const x=priceReview(c);
-   if(!x)return 'Hard Rock: no fresh exact price for this draft line.';
-   const {q,v}=x;
-   return 'Hard Rock: '+q.display_selection+' '+(q.american_odds>0?'+':'')+q.american_odds+' · model EV '+(v.estimatedEv>0?'+':'')+percent(v.estimatedEv)+' (uncalibrated; individual leg only).';
+   const q=options.getLiveQuote?.(c,c.line);
+   if(!q)return 'Hard Rock: no fresh exact price for this draft line.';
+   const exact=parlay.evaluateLeg(c,{now:now()});
+   const v=exact?.available&&options.reviewLiveQuote?.(c,c.line,{probability:exact.winFrequency,pushProbability:exact.pushFrequency||0},q);
+   return 'Hard Rock: '+q.display_selection+' '+(q.american_odds>0?'+':'')+q.american_odds+(Number.isFinite(v?.estimatedEv)?' · model EV '+(v.estimatedEv>0?'+':'')+percent(v.estimatedEv)+' (uncalibrated; individual leg only).':'');
   }
   const canUseLiveOdds=()=>options.canUseLiveOdds?.()===true;
   function refreshPrices(){
@@ -190,9 +198,14 @@
      if(!options.prepareLiveOdds||!options.getLiveQuote){pending=false;clearDraft('Private odds are unavailable.');render();return []}
      await options.prepareLiveOdds(pool);
      if(destroyed||id!==operation)return [];
-     searchPool=pool.filter(c=>mode!=='sgp'||gameId(c)===game).map(pricedCandidate).filter(Boolean);
+     const counts={matched:0,line:0,juice:0,value:0};
+     searchPool=pool.filter(c=>mode!=='sgp'||gameId(c)===game).map(c=>pricedCandidate(c,counts)).filter(Boolean);
+     if(new Set(searchPool.map(playerId)).size<2){
+      pending=false;
+      clearDraft('No price-screened ticket. '+counts.matched+' fresh exact quotes matched. '+counts.line+' failed the line or simulation rules, '+counts.juice+' exceeded the price cap, and '+counts.value+' lacked positive model-estimated value. Two different players must qualify.');
+      render();return [];
+     }
      settings.priceAware=true;
-     if(searchPool.length<2){pending=false;clearDraft('No price-screened ticket: fewer than two qualifying exact prices with positive model-estimated EV. Sign in or retry with fresh odds.');render();return []}
     }
     const experimental=!priceScreen&&options.provisional===true&&count>=2&&count<=5&&mode!=='multi_game';
     const run=config=>options.search?options.search(searchPool,config):parlay.generate(searchPool,config);

@@ -149,6 +149,10 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  const hostile=pool();hostile[0].name='<img src=x onerror="alert(1)">';hostile[0].key+='" onclick="alert(2)';const escaped=mount(hostile);await escaped.controller.generate();assert.doesNotMatch(escaped.host.innerHTML,/<img| onclick="alert/);assert.match(escaped.host.innerHTML,/&lt;img/);escaped.controller.destroy();
  const under=mount(pool().map(c=>({...c,side:'under'})));assert.equal((await under.controller.generate()).length,0);assert.equal(await under.controller.add(),false);under.controller.destroy();
  const stale=mount();await stale.controller.generate();fill(stale);stale.state.ready=false;stale.state.reason='A valid game feed from the last 12 hours is required.';assert.deepEqual(await stale.controller.generate(),[]);assert.equal(stale.status(),stale.state.reason,'provider refresh failures remain visible instead of a generic score-filter reason');assert.equal(stale.controller.getDraft().length,0);assert.equal(stale.node('add'),null);assert.equal(stale.picks.length,1);stale.controller.destroy();
+ const unmatched=mount(pool(),undefined,{enablePriceScreen:true,canUseLiveOdds:()=>true,prepareLiveOdds:async()=>{},getLiveLines:()=>[],getLiveQuote:()=>null});
+ assert.deepEqual(await unmatched.controller.generate(true),[]);
+ assert.match(unmatched.status(),/0 fresh exact quotes matched/);
+ unmatched.controller.destroy();
  let signed=true;
  const priced=mount(pool(),undefined,{enablePriceScreen:true,canUseLiveOdds:()=>signed,prepareLiveOdds:async()=>{},getLiveQuote:c=>signed&&['d','e','f'].includes(c.playerId)?{display_selection:'Over '+c.line,american_odds:+110}:null,reviewLiveQuote:()=>({estimatedEv:.12})});
  let screened=await priced.controller.generate(true);
