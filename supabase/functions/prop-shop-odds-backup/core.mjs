@@ -102,3 +102,46 @@ export function* groups(chunks,max=900000) {
   }
   if (group.length) yield group;
 }
+
+// Parse a top-level event array incrementally, retaining at most one raw event.
+// The previous full-response parse exceeded the edge memory budget on NFL.
+export async function streamEvents(response,visit) {
+  const reader=response.body.getReader(), decoder=new TextDecoder("utf-8",{fatal:true});
+  let total=0, phase="start", depth=0, quoted=false, escape=false, parts=[], eventSize=0;
+  function consume(piece) {
+    let begin=phase==="object"?0:-1;
+    for(let i=0;i<piece.length;i++){
+      const c=piece[i];
+      if(phase==="object"){
+        if(quoted){if(escape)escape=false;else if(c==="\\")escape=true;else if(c==='"')quoted=false;}
+        else if(c==='"')quoted=true;
+        else if(c==="{"||c==="[")depth++;
+        else if(c==="}"||c==="]"){
+          if(--depth===0){
+            parts.push(piece.slice(begin,i+1));eventSize+=i+1-begin;
+            if(eventSize>8000000)throw Error("oversize_event");
+            visit(JSON.parse(parts.join("")));
+            parts=[];eventSize=0;begin=-1;phase="comma";
+          }
+        }
+      }else if(/\s/.test(c))continue;
+      else if(phase==="start"&&c==="[")phase="first";
+      else if((phase==="first"||phase==="item")&&c==="{"){phase="object";depth=1;quoted=false;escape=false;begin=i;}
+      else if((phase==="first"||phase==="comma")&&c==="]")phase="done";
+      else if(phase==="comma"&&c===",")phase="item";
+      else throw Error("invalid_board");
+    }
+    if(phase==="object"){parts.push(piece.slice(begin));eventSize+=piece.length-begin;if(eventSize>8000000)throw Error("oversize_event");}
+  }
+  try {
+    for(;;){
+      const {value,done}=await reader.read();
+      if(done)break;
+      total+=value.length;
+      if(total>35000000)throw Error("oversize_board");
+      consume(decoder.decode(value,{stream:true}));
+    }
+    consume(decoder.decode());
+    if(phase!=="done")throw Error("invalid_board");
+  } finally {await reader.cancel().catch(()=>{});}
+}
