@@ -30,7 +30,21 @@ class Tests(unittest.TestCase):
         self.assertTrue(due(board(10,65),None,NOW))
         self.assertFalse(due(board(24,4),None,NOW))
         self.assertTrue(due(board(24,5),None,NOW))
-        self.assertFalse(due(board(30,55),None,NOW))
+        self.assertTrue(due(board(30,55),None,NOW))
+        self.assertTrue(due(board(72,5),None,NOW))
+        self.assertFalse(due(board(72,4),None,NOW))
+        self.assertEqual(delay_for([],NOW),dt.timedelta(minutes=60))
+        self.assertEqual(delay_for(board(-1,0)['event_starts'],NOW),dt.timedelta(minutes=60))
+    def test_early_nfl_board_refreshes_before_prices_expire(self):
+        s=FakeStore({NBA:board(4,1),NFL:board(30,19)}, {NFL:{'status':'ok','next_due_at':(NOW+dt.timedelta(minutes=41)).isoformat()}})
+        calls=[]
+        def fetch(sport,key,last_quota):
+            calls.append(sport)
+            return {'sport':sport,'quota':{},'markets':[{'commence_time':(NOW+dt.timedelta(hours=30)).isoformat()}]}
+        result=run(s,'secret',clock=lambda:NOW,fetch=fetch)
+        self.assertEqual(calls,[NFL])
+        self.assertEqual([r['status'] for r in result],['not_due','ok'])
+        self.assertEqual(s.records[-1],(NFL,NOW,NOW+dt.timedelta(minutes=5),'ok'))
     def test_failed_attempt_backoff_overrides_old_data(self):
         self.assertFalse(due(board(.5,65),{"status":"unavailable","next_due_at":(NOW+dt.timedelta(minutes=15)).isoformat()},NOW))
     def test_no_repeated_calls_when_not_due(self):
