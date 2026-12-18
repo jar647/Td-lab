@@ -128,10 +128,11 @@ def delay_for(starts, now):
     upcoming = [t for t in (stamp(x) for x in starts or []) if t is not None and t > now]
     if not upcoming:
         return dt.timedelta(minutes=60)
-    hours = (min(upcoming)-now).total_seconds()/3600
-    # A 5-minute due interval leaves room for scheduler delays before the
-    # 15-minute quote freshness limit; still at most 288 pulls per sport/day.
-    return dt.timedelta(minutes=5 if hours <= 24 else 60)
+    # A pregame board is useful even when the next game is days away. A
+    # 60-minute cadence would make quotes ineligible after 15 minutes.
+    # Keep one pull per sport per five minutes while games are offered;
+    # the shared quota reserve and provider cooldown still take precedence.
+    return dt.timedelta(minutes=5)
 
 
 def due(board, state, now):
