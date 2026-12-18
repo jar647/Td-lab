@@ -112,7 +112,7 @@
   function refreshPrices(){
    if(!result)return;
    if(typeof window!=='undefined'&&window.PropShopValue&&!host.contains?.(host.ownerDocument?.activeElement)){
-    render(!!pending);return;
+    render(!!pending,'',true);return;
    }
    const map=new Map(rowsFor(result).map(row=>[row.key,row]));
    for(const node of host.querySelectorAll?.('[data-nfl-live-price]')||[]){
@@ -155,7 +155,7 @@
     selectionReasons(row,alt).map(s=>'<p>'+esc(s)+'</p>').join('')+'<p>'+esc(row.roleLabel||'Game-day starting status requires confirmation.')+'</p>'+
     (row.risks||[]).map(s=>'<p class="notice">'+esc(s)+'</p>').join('')+link+'</details></article>';
   }
-  function render(loading=false,error=''){
+  function render(loading=false,error='',priceOnly=false){
    const active=host.ownerDocument?.activeElement;
    const focus=active?.dataset?.bookLine?{field:'bookLine',key:active.dataset.bookLine}:active?.dataset?.bookOdds?{field:'bookOdds',key:active.dataset.bookOdds}:null;
    const caret=focus&&typeof active.selectionStart==='number'?{start:active.selectionStart,end:active.selectionEnd}:null;
@@ -173,8 +173,10 @@
    if(status)status.textContent=loading&&category!=='TD'?'Analyzing '+completed+' of '+games.length+' games for the best plays…':
     error?(rows.length?'Showing supported TD research. ':'')+error:coverage+
     (unavailable?' · '+unavailable+' game simulation'+(unavailable===1?'':'s')+' unavailable':'')+' · Matchup scores, not win probabilities. Verify player status and sportsbook lines.';
-   options.requestLiveQuotes?.(rows.map(row=>row.fixture||result?.fixture).filter(Boolean));
-   options.onUpdate?.();
+   if(!priceOnly){
+    options.requestLiveQuotes?.(rows.map(row=>row.fixture||result?.fixture).filter(Boolean));
+    options.onUpdate?.();
+   }
   }
   function refresh(){
    if(destroyed)return Promise.resolve(null);
