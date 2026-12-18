@@ -47,3 +47,15 @@ await test('storage_failure','storage_unavailable',1,[['prop_shop_odds_backup_st
 await test('rate_limit','rate_limited',1,[['prop_shop_odds_refresh_state','rate_limited']]);
 await test('success','ok',1,[['prop_shop_odds_refresh_state','ok'],['prop_shop_odds_backup_state','ok']]);
 console.log('Eight backup worker contract tests passed');
+
+import {streamEvents} from '../supabase/functions/prop-shop-odds-backup/core.mjs';
+const fixture=[{id:'é',note:'}{[\\"]',x:[{a:1}]},{id:'2',name:'漢字'}];
+const encoded=new TextEncoder().encode(JSON.stringify(fixture));
+for(const size of [1,2,7,128]){
+  let offset=0;const received=[];
+  const body=new ReadableStream({pull(c){if(offset>=encoded.length){c.close();return;}c.enqueue(encoded.slice(offset,offset+size));offset+=size;}});
+  await streamEvents(new Response(body),e=>received.push(e));
+  assert.deepEqual(received,fixture);
+}
+for(const bad of ['[{"a":1},]','[{"a":1}', '[{"a":1}]x']) await assert.rejects(streamEvents(new Response(bad),()=>{}));
+console.log('Streaming parser tests passed');
