@@ -80,6 +80,16 @@ function matchupFirstScore({production,opportunity,allowance,advantage,minutes,s
  ];
  return {score:Math.round(factors.reduce((n,f)=>n+f.points,0)),factors,trendAdjustment:0,roleAdjustment:0,method:'matchup_first_v2'};
 }
+// OVERs must begin with a supported opponent weakness. Raw rank is a
+// conservative consistency check, not an extra bonus or a source of simulated odds.
+// Partial rankings are relative to covered teams and cannot override the
+// normalized, schedule-adjusted above-average allowance requirement.
+function overMatchupScore({rank,rawAllowance,...inputs}){
+ const validRank=Number.isInteger(rank?.rank)&&Number.isInteger(rank?.total)&&rank.total>=2&&rank.total<=30&&rank.rank>=1&&rank.rank<=rank.total&&Number.isInteger(rank.tied)&&rank.tied>=1&&rank.rank+rank.tied-1<=rank.total&&Number.isInteger(rank.games)&&rank.games>=5;
+ if(!validRank||!Number.isFinite(rawAllowance)||rawAllowance<=1||rank.rank+(rank.tied-1)/2<=(rank.total+1)/2)return null;
+ const rating=matchupFirstScore(inputs);
+ return rating?{...rating,method:'matchup_first_over_v3'}:null;
+}
 const COMPLETION_BUFFER_MS=4*3600000;
 function attempts(raw){const match=/^(\d+)-(\d+)$/.exec(String(raw||''));return match&&Number(match[1])<=Number(match[2])?Number(match[2]):null;}
 function position(raw){const x=typeof raw==='object'?raw?.abbreviation||raw?.displayName||raw?.name:raw;return {POINTGUARD:'PG',SHOOTINGGUARD:'SG',SMALLFORWARD:'SF',POWERFORWARD:'PF',CENTER:'C',PG:'PG',SG:'SG',SF:'SF',PF:'PF',C:'C'}[String(x||'').toUpperCase().replace(/[^A-Z]/g,'')]||null;}
@@ -255,9 +265,6 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
     const paceEstimate=paceValues.length>=6?Math.round(avg(paceValues)*10)/10:null;
     const minutesHistory=observedRows.slice(0,5).map(r=>r.minutes),minutesSpread=Math.max(...minutesHistory)-Math.min(...minutesHistory);
     const scenarioSpread=Number.isFinite(role.minutesLow)&&Number.isFinite(role.minutesHigh)?Math.max(0,role.minutesHigh-role.minutesLow):0;
-    const earlierAverage=avg(history.slice(5));
-    const exposureAverage=rows=>avg(rows.map(r=>r.positionMinutes[primary]*r.pace/48));
-    const leagueExposure=exposureAverage(leagueSample),opponentExposure=exposureAverage(marketSample);
     const starterRows=observedRows.filter(r=>r.starter===true);
     const productionRows=starterRows.length>=5?starterRows:observedRows;
     const starterBaseline=productionProjection(productionRows,market,role.projectedMinutes);
@@ -266,10 +273,10 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
     // Preserve the starter-rate baseline; retain the adjustment as shadow evidence only.
     const projectedProduction=starterBaseline;
     if(projectedProduction===null||!(peerProduction>0))continue;
-    // Restore the previously deployed balanced rank; do not alter rotation or simulation safety.
+    // OVERs require a real matchup weakness. Do not alter rotation or simulation safety.
     for(const side of options.includeUnderResearch===true&&defensiveSide==='under'?['over','under']:['over']){
      let rating;
-     if(side==='over')rating=nflStyleScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,exposure:leagueExposure>0?opponentExposure/leagueExposure:NaN,trend:earlierAverage>0?playerAverage/earlierAverage:1,minutes:role.projectedMinutes});
+     if(side==='over')rating=overMatchupScore({production:starterBaseline/peerProduction,opportunity:opportunityRatio,allowance:shrunk/adjustedReference,advantage:standardizedAdvantage,minutes:role.projectedMinutes,scenarioSpread,paceEstimate,restDays,rank:weakness.defenseRank,rawAllowance:reference>0?allowed/reference:NaN});
      else{
       // Keep recent and earlier samples disjoint. Missing evidence is a hold,
       // never a zero or a fabricated opportunity reduction.
@@ -310,5 +317,5 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
   roleSummary:{ready:roleEvidence.ready===true,reason:roleEvidence.reason||null,heldPlayers:Object.values(roles).filter(r=>r.eligible!==true).length},roleEvidence,
   method:'ESPN primary positions with verified box-score possessions and positional minutes. Defensive rates are normalized per 100 possessions and 48 positional minutes, adjusted for supported earlier opponent production and shrunk toward league average. Raw per-game totals remain descriptive. Shared rotation evidence supplies minutes and observed opportunity proxies; unknown official tracking is not invented. Recorded hit rates are historical; role-adjusted line samples are not observed hits or calibrated probabilities.'};
 }
-return {underMatchupScore,matchupFirstScore,nflStyleScore,productionProjection,matchupProjection,dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence,defenseRank};
+return {underMatchupScore,overMatchupScore,matchupFirstScore,nflStyleScore,productionProjection,matchupProjection,dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence,defenseRank};
 });
