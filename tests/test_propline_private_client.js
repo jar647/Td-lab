@@ -139,3 +139,19 @@ test('automatic quote snapshot preserves the independent 100,000-draw forecast',
  const ended=await loadGameMarket('football_nfl',fixture,{client:{...client,board:async()=>{signed=false;return rows;}},signedIn:()=>signed,clock:()=>now});
  assert.deepEqual(ended.market,{});
 });
+
+test('game-market snapshots are invalidated by sign-out and sign-in during an in-flight read',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const listeners={};const context={module:{exports:{}},addEventListener:(type,fn)=>listeners[type]=fn,setTimeout,clearTimeout};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../propline_private_client'),'utf8'),context);
+ const api=context.module.exports;
+ const event={provider_event_id:'fixture',home:'Home',away:'Away',commence_time:new Date(now+3600000).toISOString()};
+ const base={...event,sport:'football_nfl',bookmaker:'hardrockbet',line_type:'main',observed_at:new Date(now-1000).toISOString(),player_name:null};
+ const quotes=[{...base,market:'h2h',side:'Home',line:null,american_odds:-150},{...base,market:'h2h',side:'Away',line:null,american_odds:130}];
+ const start=api.gameSessionEpoch();
+ const client={events:async()=>[event],board:async()=>{listeners['prop-shop-auth-change']();listeners['prop-shop-auth-change']();return quotes;}};
+ const res=await api.loadGameMarket('football_nfl',{home:'Home',away:'Away',kickoff_at:event.commence_time},{client,signedIn:()=>true,clock:()=>now});
+ assert.equal(api.gameSessionEpoch(),start+2);
+ assert.equal(Object.keys(res.market).length,0);
+ assert.match(res.reason,/session ended/);
+});

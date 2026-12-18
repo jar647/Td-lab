@@ -96,7 +96,7 @@ function mount(){
   finally{password.value='';submit.disabled=false;form.removeAttribute('aria-busy');}
  });
  logout.addEventListener('click',async()=>{logout.disabled=true;try{await auth.signOut();update(true);}finally{logout.disabled=false;}});
- root.addEventListener?.('storage',e=>{if(e.storageArea===storage&&(e.key===SESSION||e.key===null))update();});
+ root.addEventListener?.('storage',e=>{if(e.storageArea===storage&&(e.key===SESSION||e.key===null))update(e.key===null||e.oldValue===null||e.newValue===null);});
  form.append(email,password,submit,logout);panel.append(form,status);document.body.prepend(panel);update();
 }
 if(typeof module==='object'&&module.exports)module.exports={createAuth};

@@ -67,6 +67,21 @@ vm.createContext(sandbox);vm.runInContext(handler,sandbox);
  assert.doesNotMatch(el('sim-results').innerHTML,/Possessions \+ player rotations|Your frozen simulations/);
  assert.equal(saves,0,'Team-score fallback must not enter the possession forecast archive');
  assert.equal(el('run-sim').disabled,false);
+ // A sign-out/sign-in during an automatic priced worker run must fail even with signedIn() true again.
+ let epoch=0;
+ el('sim-auto-odds').checked=true;
+ sandbox.window={PropShopPrivateOdds:{gameSessionEpoch:()=>epoch,loadGameMarket:async()=>({groups:['h2h'],market:{homeML:-150,awayML:130}}),gameMarketNote:()=> 'Test quote snapshot'},CookGameCaptureConfig:{signedIn:()=>true}};
+ await sandbox.runNBASimulation();assert.equal(sent.market.homeML,-150);
+ epoch+=2;
+ worker.onmessage({data:{requestId:sent.requestId,result:complete}});
+ assert.match(el('sim-results').textContent,/Private odds session ended/);
+ assert.equal(sandbox.nbaSimBusy,false);assert.equal(el('run-sim').disabled,false);
+ sandbox.AbortController=AbortController;
+ sandbox.CookGameCaptureConfig={};
+ sandbox.CookGameCapture={createClient:()=>({run:async()=>{epoch+=2;return {result:complete,model,receipt:{ticketId:'test'}};}})};
+ await sandbox.runNBASimulation();
+ assert.match(el('sim-results').textContent,/Private odds session ended/);
+ assert.equal(sandbox.nbaSimBusy,false);assert.equal(el('run-sim').disabled,false);
  console.log('NBA simulation UI: audit, optional tracking, no-odds button, load/refresh/worker failure recovery PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});
 

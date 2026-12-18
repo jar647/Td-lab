@@ -11,6 +11,9 @@
  'use strict';
  const BASE='https://sztsnosjypcokgwpquxx.supabase.co';
  const SPORTS=['basketball_nba','football_nfl'];
+ let gameAuthEpoch=0;
+ const gameSessionEpoch=()=>gameAuthEpoch;
+ root.addEventListener?.('prop-shop-auth-change',()=>{gameAuthEpoch++;});
  const LABELS={h2h:'Moneyline',spreads:'Spread',totals:'Game total',points:'Points',rebounds:'Rebounds',assists:'Assists',pra:'PTS + REB + AST',threes:'3-pointers',steals:'Steals',blocks:'Blocks',stocks:'Steals + Blocks',pass_yds:'Passing yards',rush_yds:'Rushing yards',rec_yds:'Receiving yards',receptions:'Receptions',anytime_td:'Anytime TD',first_td:'First TD'};
  const isFresh=(q,now)=>q&&Number.isFinite(Date.parse(q.observed_at))&&Date.parse(q.observed_at)<=now&&now-Date.parse(q.observed_at)<=900000&&Date.parse(q.commence_time)>now&&Number.isSafeInteger(q.american_odds)&&Math.abs(q.american_odds)>=100;
  const nameKey=v=>String(v||'').split(',').reverse().map(s=>s.trim()).join(' ').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\b(jr|sr|ii|iii|iv)\b/g,'').replace(/\s+/g,' ').trim();
@@ -86,10 +89,12 @@
  async function loadGameMarket(sport,game,{client=root.PropShopPrivateOdds?.client,signedIn=()=>root.CookGameCaptureConfig?.signedIn?.()===true,clock=Date.now,timeout=8000}={}){
   const empty=reason=>({market:{},groups:[],observedAt:null,reason});
   if(!client||!signedIn())return empty('Private odds unavailable; independent simulation only.');
+  const epoch=gameSessionEpoch();
   let timer;
   try{
    const read=async()=>{const event=matchEvent(game,await client.events(sport));if(!event)return empty('No unique matching Hard Rock event.');
-    const rows=await client.board(sport,event.provider_event_id);if(!signedIn())return empty('Private odds session ended.');
+    if(epoch!==gameSessionEpoch()||!signedIn())return empty('Private odds session ended.');
+    const rows=await client.board(sport,event.provider_event_id);if(epoch!==gameSessionEpoch()||!signedIn())return empty('Private odds session ended.');
     const result=gameMarket(event,rows,clock());return {...result,reason:result.groups.length?null:'No fresh paired main game markets.'};};
    return await Promise.race([read(),new Promise(resolve=>{timer=setTimeout(()=>resolve(empty('Private odds timed out; independent simulation only.')),timeout);})]);
   }catch(_){return empty('Private odds temporarily unavailable; independent simulation only.');}finally{clearTimeout(timer);}
@@ -233,5 +238,5 @@
   root.setInterval?.(()=>{if(!auth()?.signedIn?.()){if(eventRows.length||boardRows.length)clear();return}if(details.open){render();load()}},60000);
   root.addEventListener('pagehide',()=>client.clear());
  }
- return {createClient,matchEvent,nbaBridge,exactNBAQuote,exactNFLQuote,isFresh,gameMarket,loadGameMarket,gameMarketNote,mount};
+ return {createClient,matchEvent,nbaBridge,exactNBAQuote,exactNFLQuote,isFresh,gameMarket,loadGameMarket,gameMarketNote,gameSessionEpoch,mount};
 });
