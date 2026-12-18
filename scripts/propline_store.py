@@ -1,6 +1,8 @@
 """Scheduled, server-only odds refresh; never writes quotes to a git checkout."""
 import datetime as dt
 import collections
+import contextlib
+import uuid
 import json
 import os
 import sys
@@ -50,6 +52,30 @@ class PrivateStore:
             raise StoreUnavailable("Private store HTTP " + str(exc.code)) from None
         except (OSError, ValueError, TimeoutError):
             raise StoreUnavailable("Private store transport or response failure") from None
+
+    @contextlib.contextmanager
+    def writer_lease(self, seconds):
+        owner = str(uuid.uuid4())
+        def renew():
+            if self._request("rpc/prop_shop_claim_odds_writer",
+                             {"p_owner": owner, "p_seconds": seconds}) is not True:
+                raise StoreUnavailable("Private odds writer lease unavailable")
+        acquired = self._request("rpc/prop_shop_claim_odds_writer",
+                                 {"p_owner": owner, "p_seconds": seconds})
+        if acquired is not True:
+            if acquired is not False:
+                raise StoreUnavailable("Invalid writer lease response")
+            yield None
+            return
+        try:
+            yield renew
+        finally:
+            self._request("rpc/prop_shop_release_odds_writer", {"p_owner": owner})
+
+    def provision_vault(self, api_key):
+        if not api_key or self._request("rpc/prop_shop_provision_propline_key",
+                                        {"p_key": api_key}) is not True:
+            raise StoreUnavailable("Private credential provisioning failed")
 
     def metadata(self):
         rows = self._request("prop_shop_odds_board_manifest?select=sport,fetched_at,quota,quote_count,event_starts")
@@ -199,7 +225,15 @@ def run(store, api_key, *, clock=None, fetch=fetch_board, force=False):
 def main():
     api_key = os.environ.get("PROPLINE_API_KEY")
     store = PrivateStore(os.environ.get("SUPABASE_URL", ""), os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
-    report = run(store, api_key, force="--force" in sys.argv)
+    if "--provision-vault" in sys.argv:
+        if os.environ.get("GITHUB_REF") != "refs/heads/main":
+            raise StoreUnavailable("Credential provisioning requires trusted main workflow")
+        store.provision_vault(api_key)
+        print("PRIVATE_VAULT_PROVISIONED")
+        return
+    # The workflow has a five-minute timeout; expired leases recover safely.
+    with store.writer_lease(360) as renew:
+        report = run(store, api_key, force="--force" in sys.argv) if renew else [{"status":"writer_busy"}]
     print("PRIVATE_REFRESH_SUMMARY:", json.dumps(report, separators=(",", ":")))
     if any(r["status"] in ("unavailable", "rate_limited", "storage_unavailable") for r in report):
         sys.exit(1)
