@@ -2809,12 +2809,74 @@
       "capturedAt": "2026-12-18T05:20:23.126Z",
       "result": "pending",
       "frozen": true
+    },
+    {
+      "key": "401910134|3448|threes|under-shadow",
+      "gameId": "401910134",
+      "game": {
+        "id": "401910134",
+        "date": "2026-12-19T01:00Z",
+        "status": "STATUS_SCHEDULED",
+        "season_type": 2,
+        "home": "Miami Heat",
+        "away": "LA Clippers",
+        "players": []
+      },
+      "startsAt": "2026-12-19T01:00Z",
+      "playerId": "3448",
+      "player": "Brook Lopez",
+      "team": "LA Clippers",
+      "opponent": "Miami Heat",
+      "position": "C",
+      "market": "threes",
+      "side": "under",
+      "score": 86,
+      "line": 2.5,
+      "projection": 1.352,
+      "recordedBaseline": 1.5,
+      "simulatedFrequency": 0.848,
+      "simulatedRuns": 1000,
+      "sourceTimestamps": {
+        "games": "2026-12-18T11:14:07.769076+00:00",
+        "injuries": "2026-12-18T11:14:18.407466+00:00",
+        "rosters": "2026-12-18T11:14:09.530003+00:00"
+      },
+      "sampleDepth": 10,
+      "factors": [
+        {
+          "label": "Opponent suppression by position (shrunk and schedule-adjusted)",
+          "points": 38,
+          "max": 40
+        },
+        {
+          "label": "Supported and stable minutes",
+          "points": 25,
+          "max": 25
+        },
+        {
+          "label": "Simulated projection below recorded player baseline",
+          "points": 8,
+          "max": 20
+        },
+        {
+          "label": "Verified player and opponent samples",
+          "points": 15,
+          "max": 15
+        }
+      ],
+      "studyOnly": true,
+      "priceVerified": false,
+      "probabilityCalibrated": false,
+      "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
+      "capturedAt": "2026-12-18T11:27:13.941Z",
+      "result": "pending",
+      "frozen": true
     }
   ],
   "summary": {
-    "captured": 44,
+    "captured": 45,
     "graded": 39,
-    "pending": 2,
+    "pending": 3,
     "void": 3,
     "probabilitiesCalibrated": false,
     "betReady": false,
