@@ -1,6 +1,7 @@
 import datetime as dt
 import unittest
-from scripts.propline_store import due, delay_for, run, UTC, board_chunks, chunk_requests
+from unittest.mock import Mock
+from scripts.propline_store import due, delay_for, run, UTC, board_chunks, chunk_requests, PrivateStore, StoreUnavailable, PROJECT_URL
 from scripts.propline_provider import ProviderUnavailable
 
 NOW = dt.datetime(2026,12,17,15,tzinfo=UTC)
@@ -22,6 +23,28 @@ def board(hours, age):
             "fetched_at":(NOW-dt.timedelta(minutes=age)).isoformat(), "quota":{}}
 
 class Tests(unittest.TestCase):
+    def test_lease_releases_on_exception(self):
+        s=PrivateStore(PROJECT_URL,"fake")
+        s._request=Mock(side_effect=[True,True,True])
+        with self.assertRaisesRegex(RuntimeError,"test failure"):
+            with s.writer_lease(300) as renew:
+                renew()
+                raise RuntimeError("test failure")
+        calls=s._request.call_args_list
+        self.assertEqual(calls[0].args[1],calls[1].args[1])
+        self.assertEqual(calls[2].args[1]["p_owner"],calls[0].args[1]["p_owner"])
+        self.assertEqual(calls[2].args[0],"rpc/prop_shop_release_odds_writer")
+    def test_busy_lease_never_releases_another_worker(self):
+        s=PrivateStore(PROJECT_URL,"fake")
+        s._request=Mock(return_value=False)
+        with s.writer_lease(300) as renew:
+            self.assertIsNone(renew)
+        s._request.assert_called_once()
+    def test_vault_provisioning_requires_acknowledgement(self):
+        s=PrivateStore(PROJECT_URL,"fake")
+        s._request=Mock(return_value=False)
+        with self.assertRaises(StoreUnavailable):
+            s.provision_vault("fake-provider-key")
     def test_adaptive_polling(self):
         self.assertEqual(delay_for(board(.5,0)["event_starts"],NOW),dt.timedelta(minutes=5))
         self.assertTrue(due(board(4,9),None,NOW))
