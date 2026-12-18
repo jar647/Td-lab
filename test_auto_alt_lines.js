@@ -12,6 +12,12 @@ const role={eligible:true,roleStatus:'SUPPORTED',playerId:'p',team:'A',projected
 const candidate=(i=0)=>({key:'g|p'+i+'|points',name:'Player '+i,gameId:'g',game:{id:'g',home:'B',away:'A',date:tip,status:'STATUS_SCHEDULED'},playerId:'p'+i,team:'A',opponent:'B',market:'points',line:19.5,side:'over',score:89,eligible:true,reviewRequired:false,matchupRating:{score:89,factors:[{label:'Role',points:89,max:100}]},roleEvidence:{...role,playerId:'p'+i},inputTimes:role.inputTimes,samples,outcomeSetId:'batch',matchupGames:8,minutes:32});
 const pool=Array.from({length:7},(_,i)=>candidate(i));assert.equal(auto.shortlist(pool).length,3);assert.equal(auto.shortlist([{...candidate(),side:'under'},{...candidate(),score:74}]).length,0);assert.equal(auto.research(candidate(),now).status,'research-only');assert.equal(auto.research({...candidate(),inputTimes:{...role.inputTimes,rosters:'2026-11-01T00:00:00Z'}},now).status,'unavailable');
 const competitiveSamples=[...Array(420).fill(20),...Array(180).fill(23),...Array(400).fill(26)];
+const existingLines=auto.research(candidate(),now).lines.map(row=>row.line);
+const bookLine=[16.5,17.5,18.5,19.5].find(line=>!existingLines.includes(line));
+assert(bookLine!==undefined);
+const assessed=auto.research(candidate(),now,[bookLine,bookLine,16.2]).lines;
+assert.equal(assessed.filter(row=>row.line===bookLine).length,1,'exact book line outside the ladder is evaluated');
+assert(!assessed.some(row=>row.line===16.2),'malformed quote cannot hide the card');
 const competitive=auto.research({...candidate(),samples:competitiveSamples},now).competitive;
 assert.equal(competitive.line,22.5);assert.equal(competitive.frequency,.58);assert.equal(competitive.breakEvenAmerican,-138);
 assert.equal(auto.research(candidate(),now).competitive,null,'do not force a line outside the band');
