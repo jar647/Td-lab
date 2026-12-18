@@ -44,7 +44,11 @@ function benchmark(sport,gameId,build){
 }
 const now=Date.now(),rows=[];
 const feed=read('nba_games.json'),injuries=read('nba_injuries.json'),rosters=read('nba_rosters.json'),gameContext=read('nba_game_context.json',true);
-for(const g of feed.games.filter(g=>g.status==='STATUS_SCHEDULED'&&Date.parse(g.date)>now).slice(0,2)){
+// Capacity diagnostics must keep the production freshness gate intact. Select
+// games with an eligible injury snapshot rather than stale imminent tipoffs.
+const injuryTime=Date.parse(injuries.generated_at);
+const nbaEligible=feed.games.filter(g=>g.status==='STATUS_SCHEDULED'&&Date.parse(g.date)>now&&(Date.parse(g.date)-now>90*60000||Number.isFinite(injuryTime)&&injuryTime<=now&&now-injuryTime<=15*60000));
+for(const g of nbaEligible.slice(0,2)){
  try{rows.push(benchmark('NBA',String(g.id),()=>engine.nbaGame(g,feed,{injuries,rosters,gameContext,now,allowScoreFallback:true,integrateStrength:true})));}catch(e){rows.push({sport:'NBA',gameId:String(g.id),error:e.message});}
 }
 const slate=read('game_picks.json'),history=read('game_picks_backtest.json'),lineup=read('nfl_score_model_audit.json',true);

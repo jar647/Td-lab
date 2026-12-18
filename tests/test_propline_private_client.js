@@ -89,3 +89,69 @@ test('NFL Rams LA alias cannot match the Chargers',()=>{
  assert.equal(matchEvent({home:'LAC',away:'DAL',kickoff_at},[ram,charger]),charger);
  assert.equal(matchEvent({home:'LA',away:'DAL',kickoff_at},[charger]),null);
 });
+
+test('game markets require exact fresh opposing main quotes, with home spread sign',()=>{
+ const {gameMarket}=require('../propline_private_client');
+ const event={provider_event_id:'fixture',home:'Home',away:'Away',commence_time:new Date(now+3600000).toISOString()};
+ const base={...event,sport:'football_nfl',bookmaker:'hardrockbet',line_type:'main',observed_at:new Date(now-1000).toISOString(),player_name:null};
+ const mk=(market,side,line,american_odds=-110)=>({...base,market,side,line,american_odds});
+ const rows=[mk('h2h','Home',null,-150),mk('h2h','Away',null,130),mk('spreads','Home',-3.5),mk('spreads','Away',3.5),mk('totals','Over',47.5),mk('totals','Under',47.5)];
+ assert.deepEqual(gameMarket(event,rows,now).market,{homeML:-150,awayML:130,homeSpread:-3.5,homeATS:-110,awayATS:-110,total:47.5,over:-110,under:-110});
+ const bad=rows.map(x=>x.market==='totals'?{...x,observed_at:new Date(now-900001).toISOString()}:x);
+ assert.deepEqual(gameMarket(event,bad,now).groups,['h2h','spreads']);
+ assert.deepEqual(gameMarket(event,[...rows,mk('spreads','Home',-4.5)],now).groups,['h2h','totals']);
+ assert.deepEqual(gameMarket(event,[...rows,{...mk('spreads','Home',-4.5),line_type:'alternate'}],now).groups,['h2h','spreads','totals']);
+ assert.deepEqual(gameMarket(event,rows.map(x=>({...x,provider_event_id:'wrong'})),now).market,{});
+ assert.deepEqual(gameMarket(event,rows.map(x=>x.side==='Away'&&x.market==='spreads'?{...x,line:-3.5}:x),now).groups,['h2h','totals']);
+ assert.deepEqual(gameMarket(event,rows,now+3600000).market,{});
+});
+test('automatic game odds skip signed-out, ambiguous and failing boards',async()=>{
+ const {loadGameMarket}=require('../propline_private_client');
+ const event={provider_event_id:'fixture',home:'Home',away:'Away',commence_time:new Date(now+3600000).toISOString()};
+ let reads=0;const client={events:async()=>{reads++;return [event]},board:async()=>{throw Error('offline')}};
+ const fixture={home:'Home',away:'Away',date:event.commence_time};
+ assert.deepEqual((await loadGameMarket('basketball_nba',fixture,{client,signedIn:()=>false,clock:()=>now})).market,{});
+ assert.equal(reads,0);
+ assert.deepEqual((await loadGameMarket('basketball_nba',fixture,{client,signedIn:()=>true,clock:()=>now})).market,{});
+ assert.equal(reads,1);
+ assert.deepEqual((await loadGameMarket('basketball_nba',fixture,{client:{...client,events:async()=>[event,{...event,provider_event_id:'other'}]},signedIn:()=>true,clock:()=>now})).market,{});
+});
+
+test('automatic quote snapshot preserves the independent 100,000-draw forecast',async()=>{
+ const {loadGameMarket}=require('../propline_private_client');
+ const engine=require('../game_odds_engine');
+ const event={provider_event_id:'fixture',home:'Home',away:'Away',commence_time:new Date(now+3600000).toISOString()};
+ const base={...event,sport:'football_nfl',bookmaker:'hardrockbet',line_type:'main',observed_at:new Date(now-1000).toISOString(),player_name:null};
+ const rows=[['h2h','Home',null,-150],['h2h','Away',null,130],['spreads','Home',-3.5,-110],['spreads','Away',3.5,-110],['totals','Over',47.5,-105],['totals','Under',47.5,-115]].map(([market,side,line,american_odds])=>({...base,market,side,line,american_odds}));
+ const fixture={home:'Home',away:'Away',kickoff_at:event.commence_time};
+ const client={events:async()=>[event],board:async()=>rows};
+ const snap=await loadGameMarket('football_nfl',fixture,{client,signedIn:()=>true,clock:()=>now});
+ assert.deepEqual(snap.groups,['h2h','spreads','totals']);
+ for(const sport of ['NFL','NBA']){
+  const game={sport,home:'Home',away:'Away',projectedHome:25,projectedAway:22,residuals:Array.from({length:100},(_,i)=>({homeError:i%9-4,awayError:i%11-5})),sample:{homeGames:8,awayGames:8,residualGames:100}};
+  const a=engine.simulate(game,{},100000,77),b=engine.simulate(game,snap.market,100000,77);
+  assert.deepEqual(a.simulated,b.simulated);
+  assert.deepEqual(a.scoreBins,b.scoreBins);
+  assert.equal(b.markets.length,6);
+  assert.ok(b.markets.every(m=>Number.isFinite(m.ev)&&!m.signal.includes('VERIFIED PLAY')));
+ }
+ let signed=true;
+ const ended=await loadGameMarket('football_nfl',fixture,{client:{...client,board:async()=>{signed=false;return rows;}},signedIn:()=>signed,clock:()=>now});
+ assert.deepEqual(ended.market,{});
+});
+
+test('game-market snapshots are invalidated by sign-out and sign-in during an in-flight read',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const listeners={};const context={module:{exports:{}},addEventListener:(type,fn)=>listeners[type]=fn,setTimeout,clearTimeout};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../propline_private_client'),'utf8'),context);
+ const api=context.module.exports;
+ const event={provider_event_id:'fixture',home:'Home',away:'Away',commence_time:new Date(now+3600000).toISOString()};
+ const base={...event,sport:'football_nfl',bookmaker:'hardrockbet',line_type:'main',observed_at:new Date(now-1000).toISOString(),player_name:null};
+ const quotes=[{...base,market:'h2h',side:'Home',line:null,american_odds:-150},{...base,market:'h2h',side:'Away',line:null,american_odds:130}];
+ const start=api.gameSessionEpoch();
+ const client={events:async()=>[event],board:async()=>{listeners['prop-shop-auth-change']();listeners['prop-shop-auth-change']();return quotes;}};
+ const res=await api.loadGameMarket('football_nfl',{home:'Home',away:'Away',kickoff_at:event.commence_time},{client,signedIn:()=>true,clock:()=>now});
+ assert.equal(api.gameSessionEpoch(),start+2);
+ assert.equal(Object.keys(res.market).length,0);
+ assert.match(res.reason,/session ended/);
+});

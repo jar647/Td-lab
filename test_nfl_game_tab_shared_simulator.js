@@ -11,7 +11,7 @@ const end=html.indexOf(listener,start)+listener.length;
 assert(start>=0&&end>start,'shared NFL game tab simulator missing');
 assert(html.includes('./nfl_matchup_scenario.js?')&&html.includes('./game_odds_engine.js?'));
 class Element{
- constructor(){this.children=[];this.textContent='';this.disabled=false;}
+ constructor(){this.children=[];this.textContent='';this.disabled=false;this.dataset={};}
  appendChild(x){this.children.push(x);}
  append(...xs){this.children.push(...xs);}
  replaceChildren(){this.children=[];this.textContent='';}
@@ -28,10 +28,10 @@ class WorkerMock{
  postMessage(data){workerCalls++;assert.equal(data.count,100000);this.self.onmessage({data});}
  terminate(){terminated++;}
 }
-const harness=new Function('document','card','game','spread','total','homeML','awayML','CookGameOdds','fetch','Worker','setTimeout','clearTimeout','let margin=null,projectedTotal=null; const projected=document.createElement("div"),ml=document.createElement("p"); function update(){};\n'+html.slice(start,end)+'\nreturn {run,simResults,projected,ml,getForecast:()=>({margin,projectedTotal})};');
-function makeHarness(activeFeed=feed){
- const fetchMock=async path=>({ok:path!=='./data/nfl_score_model_audit.json',json:async()=>path.endsWith('game_picks.json')?activeFeed:history});
- return harness({createElement:()=>new Element()},new Element(),game,field('-3.5'),field('44.5'),field('-150'),field('+130'),api,fetchMock,WorkerMock,()=>1,()=>{});
+const harness=new Function('document','card','game','spread','total','homeML','awayML','autoOdds','oddsSource','homeATS','awayATS','over','under','window','CookGameOdds','fetch','Worker','setTimeout','clearTimeout','let margin=null,projectedTotal=null; const projected=document.createElement("div"),ml=document.createElement("p"); function update(){};\n'+html.slice(start,end)+'\nreturn {run,simResults,projected,ml,getForecast:()=>({margin,projectedTotal})};');
+function makeHarness(activeFeed=feed,automatic=false,snapshot=null,session={epoch:0,changeDuringRun:false}){
+ const fetchMock=async path=>{if(session.changeDuringRun)session.epoch++;return ({ok:path!=='./data/nfl_score_model_audit.json',json:async()=>path.endsWith('game_picks.json')?activeFeed:history});};
+ return harness({createElement:()=>new Element()},new Element(),game,field('-3.5'),field('44.5'),field('-150'),field('+130'),{checked:automatic},new Element(),field(''),field(''),field(''),field(''),{PropShopPrivateOdds:{gameSessionEpoch:()=>session.epoch,loadGameMarket:async()=>snapshot,gameMarketNote:()=> 'test quote snapshot'},CookGameCaptureConfig:{signedIn:()=>true}},api,fetchMock,WorkerMock,()=>1,()=>{});
 }
 (async()=>{
  const h=makeHarness();await h.run.click();
@@ -52,6 +52,22 @@ function makeHarness(activeFeed=feed){
  const repriced=api.simulate(model,{homeSpread:7.5,total:55.5,homeML:'+200'},100000,6472026);
  assert.deepEqual(repriced.simulated,lastResult.simulated);
  assert.deepEqual(repriced.scoreBins,lastResult.scoreBins);
+ const snapshot={groups:['h2h','spreads','totals'],market:{homeSpread:-4.5,total:45.5,homeML:-160,awayML:140,homeATS:-105,awayATS:-115,over:-110,under:-110}};
+ const auto=makeHarness(feed,true,snapshot);await auto.run.click();
+ assert.equal(lastResult.market.homeSpread,-4.5);assert.equal(lastResult.market.total,45.5);
+ assert.equal(lastResult.markets.find(m=>m.key==='homeATS').price,-105);
+ assert.deepEqual(lastResult.simulated,repriced.simulated);
+ const absent=makeHarness(feed,true,{groups:[],market:{}});await absent.run.click();
+ assert.equal(lastResult.market.homeSpread,null);assert.equal(lastResult.market.total,null);
+ assert.equal(lastResult.markets.length,2);
+ const switched=makeHarness(feed,true,snapshot,{epoch:0,changeDuringRun:true});await switched.run.click();
+ assert.match(switched.simResults.textContent,/Private odds session ended/);
+ assert.equal(switched.getForecast().margin,null);
+ assert.equal(switched.run.disabled,false);
+ const secureSession={epoch:0};
+ globalThis.CookGameCaptureConfig={};globalThis.CookGameCapture={createClient:()=>({run:async()=>{secureSession.epoch+=2;return {result:lastResult,model:{date:game.kickoff_at},receipt:{ticketId:'test'}};}})};
+ try{const secure=makeHarness(feed,true,snapshot,secureSession);await secure.run.click();assert.match(secure.simResults.textContent,/Private odds session ended/);assert.equal(secure.run.disabled,false);}
+ finally{delete globalThis.CookGameCaptureConfig;delete globalThis.CookGameCapture;}
  const stale=makeHarness({...feed,generated_at:new Date(Date.now()-48*3600000).toISOString()});await stale.run.click();
  assert.match(stale.simResults.textContent,/Simulation unavailable: Fresh pregame NFL inputs/);
  assert.equal(stale.run.disabled,false);
