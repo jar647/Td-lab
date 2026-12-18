@@ -22,9 +22,9 @@ async function boundedJSON(response) {
   for(const part of parts){all.set(part,offset);offset+=part.length;}
   return JSON.parse(new TextDecoder().decode(all));
 }
-async function record(sport,status,delay) {
+async function record(sport,status,delay,backup=false) {
   const now=Date.now();
-  await db("prop_shop_odds_refresh_state?on_conflict=sport",{sport,attempted_at:iso(now),next_due_at:iso(now+delay),status},true);
+  await db((backup?"prop_shop_odds_backup_state":"prop_shop_odds_refresh_state")+"?on_conflict=sport",{sport,attempted_at:iso(now),next_due_at:iso(now+delay),status},true);
 }
 async function pull(sport,key) {
   const query=new URLSearchParams({bookmakers:"hardrock",markets:[...GAME,...Object.keys(MARKETS[sport])].join(","),max_age:"900"});
@@ -48,19 +48,19 @@ Deno.serve(async req=>{
     owner=crypto.randomUUID();
     const claimed=await db("rpc/prop_shop_claim_odds_writer",{p_owner:owner,p_seconds:300});
     if(claimed!==true){owner=null;return json({status:"writer_busy"});}
-    const [boards,states]=await Promise.all([db("prop_shop_odds_board_manifest?select=sport,fetched_at,quota,event_starts"),db("prop_shop_odds_refresh_state?select=sport,next_due_at,status")]);
-    if(!Array.isArray(boards)||!Array.isArray(states))throw Error("metadata_unavailable");
+    const [boards,states,backups]=await Promise.all([db("prop_shop_odds_board_manifest?select=sport,fetched_at,quota,event_starts"),db("prop_shop_odds_refresh_state?select=sport,next_due_at,status"),db("prop_shop_odds_backup_state?select=sport,next_due_at,status")]);
+    if(!Array.isArray(boards)||!Array.isArray(states)||!Array.isArray(backups))throw Error("metadata_unavailable");
     const now=Date.now();
     if(states.some(s=>s.status==="rate_limited"&&(stamp(s.next_due_at)??0)>now))return json({status:"provider_cooldown"});
     const newest=[...boards].sort((a,b)=>(stamp(b.fetched_at)??0)-(stamp(a.fetched_at)??0))[0];
     const quota=newest?.quota||{};
     if(reserve(quota,now))return json({status:"reserve"});
     const board=s=>boards.find(b=>b.sport===s), state=s=>states.find(b=>b.sport===s);
-    const sport=Object.keys(MARKETS).filter(s=>backupDue(board(s),state(s),now)).sort((a,b)=>(stamp(board(a)?.fetched_at)??0)-(stamp(board(b)?.fetched_at)??0))[0];
+    const sport=Object.keys(MARKETS).filter(s=>backupDue(board(s),state(s),now)&&backupDue(board(s),backups.find(b=>b.sport===s),now)).sort((a,b)=>(stamp(board(a)?.fetched_at)??0)-(stamp(board(b)?.fetched_at)??0))[0];
     if(!sport)return json({status:"not_due"});
     let batch;
     try {batch=await pull(sport,key);}
-    catch(e){const limited=e.message==="rate_limited";await record(sport,limited?"rate_limited":"unavailable",limited?3600000:1800000);return json({sport,status:limited?"rate_limited":"unavailable"},503);}
+    catch(e){const limited=e.message==="rate_limited";await record(sport,limited?"rate_limited":"unavailable",limited?3600000:1800000,!limited);return json({sport,status:limited?"rate_limited":"unavailable"},503);}
     // Renew immediately before staging; never switch the manifest before every chunk is present.
     if(await db("rpc/prop_shop_claim_odds_writer",{p_owner:owner,p_seconds:300})!==true)throw Error("lease_lost");
     try {
@@ -74,8 +74,9 @@ Deno.serve(async req=>{
       const count=await db("rpc/prop_shop_finalize_board",{p_sport:sport,p_fetched_at:batch.fetched,p_quota:batch.quota,p_expected_chunks:staged.length,p_expected_quotes:batch.rows.length,p_event_starts:starts});
       if(count!==batch.rows.length)throw Error("storage_unavailable");
       await record(sport,"ok",300000);
+      await record(sport,"ok",300000,true);
       return json({sport,status:"ok",quotes:count});
-    } catch {await record(sport,"storage_unavailable",1800000);return json({sport,status:"storage_unavailable"},503);}
+    } catch {await record(sport,"storage_unavailable",1800000,true);return json({sport,status:"storage_unavailable"},503);}
   } catch {return json({status:"worker_unavailable"},503);}
   finally {if(owner) await db("rpc/prop_shop_release_odds_writer",{p_owner:owner}).catch(()=>{});}
 });
