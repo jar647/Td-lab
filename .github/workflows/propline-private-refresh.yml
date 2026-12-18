@@ -33,6 +33,13 @@ jobs:
           ref: ${{ github.event_name == 'workflow_run' && 'main' || github.ref }}
       - name: Provider and refresh regressions
         run: python3 -m unittest -v tests.test_propline_provider tests.test_propline_store
+      - name: Provision private scheduler credential
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: python3 -m scripts.propline_store --provision-vault
       - name: Refresh private boards (never publish raw prices to GitHub)
         env:
           PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
