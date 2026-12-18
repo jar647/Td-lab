@@ -1,4 +1,4 @@
-import {MARKETS,GAME,normalize,stamp,iso,reserve,backupDue,chunks,groups} from "./core.mjs";
+import {MARKETS,GAME,normalize,stamp,iso,reserve,backupDue,chunks,groups,streamEvents} from "./core.mjs";
 const URL_BASE="https://sztsnosjypcokgwpquxx.supabase.co";
 const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
@@ -10,18 +10,6 @@ async function db(path,data,upsert=false,timeout=12000) {
   if(!res.ok) {await res.body?.cancel();throw Error("storage_unavailable");}
   const t=await res.text();return t?JSON.parse(t):null;
 }
-async function boundedJSON(response) {
-  const reader=response.body.getReader();const parts=[];let total=0;
-  try {
-    for (;;) {const {value,done}=await reader.read();if(done)break;total+=value.length;
-      if(total>35000000) throw Error("unavailable");
-      parts.push(value);
-    }
-  } finally {await reader.cancel().catch(()=>{});}
-  const all=new Uint8Array(total);let offset=0;
-  for(const part of parts){all.set(part,offset);offset+=part.length;}
-  return JSON.parse(new TextDecoder().decode(all));
-}
 async function record(sport,status,delay,backup=false) {
   const now=Date.now();
   await db((backup?"prop_shop_odds_backup_state":"prop_shop_odds_refresh_state")+"?on_conflict=sport",{sport,attempted_at:iso(now),next_due_at:iso(now+delay),status},true);
@@ -32,8 +20,16 @@ async function pull(sport,key) {
   if(!res.ok){await res.body?.cancel();throw Error(res.status===429?"rate_limited":"unavailable");}
   const quota={};
   for(const name of ["limit","used","remaining","reset"]){const value=res.headers.get("X-Daily-"+name);if(value&&/^\d+$/.test(value))quota[name]=Number(value);}
-  const data=await boundedJSON(res), now=Date.now();
-  const rows=normalize(sport,data,now);
+  let rows=[];const ids=new Set();
+  await streamEvents(res,event=>{
+    const id=String(event.id||"");
+    // Duplicate event payloads are ambiguous. Preserve the last-good manifest.
+    if(id&&ids.has(id))throw Error("duplicate_event");
+    if(id)ids.add(id);
+    for(const row of normalize(sport,[event],Date.now()))rows.push(row);
+  });
+  const now=Date.now();
+  rows=rows.filter(row=>stamp(row.commence_time)>now&&now-stamp(row.observed_at)<=900000);
   if(!rows.length)throw Error("unavailable");
   return {fetched:iso(now),quota,rows};
 }
