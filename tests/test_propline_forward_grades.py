@@ -2,11 +2,58 @@ import unittest
 import datetime as dt
 from tests.test_propline_forward_entries import eligible,event,quote,BOARD,NOW,START
 from scripts.propline_forward_entries import make_entry
-from scripts.propline_forward_grades import grade_entry,report
+from scripts.propline_forward_grades import grade_entry,report,price_clv,clv_summary,collect_clv
 END=START+dt.timedelta(hours=3)
 def fixture(grade="won"):
     return {**event(),"grades":[{"market":"player_reception_yds","player":"Player One Jr","side":"Over","line":49.5,"line_type":"alternate","grade":grade,"resolved_at":END.isoformat()}]}
+def closing(**kwargs):
+    return {"market":"player_reception_yds","player":"Player One Jr","side":"Over","line":49.5,"line_type":"alternate",
+            "price":-135,"closing_at":(START-dt.timedelta(minutes=10)).isoformat(),
+            "closing_last_seen_at":(START-dt.timedelta(minutes=2)).isoformat(),"is_stale":False,**kwargs}
 class GradeTests(unittest.TestCase):
+    def test_same_contract_clv_is_positive_for_better_entry(self):
+        e=make_entry(eligible(),event(),[quote()],BOARD,NOW)[0]
+        pair,reason=price_clv(e,event(closing=[closing()]))
+        self.assertEqual(reason,"paired")
+        self.assertAlmostEqual(pair["implied_delta"],135/235-115/215)
+        self.assertAlmostEqual(pair["decimal_clv"],(1+100/115)/(1+100/135)-1)
+        summary=report([e],[],{e["entry_key"]:pair})["groups"][0]["closing_line_value"]
+        self.assertEqual(summary["matched_baseline"]["beat_close"],1)
+        self.assertEqual(summary["positive_raw_estimated_ev"]["paired"],1)
+    def test_different_contract_stale_poststart_and_ambiguous_close_excluded(self):
+        e=make_entry(eligible(),event(),[quote()],BOARD,NOW)[0]
+        for bad in (closing(line=50.5),closing(side="Under"),closing(line_type="main"),closing(is_stale=True),
+                    closing(closing_last_seen_at=(START+dt.timedelta(minutes=1)).isoformat()),
+                    closing(closing_at=(NOW-dt.timedelta(minutes=9)).isoformat(),closing_last_seen_at=(NOW-dt.timedelta(minutes=5)).isoformat()),
+                    closing(closing_at=(START-dt.timedelta(minutes=50)).isoformat(),closing_last_seen_at=(START-dt.timedelta(minutes=40)).isoformat())):
+            self.assertIsNone(price_clv(e,event(closing=[bad]))[0])
+        self.assertEqual(price_clv(e,event(closing=[closing(),closing(price=-120)]))[1],"ambiguous_closing_price")
+        self.assertIsNone(price_clv(e,event(provider_event_id="wrong",closing=[closing()]))[0])
+    def test_equal_negative_and_game_weighted_clv(self):
+        e=make_entry(eligible(),event(),[quote()],BOARD,NOW)[0]
+        a=price_clv(e,event(closing=[closing(price=-115)]))[0]
+        b=price_clv(e,event(closing=[closing(price=100)]))[0]
+        c=price_clv(e,event(closing=[closing(price=-135)]))[0]
+        summary=clv_summary([a,b,{**c,"game":"other"}])
+        self.assertEqual((summary["beat_close"],summary["equal_close"],summary["worse_close"]),(1,1,1))
+        self.assertEqual(summary["games"],2)
+        self.assertAlmostEqual(summary["game_weighted_implied_delta_pp"],100*(b["implied_delta"]/2+c["implied_delta"])/2,places=4)
+    def test_closing_read_uses_existing_history_only_and_no_future_entries(self):
+        e=make_entry(eligible(),event(),[quote()],BOARD,NOW)[0]
+        class Store:
+            calls=0
+            def _request(self,path):
+                self.calls+=1
+                self.assert_history(path)
+                return [event(closing=[closing()])]
+            def assert_history(self,path):
+                assert path.startswith("prop_shop_odds_history_events?")
+        s=Store()
+        self.assertEqual(collect_clv(s,[e],NOW),({},{}))
+        pairs,counts=collect_clv(s,[e],END)
+        self.assertEqual(s.calls,1)
+        self.assertEqual(counts,{"paired":1})
+        self.assertEqual(set(pairs),{e["entry_key"]})
     def test_first_quote_grade_and_real_entry_price_metrics(self):
         row=eligible();row["outcome"]={"status":"win"}
         entry=make_entry(row,event(),[quote()],BOARD,NOW)[0]

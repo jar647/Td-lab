@@ -6,7 +6,7 @@ import os
 import urllib.parse
 from scripts.propline_forward_entries import TABLE,entry_key,load_forecasts,read_pages
 from scripts.propline_price_benchmark import SPORT,first_forecasts,market_identity,player_name,summarize,calibration_holdout
-from scripts.propline_provider import stamp
+from scripts.propline_provider import stamp,valid_price
 from scripts.propline_store import PrivateStore,StoreUnavailable,UTC
 
 GRADES="prop_shop_odds_forward_grades"
@@ -46,11 +46,75 @@ def entry_summary(rows):
     return result
 
 
-def report(entries,receipts):
+def price_clv(entry,event):
+    """Same provider event, player, market, side, threshold and line type.
+    Positive implied-probability movement means the entry price beat the close.
+    This is a quoted-price diagnostic, not a no-vig edge or executed wager.
+    """
+    if not event or str(event.get("provider_event_id"))!=str(entry["provider_event_id"]) or event.get("sport")!=SPORT[entry["sport"]]:
+        return None,"missing_close_history"
+    start,tip,observed=map(stamp,(event.get("commence_time"),entry.get("tipoff"),entry.get("observed_at")))
+    if not all((start,tip,observed)) or abs((start-tip).total_seconds())>1800 or observed>=min(start,tip) or not valid_price(entry.get("american_odds")):
+        return None,"invalid_close_time_or_price"
+    cutoff=min(start,tip)
+    identity=(entry["market"],player_name(entry["player_name"]),entry["side"],entry["line"])
+    matches=[]
+    for q in event.get("closing") or []:
+        if (q.get("market")!=entry["provider_market"] or q.get("line_type")!=entry["quote_line_type"]
+            or market_identity(q,event["sport"])!=identity or q.get("is_stale") is True or not valid_price(q.get("price"))):
+            continue
+        close=stamp(q.get("closing_at"));seen=stamp(q.get("closing_last_seen_at")) or close
+        if close and seen and close<=seen<=cutoff and observed<seen and cutoff-seen<=dt.timedelta(minutes=30):
+            matches.append((seen,q["price"]))
+    if not matches:return None,"no_fresh_same_contract_close"
+    latest=max(seen for seen,_ in matches)
+    prices={price for seen,price in matches if seen==latest}
+    if len(prices)!=1:return None,"ambiguous_closing_price"
+    closing=next(iter(prices));entry_price=entry["american_odds"]
+    decimal=lambda price:1+(price/100 if price>0 else 100/-price)
+    initial,final=decimal(entry_price),decimal(closing)
+    return {"game":entry["game_id"],"implied_delta":1/final-1/initial,"decimal_clv":initial/final-1,
+            "raw_ev":entry["win_probability"]*(initial-1)-(1-entry["win_probability"]-entry["push_probability"])},"paired"
+
+
+def clv_summary(rows):
+    n=len(rows);games=collections.defaultdict(list)
+    for row in rows:games[row["game"]].append(row["implied_delta"])
+    return {"paired":n,"games":len(games),"beat_close":sum(r["implied_delta"]>1e-12 for r in rows),
+            "equal_close":sum(abs(r["implied_delta"])<=1e-12 for r in rows),
+            "worse_close":sum(r["implied_delta"]< -1e-12 for r in rows),
+            "mean_implied_delta_pp":round(100*sum(r["implied_delta"] for r in rows)/n,4) if n else None,
+            "game_weighted_implied_delta_pp":round(100*sum(sum(v)/len(v) for v in games.values())/len(games),4) if games else None,
+            "mean_decimal_clv":round(sum(r["decimal_clv"] for r in rows)/n,5) if n else None}
+
+
+def collect_clv(store,entries,now):
+    groups=collections.defaultdict(list);pairs={};counts=collections.Counter()
+    for e in entries:
+        if stamp(e["tipoff"]) and stamp(e["tipoff"])<now:
+            groups[SPORT[e["sport"]],e["provider_event_id"]].append(e)
+    for (sport,event_id),group in groups.items():
+        query=urllib.parse.urlencode({"select":"sport,provider_event_id,commence_time,closing","sport":"eq."+sport,"provider_event_id":"eq."+event_id})
+        try:
+            rows=store._request("prop_shop_odds_history_events?"+query)
+            if not isinstance(rows,list) or len(rows)>1:raise StoreUnavailable("Invalid closing history response")
+        except StoreUnavailable:
+            counts["closing_history_unavailable"]+=len(group)
+            continue
+        event=rows[0] if rows else None
+        for entry in group:
+            pair,reason=price_clv(entry,event);counts[reason]+=1
+            if pair:pairs[entry["entry_key"]]=pair
+    return pairs,dict(counts)
+
+
+def report(entries,receipts,clv_pairs=None):
+    clv_pairs=clv_pairs or {};price_groups=collections.defaultdict(list);
     grades={g["entry_key"]:g for g in receipts};groups=collections.defaultdict(list)
     totals=collections.Counter()
     for entry in entries:
         k=entry["sport"],entry["model_version"];totals[k]+=1
+        if entry["entry_key"] in clv_pairs:price_groups[k].append(clv_pairs[entry["entry_key"]])
         grade=grades.get(entry["entry_key"])
         if grade:groups[k].append(metric_row(entry,grade))
     out=[]
@@ -60,10 +124,14 @@ def report(entries,receipts):
         for key in ("raw_screen","calibrated_screen"):
             if key in holdout:holdout[key]["entry_price_roi"]=holdout[key].pop("closing_price_roi")
         out.append({"sport":sport,"model":version,"captured":n,"graded":len(rows),"matched_baseline":entry_summary(rows),
-                    "positive_raw_estimated_ev":entry_summary([r for r in rows if r["ev"]>0]),"calibration_holdout":holdout})
+                    "positive_raw_estimated_ev":entry_summary([r for r in rows if r["ev"]>0]),"calibration_holdout":holdout,
+                    "closing_line_value":{"matched_baseline":clv_summary(price_groups[sport,version]),
+                    "positive_raw_estimated_ev":clv_summary([r for r in price_groups[sport,version] if r["raw_ev"]>0])}})
     return {"status":"PROSPECTIVE_RESEARCH_ONLY_NO_PROMOTION","groups":out,
             "limits":["First actual observed matched quote, not a placed bet or guaranteed executable price.",
                       "Provider grade must agree with frozen app result; unresolved and void rows remain excluded.",
+                      "Closing comparison requires the same offered contract and a later fresh closing quote; unmatched lines are excluded.",
+                      "Quoted-price CLV retains bookmaker margin and is not an executed bet or profit estimate.",
                       "Multiple selections per game are dependent. No automatic ranking change."]}
 
 
@@ -90,7 +158,8 @@ def grade(store,rows,now=None):
         if not isinstance(result,list) or not {r.get("entry_key") for r in result}<={r["entry_key"] for r in batch}:
             raise StoreUnavailable("Invalid forward settlement receipt")
         counts["new_grades"]+=len(result);receipts.extend(result)
-    return {"counts":dict(counts),**report(entries,receipts)}
+    pairs,clv_counts=collect_clv(store,entries,now)
+    return {"counts":dict(counts),"closing_match_counts":clv_counts,**report(entries,receipts,pairs)}
 
 
 def main():
