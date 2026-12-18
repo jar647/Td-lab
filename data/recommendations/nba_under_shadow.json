@@ -2685,12 +2685,136 @@
       "frozen": true,
       "actual": 4,
       "gradedAt": "2026-12-17T09:52:12.020Z"
+    },
+    {
+      "key": "401910140|3202|threes|under-shadow",
+      "gameId": "401910140",
+      "game": {
+        "id": "401910140",
+        "date": "2026-12-19T01:00Z",
+        "status": "STATUS_SCHEDULED",
+        "season_type": 2,
+        "home": "Memphis Grizzlies",
+        "away": "Houston Rockets",
+        "players": []
+      },
+      "startsAt": "2026-12-19T01:00Z",
+      "playerId": "3202",
+      "player": "Kevin Durant",
+      "team": "Houston Rockets",
+      "opponent": "Memphis Grizzlies",
+      "position": "PF",
+      "market": "threes",
+      "side": "under",
+      "score": 80,
+      "line": 3.5,
+      "projection": 1.613,
+      "recordedBaseline": 1.9166666666666667,
+      "simulatedFrequency": 0.921,
+      "simulatedRuns": 1000,
+      "sourceTimestamps": {
+        "games": "2026-12-18T05:08:42.746823+00:00",
+        "injuries": "2026-12-18T05:09:05.054080+00:00",
+        "rosters": "2026-12-18T05:08:44.918368+00:00"
+      },
+      "sampleDepth": 10,
+      "factors": [
+        {
+          "label": "Opponent suppression by position (shrunk and schedule-adjusted)",
+          "points": 27,
+          "max": 40
+        },
+        {
+          "label": "Supported and stable minutes",
+          "points": 25,
+          "max": 25
+        },
+        {
+          "label": "Simulated projection below recorded player baseline",
+          "points": 13,
+          "max": 20
+        },
+        {
+          "label": "Verified player and opponent samples",
+          "points": 15,
+          "max": 15
+        }
+      ],
+      "studyOnly": true,
+      "priceVerified": false,
+      "probabilityCalibrated": false,
+      "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
+      "capturedAt": "2026-12-18T05:20:23.126Z",
+      "result": "pending",
+      "frozen": true
+    },
+    {
+      "key": "401910140|4594326|threes|under-shadow",
+      "gameId": "401910140",
+      "game": {
+        "id": "401910140",
+        "date": "2026-12-19T01:00Z",
+        "status": "STATUS_SCHEDULED",
+        "season_type": 2,
+        "home": "Memphis Grizzlies",
+        "away": "Houston Rockets",
+        "players": []
+      },
+      "startsAt": "2026-12-19T01:00Z",
+      "playerId": "4594326",
+      "player": "Kris Murray",
+      "team": "Memphis Grizzlies",
+      "opponent": "Houston Rockets",
+      "position": "PF",
+      "market": "threes",
+      "side": "under",
+      "score": 80,
+      "line": 1.5,
+      "projection": 0.849,
+      "recordedBaseline": 0.6666666666666666,
+      "simulatedFrequency": 0.791,
+      "simulatedRuns": 1000,
+      "sourceTimestamps": {
+        "games": "2026-12-18T05:08:42.746823+00:00",
+        "injuries": "2026-12-18T05:09:05.054080+00:00",
+        "rosters": "2026-12-18T05:08:44.918368+00:00"
+      },
+      "sampleDepth": 10,
+      "factors": [
+        {
+          "label": "Opponent suppression by position (shrunk and schedule-adjusted)",
+          "points": 40,
+          "max": 40
+        },
+        {
+          "label": "Supported and stable minutes",
+          "points": 25,
+          "max": 25
+        },
+        {
+          "label": "Simulated projection below recorded player baseline",
+          "points": 0,
+          "max": 20
+        },
+        {
+          "label": "Verified player and opponent samples",
+          "points": 15,
+          "max": 15
+        }
+      ],
+      "studyOnly": true,
+      "priceVerified": false,
+      "probabilityCalibrated": false,
+      "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
+      "capturedAt": "2026-12-18T05:20:23.126Z",
+      "result": "pending",
+      "frozen": true
     }
   ],
   "summary": {
-    "captured": 42,
+    "captured": 44,
     "graded": 39,
-    "pending": 0,
+    "pending": 2,
     "void": 3,
     "probabilitiesCalibrated": false,
     "betReady": false,
