@@ -66,6 +66,39 @@
   const matches=events.filter(e=>teamKey(e.home)===teamKey(game.home)&&teamKey(e.away)===teamKey(game.away)&&Math.abs(Date.parse(e.commence_time)-starts)<=7200000);
   return matches.length===1?matches[0]:null;
  }
+
+ // Full-game, main-line quotes only. Pair opposing sides on exactly the
+ // same event and line; never infer a price or choose among ambiguous mains.
+ function gameMarket(event,rows,now=Date.now()){
+  const market={},used=[];
+  if(!event?.provider_event_id||!event.home||!event.away||Date.parse(event.commence_time)<=now)return {market,groups:[],observedAt:null};
+  const valid=(rows||[]).filter(q=>q.provider_event_id===event.provider_event_id&&q.home===event.home&&q.away===event.away&&Date.parse(q.commence_time)===Date.parse(event.commence_time)&&q.bookmaker==='hardrockbet'&&q.line_type==='main'&&!q.player_name&&isFresh(q,now)&&Math.abs(q.american_odds)<=100000);
+  const side=(code,name)=>{const matches=valid.filter(q=>q.market===code&&q.side===name);
+   if(!matches.length||new Set(matches.map(q=>JSON.stringify([q.line,q.american_odds]))).size!==1)return null;
+   return matches.sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0];};
+  const groups=[];
+  const pair=(code,a,b,check,apply)=>{const x=side(code,a),y=side(code,b);if(!x||!y||!check(x,y))return;apply(x,y);groups.push(code);used.push(x,y);};
+  pair('h2h',event.home,event.away,(x,y)=>x.line===null&&y.line===null,(x,y)=>Object.assign(market,{homeML:x.american_odds,awayML:y.american_odds}));
+  pair('spreads',event.home,event.away,(x,y)=>Number.isFinite(x.line)&&Number.isFinite(y.line)&&Math.abs(x.line)<=40&&x.line===-y.line,(x,y)=>Object.assign(market,{homeSpread:x.line,homeATS:x.american_odds,awayATS:y.american_odds}));
+  pair('totals','Over','Under',(x,y)=>Number.isFinite(x.line)&&x.line===y.line&&x.line>0&&x.line<=400&&(valid[0]?.sport!=='basketball_nba'||x.line>=100),(x,y)=>Object.assign(market,{total:x.line,over:x.american_odds,under:y.american_odds}));
+  return {market,groups,observedAt:used.length?new Date(Math.min(...used.map(q=>Date.parse(q.observed_at)))).toISOString():null};
+ }
+ async function loadGameMarket(sport,game,{client=root.PropShopPrivateOdds?.client,signedIn=()=>root.CookGameCaptureConfig?.signedIn?.()===true,clock=Date.now,timeout=8000}={}){
+  const empty=reason=>({market:{},groups:[],observedAt:null,reason});
+  if(!client||!signedIn())return empty('Private odds unavailable; independent simulation only.');
+  let timer;
+  try{
+   const read=async()=>{const event=matchEvent(game,await client.events(sport));if(!event)return empty('No unique matching Hard Rock event.');
+    const rows=await client.board(sport,event.provider_event_id);if(!signedIn())return empty('Private odds session ended.');
+    const result=gameMarket(event,rows,clock());return {...result,reason:result.groups.length?null:'No fresh paired main game markets.'};};
+   return await Promise.race([read(),new Promise(resolve=>{timer=setTimeout(()=>resolve(empty('Private odds timed out; independent simulation only.')),timeout);})]);
+  }catch(_){return empty('Private odds temporarily unavailable; independent simulation only.');}finally{clearTimeout(timer);}
+ }
+ function gameMarketNote(quote){
+  if(!quote?.groups?.length)return quote?.reason||'Independent simulation only; no fresh matched game odds.';
+  const labels={h2h:'moneyline',spreads:'spread',totals:'total'};
+  return 'Hard Rock pregame snapshot · '+quote.groups.map(k=>labels[k]).join(', ')+' · oldest quote '+new Date(quote.observedAt).toLocaleString()+'. Missing or unmatched markets are omitted. Prices do not change the simulation draws.';
+ }
  function nbaBridge(game,rows,historicalGames,rosterData){
   if(!game||!rosterData?.teams)return [];
   const nameIDs=new Map();
@@ -191,7 +224,7 @@
    }catch(e){if(token===seq)status.textContent=e.message||'Private odds unavailable'}
   }
   details.addEventListener('toggle',()=>{if(details.open)load()});
-  root.addEventListener('prop-shop-auth-change',()=>{clear();load()});
+  root.addEventListener('prop-shop-auth-change',()=>{clear();load();for(const el of document.querySelectorAll('[data-private-game-result]')){el.textContent='Private odds session changed; run the simulation again.';delete el.dataset.privateGameResult;}for(const el of document.querySelectorAll('[data-private-game-status]'))el.textContent='Private odds session changed; run the simulation again.';});
   games.addEventListener('change',select);markets.addEventListener('change',render);search.addEventListener('input',render);
   refresh.addEventListener('click',()=>{client.clear();load()});
   clear();load();
@@ -200,5 +233,5 @@
   root.setInterval?.(()=>{if(!auth()?.signedIn?.()){if(eventRows.length||boardRows.length)clear();return}if(details.open){render();load()}},60000);
   root.addEventListener('pagehide',()=>client.clear());
  }
- return {createClient,matchEvent,nbaBridge,exactNBAQuote,exactNFLQuote,isFresh,mount};
+ return {createClient,matchEvent,nbaBridge,exactNBAQuote,exactNFLQuote,isFresh,gameMarket,loadGameMarket,gameMarketNote,mount};
 });
