@@ -69,8 +69,9 @@ assert.equal(engine.nflStyleScore({...balanced,allowance:0,exposure:0}).score,50
 assert.equal(engine.nflStyleScore({...balanced,allowance:NaN}),null);
 assert(engine.nflStyleScore({...balanced,allowance:1,exposure:1}).score>=80);
 assert(engine.nflStyleScore({...balanced,trend:.5,minutes:20}).score<100);
-assert(r.candidates.every(x=>x.matchupRating.method==='nfl_style_v1'));
-assert(engine.nflStyleScore({...balanced,allowance:1.0475774488787777,exposure:1,production:1.703955808044617,opportunity:1.6400928475300336,minutes:32.2}).score>=80,'Supported player opportunity may qualify even when opponent weakness is modest');
+assert(r.candidates.every(x=>x.matchupRating.method==='matchup_first_over_v3'));
+assert(r.candidates.every(x=>x.weakness.side==='over'&&x.weakness.allowed>x.weakness.leagueAverage&&x.weakness.defenseRank.rank+(x.weakness.defenseRank.tied-1)/2>(x.weakness.defenseRank.total+1)/2));
+assert(engine.nflStyleScore({...balanced,allowance:1.0475774488787777,exposure:1,production:1.703955808044617,opportunity:1.6400928475300336,minutes:32.2}).score>=80,'Legacy score remains available for historical comparison only');
 
 // Projection-weighted production must respond to a role change without rewriting history.
 const productionRows=Array.from({length:10},(_,i)=>({minutes:i<5?30:20,points:i<5?18:8}));
@@ -83,5 +84,23 @@ assert.equal(engine.productionProjection(productionRows.slice(0,5),'points',30),
 for(const c of r.candidates){
  assert(Number.isFinite(c.projectedProduction)&&c.peerProduction>0);
  assert.equal(c.playerAverage,c.history.slice(0,5).reduce((a,b)=>a+b,0)/5);
- assert(Math.abs(c.matchupRating.factors.find(f=>f.label==='Player production relative to position peers').points-30*Math.min(1,c.projectedProduction/c.peerProduction/1.25))<1e-9);
+ assert(Math.abs(c.matchupRating.factors.find(f=>f.label==='Player exploitation ability').points-30*Math.min(1,c.projectedProduction/c.peerProduction/1.25))<1e-9);
 }
+
+// Production OVER gate: a strong player and a favorable price cannot turn
+// an unfavorable defense into an elite matchup. Values from the user card
+// test only the disclosed defensive evidence, not fabricated adjusted inputs.
+const weakOver={production:1.45,opportunity:1.35,allowance:1.14,advantage:1.8,minutes:34.5,scenarioSpread:2,paceEstimate:100,restDays:1,rank:{rank:27,total:30,tied:1,games:10},rawAllowance:11.8/10.4};
+assert(engine.overMatchupScore(weakOver).score>=80,'A supported weak defense and exploiter still qualify');
+assert.equal(engine.overMatchupScore({...weakOver,rank:{rank:5,total:30,tied:1,games:10},rawAllowance:9/10.4}),null,'McDaniels card: #5 and below-average raw allowance cannot produce an OVER rating');
+assert.equal(engine.overMatchupScore({...weakOver,rank:{rank:5,total:30,tied:1,games:10}}),null,'Strong defense rejects OVER even with optimistic adjusted evidence');
+assert.equal(engine.overMatchupScore({...weakOver,rawAllowance:1}),null);
+assert.equal(engine.overMatchupScore({...weakOver,allowance:1}),null);
+assert.equal(engine.overMatchupScore({...weakOver,advantage:.49}),null);
+assert.equal(engine.overMatchupScore({...weakOver,production:.79}),null);
+assert.equal(engine.overMatchupScore({...weakOver,opportunity:.79}),null);
+assert.equal(engine.overMatchupScore({...weakOver,rank:null}),null);
+assert.equal(engine.overMatchupScore({...weakOver,rank:{rank:1,total:30,tied:30,games:10}}),null);
+assert.equal(engine.overMatchupScore({...weakOver,priceEv:999,hitRate:1}).score,engine.overMatchupScore(weakOver).score,'Odds and historical clears cannot alter rating');
+assert.equal(engine.overMatchupScore(weakOver).factors.reduce((sum,f)=>sum+f.max,0),100);
+console.log('NBA matchup-first OVER regression: defensive consistency, opportunity, score and price independence PASS');
