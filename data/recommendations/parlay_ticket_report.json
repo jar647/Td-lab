@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-18T07:17:56.426Z",
+  "generatedAt": "2026-12-18T09:03:37.214Z",
   "mode": "RESEARCH_ONLY",
   "tracked": 1385,
   "settled": 1128,
@@ -1847,6 +1847,13 @@
       "sport": "NFL",
       "mode": "same",
       "scope": "2026_15_BAL_PIT",
+      "count": 2,
+      "captured": false
+    },
+    {
+      "sport": "NFL",
+      "mode": "same",
+      "scope": "2026_15_BAL_PIT",
       "count": 3,
       "captured": false
     },
@@ -1876,13 +1883,6 @@
       "mode": "same",
       "scope": "2026_15_NO_TB",
       "count": 5,
-      "captured": false
-    },
-    {
-      "sport": "NFL",
-      "mode": "same",
-      "scope": "2026_15_IND_TEN",
-      "count": 2,
       "captured": false
     },
     {
@@ -2105,13 +2105,6 @@
     {
       "sport": "NFL",
       "mode": "same",
-      "scope": "2026_15_BAL_PIT",
-      "count": 2,
-      "captured": true
-    },
-    {
-      "sport": "NFL",
-      "mode": "same",
       "scope": "2026_15_NO_TB",
       "count": 2,
       "captured": true
@@ -2121,6 +2114,13 @@
       "mode": "same",
       "scope": "2026_15_NO_TB",
       "count": 3,
+      "captured": true
+    },
+    {
+      "sport": "NFL",
+      "mode": "same",
+      "scope": "2026_15_IND_TEN",
+      "count": 2,
       "captured": true
     },
     {
@@ -2669,11 +2669,11 @@
       "count": 2,
       "captured": false,
       "coverage": {
-        "eligible": 2,
+        "eligible": 1,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 1
+        "options": 0
       },
       "reason": "Bounded search did not find a complete compatible ticket; no filler added."
     },
@@ -2685,11 +2685,11 @@
       "count": 3,
       "captured": false,
       "coverage": {
-        "eligible": 2,
+        "eligible": 1,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 1
+        "options": 0
       },
       "reason": "Bounded search did not find a complete compatible ticket; no filler added."
     },
@@ -2701,11 +2701,11 @@
       "count": 4,
       "captured": false,
       "coverage": {
-        "eligible": 2,
+        "eligible": 1,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 1
+        "options": 0
       },
       "reason": "Bounded search did not find a complete compatible ticket; no filler added."
     },
@@ -2717,93 +2717,93 @@
       "count": 5,
       "captured": false,
       "coverage": {
+        "eligible": 1,
+        "missingOutcome": 0,
+        "rateMismatch": 0,
+        "unknownWorkload": 0,
+        "options": 0
+      },
+      "reason": "Bounded search did not find a complete compatible ticket; no filler added."
+    },
+    {
+      "sport": "NFL",
+      "algorithm": "beam-shadow",
+      "mode": "same",
+      "scope": "2026_15_NO_TB",
+      "count": 2,
+      "captured": false,
+      "coverage": {
+        "eligible": 3,
+        "missingOutcome": 0,
+        "rateMismatch": 0,
+        "unknownWorkload": 0,
+        "options": 4
+      },
+      "reason": "Bounded search did not find a complete compatible ticket; no filler added."
+    },
+    {
+      "sport": "NFL",
+      "algorithm": "beam-shadow",
+      "mode": "same",
+      "scope": "2026_15_NO_TB",
+      "count": 3,
+      "captured": false,
+      "coverage": {
+        "eligible": 3,
+        "missingOutcome": 0,
+        "rateMismatch": 0,
+        "unknownWorkload": 0,
+        "options": 4
+      },
+      "reason": "Bounded search did not find a complete compatible ticket; no filler added."
+    },
+    {
+      "sport": "NFL",
+      "algorithm": "beam-shadow",
+      "mode": "same",
+      "scope": "2026_15_NO_TB",
+      "count": 4,
+      "captured": false,
+      "coverage": {
+        "eligible": 3,
+        "missingOutcome": 0,
+        "rateMismatch": 0,
+        "unknownWorkload": 0,
+        "options": 4
+      },
+      "reason": "Bounded search did not find a complete compatible ticket; no filler added."
+    },
+    {
+      "sport": "NFL",
+      "algorithm": "beam-shadow",
+      "mode": "same",
+      "scope": "2026_15_NO_TB",
+      "count": 5,
+      "captured": false,
+      "coverage": {
+        "eligible": 3,
+        "missingOutcome": 0,
+        "rateMismatch": 0,
+        "unknownWorkload": 0,
+        "options": 4
+      },
+      "reason": "Bounded search did not find a complete compatible ticket; no filler added."
+    },
+    {
+      "sport": "NFL",
+      "algorithm": "beam-shadow",
+      "mode": "same",
+      "scope": "2026_15_IND_TEN",
+      "count": 2,
+      "captured": true,
+      "coverage": {
         "eligible": 2,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 1
-      },
-      "reason": "Bounded search did not find a complete compatible ticket; no filler added."
-    },
-    {
-      "sport": "NFL",
-      "algorithm": "beam-shadow",
-      "mode": "same",
-      "scope": "2026_15_NO_TB",
-      "count": 2,
-      "captured": false,
-      "coverage": {
-        "eligible": 3,
-        "missingOutcome": 0,
-        "rateMismatch": 0,
-        "unknownWorkload": 0,
         "options": 4
       },
-      "reason": "Bounded search did not find a complete compatible ticket; no filler added."
-    },
-    {
-      "sport": "NFL",
-      "algorithm": "beam-shadow",
-      "mode": "same",
-      "scope": "2026_15_NO_TB",
-      "count": 3,
-      "captured": false,
-      "coverage": {
-        "eligible": 3,
-        "missingOutcome": 0,
-        "rateMismatch": 0,
-        "unknownWorkload": 0,
-        "options": 4
-      },
-      "reason": "Bounded search did not find a complete compatible ticket; no filler added."
-    },
-    {
-      "sport": "NFL",
-      "algorithm": "beam-shadow",
-      "mode": "same",
-      "scope": "2026_15_NO_TB",
-      "count": 4,
-      "captured": false,
-      "coverage": {
-        "eligible": 3,
-        "missingOutcome": 0,
-        "rateMismatch": 0,
-        "unknownWorkload": 0,
-        "options": 4
-      },
-      "reason": "Bounded search did not find a complete compatible ticket; no filler added."
-    },
-    {
-      "sport": "NFL",
-      "algorithm": "beam-shadow",
-      "mode": "same",
-      "scope": "2026_15_NO_TB",
-      "count": 5,
-      "captured": false,
-      "coverage": {
-        "eligible": 3,
-        "missingOutcome": 0,
-        "rateMismatch": 0,
-        "unknownWorkload": 0,
-        "options": 4
-      },
-      "reason": "Bounded search did not find a complete compatible ticket; no filler added."
-    },
-    {
-      "sport": "NFL",
-      "algorithm": "beam-shadow",
-      "mode": "same",
-      "scope": "2026_15_IND_TEN",
-      "count": 2,
-      "captured": false,
-      "coverage": {
-        "eligible": 1,
-        "missingOutcome": 0,
-        "rateMismatch": 0,
-        "unknownWorkload": 0,
-        "options": 2
-      },
-      "reason": "Bounded search did not find a complete compatible ticket; no filler added."
+      "reason": "Complete shadow research ticket"
     },
     {
       "sport": "NFL",
@@ -2813,11 +2813,11 @@
       "count": 3,
       "captured": false,
       "coverage": {
-        "eligible": 1,
+        "eligible": 2,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 2
+        "options": 4
       },
       "reason": "Bounded search did not find a complete compatible ticket; no filler added."
     },
@@ -2829,11 +2829,11 @@
       "count": 4,
       "captured": false,
       "coverage": {
-        "eligible": 1,
+        "eligible": 2,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 2
+        "options": 4
       },
       "reason": "Bounded search did not find a complete compatible ticket; no filler added."
     },
@@ -2845,11 +2845,11 @@
       "count": 5,
       "captured": false,
       "coverage": {
-        "eligible": 1,
+        "eligible": 2,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 2
+        "options": 4
       },
       "reason": "Bounded search did not find a complete compatible ticket; no filler added."
     },
@@ -2989,11 +2989,11 @@
       "count": 2,
       "captured": true,
       "coverage": {
-        "eligible": 5,
+        "eligible": 7,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 6
+        "options": 8
       },
       "reason": "Complete shadow research ticket"
     },
@@ -3003,15 +3003,15 @@
       "mode": "same",
       "scope": "2026_15_DAL_LA",
       "count": 3,
-      "captured": false,
+      "captured": true,
       "coverage": {
-        "eligible": 5,
+        "eligible": 7,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 6
+        "options": 8
       },
-      "reason": "Bounded search did not find a complete compatible ticket; no filler added."
+      "reason": "Complete shadow research ticket"
     },
     {
       "sport": "NFL",
@@ -3021,11 +3021,11 @@
       "count": 4,
       "captured": false,
       "coverage": {
-        "eligible": 5,
+        "eligible": 7,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 6
+        "options": 8
       },
       "reason": "Bounded search did not find a complete compatible ticket; no filler added."
     },
@@ -3037,11 +3037,11 @@
       "count": 5,
       "captured": false,
       "coverage": {
-        "eligible": 5,
+        "eligible": 7,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 6
+        "options": 8
       },
       "reason": "Bounded search did not find a complete compatible ticket; no filler added."
     },
@@ -3309,11 +3309,11 @@
       "count": 2,
       "captured": true,
       "coverage": {
-        "eligible": 38,
+        "eligible": 40,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 50
+        "options": 53
       },
       "reason": "Complete shadow research ticket"
     },
@@ -3325,11 +3325,11 @@
       "count": 3,
       "captured": true,
       "coverage": {
-        "eligible": 38,
+        "eligible": 40,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 50
+        "options": 53
       },
       "reason": "Complete shadow research ticket"
     },
@@ -3341,11 +3341,11 @@
       "count": 4,
       "captured": true,
       "coverage": {
-        "eligible": 38,
+        "eligible": 40,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 50
+        "options": 53
       },
       "reason": "Complete shadow research ticket"
     },
@@ -3357,11 +3357,11 @@
       "count": 5,
       "captured": true,
       "coverage": {
-        "eligible": 38,
+        "eligible": 40,
         "missingOutcome": 0,
         "rateMismatch": 0,
         "unknownWorkload": 0,
-        "options": 50
+        "options": 53
       },
       "reason": "Complete shadow research ticket"
     },
