@@ -18,16 +18,17 @@ assert(candidate,'Supported opportunity and strong normalized defense should ret
 assert.equal(researched.roleEvidence.players[candidate.playerId],candidate.roleEvidence,'Game-first consumers retain the same role evidence even when another market is held');
 assert(candidate.weakness.normalizedAllowed>candidate.weakness.normalizedLeagueAverage);assert(candidate.weakness.shrunkNormalizedAllowed<candidate.weakness.scheduleAdjustedAllowed);
 assert.equal(candidate.weakness.shrinkage,10/18);assert.equal(candidate.weakness.priorGames,8);assert.equal(candidate.weakness.allowanceBasis,'per_100_possessions_per_48_position_minutes');
-// Restored balanced ranking uses four bounded factors and bounded trend/role adjustments.
+// Restored matchup-first ranking uses four bounded factors; no trend or role score bonuses.
 const rating=candidate.matchupRating;
-assert.equal(rating.method,'nfl_style_v1');
+assert.equal(rating.method,'matchup_first_over_v3');
 assert.equal(rating.factors.reduce((sum,f)=>sum+f.max,0),100);
-assert.deepEqual(rating.factors.map(f=>f.max),[30,20,30,20]);
+assert.deepEqual(rating.factors.map(f=>f.max),[35,30,20,15]);
 assert(rating.factors.every(f=>f.points>=0&&f.points<=f.max));
-assert(Math.abs(rating.trendAdjustment)<=6);assert(Math.abs(rating.roleAdjustment)<=3);
-assert(Math.abs(rating.factors[0].points-30*Math.min(1,candidate.projectedProduction/candidate.peerProduction/1.25))<1e-9);
-assert(Math.abs(rating.factors[1].points-20*Math.min(1,candidate.opportunityRelativeToPeers/1.25))<1e-9);
-assert(Math.abs(rating.factors[2].points-30*Math.min(1,candidate.weakness.shrunkNormalizedAllowed/candidate.weakness.scheduleAdjustedLeagueAverage/1.25))<1e-9);
+assert.equal(rating.trendAdjustment,0);assert.equal(rating.roleAdjustment,0);
+assert(Math.abs(rating.factors[0].points-35*Math.min(1,candidate.weakness.standardizedAdvantage/1.5))<1e-9);
+assert(Math.abs(rating.factors[1].points-30*Math.min(1,candidate.projectedProduction/candidate.peerProduction/1.25))<1e-9);
+assert(Math.abs(rating.factors[2].points-20*(.6*Math.min(1,candidate.opportunityRelativeToPeers/1.25)+.4*Math.min(1,candidate.projectedMinutes/32)))<1e-9);
+assert(candidate.weakness.allowed>candidate.weakness.leagueAverage);
 assert.equal(candidate.researchScore,Math.round(Math.max(0,Math.min(100,rating.factors.reduce((sum,f)=>sum+f.points,0)+rating.trendAdjustment+rating.roleAdjustment))));assert(candidate.researchScore>=85&&candidate.researchScore<=100);
 assert.equal(candidate.linePolicy,lines.POLICY);assert.equal(candidate.recommendedOverLine,candidate.baseline-.5);assert.deepEqual(candidate.selectedLineEvidence,lines.select({market:'rebounds',samples:candidate.roleEvidence.selectionSamples.rebounds,sampleKind:'role_adjusted_history'}));
 assert.equal(candidate.last5.hits,candidate.history.slice(0,5).filter(x=>x>=candidate.baseline).length,'Recorded hit display must not substitute constructed line-selection samples');
