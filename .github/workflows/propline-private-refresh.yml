@@ -32,8 +32,11 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_run' && 'main' || github.ref }}
       - name: Provider and refresh regressions
-        run: python3 -m unittest -v tests.test_propline_provider tests.test_propline_store
+        run: |
+          python3 -m unittest -v tests.test_propline_provider tests.test_propline_store tests.test_propline_backup_parity
+          node tests/test_propline_backup_worker.mjs
       - name: Provision private scheduler credential
+        continue-on-error: true
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
           PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
