@@ -1,7 +1,7 @@
 import copy
 import datetime as dt
 import unittest
-from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, key
+from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, key, timing, readiness
 from tests.test_propline_game_benchmark import row, event
 from scripts.propline_provider import stamp
 
@@ -43,10 +43,54 @@ class TestGameForward(unittest.TestCase):
         r,e,q=fixture()
         self.assertIsNone(make_pair(r,e,q,"spreads",stamp(r["starts_at"])))
         older=row(forecast_ref="old",captured_at="2026-12-16T18:00:00Z")
-        self.assertEqual(list(eligible([r,older],NOW)),[])
+        self.assertEqual(list(eligible([r,older],NOW)),[older])
+        delayed=make_pair(older,e,q,"spreads",NOW)
+        self.assertIsNotNone(delayed)
+        self.assertEqual(timing(delayed),"later_pregame")
+        self.assertEqual(timing(make_pair(r,e,q,"spreads",NOW)),"near_forecast")
+        aged={**older,"captured_at":"2026-12-08T19:00:00Z"}
+        self.assertEqual(list(eligible([aged],NOW)),[])
+        self.assertIsNone(make_pair(aged,e,q,"spreads",NOW))
         self.assertEqual(list(eligible([r],NOW)),[r])
         self.assertEqual(list(eligible([{**r,"draws":2000}],NOW)),[])
         self.assertEqual(list(eligible([{**r,"captured_at":"2026-12-16T19:06:00Z"}],NOW)),[])
+    def test_later_market_separate_from_near_forecast(self):
+        r,e,q=fixture()
+        near=make_pair(r,e,q,"spreads",NOW)
+        later_row={**r,"forecast_ref":"late","game_id":"2","captured_at":"2026-12-15T19:00:00Z"}
+        other={**e,"provider_event_id":"two"}
+        other_quotes=[{**x,"provider_event_id":"two"} for x in q]
+        later=make_pair(later_row,other,other_quotes,"spreads",NOW)
+        out=evaluate([near,later],[r,later_row])
+        self.assertEqual({x["timing"]:x["games"] for x in out["groups"]},
+                         {"near_forecast":1,"later_pregame":1})
+        self.assertEqual(out["groups"][0]["validation"]["status"],"INSUFFICIENT_TRAINING")
+    def test_validation_requires_chronological_holdout_and_both_baselines(self):
+        base=stamp("2026-01-01T00:00:00Z")
+        samples=[]
+        for i in range(80):
+            game_day=base+dt.timedelta(days=i//4+(2 if i>=40 else 0))
+            samples.append({"id":str(i),"day":game_day.date().isoformat(),
+                            "recorded_at":game_day,"graded_at":game_day+dt.timedelta(hours=6),
+                            "loss":[2.0,1.5,1.0,2.0]})
+        self.assertEqual(readiness(samples[:39],"spreads")["status"],"INSUFFICIENT_TRAINING")
+        self.assertEqual(readiness(samples[:40],"spreads")["status"],"AWAITING_HOLDOUT")
+        self.assertEqual(readiness(samples,"spreads")["status"],"READY_FOR_REVIEW")
+        overlap=[{**x,"recorded_at":base} if i>=40 else x for i,x in enumerate(samples)]
+        self.assertEqual(readiness(overlap,"spreads")["holdout_games"],0)
+        bad=[{**x,"loss":[.5,1.5,1.0,2.0]} if i>=40 else x for i,x in enumerate(samples)]
+        self.assertEqual(readiness(bad,"spreads")["status"],"HOLDOUT_NOT_CONVINCING")
+        later_good=[{**x,"id":"extra"+x["id"],"recorded_at":x["recorded_at"]+dt.timedelta(days=60),
+                     "graded_at":x["graded_at"]+dt.timedelta(days=60)} for x in samples[40:]]
+        self.assertEqual(readiness(bad+later_good,"spreads"),readiness(bad,"spreads"))
+        pending=[{**x,"loss":None,"graded_at":None} if i==45 else x for i,x in enumerate(samples)]
+        self.assertEqual(readiness(pending+later_good,"spreads")["status"],"AWAITING_FIXED_HOLDOUT_RESULTS")
+        tied=[{**x,"loss":None} if i==45 else x for i,x in enumerate(samples)]
+        self.assertEqual(readiness(tied+later_good,"spreads")["status"],"FIXED_HOLDOUT_INSUFFICIENT_DECIDED_GAMES")
+        no_training=[{**x,"loss":[.5,1.5,1.0,2.0]} for x in samples]
+        self.assertEqual(readiness(no_training,"spreads")["status"],"NO_TRAINING_ADVANTAGE")
+        clustered=[{**x,"day":"2026-01-01"} for x in samples]
+        self.assertEqual(readiness(clustered,"spreads")["status"],"INSUFFICIENT_TRAINING")
     def test_grade_integrity_and_ties(self):
         r,e,q=fixture();entry=make_pair(r,e,q,"h2h",NOW)
         self.assertEqual(evaluate([entry],[])["coverage"],{"awaiting_grade":1})

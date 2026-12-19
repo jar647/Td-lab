@@ -6,8 +6,11 @@ on:
       - 'scripts/propline_game_forward.py'
       - 'scripts/propline_game_benchmark.py'
       - 'scripts/propline_forward_entries.py'
+      - 'scripts/propline_provider.py'
+      - 'scripts/propline_store.py'
+      - 'scripts/propline_price_benchmark.py'
       - 'tests/test_propline_game_forward.py'
-      - 'supabase/migrations/*_prop_shop_game_forward_markets.sql'
+      - 'supabase/migrations/*_prop_shop_game_forward_*.sql'
   push:
     branches: [main]
     paths:
