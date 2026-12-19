@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-18T21:54:31.274Z",
+  "generated_at": "2026-12-19T01:15:27.811Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -3382,6 +3382,306 @@
             "home": 0.60085,
             "away": 0.38443,
             "tie": 0.01472
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_15_BAL_PIT",
+      "home_team": "PIT",
+      "away_team": "BAL",
+      "starts_at": "2026-12-20T18:00:00+00:00",
+      "captured_at": "2026-12-19T01:15:26.615Z",
+      "source_generated_at": "2026-12-19T00:58:38.543674+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 23.8,
+            "away": 21.3
+          },
+          "units": [
+            {
+              "team": "BAL",
+              "affected": "BAL",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039792",
+                  "name": "Devontez Walker",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.12,
+              "shift": -0.63,
+              "absent": 6,
+              "present": 22
+            }
+          ],
+          "home": 23.9,
+          "away": 21.2,
+          "margin": 2.7,
+          "total": 45.1,
+          "probabilities": {
+            "home": 0.52777,
+            "away": 0.45555,
+            "tie": 0.01668
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 23.8,
+            "away": 21.7
+          },
+          "units": [
+            {
+              "team": "BAL",
+              "affected": "BAL",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039792",
+                  "name": "Devontez Walker",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.12,
+              "shift": -0.23,
+              "absent": 6,
+              "present": 22
+            }
+          ],
+          "home": 23.9,
+          "away": 21.6,
+          "margin": 2.3,
+          "total": 45.5,
+          "probabilities": {
+            "home": 0.525,
+            "away": 0.46133,
+            "tie": 0.01367
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 23.8,
+            "away": 21.8
+          },
+          "units": [
+            {
+              "team": "BAL",
+              "affected": "BAL",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039792",
+                  "name": "Devontez Walker",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.12,
+              "shift": -0.12,
+              "absent": 6,
+              "present": 22
+            }
+          ],
+          "home": 23.9,
+          "away": 21.7,
+          "margin": 2.2,
+          "total": 45.6,
+          "probabilities": {
+            "home": 0.51957,
+            "away": 0.46279,
+            "tie": 0.01764
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 23.8,
+            "away": 21.9
+          },
+          "units": [
+            {
+              "team": "BAL",
+              "affected": "BAL",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039792",
+                  "name": "Devontez Walker",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.12,
+              "shift": 0,
+              "absent": 6,
+              "present": 22
+            }
+          ],
+          "home": 23.9,
+          "away": 21.8,
+          "margin": 2.1,
+          "total": 45.7,
+          "probabilities": {
+            "home": 0.51408,
+            "away": 0.46528,
+            "tie": 0.02064
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_15_DET_MIN",
+      "home_team": "MIN",
+      "away_team": "DET",
+      "starts_at": "2026-12-21T01:20:00+00:00",
+      "captured_at": "2026-12-19T01:15:27.811Z",
+      "source_generated_at": "2026-12-19T00:58:38.543674+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 26.4,
+            "away": 21.7
+          },
+          "units": [
+            {
+              "team": "DET",
+              "affected": "MIN",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038940",
+                  "name": "Tyler Lacy",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.66,
+              "shift": 3.29,
+              "absent": 6,
+              "present": 22
+            }
+          ],
+          "home": 26.4,
+          "away": 21.7,
+          "margin": 4.7,
+          "total": 48.1,
+          "probabilities": {
+            "home": 0.65077,
+            "away": 0.31856,
+            "tie": 0.03067
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 24.3,
+            "away": 21.7
+          },
+          "units": [
+            {
+              "team": "DET",
+              "affected": "MIN",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038940",
+                  "name": "Tyler Lacy",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.66,
+              "shift": 1.21,
+              "absent": 6,
+              "present": 22
+            }
+          ],
+          "home": 24.2,
+          "away": 21.7,
+          "margin": 2.5,
+          "total": 45.9,
+          "probabilities": {
+            "home": 0.56979,
+            "away": 0.39354,
+            "tie": 0.03667
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 23.8,
+            "away": 21.7
+          },
+          "units": [
+            {
+              "team": "DET",
+              "affected": "MIN",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038940",
+                  "name": "Tyler Lacy",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.66,
+              "shift": 0.66,
+              "absent": 6,
+              "present": 22
+            }
+          ],
+          "home": 24,
+          "away": 21.7,
+          "margin": 2.3,
+          "total": 45.7,
+          "probabilities": {
+            "home": 0.55624,
+            "away": 0.40899,
+            "tie": 0.03477
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 23.1,
+            "away": 21.7
+          },
+          "units": [
+            {
+              "team": "DET",
+              "affected": "MIN",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038940",
+                  "name": "Tyler Lacy",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.66,
+              "shift": 0,
+              "absent": 6,
+              "present": 22
+            }
+          ],
+          "home": 23.1,
+          "away": 21.7,
+          "margin": 1.4,
+          "total": 44.8,
+          "probabilities": {
+            "home": 0.52477,
+            "away": 0.43864,
+            "tie": 0.03659
           }
         }
       },
