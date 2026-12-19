@@ -8,7 +8,7 @@ const round=x=>Math.round(x*10)/10;
 const pct=x=>(100*x).toFixed(1)+'%';
 const age=(now,x)=>{const t=Date.parse(x);return Number.isFinite(t)?now-t:Infinity;};
 const maxOdds=-200;
-const minSpread=2.5,minTotal=4,minML=0.08;
+const minTotal=4,minML=0.08;
 const hours=3600000;
 function score(home,away,baseline,w){
  return {home:round((1-w)*home+w*baseline.home),away:round((1-w)*away+w*baseline.away)};
@@ -45,13 +45,8 @@ function analyze(result,model,now=Date.now()){
    gap50:round(gap50),gap75:round(gap75),note,priority:round(agreement/threshold),
    status:'RESEARCH CANDIDATE · NOT VERIFIED'});
  }
- if(finite(market.homeSpread)){
-  const hLine=-market.homeSpread,m50=blend50.home-blend50.away,m75=blend75.home-blend75.away;
-  add('homeATS',model.home+' '+(market.homeSpread>0?'+':'')+market.homeSpread,quotes.homeATS?.price,m50-hLine,m75-hLine,minSpread,
-   'Both blended margins favor the home side beyond the entered spread. This is a model disagreement with the line, not a proven edge.','spread');
-  add('awayATS',model.away+' '+(-market.homeSpread>0?'+':'')+(-market.homeSpread),quotes.awayATS?.price,hLine-m50,hLine-m75,minSpread,
-   'Both blended margins favor the away side beyond the entered spread. This is a model disagreement with the line, not a proven edge.','spread');
- }
+ // Spread comparisons remain in the simulation table, not the shortlist,
+ // until ATS margin calibration is validated.
  if(finite(market.total)){
   const t50=blend50.home+blend50.away,t75=blend75.home+blend75.away;
   // User wants positive player/game scoring positions, not model-generated unders.
@@ -74,14 +69,14 @@ function analyze(result,model,now=Date.now()){
   }
  }
  candidates.sort((a,b)=>b.priority-a.priority||b.agreement-a.agreement);
- return {status:candidates.length?'SHORTLIST':'PASS',reason:candidates.length?health.why:'No priced over, spread or moneyline cleared the two-blend agreement thresholds. Do not manufacture a pick.',candidates:candidates.slice(0,3),
-  blend50,blend75,modelStatus:'UNVALIDATED',method:'Compare 50/50 and 75/25 baseline/possession projections to manually entered market lines. Spread gap >=2.5 points, Over gap >=4 points, or moneyline probability gap >=8 percentage points against both quoted no-vig prices. No unders; odds worse than -200 excluded. No claim of positive expected value.'};
+ return {status:candidates.length?'SHORTLIST':'PASS',reason:candidates.length?health.why:'No priced over or moneyline cleared the two-blend agreement thresholds. Do not manufacture a pick.',candidates:candidates.slice(0,3),
+  blend50,blend75,modelStatus:'UNVALIDATED',method:'Compare 50/50 and 75/25 baseline/possession projections to manually entered market lines. ATS is comparison-only pending margin calibration. Over gap >=4 points, or moneyline probability gap >=8 percentage points against both quoted no-vig prices. No unders; odds worse than -200 excluded. No claim of positive expected value.'};
 }
 function html(report){
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  if(report.status==='HOLD')return '<section class="panel"><h3>NBA bet research shortlist</h3><p class="warn">HOLD · '+esc(report.reason)+'</p><p class="muted">No player-availability assumptions are substituted for confirmed information.</p></section>';
  const rows=report.candidates.map((x,i)=>'<div class="breakdown"><strong>'+esc((i+1)+'. '+x.label+' · '+x.priceDisplay)+'</strong><p>Model consensus: 50/50 gap '+esc(x.kind==='moneyline'?round(x.gap50*100):x.gap50)+'; 75/25 gap '+esc(x.kind==='moneyline'?round(x.gap75*100):x.gap75)+(x.kind==='moneyline'?' percentage points':' points')+'. '+esc(x.note)+'</p><p class="muted">'+esc(x.status)+'</p></div>').join('');
- return '<section class="panel"><h3>NBA bet research shortlist · '+esc(report.status)+'</h3>'+ (rows||'<p class="warn">PASS · No qualifying price-backed consensus.</p>')+'<p class="muted">'+esc(report.reason)+'</p><p class="muted">These are screening candidates, NOT verified profitable bets or automatic approvals. Price and lineup must be rechecked at the sportsbook. No source is connected to Hard Rock Bet. The original game simulation remains unchanged.</p></section>';
+ return '<section class="panel"><h3>NBA bet research shortlist · '+esc(report.status)+'</h3>'+ (rows||'<p class="warn">PASS · No qualifying price-backed consensus.</p>')+'<p class="muted">'+esc(report.reason)+'</p><p class="muted">These are screening candidates, NOT verified profitable bets or automatic approvals. Price and lineup must be rechecked at the sportsbook. No source is connected to Hard Rock Bet. ATS is comparison-only until margin calibration passes. The original game simulation remains unchanged.</p></section>';
 }
 return {analyze,pregameHealth,html};
 });
