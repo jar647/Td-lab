@@ -786,17 +786,17 @@ function renderGameSGP(){
  // Optional game markets. A projection alone is never a bet: require entered
  // sportsbook line AND valid odds, with conservative discrepancy gates.
  const marketBox=document.createElement('div');marketBox.style.cssText='margin:12px 0;padding:12px;border:1px solid #36576a;border-radius:10px';
- const marketTitle=document.createElement('strong');marketTitle.textContent='🏈 OPTIONAL GAME LEGS · ATS / TOTAL / ML';marketBox.appendChild(marketTitle);
+ const marketTitle=document.createElement('strong');marketTitle.textContent='🏈 OPTIONAL GAME LEGS · TOTAL';marketBox.appendChild(marketTitle);
  const marketHelp=document.createElement('p');marketHelp.className='muted';marketHelp.textContent='ATS remains comparison-only pending margin calibration; moneyline remains research-only pending probability validation. No forced game leg.';marketBox.appendChild(marketHelp);
  const marketToggle=document.createElement('label');marketToggle.style.cssText='display:flex;align-items:center;gap:8px;margin:8px 0';
  const marketCheck=document.createElement('input');marketCheck.type='checkbox';marketCheck.checked=true;marketToggle.append(marketCheck,document.createTextNode('Consider qualified game picks'));marketBox.appendChild(marketToggle);
  const marketInputs=document.createElement('div');marketInputs.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
  const marketFields={};
- for(const [key,placeholder] of [['spread','Home spread, e.g. -3.5'],['spreadOdds','ATS odds, e.g. -110'],['total','Game total, e.g. 46.5'],['totalOdds','Total odds, e.g. -110']]){
+ for(const [key,placeholder] of [['total','Game total, e.g. 46.5'],['totalOdds','Total odds, e.g. -110']]){
   const input=document.createElement('input');input.type='number';input.step=key.endsWith('Odds')?'1':'.5';input.placeholder=placeholder;input.setAttribute('aria-label',placeholder);input.style.cssText='width:165px;max-width:100%;padding:8px';marketInputs.appendChild(input);marketFields[key]=input;
  }
  const existing=propVaultMarketLines[selected]||{};
- marketFields.spread.value=existing.spread??'';marketFields.total.value=existing.total??'';
+ marketFields.total.value=existing.total??'';
  marketBox.appendChild(marketInputs);
  const marketStatus=document.createElement('p');marketStatus.className='muted';marketBox.appendChild(marketStatus);
  autoCard.appendChild(marketBox);
@@ -804,8 +804,7 @@ function renderGameSGP(){
  function qualifiedGameLegs(){
   const result=[];
   if(!marketCheck.checked||!scriptAvailable)return result;
-  const spreadRaw=marketFields.spread.value,totalRaw=marketFields.total.value;
-  const spread=Number(spreadRaw),totalLine=Number(totalRaw);
+  const totalRaw=marketFields.total.value,totalLine=Number(totalRaw);
   const make=(key,name,edge,minimum,price,conflict)=>{
    if(!validPrice(price)||Math.abs(edge)<minimum)return;
    // Conservative uncertainty haircut, not a calibrated probability or EV estimate.
