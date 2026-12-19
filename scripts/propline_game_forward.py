@@ -22,6 +22,9 @@ TABLE = "prop_shop_game_forward_markets"
 MARKETS = ("spreads", "totals", "h2h")
 WEIGHTS = (0, .25, .5, 1)
 MARGIN_MULTIPLIERS = (1, 1.5, 2)
+# Fixed grid, independent of observed outcomes. Allow attenuation as well as
+# amplification and retain the independent forecast as a separate benchmark.
+MARGIN_CALIBRATION = ((1, 0), (.75, 0), (1.5, 0), (.75, .5), (1.5, .5), (1, 1))
 WINDOW = dt.timedelta(minutes=15)
 MAX_FORECAST_AGE = dt.timedelta(days=7)
 MIN_TRAIN = 40
@@ -189,7 +192,8 @@ def bootstrap_lower(samples, comparator, candidate):
     return sorted(estimates)[50]
 
 
-def readiness(samples, market, candidate_values=WEIGHTS, candidate_key="candidate_market_weight"):
+def readiness(samples, market, candidate_values=WEIGHTS, candidate_key="candidate_market_weight",
+              candidate_indices=(1,2), comparators=(0,3), holdout_summary=None):
     # Select one fixed candidate on the first 40 graded games covering
     # at least 10 game dates. Only forecasts captured AFTER all those grades
     # were available can be a genuine out-of-sample validation.
@@ -216,11 +220,11 @@ def readiness(samples, market, candidate_values=WEIGHTS, candidate_key="candidat
         holdout.append(x)
         if len(holdout)>=MIN_HOLDOUT and len({a["day"] for a in holdout})>=MIN_DAYS:
             break
-    candidate=min((1,2),key=lambda i:(mean_loss(train,i),i))
+    candidate=min(candidate_indices,key=lambda i:(mean_loss(train,i),i))
     out.update({candidate_key:candidate_values[candidate],"training_cutoff":cutoff.isoformat(),
                 "holdout_games":len(holdout),"holdout_days":len({x["day"] for x in holdout}),
                 "holdout_graded":sum(bool(x.get("graded_at")) for x in holdout)})
-    if not all(mean_loss(train,candidate)<mean_loss(train,j) for j in (0,3)):
+    if not all(mean_loss(train,candidate)<mean_loss(train,j) for j in comparators):
         return {**out,"status":"NO_TRAINING_ADVANTAGE"}
     if len(holdout)<MIN_HOLDOUT or out["holdout_days"]<MIN_DAYS:
         return {**out,"status":"AWAITING_HOLDOUT"}
@@ -230,15 +234,16 @@ def readiness(samples, market, candidate_values=WEIGHTS, candidate_key="candidat
     holdout=[x for x in holdout if x.get("loss") is not None]
     if len(holdout)<MIN_HOLDOUT or len({x["day"] for x in holdout})<MIN_DAYS:
         return {**out,"status":"FIXED_HOLDOUT_INSUFFICIENT_DECIDED_GAMES"}
-    errors={i:mean_loss(holdout,i) for i in (0,candidate,3)}
-    lower={i:bootstrap_lower(holdout,i,candidate) for i in (0,3)}
+    errors={i:mean_loss(holdout,i) for i in (*comparators,candidate)}
+    lower={i:bootstrap_lower(holdout,i,candidate) for i in comparators}
     minimum=.002 if market=="h2h" else .15
     passed=all(errors[i]-errors[candidate]>=max(minimum,MIN_RELATIVE_IMPROVEMENT*errors[i])
-               and lower[i]>0 for i in (0,3))
+               and lower[i]>0 for i in comparators)
     return {**out,"status":"READY_FOR_REVIEW" if passed else "HOLDOUT_NOT_CONVINCING",
             "holdout_errors":{"independent":round(errors[0],5),"candidate":round(errors[candidate],5),
-                              "market":round(errors[3],5)},
-            "paired_lower_bound":{"vs_independent":round(lower[0],5),"vs_market":round(lower[3],5)}}
+                              "market":round(errors[comparators[1]],5)},
+            "paired_lower_bound":{"vs_independent":round(lower[0],5),"vs_market":round(lower[comparators[1]],5)},
+            **(holdout_summary(holdout,candidate) if holdout_summary else {})}
 
 
 def margin_research(samples):
@@ -272,6 +277,60 @@ def margin_research(samples):
     return {"status":"RESEARCH_ONLY","variants":variants,
             "market_mae":round(sum(x["margin_loss"][3] for x in graded)/len(graded),5) if graded else None,
             "validation":readiness(shadow,"spreads",MARGIN_MULTIPLIERS,"candidate_margin_multiplier")}
+
+
+def calibrated_margin(model, market, index):
+    scale, weight=MARGIN_CALIBRATION[index]
+    return (1-weight)*scale*model+weight*market
+
+
+def margin_direction_summary(rows, index):
+    counts=collections.Counter()
+    buckets=collections.defaultdict(list)
+    for x in rows:
+        model,market,actual=x["margin_research"]
+        projected=calibrated_margin(model,market,index)
+        edge=projected-market
+        if abs(edge)<1e-9:
+            counts["neutral_model"]+=1
+        else:
+            side="pickem" if abs(market)<1e-9 else "underdog" if edge*market<0 else "favorite"
+            counts[side]+=1
+            if abs(actual-market)<1e-9:
+                counts["push"]+=1
+            else:
+                counts["correct" if edge*(actual-market)>0 else "incorrect"]+=1
+        if abs(market)>=1e-9:
+            bucket="0-3" if abs(market)<3 else "3-7" if abs(market)<7 else "7-10" if abs(market)<10 else "10+"
+            # Orient by market favorite, not home or away. Positive error
+            # means the forecast overstates the actual favorite's margin.
+            direction=1 if market>0 else -1
+            buckets[bucket].append((abs(market),direction*projected,direction*actual))
+    def avg(values):
+        return round(sum(values)/len(values),5)
+    return {"direction_counts":dict(counts),"favorite_buckets":{
+        key:{"games":len(values),"market_mean":avg([x[0] for x in values]),
+             "projected_mean":avg([x[1] for x in values]),"actual_mean":avg([x[2] for x in values]),
+             "signed_error":avg([x[1]-x[2] for x in values])}
+        for key,values in sorted(buckets.items())}}
+
+
+def margin_calibration_research(samples):
+    shadow=[]
+    for x in samples:
+        data=x.get("margin_research")
+        loss=None if data is None else [abs(calibrated_margin(data[0],data[1],i)-data[2]) for i in range(len(MARGIN_CALIBRATION))]
+        shadow.append({**x,"loss":loss})
+    graded=[x for x in shadow if x["loss"] is not None]
+    grid=[{"scale":s,"market_weight":w} for s,w in MARGIN_CALIBRATION]
+    def holdout_summary(rows,index):
+        return {"holdout_direction":{"independent":margin_direction_summary(rows,0),
+                                    "candidate":margin_direction_summary(rows,index)}}
+    return {"status":"RESEARCH_ONLY","candidates":[{**c,"mae":round(mean_loss(graded,i),5) if graded else None,
+               **margin_direction_summary(graded,i)} for i,c in enumerate(grid)],
+            "validation":readiness(shadow,"spreads",grid,"candidate_calibration",
+                         candidate_indices=tuple(range(1,len(grid)-1)),comparators=(0,len(grid)-1),
+                         holdout_summary=holdout_summary)}
 
 
 def evaluate(entries, rows):
@@ -323,12 +382,14 @@ def evaluate(entries, rows):
                     "validation":readiness(samples,market)})
         if market=="spreads":
             out[-1]["margin_scale_research"]=margin_research(samples)
+            out[-1]["margin_calibration_research"]=margin_calibration_research(samples)
     return {"status":"NO_AUTOMATIC_PROMOTION","entries":len(entries),"coverage":dict(coverage),"groups":out,
             "limits":["First fresh complete pregame market paired with original frozen forecast; up to seven days later. Near-forecast versus later-pregame cohorts never pooled.",
                       "The later-pregame market may have newer information; blends are retrospective comparisons of values frozen before kickoff, not re-simulations.",
                       "Fixed weights 0%, 25%, 50%, 100%; candidate selected on prior grades; minimum 40 training and a fixed earliest 40 later-captured holdout games spanning 10 UTC game dates each; wait for the entire prefix to grade.",
                       "Holdout candidate must beat independent and market-only by at least 3% and minimum error improvement; day-block uncertainty bounds must be positive.",
                       "Margin compression research: fixed independent multipliers 1, 1.5, 2 compared with market margin using the same chronological validation. Favorite/underdog, neutral, push and direction accuracy counts are aggregate diagnostics, not qualification. No target side mix.",
+                      "Calibration grid includes margin attenuation and amplification, with or without 50% market assistance; selected by MAE on prior grades only. Fixed holdout direction and favorite-bucket diagnostics are not wagering qualification.",
                       "Research readiness only; never change the production model or infer wagering ROI."]}
 
 

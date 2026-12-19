@@ -1,7 +1,7 @@
 import copy
 import datetime as dt
 import unittest
-from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, key, timing, readiness, margin_research
+from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, key, timing, readiness, margin_research, margin_calibration_research
 from tests.test_propline_game_benchmark import row, event
 from scripts.propline_provider import stamp
 
@@ -33,6 +33,10 @@ class TestGameForward(unittest.TestCase):
         self.assertEqual(shadow["variants"]["1.5"]["mae"],3.5)
         self.assertEqual(shadow["market_mae"],1.0)
         self.assertEqual(shadow["validation"]["status"],"INSUFFICIENT_TRAINING")
+        calibration=g["margin_calibration_research"]
+        self.assertEqual(calibration["candidates"][1]["mae"],.25)
+        self.assertEqual(calibration["candidates"][0]["favorite_buckets"]["3-7"]["signed_error"],1)
+        self.assertEqual(calibration["validation"]["status"],"INSUFFICIENT_TRAINING")
         self.assertEqual(out["status"],"NO_AUTOMATIC_PROMOTION")
         self.assertNotIn("first_price",str(out))
     def test_margin_direction_mirror_neutral_push_and_pending(self):
@@ -47,6 +51,27 @@ class TestGameForward(unittest.TestCase):
         self.assertEqual(report["variants"]["1.5"]["direction_counts"],
                          {"underdog":2,"incorrect":2,"neutral_model":3})
         self.assertEqual(report["validation"]["status"],"INSUFFICIENT_TRAINING")
+    def test_calibration_chronological_holdout(self):
+        base=stamp("2026-01-01T00:00:00Z")
+        samples=[]
+        for i in range(80):
+            day=base+dt.timedelta(days=i//4+(2 if i>=40 else 0))
+            sign=1 if i%2==0 else -1
+            samples.append({"id":str(i),"day":day.date().isoformat(),"recorded_at":day,
+                            "graded_at":day+dt.timedelta(hours=6),
+                            "margin_research":(8*sign,12*sign,6*sign)})
+        train=margin_calibration_research(samples[:40])["validation"]
+        self.assertEqual(train["candidate_calibration"],{"scale":.75,"market_weight":0})
+        self.assertEqual(train["status"],"AWAITING_HOLDOUT")
+        valid=margin_calibration_research(samples)["validation"]
+        self.assertEqual(valid["status"],"READY_FOR_REVIEW")
+        self.assertEqual(valid["holdout_errors"],{"independent":2,"candidate":0,"market":6})
+        self.assertEqual(valid["holdout_direction"]["candidate"]["direction_counts"],{"underdog":40,"correct":40})
+        self.assertEqual(valid["holdout_direction"]["candidate"]["favorite_buckets"]["10+"]["signed_error"],0)
+        bad=[{**x,"margin_research":(x["margin_research"][0],x["margin_research"][1],x["margin_research"][0])} if i>=40 else x for i,x in enumerate(samples)]
+        self.assertEqual(margin_calibration_research(bad)["validation"]["status"],"HOLDOUT_NOT_CONVINCING")
+        pending=[{**x,"margin_research":None,"graded_at":None} if i==45 else x for i,x in enumerate(samples)]
+        self.assertEqual(margin_calibration_research(pending)["validation"]["status"],"AWAITING_FIXED_HOLDOUT_RESULTS")
     def test_incomplete_ambiguous_and_wrong_fixture(self):
         r,e,q=fixture()
         for mutation in ({"line":-2.5},{"line_type":"alternate"},{"home":"Los Angeles Chargers"},
