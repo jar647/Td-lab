@@ -4,6 +4,8 @@ on:
     paths:
       - '.github/workflows/propline-game-benchmark.yml'
       - 'scripts/propline_game_benchmark.py'
+      - 'scripts/propline_historical_learning.py'
+      - 'tests/test_propline_historical_learning.py'
       - 'scripts/propline_price_benchmark.py'
       - 'scripts/propline_provider.py'
       - 'scripts/propline_store.py'
@@ -13,6 +15,8 @@ on:
     paths:
       - '.github/workflows/propline-game-benchmark.yml'
       - 'scripts/propline_game_benchmark.py'
+      - 'scripts/propline_historical_learning.py'
+      - 'tests/test_propline_historical_learning.py'
       - 'scripts/propline_price_benchmark.py'
       - 'scripts/propline_provider.py'
       - 'scripts/propline_store.py'
@@ -33,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate paired game markets and regression guards
-        run: python3 -m unittest -v tests.test_propline_game_benchmark tests.test_propline_price_benchmark tests.test_propline_store
+        run: python3 -m unittest -v tests.test_propline_game_benchmark tests.test_propline_historical_learning tests.test_propline_price_benchmark tests.test_propline_store
   benchmark:
     needs: regression
     if: github.event_name != 'pull_request'
@@ -55,3 +59,4 @@ jobs:
           path: ${{ runner.temp }}/game_market_benchmark.txt
           retention-days: 30
           if-no-files-found: error
+

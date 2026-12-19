@@ -36,7 +36,7 @@ jobs:
           if [ "${{ github.event_name }}" = push ]; then
             python3 -m scripts.propline_history --per-sport 6
           else
-            python3 -m scripts.propline_history --per-sport 12
+            python3 -m scripts.propline_history --per-sport 16
           fi
       - name: Compare frozen forecasts with exact historical closing prices
         env:
@@ -45,3 +45,4 @@ jobs:
         run: |
           python3 -m scripts.propline_price_benchmark --max-events 60
           python3 -m scripts.propline_game_benchmark
+
