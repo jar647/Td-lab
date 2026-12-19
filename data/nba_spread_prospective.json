@@ -27,19 +27,19 @@
       }
     },
     "NBA|nba-possession-strength-events-v1": {
-      "frozen": 157,
-      "graded": 137,
+      "frozen": 164,
+      "graded": 149,
       "baseline": {
-        "margin_mae": 11.89280291970803,
-        "margin_bias": 0.5085970802919708,
-        "spread_brier": 0.20174183423357667,
-        "interval80_coverage": 0.8686131386861314
+        "margin_mae": 11.67074026845638,
+        "margin_bias": 0.8334342281879195,
+        "spread_brier": 0.20058731495685525,
+        "interval80_coverage": 0.87248322147651
       },
       "candidate": {
-        "margin_mae": 11.251148175182484,
-        "margin_bias": 0.4829467153284674,
-        "spread_brier": 0.19003056103232518,
-        "interval80_coverage": 0.8905109489051095
+        "margin_mae": 11.042377852348999,
+        "margin_bias": 0.7508087248322151,
+        "spread_brier": 0.18974441283796725,
+        "interval80_coverage": 0.8926174496644296
       }
     }
   },
@@ -7282,7 +7282,11 @@
           24
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 121,
+        "away": 109,
+        "graded_at": "2026-12-19T20:22:09.471Z"
+      }
     },
     {
       "sport": "NBA",
@@ -7326,7 +7330,11 @@
           20
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 108,
+        "away": 105,
+        "graded_at": "2026-12-19T20:22:09.471Z"
+      }
     },
     {
       "sport": "NBA",
@@ -7370,7 +7378,11 @@
           25
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 115,
+        "away": 112,
+        "graded_at": "2026-12-19T20:22:09.471Z"
+      }
     },
     {
       "sport": "NBA",
@@ -7414,7 +7426,11 @@
           29
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 144,
+        "away": 129,
+        "graded_at": "2026-12-19T20:22:09.471Z"
+      }
     },
     {
       "sport": "NBA",
@@ -7458,7 +7474,11 @@
           17
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 97,
+        "away": 101,
+        "graded_at": "2026-12-19T20:22:09.471Z"
+      }
     },
     {
       "sport": "NBA",
@@ -7502,7 +7522,11 @@
           28
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 118,
+        "away": 109,
+        "graded_at": "2026-12-19T20:22:09.471Z"
+      }
     },
     {
       "sport": "NBA",
@@ -7546,7 +7570,11 @@
           33
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 117,
+        "away": 106,
+        "graded_at": "2026-12-19T20:22:09.471Z"
+      }
     },
     {
       "sport": "NBA",
@@ -7590,7 +7618,11 @@
           25
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 104,
+        "away": 131,
+        "graded_at": "2026-12-19T20:22:09.471Z"
+      }
     },
     {
       "sport": "NBA",
@@ -7634,7 +7666,11 @@
           17
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 113,
+        "away": 119,
+        "graded_at": "2026-12-19T20:22:09.471Z"
+      }
     },
     {
       "sport": "NBA",
@@ -7678,7 +7714,11 @@
           25
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 116,
+        "away": 131,
+        "graded_at": "2026-12-19T20:22:09.471Z"
+      }
     },
     {
       "sport": "NBA",
@@ -7722,7 +7762,11 @@
           24
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 112,
+        "away": 123,
+        "graded_at": "2026-12-19T20:22:09.471Z"
+      }
     },
     {
       "sport": "NBA",
@@ -7766,7 +7810,11 @@
           28
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 107,
+        "away": 111,
+        "graded_at": "2026-12-19T20:22:09.471Z"
+      }
     },
     {
       "sport": "NBA",
@@ -8075,9 +8123,317 @@
         ]
       },
       "actual": null
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910152",
+      "version": "nba-possession-strength-events-v1",
+      "home": "Cleveland Cavaliers",
+      "away": "Utah Jazz",
+      "start": "2026-12-20T23:00Z",
+      "captured_at": "2026-12-19T20:21:31.926Z",
+      "source_at": "2026-12-19T19:46:45.208213+00:00",
+      "draws": 10000,
+      "baseline": {
+        "margin": 0.4666,
+        "probabilities": [
+          0.8121,
+          0.6802,
+          0.5865,
+          0.5109,
+          0.4375,
+          0.3419,
+          0.2056
+        ],
+        "interval80": [
+          -21,
+          22
+        ]
+      },
+      "candidate": {
+        "margin": -2.2141,
+        "probabilities": [
+          0.765,
+          0.6145,
+          0.5166,
+          0.4417,
+          0.3709,
+          0.2851,
+          0.1648
+        ],
+        "interval80": [
+          -24,
+          20
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910153",
+      "version": "nba-possession-strength-events-v1",
+      "home": "Miami Heat",
+      "away": "Sacramento Kings",
+      "start": "2026-12-20T23:00Z",
+      "captured_at": "2026-12-19T20:21:39.237Z",
+      "source_at": "2026-12-19T19:46:45.208213+00:00",
+      "draws": 10000,
+      "baseline": {
+        "margin": 9.3472,
+        "probabilities": [
+          0.9149,
+          0.8334,
+          0.7607,
+          0.7052,
+          0.6391,
+          0.5426,
+          0.3831
+        ],
+        "interval80": [
+          -13,
+          32
+        ]
+      },
+      "candidate": {
+        "margin": 14.2653,
+        "probabilities": [
+          0.9546,
+          0.8992,
+          0.8514,
+          0.803,
+          0.743,
+          0.6581,
+          0.4914
+        ],
+        "interval80": [
+          -8,
+          36
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910154",
+      "version": "nba-possession-strength-events-v1",
+      "home": "Atlanta Hawks",
+      "away": "Oklahoma City Thunder",
+      "start": "2026-12-21T00:00Z",
+      "captured_at": "2026-12-19T20:21:44.555Z",
+      "source_at": "2026-12-19T19:46:45.208213+00:00",
+      "draws": 10000,
+      "baseline": {
+        "margin": 3.0255,
+        "probabilities": [
+          0.8486,
+          0.7249,
+          0.6409,
+          0.5693,
+          0.4956,
+          0.4025,
+          0.2549
+        ],
+        "interval80": [
+          -19,
+          25
+        ]
+      },
+      "candidate": {
+        "margin": 2.3927,
+        "probabilities": [
+          0.8336,
+          0.7208,
+          0.6313,
+          0.5594,
+          0.4782,
+          0.3842,
+          0.2412
+        ],
+        "interval80": [
+          -20,
+          24
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910155",
+      "version": "nba-possession-strength-events-v1",
+      "home": "New Orleans Pelicans",
+      "away": "San Antonio Spurs",
+      "start": "2026-12-21T00:00Z",
+      "captured_at": "2026-12-19T20:21:50.501Z",
+      "source_at": "2026-12-19T19:46:45.208213+00:00",
+      "draws": 10000,
+      "baseline": {
+        "margin": -7.2897,
+        "probabilities": [
+          0.6662,
+          0.5018,
+          0.4059,
+          0.3291,
+          0.2623,
+          0.187,
+          0.0927
+        ],
+        "interval80": [
+          -28,
+          14
+        ]
+      },
+      "candidate": {
+        "margin": -10.5394,
+        "probabilities": [
+          0.5915,
+          0.4253,
+          0.3285,
+          0.2589,
+          0.201,
+          0.1368,
+          0.0657
+        ],
+        "interval80": [
+          -31,
+          11
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910156",
+      "version": "nba-possession-strength-events-v1",
+      "home": "Boston Celtics",
+      "away": "Detroit Pistons",
+      "start": "2026-12-21T01:00Z",
+      "captured_at": "2026-12-19T20:21:56.732Z",
+      "source_at": "2026-12-19T19:46:45.208213+00:00",
+      "draws": 10000,
+      "baseline": {
+        "margin": 5.4073,
+        "probabilities": [
+          0.8737,
+          0.7704,
+          0.6908,
+          0.6258,
+          0.5525,
+          0.455,
+          0.3004
+        ],
+        "interval80": [
+          -17,
+          27
+        ]
+      },
+      "candidate": {
+        "margin": 3.5449,
+        "probabilities": [
+          0.852,
+          0.7362,
+          0.6505,
+          0.579,
+          0.504,
+          0.4111,
+          0.2673
+        ],
+        "interval80": [
+          -19,
+          26
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910157",
+      "version": "nba-possession-strength-events-v1",
+      "home": "Milwaukee Bucks",
+      "away": "Golden State Warriors",
+      "start": "2026-12-21T01:00Z",
+      "captured_at": "2026-12-19T20:22:03.479Z",
+      "source_at": "2026-12-19T19:46:45.208213+00:00",
+      "draws": 10000,
+      "baseline": {
+        "margin": -3.4686,
+        "probabilities": [
+          0.7363,
+          0.5924,
+          0.4979,
+          0.424,
+          0.3532,
+          0.2685,
+          0.1513
+        ],
+        "interval80": [
+          -26,
+          19
+        ]
+      },
+      "candidate": {
+        "margin": 1.3766,
+        "probabilities": [
+          0.8244,
+          0.6985,
+          0.6092,
+          0.5326,
+          0.457,
+          0.3661,
+          0.2211
+        ],
+        "interval80": [
+          -21,
+          23
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910158",
+      "version": "nba-possession-strength-events-v1",
+      "home": "LA Clippers",
+      "away": "Indiana Pacers",
+      "start": "2026-12-21T03:00Z",
+      "captured_at": "2026-12-19T20:22:09.436Z",
+      "source_at": "2026-12-19T19:46:45.208213+00:00",
+      "draws": 10000,
+      "baseline": {
+        "margin": -6.6219,
+        "probabilities": [
+          0.6769,
+          0.52,
+          0.4229,
+          0.3481,
+          0.2811,
+          0.2036,
+          0.1071
+        ],
+        "interval80": [
+          -28,
+          15
+        ]
+      },
+      "candidate": {
+        "margin": -7.5961,
+        "probabilities": [
+          0.6563,
+          0.4993,
+          0.4005,
+          0.3296,
+          0.2648,
+          0.1906,
+          0.0946
+        ],
+        "interval80": [
+          -30,
+          14
+        ]
+      },
+      "actual": null
     }
   ],
   "latest_failures": [],
-  "updated_at": "2026-12-18T21:16:20.845Z",
+  "updated_at": "2026-12-19T20:22:09.471Z",
   "limits": "First paired pregame freeze per model version. Synthetic fixed thresholds, not sportsbook lines; no profitability or live promotion implied."
 }
