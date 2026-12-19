@@ -192,7 +192,7 @@ def readiness(samples, market):
     # Select one fixed candidate on the first 40 graded games covering
     # at least 10 game dates. Only forecasts captured AFTER all those grades
     # were available can be a genuine out-of-sample validation.
-    valid=[x for x in samples if x.get("recorded_at") and x.get("graded_at")
+    valid=[x for x in samples if x.get("loss") is not None and x.get("recorded_at") and x.get("graded_at")
            and x["recorded_at"]<x["graded_at"]]
     ordered=sorted(valid,key=lambda x:(x["graded_at"],x["id"]))
     train=[]
@@ -204,16 +204,31 @@ def readiness(samples, market):
     if len(train)<MIN_TRAIN or len({a["day"] for a in train})<MIN_DAYS:
         return out
     cutoff=train[-1]["graded_at"]
-    # Include all genuinely later captures, never inspect holdout to choose
-    # which weight to evaluate. A simultaneous grade is not earlier evidence.
-    holdout=[x for x in ordered[len(train):] if x["recorded_at"]>cutoff]
+    # Freeze the earliest eligible capture prefix (including pending and
+    # tied games), not a growing prefix of graded successes. Its endpoint is
+    # determined only by capture order and calendar coverage. Once fixed,
+    # later observations cannot turn a failed validation into a pass.
+    later=sorted((x for x in samples if x.get("recorded_at") and x["recorded_at"]>cutoff),
+                 key=lambda x:(x["recorded_at"],x["id"]))
+    holdout=[]
+    for x in later:
+        holdout.append(x)
+        if len(holdout)>=MIN_HOLDOUT and len({a["day"] for a in holdout})>=MIN_DAYS:
+            break
     candidate=min((1,2),key=lambda i:(mean_loss(train,i),i))
     out.update({"candidate_market_weight":WEIGHTS[candidate],"training_cutoff":cutoff.isoformat(),
-                "holdout_games":len(holdout),"holdout_days":len({x["day"] for x in holdout})})
+                "holdout_games":len(holdout),"holdout_days":len({x["day"] for x in holdout}),
+                "holdout_graded":sum(bool(x.get("graded_at")) for x in holdout)})
     if not all(mean_loss(train,candidate)<mean_loss(train,j) for j in (0,3)):
         return {**out,"status":"NO_TRAINING_ADVANTAGE"}
     if len(holdout)<MIN_HOLDOUT or out["holdout_days"]<MIN_DAYS:
         return {**out,"status":"AWAITING_HOLDOUT"}
+    out["holdout_end"]=holdout[-1]["recorded_at"].isoformat()
+    if any(not x.get("graded_at") for x in holdout):
+        return {**out,"status":"AWAITING_FIXED_HOLDOUT_RESULTS"}
+    holdout=[x for x in holdout if x.get("loss") is not None]
+    if len(holdout)<MIN_HOLDOUT or len({x["day"] for x in holdout})<MIN_DAYS:
+        return {**out,"status":"FIXED_HOLDOUT_INSUFFICIENT_DECIDED_GAMES"}
     errors={i:mean_loss(holdout,i) for i in (0,candidate,3)}
     lower={i:bootstrap_lower(holdout,i,candidate) for i in (0,3)}
     minimum=.002 if market=="h2h" else .15
@@ -235,38 +250,41 @@ def evaluate(entries, rows):
         signature=str((row or {}).get("engine_version") or e["model_version"])
         group=(e["sport"],e["cohort"],e["model_version"],signature,e["market"],timing(e))
         samples=groups[group]
+        fixture=(e["sport"],e["cohort"],e["market"],e["provider_event_id"])
+        if fixture in seen:
+            coverage["duplicate_fixture"]+=1;continue
+        seen.add(fixture)
+        sample={"loss":None,"day":stamp(e["tipoff"]).date().isoformat(),
+                "id":e["entry_key"],"recorded_at":stamp(e.get("recorded_at")),
+                "graded_at":None}
+        samples.append(sample)
         if not row or not valid_forecast(row):
             coverage["awaiting_grade"]+=1;continue
         if (str(row["game_id"])!=e["game_id"] or row["model_version"]!=e["model_version"]
                 or stamp(row["captured_at"])!=stamp(e["forecast_at"])
                 or stamp(row["starts_at"])!=stamp(e["forecast_start"])):
             coverage["grade_mismatch"]+=1;continue
-        fixture=(e["sport"],e["cohort"],e["market"],e["provider_event_id"])
-        if fixture in seen:
-            coverage["duplicate_fixture"]+=1;continue
+        sample["graded_at"]=stamp(row["graded_at"])
         h,a=row["actual_home"],row["actual_away"]
         if e["market"]=="h2h" and h==a:
             coverage["tie_excluded"]+=1;continue
-        seen.add(fixture)
         actual={"spreads":h-a,"totals":h+a,"h2h":float(h>a)}[e["market"]]
         model,market=e["model_value"],e["market_value"]
         values=[(1-w)*model+w*market for w in WEIGHTS]
-        loss=[((v-actual)**2 if e["market"]=="h2h" else abs(v-actual)) for v in values]
-        samples.append({"loss":loss,"day":stamp(e["tipoff"]).date().isoformat(),
-                        "id":e["entry_key"],"recorded_at":stamp(e.get("recorded_at")),
-                        "graded_at":stamp(row["graded_at"])})
+        sample["loss"]=[((v-actual)**2 if e["market"]=="h2h" else abs(v-actual)) for v in values]
     out=[]
     for (sport,cohort,version,signature,market,period),samples in sorted(groups.items()):
-        errors={str(w):round(mean_loss(samples,i),5) if samples else None for i,w in enumerate(WEIGHTS)}
+        graded=[x for x in samples if x["loss"] is not None]
+        errors={str(w):round(mean_loss(graded,i),5) if graded else None for i,w in enumerate(WEIGHTS)}
         out.append({"sport":sport,"cohort":cohort,"model_version":version,"engine_signature":signature,
-                    "market":market,"timing":period,"games":len(samples),
+                    "market":market,"timing":period,"games":len(graded),"captured":len(samples),
                     "metric":"conditional_brier" if market=="h2h" else "mae",
                     "errors_by_market_weight":errors,"status":"RESEARCH_ONLY",
                     "validation":readiness(samples,market)})
     return {"status":"NO_AUTOMATIC_PROMOTION","entries":len(entries),"coverage":dict(coverage),"groups":out,
             "limits":["First fresh complete pregame market paired with original frozen forecast; up to seven days later. Near-forecast versus later-pregame cohorts never pooled.",
                       "The later-pregame market may have newer information; blends are retrospective comparisons of values frozen before kickoff, not re-simulations.",
-                      "Fixed weights 0%, 25%, 50%, 100%; candidate selected on prior grades; minimum 40 training and 40 later-captured holdout games spanning 10 UTC game dates each.",
+                      "Fixed weights 0%, 25%, 50%, 100%; candidate selected on prior grades; minimum 40 training and a fixed earliest 40 later-captured holdout games spanning 10 UTC game dates each; wait for the entire prefix to grade.",
                       "Holdout candidate must beat independent and market-only by at least 3% and minimum error improvement; day-block uncertainty bounds must be positive.",
                       "Research readiness only; never change the production model or infer wagering ROI."]}
 

@@ -80,6 +80,13 @@ class TestGameForward(unittest.TestCase):
         self.assertEqual(readiness(overlap,"spreads")["holdout_games"],0)
         bad=[{**x,"loss":[.5,1.5,1.0,2.0]} if i>=40 else x for i,x in enumerate(samples)]
         self.assertEqual(readiness(bad,"spreads")["status"],"HOLDOUT_NOT_CONVINCING")
+        later_good=[{**x,"id":"extra"+x["id"],"recorded_at":x["recorded_at"]+dt.timedelta(days=60),
+                     "graded_at":x["graded_at"]+dt.timedelta(days=60)} for x in samples[40:]]
+        self.assertEqual(readiness(bad+later_good,"spreads"),readiness(bad,"spreads"))
+        pending=[{**x,"loss":None,"graded_at":None} if i==45 else x for i,x in enumerate(samples)]
+        self.assertEqual(readiness(pending+later_good,"spreads")["status"],"AWAITING_FIXED_HOLDOUT_RESULTS")
+        tied=[{**x,"loss":None} if i==45 else x for i,x in enumerate(samples)]
+        self.assertEqual(readiness(tied+later_good,"spreads")["status"],"FIXED_HOLDOUT_INSUFFICIENT_DECIDED_GAMES")
         no_training=[{**x,"loss":[.5,1.5,1.0,2.0]} for x in samples]
         self.assertEqual(readiness(no_training,"spreads")["status"],"NO_TRAINING_ADVANTAGE")
         clustered=[{**x,"day":"2026-01-01"} for x in samples]
