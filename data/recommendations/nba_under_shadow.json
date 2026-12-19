@@ -2745,8 +2745,10 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-12-18T05:20:23.126Z",
-      "result": "pending",
-      "frozen": true
+      "result": "win",
+      "frozen": true,
+      "actual": 0,
+      "gradedAt": "2026-12-19T05:54:41.598Z"
     },
     {
       "key": "401910140|4594326|threes|under-shadow",
@@ -2807,8 +2809,10 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-12-18T05:20:23.126Z",
-      "result": "pending",
-      "frozen": true
+      "result": "win",
+      "frozen": true,
+      "actual": 0,
+      "gradedAt": "2026-12-19T05:54:41.598Z"
     },
     {
       "key": "401910134|3448|threes|under-shadow",
@@ -2869,14 +2873,16 @@
       "probabilityCalibrated": false,
       "reason": "Suppressed defensive position rate, stable supported role, lower simulated forecast and at least 70% experimental UNDER clears. Sportsbook line unverified.",
       "capturedAt": "2026-12-18T11:27:13.941Z",
-      "result": "pending",
-      "frozen": true
+      "result": "loss",
+      "frozen": true,
+      "actual": 3,
+      "gradedAt": "2026-12-19T05:54:41.598Z"
     }
   ],
   "summary": {
     "captured": 45,
-    "graded": 39,
-    "pending": 3,
+    "graded": 42,
+    "pending": 0,
     "void": 3,
     "probabilitiesCalibrated": false,
     "betReady": false,
@@ -2920,10 +2926,10 @@
       {
         "market": "threes",
         "band": "85–89",
-        "n": 5,
-        "observedHitRate": 1,
-        "meanSimulatedFrequency": 0.8338000000000001,
-        "brier": 0.03505860000000001,
+        "n": 6,
+        "observedHitRate": 0.8333333333333334,
+        "meanSimulatedFrequency": 0.8361666666666667,
+        "brier": 0.14906616666666667,
         "statisticallyReviewed": false
       },
       {
@@ -2947,10 +2953,10 @@
       {
         "market": "threes",
         "band": "BELOW",
-        "n": 16,
-        "observedHitRate": 0.75,
-        "meanSimulatedFrequency": 0.8087499999999999,
-        "brier": 0.19709150000000003,
+        "n": 18,
+        "observedHitRate": 0.7777777777777778,
+        "meanSimulatedFrequency": 0.8139999999999998,
+        "brier": 0.17796588888888892,
         "statisticallyReviewed": false
       }
     ]
