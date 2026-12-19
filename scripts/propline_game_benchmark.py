@@ -120,6 +120,8 @@ def opening_pair(row, event, market, after_forecast=False):
     same opening timestamp before kickoff. Default: no later than capture.
     Later openings are a separate research cohort using the old frozen model.
     Closing prices and closing points must never substitute for opening fields.
+    The main label describes the archived closing outcome, not necessarily the
+    opening main market; these observations are diagnostic only.
     """
     start=min(stamp(row["starts_at"]),stamp(event["commence_time"]))
     captured=stamp(row["captured_at"])
@@ -177,6 +179,7 @@ def summarize(rows, events, snapshot="closing", after_forecast=False):
     pair_fn=(lambda row,event,market:opening_pair(row,event,market,after_forecast)) if snapshot=="opening" else main_pair
     metrics = collections.defaultdict(list); counts=collections.Counter()
     margin_samples=[]; ages=collections.defaultdict(list); model_ages=collections.defaultdict(list)
+    same_point=collections.Counter(); compared_point=collections.Counter()
     used = set()
     for row in sorted(rows,key=lambda r: stamp(r["captured_at"])):
         matches=matching_events(row,events)
@@ -199,6 +202,10 @@ def summarize(rows, events, snapshot="closing", after_forecast=False):
                 comparison_at=max(stamp(row["captured_at"]),pair[0][2])
                 ages[market].append((comparison_at-pair[0][2]).total_seconds()/3600)
                 model_ages[market].append((comparison_at-stamp(row["captured_at"])).total_seconds()/3600)
+                closing_pair=main_pair(row,event,market)
+                if closing_pair is not None:
+                    compared_point[market]+=1
+                    same_point[market]+=int(pair[0][0]==closing_pair[0][0])
                 if market=="spreads":
                     margin_samples.append({"id":str(row["game_id"]),"day":stamp(row["starts_at"]).date().isoformat(),
                         "recorded_at":comparison_at,"graded_at":stamp(row["graded_at"]),
@@ -229,12 +236,17 @@ def summarize(rows, events, snapshot="closing", after_forecast=False):
         result["mean_opening_age_at_comparison_hours"]={market:mean(ages[market]) for market in ("spreads","totals","h2h")}
         result["mean_model_age_at_comparison_hours"]={market:mean(model_ages[market]) for market in ("spreads","totals","h2h")}
         result["opening_timing"]="later_pregame" if after_forecast else "at_forecast"
-        audit=margin_calibration_research(margin_samples)
-        # Archived fields were retrieved after games. Do not pass a retrospective
-        # candidate off as a prospectively frozen validation or entry quote.
-        audit["status"]="RETROSPECTIVE_ONLY"
-        audit["validation"]["status"]="RETROSPECTIVE_"+audit["validation"]["status"]
+        # The provider returns opening fields per archived outcome; the
+        # current/closing main flag is not proof of the historical main line.
+        # Selection can therefore condition on a later line. Report descriptive
+        # candidate comparisons, but never train/select or declare readiness.
+        audit=margin_calibration_research([{**x,"recorded_at":None,"graded_at":None} for x in margin_samples])
+        audit["status"]="ARCHIVE_DIAGNOSTIC_ONLY"
+        audit["validation"]={"status":"BLOCKED_HISTORICAL_MAIN_LINE_UNVERIFIED"}
         result["margin_calibration_research"]=audit
+        result["opening_main_line_verified"]=False
+        result["opening_closing_point_diagnostic"]={market:{"matched_both":compared_point[market],
+            "same_point":same_point[market]} for market in ("spreads","totals")}
     return result
 
 
@@ -255,7 +267,7 @@ def benchmark(rows,events):
                               for (sport,cohort,version,signature),group in sorted(opening_groups.items())],
             "limits":["Closing markets may contain later pregame information than the frozen model.",
                       "Opening comparisons require exact two-sided opening timestamps and use only opening fields. At-forecast opening fields predate capture; later-pregame opening fields postdate capture but predate start, and are paired with the old frozen forecast. They are not verified offers available at capture.",
-                      "Opening calibration is retrospective, isolated by league, cohort and engine version. It cannot substitute for prospective validation or authorize production changes.",
+                      "Historical opening fields describe archived outcomes; the closing main label does not establish opening main-line identity. All calibration candidates are descriptive only; training/selection is blocked on this archive. Separate contemporaneous market history is needed.",
                       "Paired MAE compares actual points; Brier conditions both moneyline probabilities on a decided game.",
                       "First graded full simulation per physical game and cohort; cohorts may overlap and must not be pooled.",
                       "No inferred entry price, traded return, or automatic model changes."]}

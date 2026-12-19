@@ -1,4 +1,5 @@
 import copy
+import datetime as dt
 import unittest
 from scripts.propline_game_benchmark import benchmark, first_rows, main_pair, opening_pair, matching_events, scheduled_rows, interactive_rows
 
@@ -39,8 +40,10 @@ class TestGameBenchmark(unittest.TestCase):
         self.assertEqual(g["mean_opening_age_at_comparison_hours"]["spreads"],7)
         self.assertEqual(g["moneyline"]["decided_games"],1)
         self.assertEqual(g["totals"]["games"],1)
-        self.assertEqual(g["margin_calibration_research"]["status"],"RETROSPECTIVE_ONLY")
-        self.assertEqual(g["margin_calibration_research"]["validation"]["status"],"RETROSPECTIVE_INSUFFICIENT_TRAINING")
+        self.assertEqual(g["margin_calibration_research"]["status"],"ARCHIVE_DIAGNOSTIC_ONLY")
+        self.assertEqual(g["margin_calibration_research"]["validation"]["status"],"BLOCKED_HISTORICAL_MAIN_LINE_UNVERIFIED")
+        self.assertFalse(g["opening_main_line_verified"])
+        self.assertEqual(g["opening_closing_point_diagnostic"]["spreads"],{"matched_both":1,"same_point":0})
         self.assertNotIn("opening_price",str(out))
     def test_opening_rejects_future_missing_ambiguous_or_asynchronous_fields(self):
         for mutation in ({"opening_at":"2026-12-16T19:01:00Z"},{"opening_at":"2026-12-16T12:01:00Z"},
@@ -67,6 +70,25 @@ class TestGameBenchmark(unittest.TestCase):
             q["opening_at"]=START
             q["closing_at"]=START
         self.assertIsNone(opening_pair(row(),e,"spreads",after_forecast=True))
+    def test_opening_archive_cannot_select_calibration_even_with_many_games(self):
+        rows=[]; events=[]
+        base=dt.datetime(2026,9,1,tzinfo=dt.timezone.utc)
+        for i in range(84):
+            start=base+dt.timedelta(days=i)
+            e=opening_event()
+            e.update(provider_event_id=str(i),commence_time=start.isoformat())
+            for q in e["closing"]:
+                q.update(opening_at=(start-dt.timedelta(hours=10)).isoformat(),
+                         closing_at=(start-dt.timedelta(minutes=1)).isoformat(),
+                         closing_last_seen_at=(start-dt.timedelta(minutes=1)).isoformat())
+            events.append(e)
+            rows.append(row(game_id=str(i),starts_at=start.isoformat(),
+                            captured_at=(start-dt.timedelta(hours=5)).isoformat(),
+                            graded_at=(start+dt.timedelta(hours=5)).isoformat()))
+        g=benchmark(rows,events)["opening_groups"][0]
+        self.assertEqual(g["spreads"]["games"],84)
+        self.assertEqual(g["margin_calibration_research"]["validation"],
+                         {"status":"BLOCKED_HISTORICAL_MAIN_LINE_UNVERIFIED"})
     def test_opening_no_future_or_mixed_engine_and_deduplicated(self):
         e=opening_event(); e2={**e,"provider_event_id":"two","commence_time":"2026-12-18T02:00:00Z",
                             "closing":[{**q,"opening_at":"2026-12-17T12:00:00Z","closing_at":"2026-12-18T01:59:00Z","closing_last_seen_at":"2026-12-18T01:59:00Z"} for q in e["closing"]]}
