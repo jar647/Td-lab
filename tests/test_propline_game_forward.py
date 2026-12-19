@@ -1,7 +1,7 @@
 import copy
 import datetime as dt
 import unittest
-from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, key, timing, readiness
+from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, key, timing, readiness, margin_research
 from tests.test_propline_game_benchmark import row, event
 from scripts.propline_provider import stamp
 
@@ -28,8 +28,25 @@ class TestGameForward(unittest.TestCase):
         out=evaluate(entries,[r])
         g=next(x for x in out["groups"] if x["market"]=="spreads")
         self.assertEqual(g["errors_by_market_weight"],{"0":1.0,"0.25":0.5,"0.5":0.0,"1":1.0})
+        shadow=g["margin_scale_research"]
+        self.assertEqual(shadow["variants"]["1"]["direction_counts"],{"favorite":1,"correct":1})
+        self.assertEqual(shadow["variants"]["1.5"]["mae"],3.5)
+        self.assertEqual(shadow["market_mae"],1.0)
+        self.assertEqual(shadow["validation"]["status"],"INSUFFICIENT_TRAINING")
         self.assertEqual(out["status"],"NO_AUTOMATIC_PROMOTION")
         self.assertNotIn("first_price",str(out))
+    def test_margin_direction_mirror_neutral_push_and_pending(self):
+        samples=[]
+        for model,market,actual in [(2,5,8),(-2,-5,-8),(2,3,3),(0,0,4),(2,3,6)]:
+            samples.append({"margin_research":(model,market,actual),
+                            "margin_loss":[abs(k*model-actual) for k in (1,1.5,2)]+[abs(market-actual)]})
+        samples.append({"loss":None})
+        report=margin_research(samples)
+        self.assertEqual(report["variants"]["1"]["direction_counts"],
+                         {"underdog":4,"incorrect":3,"push":1,"neutral_model":1})
+        self.assertEqual(report["variants"]["1.5"]["direction_counts"],
+                         {"underdog":2,"incorrect":2,"neutral_model":3})
+        self.assertEqual(report["validation"]["status"],"INSUFFICIENT_TRAINING")
     def test_incomplete_ambiguous_and_wrong_fixture(self):
         r,e,q=fixture()
         for mutation in ({"line":-2.5},{"line_type":"alternate"},{"home":"Los Angeles Chargers"},

@@ -626,7 +626,7 @@ function renderSGPMarketResearch(panel,selected){
   const homeImplied=(bookTotal-spread)/2,awayImplied=(bookTotal+spread)/2;
   const homeProj=Number(game.projected_home_points),awayProj=Number(game.projected_away_points);
   const marginEdge=Number(game.projected_margin_home)+spread,totalEdge=Number(game.projected_total)-bookTotal;
-  addAngle('ATS: '+(marginEdge>=0?game.home+' '+(spread>0?'+':'')+spread:game.away+' '+(-spread>0?'+':'')+(-spread)),'Projected margin differs by '+Math.abs(marginEdge).toFixed(1)+' points',Math.abs(marginEdge)>=1.5?'MODEL LEAN':'SMALL EDGE / PASS');
+  addAngle('ATS: '+(marginEdge>=0?game.home+' '+(spread>0?'+':'')+spread:game.away+' '+(-spread>0?'+':'')+(-spread)),'Projected margin differs by '+Math.abs(marginEdge).toFixed(1)+' points','RESEARCH ONLY · ATS CALIBRATION PENDING');
   addAngle('Game total: '+(totalEdge>=0?'OVER ':'UNDER ')+bookTotal,'Projected total differs by '+Math.abs(totalEdge).toFixed(1)+' points',Math.abs(totalEdge)>=2?'MODEL LEAN':'SMALL EDGE / PASS');
   for(const [team,proj,implied] of [[game.home,homeProj,homeImplied],[game.away,awayProj,awayImplied]]){
    const edge=proj-implied;
@@ -650,7 +650,7 @@ function renderSGPMarketResearch(panel,selected){
   const line=Number(fields.spread.value),marketTotal=Number(fields.total.value);
   if(!Number.isFinite(line)||!Number.isFinite(marketTotal)||marketTotal<=0){script.textContent='Invalid sportsbook lines';return;}
   const atsEdge=margin+line,totalEdge=total-marketTotal;
-  const ats=Math.abs(atsEdge)<1.5?'ATS PASS (difference below 1.5 pts)':(atsEdge>0?game.home+' '+(line>0?'+':'')+line:game.away+' '+(-line>0?'+':'')+(-line))+' ATS model lean';
+  const ats='ATS PASS · margin calibration pending'+(Math.abs(atsEdge)>=1.5?' · raw model comparison: '+(atsEdge>0?game.home+' '+(line>0?'+':'')+line:game.away+' '+(-line>0?'+':'')+(-line)):'');
   const totals=Math.abs(totalEdge)<2?'TOTAL PASS (difference below 2 pts)':(totalEdge>0?'OVER ':'UNDER ')+marketTotal+' model lean';
   const favorite=margin>=0?game.home:game.away;
   const scriptType=total>=48?'higher-scoring':total<=41?'lower-scoring':'moderate-scoring';
@@ -787,7 +787,7 @@ function renderGameSGP(){
  // sportsbook line AND valid odds, with conservative discrepancy gates.
  const marketBox=document.createElement('div');marketBox.style.cssText='margin:12px 0;padding:12px;border:1px solid #36576a;border-radius:10px';
  const marketTitle=document.createElement('strong');marketTitle.textContent='🏈 OPTIONAL GAME LEGS · ATS / TOTAL / ML';marketBox.appendChild(marketTitle);
- const marketHelp=document.createElement('p');marketHelp.className='muted';marketHelp.textContent='Game legs compete with player props only when a current line and price support them. Moneyline stays research-only until calibrated win probabilities exist. No forced game leg.';marketBox.appendChild(marketHelp);
+ const marketHelp=document.createElement('p');marketHelp.className='muted';marketHelp.textContent='ATS remains comparison-only pending margin calibration; moneyline remains research-only pending probability validation. No forced game leg.';marketBox.appendChild(marketHelp);
  const marketToggle=document.createElement('label');marketToggle.style.cssText='display:flex;align-items:center;gap:8px;margin:8px 0';
  const marketCheck=document.createElement('input');marketCheck.type='checkbox';marketCheck.checked=true;marketToggle.append(marketCheck,document.createTextNode('Consider qualified game picks'));marketBox.appendChild(marketToggle);
  const marketInputs=document.createElement('div');marketInputs.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
@@ -812,10 +812,7 @@ function renderGameSGP(){
    const quality=Math.min(.76,.52+Math.abs(edge)*.025);
    result.push({gameLeg:true,key,name,quality,robustScore:quality,edge,conflict,price:Number(price),d:{key},r:{player:name},line:0});
   };
-  if(spreadRaw!==''&&Number.isFinite(spread)){
-   const edge=modelMargin+spread;
-   make('ATS',edge>0?game.home+' '+(spread>0?'+':'')+spread:game.away+' '+(-spread>0?'+':'')+(-spread),edge,3.5,marketFields.spreadOdds.value,'spread');
-  }
+  // ATS is not qualified while independent margin calibration is unverified.
   if(totalRaw!==''&&Number.isFinite(totalLine)&&totalLine>0){
    const edge=modelTotal-totalLine;
    make('TOTAL',(edge>0?'OVER ':'UNDER ')+totalLine,edge,4.5,marketFields.totalOdds.value,'total');
@@ -910,7 +907,7 @@ function renderGameSGP(){
   autoNotice.textContent=(displayed.length<requested?'Only '+displayed.length+' of '+requested+' legs passed the filters; no filler added. ':'Showing '+displayed.length+' screened candidates. ')+
    (issues.length?'TICKET RISK CHECK: '+issues.join(' · ')+'. ':'No major structural concentration flags detected; this does NOT establish positive expected value. ')+
    'Game-market inputs are manual. ML excluded. Confirm injuries, prices, market availability and SGP payout. No calibrated joint probability or verified edge.';
-  marketStatus.textContent=qualifiedGameLegs().length?'Qualified game-market candidates: '+qualifiedGameLegs().map(x=>x.name).join(' / '):'No qualified ATS/total candidates. Enter current lines and odds, or keep a player-only ticket. ML requires validated win probabilities.';
+  marketStatus.textContent=qualifiedGameLegs().length?'Qualified game-market candidates: '+qualifiedGameLegs().map(x=>x.name).join(' / '):'No qualifying total candidate. ATS and ML are research-only; a player-only ticket is available.';
   autoCopy.disabled=!displayed.length;
   renderRefinements();
  }
@@ -1433,7 +1430,7 @@ async function loadNFLGamePicks(options={}){
    }
    run.addEventListener('click',simulateGame);
    const intelligence=document.createElement('div');intelligence.className='status';intelligence.style.margin='12px 0';intelligence.style.padding='12px';card.appendChild(intelligence);
-   const atsPick=document.createElement('div');atsPick.className='status';atsPick.style.cssText='margin:10px 0;padding:12px;font-weight:800';atsPick.textContent='🏈 ATS PICK: Enter sportsbook spread · Confidence pending';card.appendChild(atsPick);
+   const atsPick=document.createElement('div');atsPick.className='status';atsPick.style.cssText='margin:10px 0;padding:12px;font-weight:800';atsPick.textContent='ATS COMPARISON: Enter sportsbook spread · calibration pending';card.appendChild(atsPick);
    const ats=document.createElement('p');ats.className='muted';card.appendChild(ats);
    const ou=document.createElement('p');ou.className='muted';card.appendChild(ou);
    const details=document.createElement('details');details.style.marginTop='10px';
@@ -1445,13 +1442,10 @@ async function loadNFLGamePicks(options={}){
     if(spreadText!==''&&Number.isFinite(Number(spreadText))&&Number.isFinite(margin)){
      const line=Number(spreadText),edge=margin+line,abs=Math.abs(edge);
      const side=edge>0?game.home+' '+(line>0?'+':'')+line:game.away+' '+(-line>0?'+':'')+(-line);
-     const verdict=abs<1.5?'🛑 PASS':abs<3?'⚠️ SMALL MODEL EDGE':'📊 MODEL LEAN';
-     spreadSummary='ATS: '+verdict+' · '+(abs<1.5?'No meaningful difference':side)+' · '+abs.toFixed(1)+' pts';
-     const stars=abs<1.5?1:abs<3?2:abs<5?3:abs<7?4:5;
-     const emoji=stars===1?'🛑':stars===2?'⚠️':stars===3?'🟡':stars===4?'🟢':'🔥';
-     atsPick.textContent=emoji+' ATS PICK: '+(abs<1.5?'PASS':side)+' · Confidence '+stars+'/5'+(abs<1.5?' (no meaningful edge)':' (model spread edge '+abs.toFixed(1)+' pts)');
-     ats.textContent=spreadSummary+'. Projection difference only; confidence is a model-edge tier, not a validated win probability.';
-    }else {ats.textContent=Number.isFinite(margin)?'ATS: Enter the home-team spread to compare.':'ATS: Run the simulator first.';atsPick.textContent='🏈 ATS PICK: '+(Number.isFinite(margin)?'Enter sportsbook spread':'Simulation required')+' · Confidence pending';}
+     spreadSummary='ATS: PASS · margin calibration pending · '+abs.toFixed(1)+' pts';
+     atsPick.textContent='ATS COMPARISON ONLY · '+(abs<1.5?'No meaningful difference':side+' (raw model direction)');
+     ats.textContent=spreadSummary+'. Raw model difference is not a qualified selection or validated cover probability.';
+    }else {ats.textContent=Number.isFinite(margin)?'ATS: Enter the home-team spread to compare.':'ATS: Run the simulator first.';atsPick.textContent='ATS COMPARISON: '+(Number.isFinite(margin)?'Enter sportsbook spread':'Simulation required')+' · calibration pending';}
     if(totalText!==''&&Number.isFinite(Number(totalText))&&Number.isFinite(projectedTotal)){
      const line=Number(totalText),edge=projectedTotal-line,abs=Math.abs(edge);
      const verdict=abs<2?'🛑 PASS':abs<4?'⚠️ SMALL MODEL EDGE':'📊 MODEL LEAN';
@@ -1488,10 +1482,7 @@ async function loadNFLGamePicks(options={}){
       options.push({score,play:r.player+' '+target.line+'+ '+d.unit,reason:'Matchup '+researchScore+'/100; '+hits+'/'+values.length+' recent games reached target; projected '+Math.round(research.projection)+' '+d.unit+'; usage ratio '+research.usageRatio.toFixed(2)+'.',type:'Player prop'});
      }
     }
-    if(spreadText!==''&&Number.isFinite(Number(spreadText))&&Number.isFinite(margin)){
-     const edge=margin+Number(spreadText);
-     if(Math.abs(edge)>=5)options.push({score:.78+Math.min(Math.abs(edge),12)*.012,play:edge>0?game.home+' '+(Number(spreadText)>0?'+':'')+Number(spreadText):game.away+' '+(-Number(spreadText)>0?'+':'')+(-Number(spreadText)),reason:'Projected spread advantage '+Math.abs(edge).toFixed(1)+' points against entered sportsbook spread.',type:'ATS'});
-    }
+    // ATS recommendations disabled until independent margin validation passes.
     // Total recommendations disabled until held-out evidence supports the market edge.
     options.sort((a,b)=>b.score-a.score);
     const pick=options[0];
@@ -1499,11 +1490,11 @@ async function loadNFLGamePicks(options={}){
     const headline=document.createElement('strong');headline.textContent=pick?'⭐ BEST AVAILABLE MODEL ANGLE · '+pick.type:'⭐ BEST BET · DATA PENDING';best.appendChild(headline);
     const play=document.createElement('p');play.style.cssText='font-size:1.15rem;font-weight:800;margin:7px 0';play.textContent=pick?pick.play:'No supported selection yet';best.appendChild(play);
     const why=document.createElement('p');why.className='muted';why.textContent=pick?pick.reason+' Compare the actual sportsbook price before playing.':'Waiting for verified player logs or entered spread/total. No unsupported pick will be invented.';best.appendChild(why);
-    const limits=document.createElement('p');limits.className='muted';limits.style.fontSize='.8rem';limits.textContent='Compares supported player targets, ATS and totals when lines are supplied. ML excluded without current odds; no pick above -200 is endorsed. Rankings are heuristic, not proven value.';best.appendChild(limits);
+    const limits=document.createElement('p');limits.className='muted';limits.style.fontSize='.8rem';limits.textContent='Ranks supported player targets. Game spreads and totals are comparison-only here pending validation. ML excluded; rankings are heuristic, not proven value.';best.appendChild(limits);
     intelligence.textContent=Number.isFinite(margin)?'🏈 '+(margin>0?game.home:margin<0?game.away:'Tied')+' projected winner · '+spreadSummary+' · '+totalSummary:'Game-market analysis pending simulation.';
    }
    spread.input.addEventListener('input',update);total.input.addEventListener('input',update);autoOdds.addEventListener('change',update);update();
-   const note=document.createElement('p');note.className='hint';note.textContent='Research leans only. ATS confidence 1–5 ranks model spread differences, not actual cover probabilities. Automatic odds comparisons appear in the simulation results. Manual lines are unverified. Forecasts are saved separately from odds.';card.appendChild(note);
+   const note=document.createElement('p');note.className='hint';note.textContent='Research leans only. ATS margin differences are research-only until calibration passes; no confidence tier is assigned. Automatic odds comparisons appear in the simulation results. Manual lines are unverified. Forecasts are saved separately from odds.';card.appendChild(note);
    list.appendChild(card);
   }
   renderSelectedGamePick();

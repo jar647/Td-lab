@@ -21,6 +21,7 @@ from scripts.propline_store import PrivateStore, StoreUnavailable, UTC
 TABLE = "prop_shop_game_forward_markets"
 MARKETS = ("spreads", "totals", "h2h")
 WEIGHTS = (0, .25, .5, 1)
+MARGIN_MULTIPLIERS = (1, 1.5, 2)
 WINDOW = dt.timedelta(minutes=15)
 MAX_FORECAST_AGE = dt.timedelta(days=7)
 MIN_TRAIN = 40
@@ -188,7 +189,7 @@ def bootstrap_lower(samples, comparator, candidate):
     return sorted(estimates)[50]
 
 
-def readiness(samples, market):
+def readiness(samples, market, candidate_values=WEIGHTS, candidate_key="candidate_market_weight"):
     # Select one fixed candidate on the first 40 graded games covering
     # at least 10 game dates. Only forecasts captured AFTER all those grades
     # were available can be a genuine out-of-sample validation.
@@ -216,7 +217,7 @@ def readiness(samples, market):
         if len(holdout)>=MIN_HOLDOUT and len({a["day"] for a in holdout})>=MIN_DAYS:
             break
     candidate=min((1,2),key=lambda i:(mean_loss(train,i),i))
-    out.update({"candidate_market_weight":WEIGHTS[candidate],"training_cutoff":cutoff.isoformat(),
+    out.update({candidate_key:candidate_values[candidate],"training_cutoff":cutoff.isoformat(),
                 "holdout_games":len(holdout),"holdout_days":len({x["day"] for x in holdout}),
                 "holdout_graded":sum(bool(x.get("graded_at")) for x in holdout)})
     if not all(mean_loss(train,candidate)<mean_loss(train,j) for j in (0,3)):
@@ -238,6 +239,39 @@ def readiness(samples, market):
             "holdout_errors":{"independent":round(errors[0],5),"candidate":round(errors[candidate],5),
                               "market":round(errors[3],5)},
             "paired_lower_bound":{"vs_independent":round(lower[0],5),"vs_market":round(lower[3],5)}}
+
+
+def margin_research(samples):
+    # Count picks on each side, including neutral predictions separately.
+    # Pushes do not count as winning/losing ATS selections.
+    graded=[x for x in samples if x.get("margin_research") is not None]
+    variants={}
+    for i,k in enumerate(MARGIN_MULTIPLIERS):
+        counts=collections.Counter()
+        for x in graded:
+            model,market,actual=x["margin_research"]
+            edge=k*model-market
+            if abs(edge)<1e-9:
+                counts["neutral_model"]+=1
+                continue
+            if abs(market)<1e-9:
+                counts["pickem"]+=1
+            elif edge*market<0:
+                counts["underdog"]+=1
+            else:
+                counts["favorite"]+=1
+            if abs(actual-market)<1e-9:
+                counts["push"]+=1
+            elif edge*(actual-market)>0:
+                counts["correct"]+=1
+            else:
+                counts["incorrect"]+=1
+        variants[str(k)]={"mae":round(sum(x["margin_loss"][i] for x in graded)/len(graded),5) if graded else None,
+                          "direction_counts":dict(counts)}
+    shadow=[{**x,"loss":x.get("margin_loss")} for x in samples]
+    return {"status":"RESEARCH_ONLY","variants":variants,
+            "market_mae":round(sum(x["margin_loss"][3] for x in graded)/len(graded),5) if graded else None,
+            "validation":readiness(shadow,"spreads",MARGIN_MULTIPLIERS,"candidate_margin_multiplier")}
 
 
 def evaluate(entries, rows):
@@ -272,6 +306,12 @@ def evaluate(entries, rows):
         model,market=e["model_value"],e["market_value"]
         values=[(1-w)*model+w*market for w in WEIGHTS]
         sample["loss"]=[((v-actual)**2 if e["market"]=="h2h" else abs(v-actual)) for v in values]
+        if e["market"]=="spreads":
+            # Signed home margins; never add the book line to the model's
+            # forecast. A multiplier preserves direction and total, but is
+            # only a comparison of point forecasts, not a distribution.
+            sample["margin_research"]=(model,market,actual)
+            sample["margin_loss"]=[abs(k*model-actual) for k in MARGIN_MULTIPLIERS]+[abs(market-actual)]
     out=[]
     for (sport,cohort,version,signature,market,period),samples in sorted(groups.items()):
         graded=[x for x in samples if x["loss"] is not None]
@@ -281,11 +321,14 @@ def evaluate(entries, rows):
                     "metric":"conditional_brier" if market=="h2h" else "mae",
                     "errors_by_market_weight":errors,"status":"RESEARCH_ONLY",
                     "validation":readiness(samples,market)})
+        if market=="spreads":
+            out[-1]["margin_scale_research"]=margin_research(samples)
     return {"status":"NO_AUTOMATIC_PROMOTION","entries":len(entries),"coverage":dict(coverage),"groups":out,
             "limits":["First fresh complete pregame market paired with original frozen forecast; up to seven days later. Near-forecast versus later-pregame cohorts never pooled.",
                       "The later-pregame market may have newer information; blends are retrospective comparisons of values frozen before kickoff, not re-simulations.",
                       "Fixed weights 0%, 25%, 50%, 100%; candidate selected on prior grades; minimum 40 training and a fixed earliest 40 later-captured holdout games spanning 10 UTC game dates each; wait for the entire prefix to grade.",
                       "Holdout candidate must beat independent and market-only by at least 3% and minimum error improvement; day-block uncertainty bounds must be positive.",
+                      "Margin compression research: fixed independent multipliers 1, 1.5, 2 compared with market margin using the same chronological validation. Favorite/underdog, neutral, push and direction accuracy counts are aggregate diagnostics, not qualification. No target side mix.",
                       "Research readiness only; never change the production model or infer wagering ROI."]}
 
 
