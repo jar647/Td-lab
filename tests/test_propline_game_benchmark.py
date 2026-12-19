@@ -1,6 +1,7 @@
 import copy
+import datetime as dt
 import unittest
-from scripts.propline_game_benchmark import benchmark, first_rows, main_pair, matching_events, scheduled_rows, interactive_rows
+from scripts.propline_game_benchmark import benchmark, first_rows, main_pair, opening_pair, matching_events, scheduled_rows, interactive_rows
 
 START="2026-12-17T02:00:00Z"
 CAPTURE="2026-12-16T19:00:00Z"
@@ -18,7 +19,84 @@ def event(**kwargs):
     return {"sport":"football_nfl","provider_event_id":"one","home":home,"away":away,"commence_time":START,
             "closing":[quote("spreads",home,-3),quote("spreads",away,3),quote("totals","Over",43),quote("totals","Under",43),
                        quote("h2h",home,None,-150),quote("h2h",away,None,130)],**kwargs}
+def opening_event():
+    e=event()
+    for q in e["closing"]:
+        q.update({"opening_at":"2026-12-16T12:00:00Z","opening_price":q["price"],
+                  "opening_line":q["line"]})
+    # Distinct opening and closing quotes: verify fields cannot be mixed.
+    e["closing"][0]["opening_line"]=-2
+    e["closing"][1]["opening_line"]=2
+    return e
+
 class TestGameBenchmark(unittest.TestCase):
+    def test_opening_benchmark_uses_only_earlier_exact_opening_fields(self):
+        e=opening_event()
+        out=benchmark([row(engine_version="engine-a")],[e])
+        g=out["opening_groups"][0]
+        self.assertEqual(g["engine_signature"],"engine-a")
+        self.assertEqual(g["spreads"]["opening_market_mae"],2)
+        self.assertEqual(out["groups"][0]["spreads"]["closing_market_mae"],1)
+        self.assertEqual(g["mean_opening_age_at_comparison_hours"]["spreads"],7)
+        self.assertEqual(g["moneyline"]["decided_games"],1)
+        self.assertEqual(g["totals"]["games"],1)
+        self.assertEqual(g["margin_calibration_research"]["status"],"ARCHIVE_DIAGNOSTIC_ONLY")
+        self.assertEqual(g["margin_calibration_research"]["validation"]["status"],"BLOCKED_HISTORICAL_MAIN_LINE_UNVERIFIED")
+        self.assertFalse(g["opening_main_line_verified"])
+        self.assertEqual(g["opening_closing_point_diagnostic"]["spreads"],{"matched_both":1,"same_point":0})
+        self.assertNotIn("opening_price",str(out))
+    def test_opening_rejects_future_missing_ambiguous_or_asynchronous_fields(self):
+        for mutation in ({"opening_at":"2026-12-16T19:01:00Z"},{"opening_at":"2026-12-16T12:01:00Z"},
+                         {"opening_line":None},{"opening_line":-4},{"opening_price":None},
+                         {"is_stale":True},{"line_type":"alternate"},{"closing_at":"2026-12-17T02:01:00Z"}):
+            e=opening_event();e["closing"][0].update(mutation)
+            self.assertIsNone(opening_pair(row(),e,"spreads"),mutation)
+        e=opening_event();e["closing"].append({**e["closing"][0],"opening_price":-125})
+        self.assertIsNone(opening_pair(row(),e,"spreads"))
+    def test_later_opening_has_separate_pregame_comparison_time(self):
+        e=opening_event()
+        for q in e["closing"]:
+            q["opening_at"]="2026-12-16T21:00:00Z"
+        self.assertIsNone(opening_pair(row(),e,"spreads"))
+        self.assertIsNotNone(opening_pair(row(),e,"spreads",after_forecast=True))
+        out=benchmark([row()],[e])
+        self.assertEqual(out["opening_groups"][0]["spreads"]["games"],0)
+        g=out["later_opening_groups"][0]
+        self.assertEqual(g["spreads"]["games"],1)
+        self.assertEqual(g["opening_timing"],"later_pregame")
+        self.assertEqual(g["mean_model_age_at_comparison_hours"]["spreads"],2)
+        self.assertEqual(g["mean_opening_age_at_comparison_hours"]["spreads"],0)
+        for q in e["closing"]:
+            q["opening_at"]=START
+            q["closing_at"]=START
+        self.assertIsNone(opening_pair(row(),e,"spreads",after_forecast=True))
+    def test_opening_archive_cannot_select_calibration_even_with_many_games(self):
+        rows=[]; events=[]
+        base=dt.datetime(2026,9,1,tzinfo=dt.timezone.utc)
+        for i in range(84):
+            start=base+dt.timedelta(days=i)
+            e=opening_event()
+            e.update(provider_event_id=str(i),commence_time=start.isoformat())
+            for q in e["closing"]:
+                q.update(opening_at=(start-dt.timedelta(hours=10)).isoformat(),
+                         closing_at=(start-dt.timedelta(minutes=1)).isoformat(),
+                         closing_last_seen_at=(start-dt.timedelta(minutes=1)).isoformat())
+            events.append(e)
+            rows.append(row(game_id=str(i),starts_at=start.isoformat(),
+                            captured_at=(start-dt.timedelta(hours=5)).isoformat(),
+                            graded_at=(start+dt.timedelta(hours=5)).isoformat()))
+        g=benchmark(rows,events)["opening_groups"][0]
+        self.assertEqual(g["spreads"]["games"],84)
+        self.assertEqual(g["margin_calibration_research"]["validation"],
+                         {"status":"BLOCKED_HISTORICAL_MAIN_LINE_UNVERIFIED"})
+    def test_opening_no_future_or_mixed_engine_and_deduplicated(self):
+        e=opening_event(); e2={**e,"provider_event_id":"two","commence_time":"2026-12-18T02:00:00Z",
+                            "closing":[{**q,"opening_at":"2026-12-17T12:00:00Z","closing_at":"2026-12-18T01:59:00Z","closing_last_seen_at":"2026-12-18T01:59:00Z"} for q in e["closing"]]}
+        a=row(engine_version="engine-a")
+        b=row(game_id="2",engine_version="engine-b",starts_at=e2["commence_time"],captured_at="2026-12-17T19:00:00Z",graded_at="2026-12-18T06:00:00Z")
+        groups=benchmark([a,b,{**a,"captured_at":"2026-12-16T19:30:00Z"}],[e,e2])["opening_groups"]
+        self.assertEqual([(x["engine_signature"],x["spreads"]["games"]) for x in groups],[("engine-a",1),("engine-b",1)])
+
     def test_paired_errors_and_correct_sign(self):
         g=benchmark([row()],[event()])["groups"][0]
         self.assertEqual(g["spreads"]["model_mae"],1)
