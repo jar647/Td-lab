@@ -1,4 +1,4 @@
-"""Private, observational comparison of frozen game forecasts to closing markets.
+"""Private, observational comparison of frozen game forecasts to opening and closing markets.
 No provider calls, predictions, bets, raw prices, or automatic model adjustments.
 """
 import collections
@@ -113,6 +113,53 @@ def main_pair(row, event, market):
     return a,b
 
 
+def opening_pair(row, event, market, after_forecast=False):
+    """Reconstruct the documented opening snapshot, not an offer at forecast time.
+
+    The provider archive is retrieved later. Require both sides to have the
+    same opening timestamp before kickoff. Default: no later than capture.
+    Later openings are a separate research cohort using the old frozen model.
+    Closing prices and closing points must never substitute for opening fields.
+    """
+    start=min(stamp(row["starts_at"]),stamp(event["commence_time"]))
+    captured=stamp(row["captured_at"])
+    home,away=(team(row["sport"],row[k]) for k in ("home","away"))
+    sides=(home,away) if market!="totals" else ("over","under")
+    quotes=collections.defaultdict(set)
+    for q in event.get("closing") or []:
+        if q.get("market")!=market or q.get("line_type")!="main" or q.get("is_stale") is not False:
+            continue
+        opened=stamp(q.get("opening_at"))
+        closed=stamp(q.get("closing_at"))
+        price=q.get("opening_price")
+        if not opened or not closed or not captured<start or not opened<=closed<=start or opened>=start or not valid_price(price):
+            continue
+        if after_forecast and not captured<opened<=captured+dt.timedelta(days=7):
+            continue
+        if not after_forecast and opened>captured:
+            continue
+        side=team(row["sport"],q.get("side")) if market!="totals" else normalize(q.get("side"))
+        if side not in sides:
+            continue
+        # In particular a missing opening_line is not the closing line.
+        line=q.get("opening_line")
+        if market!="h2h" and not number(line):
+            continue
+        if market=="h2h" and line is not None:
+            continue
+        quotes[side].add((line,price,opened))
+    if any(len(quotes[side])!=1 for side in sides):
+        return None
+    a,b=(next(iter(quotes[side])) for side in sides)
+    if a[2]!=b[2]:
+        return None
+    if market=="spreads" and a[0]!=-b[0]:
+        return None
+    if market=="totals" and (a[0]!=b[0] or a[0]<=0):
+        return None
+    return a,b
+
+
 def implied(price):
     return -price/(-price+100) if price < 0 else 100/(price+100)
 
@@ -126,8 +173,10 @@ def relative_outcome(projected, observed, line):
     return "correct" if (projected>line)==(observed>line) else "incorrect"
 
 
-def summarize(rows, events):
+def summarize(rows, events, snapshot="closing", after_forecast=False):
+    pair_fn=(lambda row,event,market:opening_pair(row,event,market,after_forecast)) if snapshot=="opening" else main_pair
     metrics = collections.defaultdict(list); counts=collections.Counter()
+    margin_samples=[]; ages=collections.defaultdict(list); model_ages=collections.defaultdict(list)
     used = set()
     for row in sorted(rows,key=lambda r: stamp(r["captured_at"])):
         matches=matching_events(row,events)
@@ -141,17 +190,29 @@ def summarize(rows, events):
         f=row["forecast"]; hm,aw=row["actual_home"],row["actual_away"]
         margin=hm-aw;total=hm+aw
         for market, field, actual in (("spreads","margin",margin),("totals","total",total)):
-            pair=main_pair(row,event,market)
+            pair=pair_fn(row,event,market)
             if pair is None:
                 counts["missing_"+market]+=1;continue
             line=-pair[0][0] if market=="spreads" else pair[0][0]
             metrics[market].append((abs(f[field]-actual),abs(line-actual),relative_outcome(f[field],actual,line)))
-        pair=main_pair(row,event,"h2h")
+            if snapshot=="opening":
+                comparison_at=max(stamp(row["captured_at"]),pair[0][2])
+                ages[market].append((comparison_at-pair[0][2]).total_seconds()/3600)
+                model_ages[market].append((comparison_at-stamp(row["captured_at"])).total_seconds()/3600)
+                if market=="spreads":
+                    margin_samples.append({"id":str(row["game_id"]),"day":stamp(row["starts_at"]).date().isoformat(),
+                        "recorded_at":comparison_at,"graded_at":stamp(row["graded_at"]),
+                        "margin_research":(f[field],line,actual)})
+        pair=pair_fn(row,event,"h2h")
         if pair is None:
             counts["missing_h2h"]+=1;continue
         p=f["probabilities"]; den=p["home"]+p["away"]
         if margin==0 or den<=0:
             counts["moneyline_tie_or_undefined"]+=1;continue
+        if snapshot=="opening":
+            comparison_at=max(stamp(row["captured_at"]),pair[0][2])
+            ages["h2h"].append((comparison_at-pair[0][2]).total_seconds()/3600)
+            model_ages["h2h"].append((comparison_at-stamp(row["captured_at"])).total_seconds()/3600)
         imp=[implied(a[1]) for a in pair]
         market_p=imp[0]/sum(imp);model_p=p["home"]/den;outcome=float(margin>0)
         metrics["h2h"].append(((model_p-outcome)**2,(market_p-outcome)**2))
@@ -159,20 +220,42 @@ def summarize(rows, events):
     result={"eligible_unique_forecasts":len(rows),"coverage":dict(counts)}
     for market in ("spreads","totals"):
         x=metrics[market]
-        result[market]={"games":len(x),"model_mae":mean([a[0] for a in x]),"closing_market_mae":mean([a[1] for a in x]),"model_line_direction":dict(collections.Counter(a[2] for a in x))}
+        result[market]={"games":len(x),"model_mae":mean([a[0] for a in x]),snapshot+"_market_mae":mean([a[1] for a in x]),"model_line_direction":dict(collections.Counter(a[2] for a in x))}
     x=metrics["h2h"]
-    result["moneyline"]={"decided_games":len(x),"model_conditional_brier":mean([a[0] for a in x]),"no_vig_closing_brier":mean([a[1] for a in x])}
+    result["moneyline"]={"decided_games":len(x),"model_conditional_brier":mean([a[0] for a in x]),"no_vig_"+snapshot+"_brier":mean([a[1] for a in x])}
+    if snapshot=="opening":
+        # Import locally: forward capture also imports benchmark helpers.
+        from scripts.propline_game_forward import margin_calibration_research
+        result["mean_opening_age_at_comparison_hours"]={market:mean(ages[market]) for market in ("spreads","totals","h2h")}
+        result["mean_model_age_at_comparison_hours"]={market:mean(model_ages[market]) for market in ("spreads","totals","h2h")}
+        result["opening_timing"]="later_pregame" if after_forecast else "at_forecast"
+        audit=margin_calibration_research(margin_samples)
+        # Archived fields were retrieved after games. Do not pass a retrospective
+        # candidate off as a prospectively frozen validation or entry quote.
+        audit["status"]="RETROSPECTIVE_ONLY"
+        audit["validation"]["status"]="RETROSPECTIVE_"+audit["validation"]["status"]
+        result["margin_calibration_research"]=audit
     return result
 
 
 def benchmark(rows,events):
-    groups=collections.defaultdict(list)
+    groups=collections.defaultdict(list);opening_groups=collections.defaultdict(list)
     for row in first_rows(rows):
         groups[row["sport"],row["cohort"]].append(row)
+        signature=str(row.get("engine_version") or row["model_version"])
+        opening_groups[row["sport"],row["cohort"],row["model_version"],signature].append(row)
     return {"status":"OBSERVATIONAL_ONLY_NO_PROMOTION","history_events":len(events),
             "groups":[{"sport":sport,"cohort":cohort,"model_versions":len({r["model_version"] for r in group}),**summarize(group,events)}
                       for (sport,cohort),group in sorted(groups.items())],
+            "opening_groups":[{"sport":sport,"cohort":cohort,"model_version":version,"engine_signature":signature,
+                               **summarize(group,events,"opening")}
+                              for (sport,cohort,version,signature),group in sorted(opening_groups.items())],
+            "later_opening_groups":[{"sport":sport,"cohort":cohort,"model_version":version,"engine_signature":signature,
+                               **summarize(group,events,"opening",after_forecast=True)}
+                              for (sport,cohort,version,signature),group in sorted(opening_groups.items())],
             "limits":["Closing markets may contain later pregame information than the frozen model.",
+                      "Opening comparisons require exact two-sided opening timestamps and use only opening fields. At-forecast opening fields predate capture; later-pregame opening fields postdate capture but predate start, and are paired with the old frozen forecast. They are not verified offers available at capture.",
+                      "Opening calibration is retrospective, isolated by league, cohort and engine version. It cannot substitute for prospective validation or authorize production changes.",
                       "Paired MAE compares actual points; Brier conditions both moneyline probabilities on a decided game.",
                       "First graded full simulation per physical game and cohort; cohorts may overlap and must not be pooled.",
                       "No inferred entry price, traded return, or automatic model changes."]}
