@@ -46,11 +46,16 @@ def samples(rows, events):
         seen.add(fixture)
         coverage['matched_games'] += 1
         start = min(stamp(row['starts_at']), stamp(event['commence_time']))
-        # Strictly pregame; exclude missing last observation timestamps rather
-        # than treating a closing label itself as a historical observation.
+        # PropLine caps closing_last_seen_at at kickoff. The price itself
+        # must have been first recorded strictly before kickoff; a capped
+        # sighting at kickoff isn't a newly observed price. If no sighting
+        # exists, require the recorded price itself to be within ten minutes.
         safe = {**event, 'closing': [q for q in event.get('closing', [])
-            if stamp(q.get('closing_at')) and stamp(q.get('closing_last_seen_at'))
-            and stamp(q['closing_at']) <= stamp(q['closing_last_seen_at']) < start]}
+            if stamp(q.get('closing_at')) and stamp(q['closing_at']) < start
+            and ((stamp(q.get('closing_last_seen_at')) is not None
+                  and stamp(q['closing_at']) <= stamp(q['closing_last_seen_at']) <= start)
+                 or (q.get('closing_last_seen_at') is None
+                     and start-stamp(q['closing_at']) <= dt.timedelta(minutes=10)))]}
         f = row['forecast']; h, a = row['actual_home'], row['actual_away']
         day = start.date().isoformat()
         cutoff = start.replace(hour=0, minute=0, second=0, microsecond=0)

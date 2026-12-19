@@ -15,9 +15,16 @@ class HistoricalLearningTests(unittest.TestCase):
     def test_strict_timing_and_ambiguity(self):
         e=event()
         e['closing'][0]['closing_last_seen_at']=START
+        self.assertEqual(len(historical_report([row()],[e])['groups']),3)
+        e['closing'][0]['closing_at']=START
+        self.assertEqual(historical_report([row()],[e])['coverage']['missing_spreads'],1)
+        e=event()
+        e['closing'][0]['closing_last_seen_at']='2026-12-17T02:00:01Z'
         self.assertEqual(historical_report([row()],[e])['coverage']['missing_spreads'],1)
         e=event()
         e['closing'][0]['closing_last_seen_at']=None
+        self.assertEqual(len(historical_report([row()],[e])['groups']),3)
+        e['closing'][0]['closing_at']='2026-12-17T01:40:00Z'
         self.assertEqual(historical_report([row()],[e])['coverage']['missing_spreads'],1)
         self.assertFalse(historical_report([row()],[event(),event(provider_event_id='two')])['groups'])
 
