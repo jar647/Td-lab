@@ -1,0 +1,53 @@
+name: Private historical game reference backfill
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/propline-game-history-backfill.yml'
+      - 'scripts/propline_game_history_backfill.py'
+      - 'scripts/propline_game_history_probe.py'
+      - 'tests/test_propline_game_history_backfill.py'
+      - 'supabase/migrations/*_prop_shop_historical_game_references.sql'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/propline-game-history-backfill.yml'
+      - 'scripts/propline_game_history_backfill.py'
+      - 'tests/test_propline_game_history_backfill.py'
+      - 'supabase/migrations/*_prop_shop_historical_game_references.sql'
+  schedule:
+    - cron: '42 7,11 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: propline-private-writer
+  cancel-in-progress: false
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest -v tests.test_propline_game_history_backfill tests.test_propline_game_history_probe tests.test_propline_game_benchmark tests.test_propline_game_forward tests.test_propline_store
+  backfill:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Backfill up to 24 eligible unrecorded games; only aggregate output
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 -m scripts.propline_game_history_backfill > "$RUNNER_TEMP/game_history_dataset.txt"
+          cat "$RUNNER_TEMP/game_history_dataset.txt"
+      - name: Retain aggregate evidence only
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-game-reference-aggregate
+          path: ${{ runner.temp }}/game_history_dataset.txt
+          retention-days: 30
+          if-no-files-found: error
