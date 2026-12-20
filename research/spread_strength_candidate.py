@@ -34,7 +34,9 @@ def nfl_forecasts(schedule, market_weight=.5, team_k=.11, qb_k=.06):
             actual = r.home_score - r.away_score
             market = r.spread_line
             predictions.append(dict(id=r.game_id, season=int(year), week=int(week),
-                                    prediction=projection, actual=actual, market=market))
+                                    prediction=projection, actual=actual, market=market,
+                                    home_price=getattr(r,"home_spread_odds",np.nan),
+                                    away_price=getattr(r,"away_spread_odds",np.nan)))
             if not np.isfinite(actual):
                 continue
             hq = r.home_qb_id if pd.notna(r.home_qb_id) else None
@@ -94,6 +96,29 @@ def nba_forecasts(games, days=35, penalty=8, efficiency=False):
     return pd.DataFrame(predictions)
 
 
+def ats_probabilities(rows, min_history=200):
+    """Apply prior-week residual distribution, not price direction, to each target line.
+    Conditional cover probability excludes pushes, aligned with no-vig market fair.
+    No current outcomes or prices enter the model probability. No promotion implied.
+    """
+    out=rows.copy(); out['home_cover']=np.nan; out['market_fair']=np.nan
+    residuals=[]
+    for _,week in out.groupby(['season','week'],sort=True):
+        past=np.asarray(residuals[-1000:],float)
+        for i,r in week.iterrows():
+            if not np.isfinite(r.market): continue
+            if len(past)>=min_history:
+                margins=np.rint(float(r.prediction)+past)
+                wins=int((margins>r.market).sum()); losses=int((margins<r.market).sum())
+                if wins+losses: out.loc[i,'home_cover']=(wins+.5)/(wins+losses+1.)
+            h,a=r.get('home_price',np.nan),r.get('away_price',np.nan)
+            if all(np.isfinite(x) and abs(x)>=100 for x in [h,a]):
+                implied=lambda x: -x/(-x+100.) if x<0 else 100./(x+100.)
+                out.loc[i,'market_fair']=implied(h)/(implied(h)+implied(a))
+        residuals.extend((week.actual-week.prediction).dropna().tolist())
+    return out
+
+
 def metrics(rows):
     rows=rows.dropna(subset=['actual','prediction']); y=rows.actual; p=rows.prediction
     if not len(rows): return dict(n=0)
@@ -105,6 +130,13 @@ def metrics(rows):
         if sides.any(): m['underdog_direction_rate']=float(((p-line)*line<0)[sides].mean())
         if settled.any(): m['spread_direction_accuracy']=float(((p-line)*(y-line)>0)[settled].mean())
         if len(q): m['market_margin_mae']=float(abs(line-y).mean())
+        if 'home_cover' in q and 'market_fair' in q:
+            paired=q[(q.actual!=q.market)].dropna(subset=['home_cover','market_fair'])
+            if len(paired):
+                outcome=(paired.actual>paired.market).astype(float)
+                m['probability_n']=len(paired)
+                m['cover_brier']=float(((paired.home_cover-outcome)**2).mean())
+                m['market_fair_brier']=float(((paired.market_fair-outcome)**2).mean())
     return m
 
 
@@ -112,7 +144,7 @@ def report(nfl_path,nba_path):
     result={'status':'research_only','promotion_allowed':False,'nfl':{},'nba':{}}
     nfl=pd.read_csv(nfl_path,low_memory=False)
     for name,weight,tk,qk in [('independent_slow',0,.07,.04),('historical_market_qb',.5,.11,.06)]:
-        frames=nfl_forecasts(nfl,weight,tk,qk)
+        frames=ats_probabilities(nfl_forecasts(nfl,weight,tk,qk))
         result['nfl'][name]={label:metrics(frames[(frames.season>=lo)&(frames.season<=hi)]) for label,lo,hi in [('development',2017,2019),('validation',2020,2022),('recent_reused',2023,2099)]}
     if nba_path:
         games=json.load(open(nba_path))
