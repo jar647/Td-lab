@@ -29,10 +29,22 @@ function summarize(rows){
  const compare=(name)=>{let wins=0,losses=0,ties=0;const gaps=[];
   for(const r of paired){const actual=r.actual.home-r.actual.away,market=-r.quote.home_spread,delta=r[name]-market;gaps.push(Math.abs(delta));const a=Math.abs(r[name]-actual),b=Math.abs(market-actual);if(a<b)wins++;else if(a>b)losses++;else ties++;}
   return {closer_than_market:wins,farther_than_market:losses,equal:ties,mean_absolute_market_gap:mean(gaps),within_3_points:mean(gaps.map(x=>Number(x<=3))),over_7_points:mean(gaps.map(x=>Number(x>7)))};};
+ // Identify margin compression on the exact same matched games. A favored
+ // team may be home OR away; exclude pick-em from this orientation only.
+ const direction=name=>{
+  const oriented=paired.filter(r=>r.quote.home_spread!==0);let favorite=0,underdog=0,neutral=0,favoriteGap3=0,underdogGap3=0,passGap3=0;
+  const modelMargins=[],marketMargins=[],actualMargins=[];
+  for(const r of oriented){const market=-r.quote.home_spread,sign=Math.sign(market),projected=r[name]*sign,actual=(r.actual.home-r.actual.away)*sign,gap=projected-Math.abs(market);
+   if(gap>1e-9)favorite++;else if(gap< -1e-9)underdog++;else neutral++;
+   if(gap>=3)favoriteGap3++;else if(gap<=-3)underdogGap3++;else passGap3++;
+   modelMargins.push(projected);marketMargins.push(Math.abs(market));actualMargins.push(actual);
+  }
+  return {matched_non_pickem:oriented.length,pickem_excluded:paired.length-oriented.length,favorite,underdog,neutral,favorite_gap3:favoriteGap3,underdog_gap3:underdogGap3,pass_gap3:passGap3,mean_model_favorite_margin:mean(modelMargins),mean_market_favorite_margin:mean(marketMargins),mean_actual_favorite_margin:mean(actualMargins)};
+ };
  const ats=name=>{let win=0,loss=0,push=0,pass=0,net=0,priced=0;
   for(const r of paired){const gap=r[name]+r.quote.home_spread;if(Math.abs(gap)<3){pass++;continue;}const home=gap>0,settle=(r.actual.home-r.actual.away+r.quote.home_spread)*(home?1:-1),price=home?r.quote.home_price:r.quote.away_price;if(settle>0)win++;else if(settle<0)loss++;else push++;if(price!==null){priced++;net+=settle>0?(price>0?price/100:100/-price):settle<0?-1:0;}}
   return {win,loss,push,pass,hit_rate:win+loss?win/(win+loss):null,priced,diagnostic_roi:priced?net/priced:null};};
- return {eligible:rows.length,matched:paired.length,missing:rows.length-paired.length,baseline:scores('baseline'),candidate:scores('candidate'),market:scores('market'),baseline_comparison:compare('baseline'),candidate_comparison:compare('candidate'),baseline_gap3_ats:ats('baseline'),candidate_gap3_ats:ats('candidate')};
+ return {eligible:rows.length,matched:paired.length,missing:rows.length-paired.length,baseline:scores('baseline'),candidate:scores('candidate'),market:scores('market'),baseline_comparison:compare('baseline'),candidate_comparison:compare('candidate'),baseline_direction:direction('baseline'),candidate_direction:direction('candidate'),baseline_gap3_ats:ats('baseline'),candidate_gap3_ats:ats('candidate')};
 }
 function historical(feed){
  const rows=[],skipped=[];
