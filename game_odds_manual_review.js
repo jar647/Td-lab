@@ -119,15 +119,18 @@
     key==='awayATS'?model.away+' '+(-market.homeSpread>0?'+':'')+(-market.homeSpread):
     key==='over'?'Over '+market.total:'Under '+market.total;
    const ats=key.endsWith('ATS');
+   const atsValidationRequired=ats&&model.atsBacktestVerified!==true;
    const alternative=ats&&strength?strengthAPI.cover(strength,market.homeSpread,key==='homeATS'):null;
    const strengthCover=alternative&&p?{...alternative,breakEven:p.implied*(1-alternative.push),modelEdge:alternative.win-p.implied*(1-alternative.push),ev:alternative.win*(p.decimal-1)-alternative.loss}:null;
    // Freeze probabilities first; only the quoted line/price changes the model signal.
    // For NBA ATS, use the lower of both estimates rather than promoting a disputed signal.
-   const availability=scenarioPrices(scenarios,key,market,p);
+   const scenarioRows=scenarioPrices(scenarios,key,market,p);
+   const availability=atsValidationRequired&&scenarioRows?scenarioRows.map(r=>({...r,decision:'HOLD'})):scenarioRows;
    const decisionEdge=availability?Math.min(...availability.map(r=>r.edge)):strengthCover?Math.min(modelEdge,strengthCover.modelEdge):modelEdge;
    const decisionEV=availability?Math.min(...availability.map(r=>r.ev)):strengthCover?Math.min(ev,strengthCover.ev):ev;
    let decision='PASS',reason='';
    if(!p)reason='No price entered';
+   else if(atsValidationRequired){decision='HOLD';reason='ATS calibration not validated; cover frequency is diagnostic only'+(quality?' · '+quality:'');}
    else if(quality){decision='HOLD';reason=quality;}
    else if(availability){
     const supported=availability.filter(r=>r.decision!=='PASS').length;
@@ -144,17 +147,18 @@
    else reason='No meaningful positive price discrepancy';
    return {key,label,win,loss,push,price:quoteOdds(p),implied:p?p.implied:null,
     breakEven,noVig:noVig[key]??null,modelEdge,ev,fair,signal:p?decision+' · EXPERIMENTAL MODEL ESTIMATE':'NO ODDS ENTERED',
-    strengthCover,availability,decisionEdge,decisionEV,eligible:decision==='PLAY'||decision==='LEAN',decision,reason};
+    strengthCover,availability,atsValidationRequired,decisionEdge,decisionEV,eligible:decision==='PLAY'||decision==='LEAN',decision,reason};
   });
   const priced=rows.filter(x=>x.price!==null);
   priced.sort((a,b)=>(rank[b.decision]-rank[a.decision])||(b.decisionEV-a.decisionEV)||(b.decisionEdge-a.decisionEdge));
   const top=priced.find(x=>x.eligible)||null;
   const hasHold=priced.some(x=>x.decision==='HOLD');
+  const atsHeld=priced.some(x=>x.atsValidationRequired);
   const summary=top?top.decision+' · '+top.label:
-   hasQuoted?(quality?'HOLD · Data or availability hold':hasHold?'HOLD · Availability-sensitive markets':'PASS · No qualifying model advantage'):'NO ODDS ENTERED';
+   hasQuoted?(quality?'HOLD · Data or availability hold':atsHeld?'HOLD · ATS calibration not validated':hasHold?'HOLD · Availability-sensitive markets':'PASS · No qualifying model advantage'):'NO ODDS ENTERED';
   return {result:{...result,market:{homeSpread:market.homeSpread,total:market.total},
     markets:rows,candidates:rows.filter(x=>x.eligible).map(x=>x.key)},
-   status:top?.decision||(hasQuoted&&(quality||hasHold)?'HOLD':'PASS'),top,summary,rows,reason:quality||(!hasQuoted?'Enter a sportsbook price after simulation':hasHold?'Availability changes the price decision for at least one market':'No quoted market cleared the model thresholds'),
+   status:top?.decision||(hasQuoted&&(quality||hasHold)?'HOLD':'PASS'),top,summary,rows,reason:quality||(!hasQuoted?'Enter a sportsbook price after simulation':atsHeld?'ATS calibration not validated; no spread side is eligible':hasHold?'Availability changes the price decision for at least one market':'No quoted market cleared the model thresholds'),
    disclaimer:'Research-only model comparison, not an independently verified betting edge. Lines and odds never change the simulation.'};
  }
  return {analyze,health};

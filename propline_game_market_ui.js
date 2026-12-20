@@ -59,7 +59,18 @@
   if(!Array.isArray(reviewed?.rows))return null;
   const rows=reviewed.rows.filter(r=>Object.hasOwn(input,r.key)&&Number(r.price)===snapshot.raw[r.key]&&
    Number.isFinite(r.win)&&r.win>=0&&r.win<=1&&Number.isFinite(r.breakEven)&&r.breakEven>=0&&r.breakEven<=1&&Number.isFinite(r.push)&&r.push>=0&&r.push<=1)
-   .map(r=>({label:snapshot.labels[r.key],price:Number(r.price),win:r.win,push:r.push,breakEven:r.breakEven,edge:r.win-r.breakEven}));
+   .map(r=>{
+    const ats=r.key==='homeATS'||r.key==='awayATS';
+    const row={label:snapshot.labels[r.key],price:Number(r.price),win:r.win,push:r.push,breakEven:r.breakEven,edge:r.win-r.breakEven};
+    if(!ats)return row;
+    // Mutually exclusive cover probabilities conditional on a decided game.
+    // The price-derived reference is not a calibrated prediction.
+    const implied=p=>p<0?-p/(100-p):100/(p+100);
+    const a=snapshot.raw.homeATS,b=snapshot.raw.awayATS;
+    const ns=validPrice(a)&&validPrice(b)?implied(a)+implied(b):0;
+    return {...row,ats:true,marketFair:ns?implied(snapshot.raw[r.key])/ns:null,
+      conditionalCover:r.push<1&&r.win<=1-r.push+1e-9?r.win/(1-r.push):null};
+   });
   return rows.length?{rows,observedAt:snapshot.observedAt,expiresAt:Math.min(snapshot.expiresAt,stamp(model.date))}:null;
  }
  function mount(host,{getCurrent,clock=Date.now,auth=()=>root.CookGameCaptureConfig,oddsAPI=root.PropShopPrivateOdds}={}){
@@ -99,11 +110,25 @@
     const head=document.createElement('tr');
     for(const title of ['Selection','Odds','Simulated win','Break-even*','Difference']){const cell=document.createElement('th');cell.scope='col';cell.textContent=title;head.append(cell)}
     table.append(head);
-    for(const row of comparison.rows){const tr=document.createElement('tr');for(const value of [row.label,row.price>0?'+'+row.price:String(row.price),f(row.win),f(row.breakEven),(row.edge>=0?'+':'')+(100*row.edge).toFixed(1)+' pp']){
+    for(const row of comparison.rows.filter(r=>!r.ats)){const tr=document.createElement('tr');for(const value of [row.label,row.price>0?'+'+row.price:String(row.price),f(row.win),f(row.breakEven),(row.edge>=0?'+':'')+(100*row.edge).toFixed(1)+' pp']){
      const cell=document.createElement('td');cell.textContent=value;tr.append(cell);
     }table.append(tr)}
     const note=document.createElement('p');note.className='muted';note.textContent='*Break-even accounts for simulated pushes. Differences are uncalibrated research, not verified edges. Confirm line availability and price in your Hard Rock app.';
-    output.append(table,note);
+    if(comparison.rows.some(r=>!r.ats))output.append(table,note);
+    const atsRows=comparison.rows.filter(r=>r.ats);
+    if(atsRows.length){
+     const title=document.createElement('h3');title.textContent='ATS · calibration pending';
+     const atsTable=document.createElement('table');atsTable.style.width='100%';atsTable.setAttribute('aria-label','Spread reference, no ATS selection');
+     const hr=document.createElement('tr');
+     for(const label of ['Spread','Odds','Market fair*','Simulated cover*']){const th=document.createElement('th');th.scope='col';th.textContent=label;hr.append(th)}
+     atsTable.append(hr);
+     for(const row of atsRows){const tr=document.createElement('tr');
+      for(const value of [row.label,row.price>0?'+'+row.price:String(row.price),row.marketFair===null?'—':f(row.marketFair),row.conditionalCover===null?'—':f(row.conditionalCover)]){const td=document.createElement('td');td.textContent=value;tr.append(td)}
+      atsTable.append(tr);
+     }
+     const explanation=document.createElement('p');explanation.className='warn';explanation.textContent='HOLD both sides · The model can compress favorite margins. *Market fair removes bookmaker margin; simulated cover is the independent frequency among non-push outcomes. Neither is a verified ATS edge. No spread selection until validation.';
+     output.append(title,atsTable,explanation);
+    }
     const contextProjection=marketProjection(context.result,mainMarkets(event,quotes,clock()),clock());
     if(contextProjection){
      const title=document.createElement('h3');title.textContent='Market-informed projection';
