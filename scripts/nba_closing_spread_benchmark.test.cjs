@@ -8,3 +8,36 @@ const mismatch=structuredClone(source);mismatch.header.competitions[0].competito
 const live=structuredClone(source);live.pickcenter[0].provider.name='DraftKings Live Odds';assert.throws(()=>closingQuote(live,game),/unavailable/);
 const r=summarize([{...game,quote},{...game,game_id:'2',quote:null}]);assert.equal(r.matched,1);assert.equal(r.missing,1);assert.equal(r.baseline.margin_mae,7);assert.equal(r.candidate.margin_mae,2);assert.equal(r.market.margin_mae,3.5);assert.equal(r.candidate_comparison.closer_than_market,1);assert.equal(r.candidate_comparison.within_3_points,1);assert.equal(r.baseline_gap3_ats.loss,1);assert.equal(r.candidate_gap3_ats.pass,1);
 assert.equal(summarize([]).market.margin_mae,null);console.log('Closing spread benchmark: explicit close, team/time/score identity, missing data, paired MAE, gap and ATS checks PASS');
+
+// Integrated forecasts inherit the actual engine version, so a v1 capture
+// cannot suppress a new v2 capture for the same game.
+const {capture}=require('./nba_spread_prospective.cjs');
+const {integratedVersions}=require('./nba_closing_spread_benchmark.cjs');
+const {update}=require('./spread_prospective_ledger.cjs');
+const engine=require('../nba_possession_engine.js'),strength=require('./nba_spread_strength_research.cjs'),anchor=require('../nba_spread_strength.js');
+const original={records:engine.records,build:engine.build,draws:engine.draws,fit:strength.fit,anchor:anchor.anchor};
+try{
+ const now=Date.now(),tip=new Date(now+3600000).toISOString(),generated_at=new Date(now-1000).toISOString();
+ const fixture={id:'version-fixture',home:'Home',away:'Away',date:tip,status:'STATUS_SCHEDULED'};
+ const feed={games:[fixture],generated_at};
+ engine.records=()=>[];strength.fit=()=>({rating:{Home:2,Away:0},home:2});
+ engine.build=()=>({});engine.draws=()=>({home:[110,111],away:[100,101]});
+ anchor.anchor=()=>({model:{strengthAnchor:{version:'nba-possession-strength-events-v2'}}});
+ const fresh=capture(feed,{}, {},{},now,10000,true);
+ assert.equal(fresh.failures.length,0);assert.equal(fresh.forecasts[0].version,'nba-possession-strength-events-v2');
+ const previous={records:[{...fresh.forecasts[0],version:'nba-possession-strength-events-v1',actual:null}]};
+ const ledger=update(previous,fresh,'NBA',Date.now());
+ assert.equal(ledger.records.length,2);
+ assert.deepEqual(Object.keys(ledger.summary).sort(),['NBA|nba-possession-strength-events-v1','NBA|nba-possession-strength-events-v2']);
+ engine.records=()=>[{...fixture,h:{pts:120},a:{pts:111}}];
+ const grouped=integratedVersions(ledger,feed);
+ assert.equal(grouped['nba-possession-strength-events-v1'].length,1);
+ assert.equal(grouped['nba-possession-strength-events-v2'].length,1);
+ assert.equal(grouped['nba-possession-strength-events-v1'][0].game_id,grouped['nba-possession-strength-events-v2'][0].game_id);
+ anchor.anchor=()=>({model:{}});
+ const missing=capture(feed,{}, {},{},now,10000,true);
+ assert.equal(missing.forecasts.length,0);assert.match(missing.failures[0].reason,/Missing integrated strength model version/);
+}finally{
+ engine.records=original.records;engine.build=original.build;engine.draws=original.draws;strength.fit=original.fit;anchor.anchor=original.anchor;
+}
+console.log('NBA prospective capture version and separate immutable evidence: PASS');
