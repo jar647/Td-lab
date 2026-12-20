@@ -74,13 +74,17 @@ class TestGameForward(unittest.TestCase):
         self.assertEqual(margin_calibration_research(pending)["validation"]["status"],"AWAITING_FIXED_HOLDOUT_RESULTS")
     def test_frozen_residual_candidate_matching_and_pending(self):
         r,e,q=fixture()
-        r={**r,"mode":"matchup-lineup","cohort":"scheduled_primary","engine_version":"engine-1","forecast":{**r["forecast"],"basis":"simulated-score-v1"},"margin_residual_shadow":{
-            "version":"team-residual-margin-v1","status":"RESEARCH_ONLY",
+        r={**r,"mode":"matchup-lineup","cohort":"scheduled_primary","engine_version":"engine-1","group":"nfl-group","forecast":{**r["forecast"],"basis":"simulated-score-v1"},"margin_residual_shadow":{
+            "version":"team-residual-margin-v1","status":"RESEARCH_ONLY","source_group":"nfl-group",
+            "engine_version":"engine-1","model_version":r["model_version"],"source_mode":"matchup-lineup",
             "recorded_at":r["captured_at"],"training_cutoff":r["captured_at"],
             "training_games":35,"training_days":7,"margin":r["forecast"]["margin"]-1,
             "total":r["forecast"]["total"]}}
         entry={**make_pair(r,e,q,"spreads",NOW),"recorded_at":NOW.isoformat()}
         self.assertEqual(frozen_residual_margin(r,entry),r["forecast"]["margin"]-1)
+        self.assertIsNone(frozen_residual_margin({**r,"mode":"matchup"},entry))
+        matchup={**r,"mode":"matchup","group":"matchup-group","margin_residual_shadow":{**r["margin_residual_shadow"],"source_mode":"matchup","source_group":"matchup-group"}}
+        self.assertEqual(frozen_residual_margin(matchup,entry),r["forecast"]["margin"]-1)
         result=evaluate([entry],[r])["groups"][0]["team_residual_research"]
         self.assertEqual(result["holdout_games"],1)
         self.assertEqual(result["holdout_graded"],1)

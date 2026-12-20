@@ -344,9 +344,11 @@ def frozen_residual_margin(row, entry):
     mode = row.get("mode")
     sport = row.get("sport")
     if (entry.get("market") != "spreads" or row.get("cohort") != "scheduled_primary"
-            or not ((sport == "NBA" and mode == "ui-strength") or (sport == "NFL" and mode == "matchup-lineup"))
+            or not ((sport == "NBA" and mode == "ui-strength") or (sport == "NFL" and mode in ("matchup-lineup", "matchup")))
             or c.get("version") != "team-residual-margin-v1" or c.get("status") != "RESEARCH_ONLY"
-            or not row.get("engine_version") or f.get("basis") != "simulated-score-v1"
+            or not row.get("engine_version") or not row.get("group") or f.get("basis") != "simulated-score-v1"
+            or c.get("source_group") != row["group"] or c.get("engine_version") != row["engine_version"]
+            or c.get("model_version") != row["model_version"] or c.get("source_mode") != mode
             or not captured or not cutoff or not recorded or not tipoff or not cutoff <= captured <= recorded < tipoff
             or stamp(c.get("recorded_at")) != captured or captured != stamp(entry["forecast_at"])
             or str(row.get("game_id")) != entry.get("game_id") or row.get("model_version") != entry.get("model_version")

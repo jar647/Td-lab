@@ -5,7 +5,7 @@ const VERSION='team-residual-margin-v1',MIN_TRAIN=30,MIN_TRAIN_DAYS=6,MIN_HOLDOU
 const mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;
 const stamp=x=>Date.parse(x),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const day=r=>new Date(stamp(r.starts_at)).toISOString().slice(0,10);
-const approvedMode=r=>r.sport==='NBA'&&r.mode==='ui-strength'||r.sport==='NFL'&&r.mode==='matchup-lineup';
+const approvedMode=r=>r.sport==='NBA'&&r.mode==='ui-strength'||r.sport==='NFL'&&['matchup-lineup','matchup'].includes(r.mode);
 function eligible(r){
  return approvedMode(r)&&r.group&&r.engine_version&&r.model_version&&r.game_id&&r.home_team&&r.away_team&&r.home_team!==r.away_team&&
   r.draws===100000&&r.forecast?.basis==='simulated-score-v1'&&Number.isFinite(r.forecast.margin)&&Number.isFinite(r.forecast.total)&&
@@ -70,13 +70,13 @@ function candidate(rows,target,cutoff){
  if(prior.length<MIN_TRAIN||days<MIN_TRAIN_DAYS)return null;
  const m=fit(prior,target.sport),cap=target.sport==='NFL'?4:6,raw=target.forecast.margin,total=target.forecast.total;
  const margin=clamp(raw+clamp(m.predict(target),-cap,cap),-total,total);
- return {version:VERSION,status:'RESEARCH_ONLY',recorded_at:target.captured_at,training_cutoff:new Date(cutoff).toISOString(),
+ return {version:VERSION,status:'RESEARCH_ONLY',source_group:target.group,engine_version:target.engine_version,model_version:target.model_version,source_mode:target.mode,recorded_at:target.captured_at,training_cutoff:new Date(cutoff).toISOString(),
   training_games:prior.length,training_days:days,team_terms:m.teamTerms,adjustment:margin-raw,
   margin,total,home:(total+margin)/2,away:(total-margin)/2};
 }
 function verifiedFrozen(r){
  const c=r.margin_residual_shadow;
- return c?.version===VERSION&&c.status==='RESEARCH_ONLY'&&c.recorded_at===r.captured_at&&Number.isFinite(stamp(c.training_cutoff))&&
+ return c?.version===VERSION&&c.status==='RESEARCH_ONLY'&&c.source_group===r.group&&c.engine_version===r.engine_version&&c.model_version===r.model_version&&c.source_mode===r.mode&&c.recorded_at===r.captured_at&&Number.isFinite(stamp(c.training_cutoff))&&
   stamp(c.training_cutoff)<=stamp(r.captured_at)&&Number.isInteger(c.training_games)&&c.training_games>=MIN_TRAIN&&c.training_days>=MIN_TRAIN_DAYS&&
   Number.isFinite(c.margin)&&c.total===r.forecast.total&&Math.abs(c.margin-r.forecast.margin)<=(r.sport==='NFL'?4:6)+1e-9;
 }
