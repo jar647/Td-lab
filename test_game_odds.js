@@ -38,6 +38,11 @@ const future={...audit,records:[...rows,{game_id:'target',season:2026,week:8,hom
 assert.equal(e.opponentFallback(future,2026,8,'FOO','TST',23,22).margin,opp.margin);
 assert.equal(e.opponentFallback({...audit,records:[...rows,rows[0]]},2026,8,'FOO','TST',23,22),null);
 assert.equal(e.opponentFallback({...audit,model_version:'wrong'},2026,8,'FOO','TST',23,22),null);
+// Correct the same shrinkage in new forecasts and their historical residuals.
+const f=e.fallbackProjected({margin:()=>8,trainingGames:100},'FOO','TST',25,20);
+assert.equal(f.margin,8.25);
+assert.equal(f.home+f.away,45);
+assert.equal(e.opponentFallback(audit,2026,8,'FOO','TST',23,22).version,'nfl-opponent-fallback-v2');
 const market={homeSpread:-3.5,total:47.5,homeML:'-120',awayML:'+105',
  homeATS:'-110',awayATS:'-110',over:'-115',under:'-105'};
 const r=e.simulate(prepared,market,100000,77);
@@ -104,9 +109,15 @@ const strengthEngine={records:()=>Array.from({length:60},()=>({home:'FOO',away:'
  build:()=>({}),draws:m=>({home:[100+300*(m.strengthAnchor?.shotOffsets?.FOO||0)],away:[100]})};
 const anchored=strength.anchor(strengthGame,{},strengthEngine,{pace:100},{home:[100],away:[100]},Date.now());
 const anchor=anchored.model.strengthAnchor;
-assert.equal(anchor.version,'nba-possession-strength-events-v2');
+assert.equal(anchor.version,'nba-possession-strength-events-v3');
 assert.ok(Math.abs(anchor.shotOffsets.FOO)<=.025);
 assert.equal(anchor.shotOffsets.FOO,-anchor.shotOffsets.TST);
 assert.ok(Math.abs(anchor.pilotMargin-anchor.targetMargin)<2);
+// A wrong-way response must not move the pilot farther from the rating target.
+const reverseResponse={...strengthEngine,draws:m=>({home:[100-300*(m.strengthAnchor?.shotOffsets?.FOO||0)],away:[100]})};
+const guarded=strength.anchor(strengthGame,{},reverseResponse,{pace:100},{home:[100],away:[100]},Date.now());
+assert.equal(guarded.model.strengthAnchor.shotOffsets.FOO,0);
+assert.equal(guarded.model.strengthAnchor.pilotMargin,0);
+assert.equal(guarded.pilot.home[0],100);
 console.log('Game Odds: paired simulation, 100,000 outcomes, price isolation, market settlement, NBA+NFL contracts PASS');
 

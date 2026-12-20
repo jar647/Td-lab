@@ -8,14 +8,15 @@ for(const g of games){
  try{
   const now=Date.parse(g.date)-1,model=gameEngine.nbaGame(g,feed,{injuries:{injuries:[]},rosters:{},now,historical:true,integrateStrength:true});
   const a=model.possessionModel?.strengthAnchor;
-  if(a&&Math.abs(a.targetMargin-a.originalMargin)>=2){chosen={g,model,a};break;}
+  if(a&&Math.abs(a.targetMargin-a.originalMargin)>=2&&Object.values(a.shotOffsets).some(v=>Math.abs(v)>0)){chosen={g,model,a};break;}
  }catch(e){console.log('Fixture unavailable: '+g.id+' '+e.message);}
 }
 assert.ok(chosen,'No supported historical matchup with nontrivial adjustment');
 const {g,model,a}=chosen;
-assert.equal(a.version,'nba-possession-strength-events-v2');
+assert.equal(a.version,'nba-possession-strength-events-v3');
 assert.ok(Object.values(a.shotOffsets).every(x=>Math.abs(x)<=.025));
 assert.ok(Math.abs(a.targetMargin-a.originalMargin)<=8.000001);
+assert.ok(Math.abs(a.pilotMargin-a.targetMargin)<=Math.abs(a.originalMargin-a.targetMargin)+1e-9);
 const snapshot=JSON.stringify(model),original={...model,possessionModel:{...model.possessionModel,strengthAnchor:null},strengthRequired:false};
 const before=gameEngine.simulate(original,{},10000,6472026);
 const small=gameEngine.simulate(model,{},10000,6472026);

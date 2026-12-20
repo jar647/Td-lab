@@ -61,7 +61,7 @@
  // QB-independent opponent scoring for the unsupported-lineup fallback.
  // Fixed parameters were selected on 2022, then evaluated on 2023–26.
  // The historical pool uses exactly this scoring transform and never a target result.
- const fallbackVersion='nfl-opponent-fallback-v1';
+ const fallbackVersion='nfl-opponent-fallback-v2';
  const fallbackHistoryCache=new WeakMap();
  function opponentScoreFit(rows,season,week){
   const past=rows.filter(r=>r.season===season-1||r.season===season&&r.week<week);
@@ -95,7 +95,12 @@
  function fallbackProjected(fit,home,away,h,a){
   const m=fit?.margin(home,away);
   if(!Number.isFinite(m)||!Number.isFinite(h)||!Number.isFinite(a)||h<0||a<0)return null;
-  const total=h+a,margin=clamp(.5*(h-a)+.5*m,-total,total);
+  // The scoring baseline averages offense and opponent defense, which
+  // halves the team-strength differential. Restore that differential once
+  // before blending with the opponent rating; keep the 1.5-point venue term
+  // from game_picks.py once and preserve the original projected total.
+  const venue=1.5,baselineMargin=2*(h-a-venue)+venue;
+  const total=h+a,margin=clamp(.5*baselineMargin+.5*m,-total,total);
   return {home:(total+margin)/2,away:(total-margin)/2,margin,trainingGames:fit.trainingGames};
  }
  function opponentFallback(audit,season,week,home,away,h,a){
@@ -171,7 +176,7 @@
    matchupAnalysis:game.model_inputs?.matchup||null,
    matchupResearch:game.model_inputs?.matchup_research||null,
    pregameContext:game.model_inputs?.research_context||null,
-   method:(fallback?'QB-independent opponent scoring, blended equally with historical team scoring; matched prior-only residuals':scenario?'Opponent-adjusted scoring with explicit QB and observed joint absence scenarios; matching chronological opponent/QB residuals':baselineResiduals?'Historical scoring baseline. Experimental EPA point corrections disabled; residuals use the same baseline':game.model_version==='score-baseline-pbp-v2'?'Pregame scoring baseline with shrunk home/road scoring splits and season/recent EPA-success offense-vs-defense adjustment':'Pregame score baseline')+(matchupScenario?' + capped offense-vs-opponent-defense run/pass EPA interaction (research scenario only)':'')+', plus '+conditional.reason+' Paired historical score residual simulation.',
+   method:(fallback?'QB-independent opponent scoring, blended equally with the league-centered team scoring differential; matched prior-only residuals':scenario?'Opponent-adjusted scoring with explicit QB and observed joint absence scenarios; matching chronological opponent/QB residuals':baselineResiduals?'Historical scoring baseline. Experimental EPA point corrections disabled; residuals use the same baseline':game.model_version==='score-baseline-pbp-v2'?'Pregame scoring baseline with shrunk home/road scoring splits and season/recent EPA-success offense-vs-defense adjustment':'Pregame score baseline')+(matchupScenario?' + capped offense-vs-opponent-defense run/pass EPA interaction (research scenario only)':'')+', plus '+conditional.reason+' Paired historical score residual simulation.',
    homeOffense:finite(game.model_inputs?.home?.offense),awayOffense:finite(game.model_inputs?.away?.offense),
    homeAllowed:finite(game.model_inputs?.home?.defense_allowed),awayAllowed:finite(game.model_inputs?.away?.defense_allowed),
    warning:'Experimental NFL score model. Historical team performance includes prior player/coaching effects; only confirmed current game information should alter projections. Weather conditions residual sampling only when enough matched history exists. '+(matchupScenario?'Pass/rush EPA signals and supported play-level success, explosives, sacks, turnovers, third downs and red-zone rates share a bounded heuristic scoring adjustment. Game pace and source-backed event risk alter score variation, and same-game pass/rush net-yard draws produce modest score perturbations. ':'')+'Unverified injury/lineup effects are not assigned guessed point values. Probabilities are uncalibrated.'};
