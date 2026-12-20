@@ -12,11 +12,12 @@ import json
 import os
 from pathlib import Path
 
-from scripts.propline_game_benchmark import first_rows, scheduled_rows, matching_events, relative_outcome, pages
+from scripts.propline_game_benchmark import first_rows, scheduled_rows, matching_events, relative_outcome, pages, team
 from scripts.propline_game_history_probe import historical_pairs, BUFFER, LOOKBACK, MAX_DELAY, MARKETS
 from scripts.propline_game_forward import margin_calibration_research
-from scripts.propline_history import HistoryAPI
+from scripts.propline_history import HistoryAPI, eligible_events
 from scripts.propline_provider import ProviderUnavailable, stamp, reserve_reached
+from scripts.propline_price_benchmark import SPORT
 from scripts.propline_store import PrivateStore, StoreUnavailable, UTC
 
 TABLE="prop_shop_historical_game_references"
@@ -28,6 +29,44 @@ FIELDS={"spreads":("spread_ref","spread_at"),"totals":("total_ref","total_at"),"
 def identity(sport,provider_event_id):
     return hashlib.sha256(json.dumps([VERSION,sport,str(provider_event_id)],separators=(",",":")).encode()).hexdigest()
 
+
+
+def discover_events(api, archived, now=None):
+    """Find graded game fixtures directly, independent of player prop history.
+
+    Join only provider identity and pregame metadata. No score or settlement
+    values are taken from discovery; the frozen ledger supplies the grade.
+    """
+    now=now or dt.datetime.now(UTC)
+    merged={}
+    def add(event):
+        sport=event["sport"]
+        key=(sport,str(event["provider_event_id"]))
+        prior=merged.get(key)
+        if prior:
+            league=next(k for k,v in SPORT.items() if v==sport)
+            if any(team(league,prior[k])!=team(league,event[k]) for k in ("home","away")) or abs((stamp(prior["commence_time"])-stamp(event["commence_time"])).total_seconds())>1800:
+                raise ProviderUnavailable("Conflicting historical fixture identity")
+            # Use the earlier cutoff if timestamps were revised.
+            if stamp(prior["commence_time"])<=stamp(event["commence_time"]):
+                return
+        merged[key]=event
+    for event in archived:
+        add(event)
+    discovered=0
+    for sport in SPORT.values():
+        scores=api.get("/sports/"+sport+"/scores",days_from=30)
+        if not isinstance(scores,list) or any(not isinstance(e,dict) for e in scores):
+            raise ProviderUnavailable("Malformed historical score discovery")
+        for e in scores:
+            if not eligible_events([e],now) or not e.get("home_team") or not e.get("away_team"):
+                continue
+            key=(sport,str(e["id"]))
+            if key not in merged:
+                discovered+=1
+            add({"sport":sport,"provider_event_id":str(e["id"]),
+                 "home":e["home_team"],"away":e["away_team"],"commence_time":e["commence_time"]})
+    return list(merged.values()),discovered
 
 def select_targets(ledger, events, known, per_sport=PER_SPORT):
     selected=[]; used={r["entry_key"] for r in known}; counts=collections.Counter()
@@ -162,17 +201,19 @@ def main():
             print("PRIVATE_GAME_HISTORY_BACKFILL:",json.dumps({"status":"WRITER_BUSY","provider_requests":0}));return
         # Read duplicate keys inside the lease before selecting targets.
         known=list(pages(store,TABLE,"entry_key,sport,game_id,forecast_start","entry_key.asc"))
-        selected=select_targets(ledger,events,known)
         manifests=store._request("prop_shop_odds_board_manifest?select=quota")
         if not isinstance(manifests,list):
             raise StoreUnavailable("Private quota metadata unavailable")
-        if not selected:
-            capture={"status":"NO_NEW_MATCHED_GAMES","provider_requests":0}
-        elif any(isinstance(r.get("quota"),dict) and reserve_reached(r["quota"],dt.datetime.now(UTC)) for r in manifests):
+        if any(isinstance(r.get("quota"),dict) and reserve_reached(r["quota"],dt.datetime.now(UTC)) for r in manifests):
             capture={"status":"QUOTA_RESERVE","provider_requests":0}
         else:
-            api=HistoryAPI(os.environ.get("PROPLINE_API_KEY"),2*PER_SPORT,renew=renew)
+            api=HistoryAPI(os.environ.get("PROPLINE_API_KEY"),2+2*PER_SPORT,renew=renew)
+            fixtures,discovered=discover_events(api,events)
+            selected=select_targets(ledger,fixtures,known)
             capture=backfill(store,api,selected)
+            capture.update({"new_fixture_metadata":discovered,"selected_games":len(selected)})
+            if not selected:
+                capture["status"]="NO_NEW_MATCHED_GAMES"
         print("PRIVATE_GAME_HISTORY_BACKFILL:",json.dumps(capture,allow_nan=False,separators=(",",":")))
     # Read-only aggregate outside the writer lease. No raw reference rows logged.
     entries=list(pages(store,TABLE,"*","entry_key.asc"))
@@ -182,3 +223,4 @@ def main():
 if __name__=="__main__":
     try:main()
     except (ProviderUnavailable,StoreUnavailable) as exc:raise SystemExit(str(exc)) from None
+
