@@ -146,7 +146,7 @@ test('inline NFL and NBA adapter requires fresh, identical paired sportsbook quo
  assert.equal(fromGameMarket(result,{...snapshot,market:{...snapshot.market,homeSpread:3.5}},start,now),null);
  for(const file of ['index.html','nba.html']){
   const html=fs.readFileSync(require('node:path').join(__dirname,'../'+file),'utf8');
-  assert.match(html,/propline_game_market_ui\.js\?v=independent-ats-first-v1/);
+  assert.match(html,/propline_game_market_ui\.js\?v=nfl-odds-assist-v1/);
   assert.match(html,/PropShopGameMarket\?\.fromGameMarket\(result,snapshot,/);
  }
  const nfl=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
@@ -182,4 +182,32 @@ test('inline private odds expire at the earliest quote deadline and never clear 
   clock+=60000;tasks.at(-1).cb();
   assert.match(host.textContent,/expired/i);
  }finally{global.setTimeout=originalSet;global.clearTimeout=originalClear;}
+});
+
+test('NFL odds-assisted forecast uses prior weeks, preserves independent outcomes and never authorizes a pick',async()=>{
+ const {oddsAssistedNFL,inlineNFLAssist}=require('../propline_game_market_ui');
+ const model={sport:'NFL',id:'2026_15_DAL_LA',date:start,lineupScenario:{available:true},scoreCandidate:{version:'opponent-score-ridge-v1',margin:6}};
+ const result={runCount:100000,audit:{passed:true},market:{homeSpread:-3.5},markets:[{key:'homeATS',price:-115},{key:'awayATS',price:-105}]};
+ const snapshot={raw:{homeSpread:-3.5,homeATS:-115,awayATS:-105},expiresAt:now+900000};
+ const records=Array.from({length:500},(_,i)=>({game_id:'historic-'+i,season:2023+Math.floor(i/170),week:1+Math.floor(i%170/10),
+  market_margin:(i%13)-6,candidate_margin:(i%13)-6+(i%7-3),actual_margin:(i%13)-6+(i%5)-1}));
+ const audit={model_version:'opponent-score-ridge-v1',records},unchanged=JSON.stringify({model,result,audit});
+ const a=oddsAssistedNFL(model,result,snapshot,audit,now);
+ assert.ok(a);assert.equal(a.status,'RESEARCH_ONLY');assert.equal(a.trainingGames,500);
+ assert.ok(Math.abs(a.adjustment)<=2);assert.ok(Math.abs(a.homeCover+a.awayCover-1)<1e-12);assert.ok(a.push>=0&&a.push<1);
+ assert.equal(JSON.stringify({model,result,audit}),unchanged);
+ const leak={game_id:'2026_15_DAL_LA',season:2026,week:15,candidate_margin:55,market_margin:60,actual_margin:-100};
+ assert.deepEqual(oddsAssistedNFL(model,result,snapshot,{...audit,records:[leak,...records].reverse()},now),a);
+ assert.equal(oddsAssistedNFL(model,result,snapshot,{...audit,records:[...records,records[0]]},now),null);
+ assert.equal(oddsAssistedNFL({...model,sport:'NBA'},result,snapshot,audit,now),null);
+ assert.equal(oddsAssistedNFL({...model,lineupScenario:{available:false}},result,snapshot,audit,now),null);
+ assert.equal(oddsAssistedNFL(model,result,snapshot,audit,snapshot.expiresAt),null);
+ assert.equal(oddsAssistedNFL(model,result,snapshot,{...audit,records:records.slice(0,399)},now),null);
+ const privateSnapshot={groups:['spreads'],observedAt:observed,market:snapshot.raw};
+ const fakeFetch=async()=>({ok:true,json:async()=>audit});
+ assert.deepEqual(await inlineNFLAssist(model,result,privateSnapshot,now,fakeFetch),{...a,expiresAt:Date.parse(observed)+900000});
+ assert.equal(await inlineNFLAssist(model,result,{...privateSnapshot,groups:[]},now,fakeFetch),null);
+ assert.equal(await inlineNFLAssist(model,result,{...privateSnapshot,market:{...snapshot.raw,homeATS:-120}},now,fakeFetch),null);
+ assert.equal(await inlineNFLAssist(model,result,{...privateSnapshot,observedAt:'2026-12-17T17:30:00Z'},now,fakeFetch),null);
+ assert.equal(await inlineNFLAssist(model,result,privateSnapshot,now,async()=>{throw Error('offline')}),null);
 });
