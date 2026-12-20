@@ -58,6 +58,68 @@
   return {records,used:false,weatherUsed:false,
    reason:'Fewer than 30 weather-plus-context or 40 single-context games matched; using all earlier score residuals.'};
  }
+ // QB-independent opponent scoring for the unsupported-lineup fallback.
+ // Fixed parameters were selected on 2022, then evaluated on 2023–26.
+ // The historical pool uses exactly this scoring transform and never a target result.
+ const fallbackVersion='nfl-opponent-fallback-v1';
+ const fallbackHistoryCache=new WeakMap();
+ function opponentScoreFit(rows,season,week){
+  const past=rows.filter(r=>r.season===season-1||r.season===season&&r.week<week);
+  if(past.length<40)return null;
+  const teams=[...new Set(past.flatMap(r=>[r.home,r.away]))].sort(),index=new Map(teams.map((t,i)=>[t,i])),n=teams.length,d=2*n+2;
+  const A=Array.from({length:d},()=>new Float64Array(d+1));
+  for(let i=0;i<d;i++)A[i][i]=i===0?1e-6:i===1?8:2;
+  A[1][d]=12;
+  for(const r of past){
+   const w=r.season<season?.25:.92**(week-1-r.week);
+   for(const [off,def,score,venue] of [[r.home,r.away,r.actual_home,.5],[r.away,r.home,r.actual_away,-.5]]){
+    const f=[[0,1],[1,venue],[2+index.get(off),1],[2+n+index.get(def),1]];
+    for(const [i,x] of f){A[i][d]+=w*x*score;for(const [j,y] of f)A[i][j]+=w*x*y;}
+   }
+  }
+  // Ridge makes this normal matrix positive definite. Pivot to guard numerical failures.
+  for(let i=0;i<d;i++){
+   let p=i;for(let j=i+1;j<d;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;
+   if(Math.abs(A[p][i])<1e-10)return null;
+   [A[i],A[p]]=[A[p],A[i]];
+   for(let j=i+1;j<d;j++){const v=A[j][i]/A[i][i];if(!v)continue;for(let k=i+1;k<=d;k++)A[j][k]-=v*A[i][k];A[j][i]=0;}
+  }
+  const beta=new Float64Array(d);
+  for(let i=d-1;i>=0;i--){let y=A[i][d];for(let j=i+1;j<d;j++)y-=A[i][j]*beta[j];beta[i]=y/A[i][i];}
+  return {trainingGames:past.length,margin:(home,away)=>{
+   const h=index.get(home),a=index.get(away);
+   if(h===undefined||a===undefined)return null;
+   return beta[1]+beta[2+h]+beta[2+n+a]-beta[2+a]-beta[2+n+h];
+  }};
+ }
+ function fallbackProjected(fit,home,away,h,a){
+  const m=fit?.margin(home,away);
+  if(!Number.isFinite(m)||!Number.isFinite(h)||!Number.isFinite(a)||h<0||a<0)return null;
+  const total=h+a,margin=clamp(.5*(h-a)+.5*m,-total,total);
+  return {home:(total+margin)/2,away:(total-margin)/2,margin,trainingGames:fit.trainingGames};
+ }
+ function opponentFallback(audit,season,week,home,away,h,a){
+  if(audit?.model_version!=='opponent-score-ridge-v1'||!Array.isArray(audit.records))return null;
+  // Only completed historical scores and original baseline forecasts are used.
+  const rows=audit.records.filter(r=>Number.isInteger(r.season)&&Number.isInteger(r.week)&&r.week>0&&r.game_id&&
+   r.home&&r.away&&r.home!==r.away&&[r.actual_home,r.actual_away].every(v=>Number.isInteger(v)&&v>=0)&&
+   [r.baseline_home,r.baseline_away].every(v=>Number.isFinite(v)&&v>=0));
+  if(rows.length!==audit.records.length||new Set(rows.map(r=>r.game_id)).size!==rows.length)return null;
+  let cache=fallbackHistoryCache.get(audit);
+  if(!cache){cache={fits:new Map(),residuals:new Map()};fallbackHistoryCache.set(audit,cache);}
+  const fit=(yr,wk)=>{const key=yr+'_'+wk;if(!cache.fits.has(key))cache.fits.set(key,opponentScoreFit(rows,yr,wk));return cache.fits.get(key);};
+  const projection=fallbackProjected(fit(season,week),home,away,h,a);
+  if(!projection)return null;
+  const earlier=rows.filter(r=>r.season<season||r.season===season&&r.week<week);
+  const records=earlier.flatMap(r=>{
+   if(!cache.residuals.has(r.game_id)){
+    const x=fallbackProjected(fit(r.season,r.week),r.home,r.away,r.baseline_home,r.baseline_away);
+    cache.residuals.set(r.game_id,x?{...r,fallback_home:x.home,fallback_away:x.away}:null);
+   }
+   const x=cache.residuals.get(r.game_id);return x?[x]:[];
+  });
+  return records.length>=40?{...projection,version:fallbackVersion,records}:null;
+ }
  function nflGame(game,backtest,meta={}){
   if(!game||!game.home||!game.away)throw Error('Selected NFL matchup is unavailable');
   const sourceMode=meta.modelMode||'baseline';
@@ -77,14 +139,19 @@
   const season=Number(meta.season)||Number(String(game.game_id||'').split('_')[0])||2026;
   const week=Number(meta.week)||Number(String(game.game_id||'').split('_')[1])||0;
   const matchupScenario=usingMatchup?matchupAPI.evaluate(game.model_inputs?.matchup_research,game.home,game.away,week):null;
-  const projectedHome=home+(matchupScenario?.home.pointsShift||0),projectedAway=away+(matchupScenario?.away.pointsShift||0);
+  // Keep the explicit historical baseline and supported QB/lineup modes intact.
+  // Automatic matchup fallback receives the opponent score correction only
+  // if the matching prior-only residual history is available.
+  const fallback=sourceMode==='matchup'&&game.model_inputs?.trust?.projection_basis==='SCORING_BASELINE'?
+   opponentFallback(meta.lineupHistory,season,week,game.home,game.away,home,away):null;
+  const projectedHome=(fallback?.home??home)+(matchupScenario?.home.pointsShift||0),projectedAway=(fallback?.away??away)+(matchupScenario?.away.pointsShift||0);
   if(projectedHome<0||projectedAway<0)throw Error('Invalid matchup-adjusted NFL score projection');
   if(scenario&&scenario.through_week!==undefined&&Number(scenario.through_week)!==week-1)throw Error('Lineup scenario is for a different source week');
   if(scenario){const ids=meta.lineupHistory.records.map(r=>r.game_id);if(ids.some(id=>!id)||new Set(ids).size!==ids.length)throw Error('Duplicate or missing chronological residual game identities');}
   const baselineResiduals=!scenario&&game.model_inputs?.trust?.projection_basis==='SCORING_BASELINE';
-  const historyHome=scenario?'candidate_home':baselineResiduals?'baseline_home':'projected_home',historyAway=scenario?'candidate_away':baselineResiduals?'baseline_away':'projected_away';
-  const physicalContexts=new Map(scenario?(backtest?.records||[]).filter(x=>x.game_id).map(x=>[x.game_id,x]):[]);
-  const records=((scenario?meta.lineupHistory:backtest)?.records||[]).filter(x=>{
+  const historyHome=fallback?'fallback_home':scenario?'candidate_home':baselineResiduals?'baseline_home':'projected_home',historyAway=fallback?'fallback_away':scenario?'candidate_away':baselineResiduals?'baseline_away':'projected_away';
+  const physicalContexts=new Map(scenario||fallback?(backtest?.records||[]).filter(x=>x.game_id).map(x=>[x.game_id,x]):[]);
+  const records=(fallback?.records||(scenario?meta.lineupHistory:backtest)?.records||[]).filter(x=>{
    const yr=Number(x.season),wk=Number(x.week);
    return (yr<season||(yr===season&&wk<week))&&Number.isFinite(finite(x.actual_home))&&Number.isFinite(finite(x.actual_away))
     &&Number.isFinite(finite(x[historyHome]))&&Number.isFinite(finite(x[historyAway]));
@@ -95,16 +162,16 @@
   const conditional=contextualResiduals(records,game.model_inputs?.residual_context);
   const simulationRecords=conditional.records;
   return {sport:'NFL',id:String(game.game_id||game.away+'-'+game.home),date:String(game.kickoff_at||game.gameday||''),pregameOnly:meta.live===true,home:String(game.home),away:String(game.away),
-   modelVersion:matchupScenario?(scenario?scenario.version:game.model_version)+'+'+matchupScenario.version:scenario?scenario.version:game.model_version,projectedHome,projectedAway,residuals:pairedResiduals(simulationRecords),sample:{homeGames:hGames,awayGames:aGames,residualGames:simulationRecords.length,
+   modelVersion:matchupScenario?(scenario?scenario.version:fallback?fallback.version:game.model_version)+'+'+matchupScenario.version:scenario?scenario.version:game.model_version,projectedHome,projectedAway,residuals:pairedResiduals(simulationRecords),sample:{homeGames:hGames,awayGames:aGames,residualGames:simulationRecords.length,
     residualContextUsed:conditional.used,residualWeatherUsed:conditional.weatherUsed,residualContextReason:conditional.reason},
    scoreSourceCheck:game.model_inputs?.lineup_scenario?.score_source_check||null,historicalBaseline:{home:finite(game.projected_home_points),away:finite(game.projected_away_points)},lineupScenario:scenario||null,trust:scenario?{...game.model_inputs?.trust,projection_basis:'QB_LINEUP_SCENARIO',calibration_status:'NOT_CALIBRATED'}:game.model_inputs?.trust||null,feedGeneratedAt:meta.generatedAt||null,
-   scoreCandidate:game.model_inputs?.score_candidate||null,
+   scoreCandidate:game.model_inputs?.score_candidate||null,opponentFallback:fallback?{version:fallback.version,trainingGames:fallback.trainingGames,home:fallback.home,away:fallback.away,margin:fallback.margin}:null,
    matchupScenario,
-   residualBasis:scenario?'OPPONENT_QB_CHRONOLOGICAL_ERRORS':baselineResiduals?'SCORING_BASELINE':'MATCHUP_ADJUSTED',
+   residualBasis:fallback?'OPPONENT_FALLBACK_CHRONOLOGICAL_ERRORS':scenario?'OPPONENT_QB_CHRONOLOGICAL_ERRORS':baselineResiduals?'SCORING_BASELINE':'MATCHUP_ADJUSTED',
    matchupAnalysis:game.model_inputs?.matchup||null,
    matchupResearch:game.model_inputs?.matchup_research||null,
    pregameContext:game.model_inputs?.research_context||null,
-   method:(scenario?'Opponent-adjusted scoring with explicit QB and observed joint absence scenarios; matching chronological opponent/QB residuals':baselineResiduals?'Historical scoring baseline. Experimental EPA point corrections disabled; residuals use the same baseline':game.model_version==='score-baseline-pbp-v2'?'Pregame scoring baseline with shrunk home/road scoring splits and season/recent EPA-success offense-vs-defense adjustment':'Pregame score baseline')+(matchupScenario?' + capped offense-vs-opponent-defense run/pass EPA interaction (research scenario only)':'')+', plus '+conditional.reason+' Paired historical score residual simulation.',
+   method:(fallback?'QB-independent opponent scoring, blended equally with historical team scoring; matched prior-only residuals':scenario?'Opponent-adjusted scoring with explicit QB and observed joint absence scenarios; matching chronological opponent/QB residuals':baselineResiduals?'Historical scoring baseline. Experimental EPA point corrections disabled; residuals use the same baseline':game.model_version==='score-baseline-pbp-v2'?'Pregame scoring baseline with shrunk home/road scoring splits and season/recent EPA-success offense-vs-defense adjustment':'Pregame score baseline')+(matchupScenario?' + capped offense-vs-opponent-defense run/pass EPA interaction (research scenario only)':'')+', plus '+conditional.reason+' Paired historical score residual simulation.',
    homeOffense:finite(game.model_inputs?.home?.offense),awayOffense:finite(game.model_inputs?.away?.offense),
    homeAllowed:finite(game.model_inputs?.home?.defense_allowed),awayAllowed:finite(game.model_inputs?.away?.defense_allowed),
    warning:'Experimental NFL score model. Historical team performance includes prior player/coaching effects; only confirmed current game information should alter projections. Weather conditions residual sampling only when enough matched history exists. '+(matchupScenario?'Pass/rush EPA signals and supported play-level success, explosives, sacks, turnovers, third downs and red-zone rates share a bounded heuristic scoring adjustment. Game pace and source-backed event risk alter score variation, and same-game pass/rush net-yard draws produce modest score perturbations. ':'')+'Unverified injury/lineup effects are not assigned guessed point values. Probabilities are uncalibrated.'};
@@ -202,7 +269,7 @@
   const random=rng(seed>>>0),residuals=game.residuals,homeScores=[],awayScores=[],margins=[],totals=[];
   // Compact, exact settlement frequencies for post-simulation manual odds comparisons.
   // These bins are captured from the SAME draws; repricing never reruns or influences games.
-  const scoreBins={margin:Object.create(null),total:Object.create(null),homePoints:Object.create(null),awayPoints:Object.create(null)};
+  const scoreBins={margin:Object.create(null),total:Object.create(null),homePoints:Object.create(null),awayPoints:Object.create(null),joint:Object.create(null)};
   // Independent random streams keep game outcomes reproducible and prices
   // out of the model. BOTH net passing and rushing yard draws occur within
   // the same game, and their deviations modestly influence final scores.
@@ -258,6 +325,7 @@
    scoreBins.total[total]=(scoreBins.total[total]||0)+1;
    scoreBins.homePoints[h]=(scoreBins.homePoints[h]||0)+1;
    scoreBins.awayPoints[a]=(scoreBins.awayPoints[a]||0)+1;
+   const jointKey=h+","+a;scoreBins.joint[jointKey]=(scoreBins.joint[jointKey]||0)+1;
    homeScores.push(h);awayScores.push(a);margins.push(margin);totals.push(total);
    homePoints+=h;awayPoints+=a;
    const ml=margin>0?1:margin<0?-1:0;
@@ -381,8 +449,9 @@
   const bins=[{low:0,high:.2},{low:.2,high:.4},{low:.4,high:.6},{low:.6,high:.8},{low:.8,high:1.000001}].map(b=>{const sample=rows.filter(r=>r.probability>=b.low&&r.probability<b.high);return {range:[b.low,b.high>1?1:b.high],games:sample.length,predicted:sample.length?round(mean(sample.map(r=>r.probability))*100)/100:null,observed:sample.length?round(mean(sample.map(r=>r.outcome))*100)/100:null};});
   return {method:'Walk-forward NBA score baseline only; no historical injury snapshots or sportsbook prices. NOT a validated live possession model.',games:rows.length,brier:rows.length?mean(rows.map(r=>r.brier)):null,benchmarkBrier:rows.length?mean(rows.map(r=>r.benchmarkBrier)):null,beatsCoinFlip:rows.length>=50?mean(rows.map(r=>r.brier))<mean(rows.map(r=>r.benchmarkBrier)):null,scoreMAE:rows.length?mean(rows.map(r=>r.scoreMAE)):null,calibration:bins,skipped,rows};
  }
- return {quote,nflGame,nbaGame,gamePoints,marketInput,simulate,backtestNBA};
+ return {opponentFallback,opponentScoreFit,fallbackProjected,quote,nflGame,nbaGame,gamePoints,marketInput,simulate,backtestNBA};
 });
+
 
 
 

@@ -8,7 +8,7 @@ function forecast(result){
  if(!p||![p.home,p.away,p.homeWin,p.awayWin,p.tie].every(Number.isFinite)||Math.abs(p.homeWin+p.awayWin+p.tie-1)>1e-8)throw Error('Invalid forecast');
  return {home:p.home,away:p.away,margin:Number((p.home-p.away).toFixed(1)),total:Number((p.home+p.away).toFixed(1)),probabilities:{home:p.homeWin,away:p.awayWin,tie:p.tie},margin_interval:p.margin,total_interval:p.total};
 }
-function createClient({endpoint,credential,fetchImpl=root.fetch,WorkerImpl=root.Worker,workerURL='./game_odds_worker.js?v=game-candidate-v1',clock=Date.now,timeout=120000}){
+function createClient({endpoint,credential,fetchImpl=root.fetch,WorkerImpl=root.Worker,workerURL='./game_odds_worker.js?v=score-correction-v1',clock=Date.now,timeout=120000}){
  if(!endpoint||typeof credential!=='function'||typeof fetchImpl!=='function'||!WorkerImpl)throw Error('Secure capture unavailable');
  const url=new URL(endpoint);if(url.protocol!=='https:')throw Error('HTTPS required');
  async function call(payload,signal){

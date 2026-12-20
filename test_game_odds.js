@@ -24,11 +24,25 @@ assert.equal(prepared.projectedHome,25.5);
 const fallback=e.nflGame({...game,model_inputs:{...game.model_inputs,residual_context:{home_rest:10,away_rest:10,travel_miles:3000}}},backtest);
 assert.equal(fallback.sample.residualContextUsed,false,'The model must fall back when too few prior games match the context');
 assert.match(fallback.sample.residualContextReason,/Fewer than 30|Fewer than 40/);
+// Chronological, quarterback-independent fallback: no market or target score.
+const rows=Array.from({length:120},(_,i)=>({
+ game_id:'prior-'+i,season:i<60?2024:2025,week:1+i%15,
+ home:i%2?'FOO':'TST',away:i%2?'TST':'FOO',
+ baseline_home:23,baseline_away:22,actual_home:i%2?30:17,actual_away:i%2?17:30
+}));
+const audit={model_version:'opponent-score-ridge-v1',records:rows};
+const opp=e.opponentFallback(audit,2026,8,'FOO','TST',23,22);
+assert.ok(opp&&opp.margin>1&&opp.records.length>=40);
+assert.ok(Math.abs(opp.home+opp.away-45)<1e-9);
+const future={...audit,records:[...rows,{game_id:'target',season:2026,week:8,home:'FOO',away:'TST',baseline_home:23,baseline_away:22,actual_home:0,actual_away:90}]};
+assert.equal(e.opponentFallback(future,2026,8,'FOO','TST',23,22).margin,opp.margin);
+assert.equal(e.opponentFallback({...audit,records:[...rows,rows[0]]},2026,8,'FOO','TST',23,22),null);
+assert.equal(e.opponentFallback({...audit,model_version:'wrong'},2026,8,'FOO','TST',23,22),null);
 const market={homeSpread:-3.5,total:47.5,homeML:'-120',awayML:'+105',
  homeATS:'-110',awayATS:'-110',over:'-115',under:'-105'};
 const r=e.simulate(prepared,market,100000,77);
 assert.equal(r.runCount,100000);
-for(const key of ['margin','total','homePoints','awayPoints'])assert.equal(Object.values(r.scoreBins[key]).reduce((a,b)=>a+b,0),100000,'all score distributions must reconcile');
+for(const key of ['margin','total','homePoints','awayPoints','joint'])assert.equal(Object.values(r.scoreBins[key]).reduce((a,b)=>a+b,0),100000,'all score distributions must reconcile');
 const weighted=k=>Object.entries(r.scoreBins[k]).reduce((a,[s,n])=>a+Number(s)*n,0);
 assert.equal(weighted('homePoints')+weighted('awayPoints'),weighted('total'));
 assert.equal(weighted('homePoints')-weighted('awayPoints'),weighted('margin'));
@@ -82,4 +96,17 @@ assert.equal(n.runCount,100000);
 assert.equal(n.simulated.tie,0,'NBA sim must not end tied');
 assert.ok(n.markets.every(m=>!m.signal.includes('VERIFIED PLAY')));
 assert.throws(()=>e.nbaGame(nbaFixture,{games:[]}),/Insufficient/i);
+// NBA conversion must use actual shot response, stay bounded and preserve
+// the independent team-strength target instead of forcing a favorite.
+const strength=require('./nba_spread_strength.js');
+const strengthGame={home:'FOO',away:'TST'};
+const strengthEngine={records:()=>Array.from({length:60},()=>({home:'FOO',away:'TST',h:{pts:115},a:{pts:100}})),
+ build:()=>({}),draws:m=>({home:[100+300*(m.strengthAnchor?.shotOffsets?.FOO||0)],away:[100]})};
+const anchored=strength.anchor(strengthGame,{},strengthEngine,{pace:100},{home:[100],away:[100]},Date.now());
+const anchor=anchored.model.strengthAnchor;
+assert.equal(anchor.version,'nba-possession-strength-events-v2');
+assert.ok(Math.abs(anchor.shotOffsets.FOO)<=.025);
+assert.equal(anchor.shotOffsets.FOO,-anchor.shotOffsets.TST);
+assert.ok(Math.abs(anchor.pilotMargin-anchor.targetMargin)<2);
 console.log('Game Odds: paired simulation, 100,000 outcomes, price isolation, market settlement, NBA+NFL contracts PASS');
+
