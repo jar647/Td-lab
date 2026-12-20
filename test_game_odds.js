@@ -101,6 +101,35 @@ assert.equal(n.runCount,100000);
 assert.equal(n.simulated.tie,0,'NBA sim must not end tied');
 assert.ok(n.markets.every(m=>!m.signal.includes('VERIFIED PLAY')));
 assert.throws(()=>e.nbaGame(nbaFixture,{games:[]}),/Insufficient/i);
+// ATS must be settled from independent score-margin counts, never copied
+// from the book's no-vig probabilities. Exercise both favorite orientations,
+// integer pushes, and a price-only change for each sport.
+for(const model of [prepared,nba]){
+ for(const spread of [-4,4]){
+  const input={homeSpread:spread,homeATS:-115,awayATS:-105};
+  const first=e.simulate(model,input,100000,6472026);
+  const repriced=e.simulate(model,{...input,homeATS:150,awayATS:-180},100000,6472026);
+  assert.deepEqual(first.scoreBins,repriced.scoreBins);
+  let wins=0,losses=0,pushes=0;
+  for(const [margin,count] of Object.entries(first.scoreBins.margin)){
+   const settle=Number(margin)+spread;
+   if(settle>0)wins+=count;else if(settle<0)losses+=count;else pushes+=count;
+  }
+  assert.equal(wins+losses+pushes,100000);
+  const home=first.markets.find(m=>m.key==='homeATS');
+  const away=first.markets.find(m=>m.key==='awayATS');
+  close(home.win,wins/100000);close(away.win,losses/100000);
+  close(home.push,pushes/100000);close(away.push,pushes/100000);
+  const after=repriced.markets.find(m=>m.key==='homeATS');
+  close(home.win,after.win);close(home.push,after.push);
+  assert.notEqual(home.noVig,after.noVig,'Prices must change the book reference but not independent ATS');
+  const easier=e.simulate(model,{...input,homeSpread:spread+3},100000,6472026);
+  assert.deepEqual(easier.scoreBins,first.scoreBins);
+  assert.ok(easier.markets.find(m=>m.key==='homeATS').win>=home.win,
+   'More points must never lower the raw cover frequency');
+ }
+}
+
 // NBA conversion must use actual shot response, stay bounded and preserve
 // the independent team-strength target instead of forcing a favorite.
 const strength=require('./nba_spread_strength.js');
