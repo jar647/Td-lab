@@ -3,11 +3,21 @@ on:
   pull_request:
     paths:
       - 'scripts/nba_closing_spread_benchmark*.cjs'
+      - 'scripts/nba_spread_prospective.cjs'
+      - 'scripts/spread_prospective_ledger*.cjs'
+      - 'nba_spread_strength.js'
+      - 'nba_possession_engine.js'
+      - 'game_odds_engine.js'
       - '.github/workflows/nba-closing-benchmark.yml'
   push:
     branches: [main]
     paths:
       - 'scripts/nba_closing_spread_benchmark*.cjs'
+      - 'scripts/nba_spread_prospective.cjs'
+      - 'scripts/spread_prospective_ledger*.cjs'
+      - 'nba_spread_strength.js'
+      - 'nba_possession_engine.js'
+      - 'game_odds_engine.js'
       - '.github/workflows/nba-closing-benchmark.yml'
   schedule:
     - cron: '20 17 * * *'
@@ -34,10 +44,27 @@ jobs:
         run: |
           node scripts/nba_spread_prospective.cjs > /tmp/nba-spread-bundle.json
           node scripts/spread_prospective_ledger.cjs NBA /tmp/nba-spread-bundle.json data/nba_spread_prospective.json
+      # Persist the immutable pregame forecast BEFORE the network-dependent
+      # closing quote report. This is the sole NBA ledger writer.
+      - name: Persist NBA pregame forecasts
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/nba_spread_prospective.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Freeze and grade paired NBA spread research forecasts"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 2
+          done
+          exit 1
       - name: Compare to explicit sportsbook closing lines
         run: |
           node scripts/nba_closing_spread_benchmark.cjs > /tmp/nba-closing-benchmark.json
-          node -e "const r=require('/tmp/nba-closing-benchmark.json'); console.log(JSON.stringify({provider:r.provider,historical_diagnostic:r.historical_diagnostic,historical_development:r.historical_development,prospective:r.prospective,coherent_scoring_prospective:r.coherent_scoring_prospective,missing_examples:r.rows.historical.filter(x=>!x.quote).slice(0,3)},null,2))"
+          node -e "const r=require('/tmp/nba-closing-benchmark.json'); console.log(JSON.stringify({provider:r.provider,historical_diagnostic:r.historical_diagnostic,historical_development:r.historical_development,prospective:r.prospective,coherent_scoring_prospective:r.coherent_scoring_prospective,coherent_scoring_by_version:r.coherent_scoring_by_version,missing_examples:r.rows.historical.filter(x=>!x.quote).slice(0,3)},null,2))"
       - uses: actions/upload-artifact@v4
         with:
           name: nba-closing-benchmark
@@ -48,7 +75,7 @@ jobs:
           cp /tmp/nba-closing-benchmark.json data/nba_closing_benchmark.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/nba_closing_benchmark.json data/nba_spread_prospective.json
+          git add data/nba_closing_benchmark.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Record independent NBA closing spread benchmark"
           for attempt in 1 2 3; do
