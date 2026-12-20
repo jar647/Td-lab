@@ -2,6 +2,7 @@
 // Dedicated game-score learning only. Never write prop, parlay or production model state.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const engine=require('./game_odds_engine'),nba=require('./nba_possession_engine');
+const residualMargin=require('./game_margin_residual_shadow');
 const RUNS=100000,SEED=6472026,MODES=['matchup-lineup','matchup','lineup','baseline'];
 const finite=Number.isFinite,mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -35,7 +36,7 @@ function grade(r,actual,now){
  const team_errors={};for(const [team,forecast] of Object.entries(r.forecast.team_stats||{})){const observed=actual.team_stats?.[team];if(observed)for(const [metric,value] of Object.entries(forecast))if(finite(value)&&finite(observed[metric]))team_errors[team+'|'+metric]=value-observed[metric];}
  const err=(f)=>({home:f.home-h,away:f.away-a,margin:f.margin-(h-a),total:f.total-(h+a)});
  const probabilityError=(p.home-Number(h>a))**2+(p.away-Number(a>h))**2+(p.tie-Number(tie))**2;
- return {...r,grade:{graded_at:iso(now),actual,errors:err(r.forecast),shadow_errors:r.shadow?err(r.shadow):null,team_errors,brier:probabilityError/3,pace_error:finite(r.forecast.pace)&&finite(actual.pace)?r.forecast.pace-actual.pace:null}};
+ return {...r,grade:{graded_at:iso(now),actual,errors:err(r.forecast),shadow_errors:r.shadow?err(r.shadow):null,margin_residual_error:residualMargin.verifiedFrozen(r)?r.margin_residual_shadow.margin-(h-a):null,team_errors,brier:probabilityError/3,pace_error:finite(r.forecast.pace)&&finite(actual.pace)?r.forecast.pace-actual.pace:null}};
 }
 // Keep all revisions in the ledger, but score a physical game only once per engine group.
 function uniqueGames(rows){const out=new Map();for(const row of rows){const old=out.get(row.game_id);if(!old||Date.parse(row.captured_at)<Date.parse(old.captured_at))out.set(row.game_id,row);}return [...out.values()];}
@@ -64,7 +65,7 @@ function summarize(rows){
   const pace=done.map(r=>r.grade.pace_error).filter(finite);
   const teamMetrics={};for(const r of done)for(const [key,value] of Object.entries(r.grade.team_errors||{})){const metric=key.split('|')[1];(teamMetrics[metric]??=[]).push(value);}
   const team_stats=Object.fromEntries(Object.entries(teamMetrics).map(([k,v])=>[k,{team_games:v.length,bias:mean(v),mae:mean(v.map(Math.abs))}]));
-  return {group,frozen:all.length,unique_games:uniqueGames(all).length,graded:done.length,historical_replay,errors:metrics(done,'errors'),brier_three_outcome_mean:mean(done.map(r=>r.grade.brier)),calibration:bins,team_stats,pace:{games:pace.length,bias:mean(pace),mae:mean(pace.map(Math.abs))},shadow:{games:paired.length,raw,candidate,margin_improvement:improve('margin'),total_improvement:improve('total'),status:paired.length>=100&&improve('margin')>=.05&&improve('total')>=.05?'REVIEW_ONLY':'INSUFFICIENT_OR_NO_IMPROVEMENT'}};
+  return {group,margin_residual_research:residualMargin.report(all),frozen:all.length,unique_games:uniqueGames(all).length,graded:done.length,historical_replay,errors:metrics(done,'errors'),brier_three_outcome_mean:mean(done.map(r=>r.grade.brier)),calibration:bins,team_stats,pace:{games:pace.length,bias:mean(pace),mae:mean(pace.map(Math.abs))},shadow:{games:paired.length,raw,candidate,margin_improvement:improve('margin'),total_improvement:improve('total'),status:paired.length>=100&&improve('margin')>=.05&&improve('total')>=.05?'REVIEW_ONLY':'INSUFFICIENT_OR_NO_IMPROVEMENT'}};
  });
 }
 function capture(rows,task,version,now,api=engine){
@@ -81,7 +82,7 @@ function capture(rows,task,version,now,api=engine){
  if(task.sport==='NFL'&&sim.rushing&&sim.passing){forecast.team_stats={};for(const team of [task.model.home,task.model.away]){const rush=sim.rushing[team],pass=sim.passing[team];if(rush&&pass)forecast.team_stats[team]={rush_yards:rush.mean,net_pass_yards:pass.mean,rush_attempts:rush.estimatedAttempts,pass_plays:pass.estimatedPassPlays,plays:rush.estimatedAttempts+pass.estimatedPassPlays};}const teams=Object.values(forecast.team_stats);if(teams.length===2&&teams.every(t=>finite(t.plays)))forecast.pace=teams.reduce((n,t)=>n+t.plays,0);}
  if(![forecast.home,forecast.away,forecast.margin,forecast.total,p.homeWin,p.awayWin,p.tie].every(finite)||Math.abs(p.homeWin+p.awayWin+p.tie-1)>1e-8)throw Error('Invalid forecast');
  const r={key,group,sport:task.sport,mode:task.mode,engine_version:version,model_version:task.model.modelVersion||task.model.possessionModel?.version||'fallback',game_id:task.game_id,starts_at:task.starts_at,captured_at:iso(captured),home_team:task.model.home,away_team:task.model.away,draws:RUNS,seed:SEED,forecast,input_timestamps:task.model.possessionModel?.inputTimes||task.model.pregameInputTimes||{feed:task.model.feedGeneratedAt??null},candidate_diagnostics:task.model.gameCandidate||null,strength_error:task.model.strengthError||null,grade:null};
- r.shadow=shadow(rows,r,now);return r;
+ r.shadow=shadow(rows,r,now);r.margin_residual_shadow=residualMargin.candidate(rows,r,now);return r;
 }
 function publish(root=__dirname,now=Date.now()){
  const read=(name,optional=false)=>{const f=path.join(root,'data',name);if(optional&&!fs.existsSync(f))return null;return JSON.parse(fs.readFileSync(f,'utf8'));};
@@ -112,7 +113,7 @@ function publish(root=__dirname,now=Date.now()){
  for(const g of slate.games||[]){if(!(Date.parse(g.kickoff_at)>now))continue;coverage.NFL.scheduled++;
   add('NFL',g,'automatic',()=>selectNFL(g,slate,history,lineup));
  }
- const report={schema:1,generated_at:iso(Date.now()),mode:'GAME_ONLY_SHADOW_REVIEW',runs:RUNS,coverage,failures,groups:summarize(rows),records:rows,limits:['First immutable pregame capture per game/start/model version and mode; no postgame backfills.','NBA candidate remains separate from the UI strength model. NFL automatic selection mirrors both UIs. New simulated-score-v1 groups grade displayed simulated means; earlier immutable groups retain their original forecast basis. Later UI runs with refreshed inputs are not the first scheduled capture.','NFL pace compares pregame expected run/pass volume to full-game reconciled eligible PBP play counts; team yardage comes from the same play definitions. Missing statistics remain unknown. NBA pace is the regulation-normalized box-score estimate.','Score-bias candidate is evaluated prospectively; no auto-promotion or adjusted win probabilities. Reconstructed same-version score correction replay is diagnostic only; full historical engine replay with archived pregame inputs is separate.']};
+ const report={schema:1,generated_at:iso(Date.now()),mode:'GAME_ONLY_SHADOW_REVIEW',runs:RUNS,coverage,failures,groups:summarize(rows),records:rows,limits:['First immutable pregame capture per game/start/model version and mode; no postgame backfills.','NBA candidate remains separate from the UI strength model. NFL automatic selection mirrors both UIs. New simulated-score-v1 groups grade displayed simulated means; earlier immutable groups retain their original forecast basis. Later UI runs with refreshed inputs are not the first scheduled capture.','NFL pace compares pregame expected run/pass volume to full-game reconciled eligible PBP play counts; team yardage comes from the same play definitions. Missing statistics remain unknown. NBA pace is the regulation-normalized box-score estimate.','Score-bias candidate is evaluated prospectively; no auto-promotion or adjusted win probabilities. Reconstructed same-version score correction replay is diagnostic only; full historical engine replay with archived pregame inputs is separate. Team-residual margin candidates are frozen on new captures, independently graded, and never automatically enabled.']};
  const dest=path.join(root,'data',filename);fs.writeFileSync(dest+'.tmp',JSON.stringify(report,null,2)+'\n');fs.renameSync(dest+'.tmp',dest);return report;
 }
 if(require.main===module){const r=publish();console.log(JSON.stringify({coverage:r.coverage,groups:r.groups.map(g=>({group:g.group,frozen:g.frozen,graded:g.graded})),failures:r.failures}));}

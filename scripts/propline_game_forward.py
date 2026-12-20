@@ -333,6 +333,65 @@ def margin_calibration_research(samples):
                          holdout_summary=holdout_summary)}
 
 
+def frozen_residual_margin(row, entry):
+    """Match the model-only candidate frozen with the actual pregame forecast."""
+    c = row.get("margin_residual_shadow") or {}
+    f = row.get("forecast") or {}
+    captured = stamp(row.get("captured_at"))
+    cutoff = stamp(c.get("training_cutoff"))
+    recorded = stamp(entry.get("recorded_at"))
+    tipoff = stamp(entry.get("tipoff"))
+    mode = row.get("mode")
+    sport = row.get("sport")
+    if (entry.get("market") != "spreads" or row.get("cohort") != "scheduled_primary"
+            or not ((sport == "NBA" and mode == "ui-strength") or (sport == "NFL" and mode == "matchup-lineup"))
+            or c.get("version") != "team-residual-margin-v1" or c.get("status") != "RESEARCH_ONLY"
+            or not row.get("engine_version") or f.get("basis") != "simulated-score-v1"
+            or not captured or not cutoff or not recorded or not tipoff or not cutoff <= captured <= recorded < tipoff
+            or stamp(c.get("recorded_at")) != captured or captured != stamp(entry["forecast_at"])
+            or str(row.get("game_id")) != entry.get("game_id") or row.get("model_version") != entry.get("model_version")
+            or stamp(row.get("starts_at")) != stamp(entry["forecast_start"])
+            or not isinstance(c.get("training_games"), int) or c["training_games"] < 30
+            or not isinstance(c.get("training_days"), int) or c["training_days"] < 6
+            or not number(c.get("margin")) or not number(f.get("margin")) or not number(f.get("total"))
+            or c.get("total") != f["total"] or entry["model_value"] != f["margin"]
+            or abs(c["margin"] - f["margin"]) > (4 if sport == "NFL" else 6) + 1e-9):
+        return None
+    return c["margin"]
+
+
+def residual_margin_validation(samples):
+    """Fixed first pregame candidate cohort; never select a candidate on its holdout."""
+    acceptable = sorted((s for s in samples if s.get("residual_candidate") is not None and s.get("recorded_at")),
+                        key=lambda s: (s["recorded_at"], s["id"]))
+    prefix=[]
+    for s in acceptable:
+        prefix.append(s)
+        if len(prefix) >= MIN_HOLDOUT and len({x["day"] for x in prefix}) >= MIN_DAYS:
+            break
+    days=len({x["day"] for x in prefix})
+    graded=[x for x in prefix if x.get("residual_loss") is not None and x.get("graded_at") and x["recorded_at"] < x["graded_at"]]
+    out={"version":"team-residual-margin-v1","status":"AWAITING_FIXED_HOLDOUT","holdout_games":len(prefix),
+         "holdout_days":days,"holdout_graded":len(graded)}
+    if len(prefix)<MIN_HOLDOUT or days<MIN_DAYS:
+        return out
+    out["holdout_end"]=prefix[-1]["recorded_at"].isoformat()
+    if len(graded)!=len(prefix):
+        return {**out,"status":"AWAITING_FIXED_HOLDOUT_RESULTS"}
+    paired=[{**x,"loss":x["residual_loss"]} for x in graded]
+    errors=[mean_loss(paired,i) for i in range(3)]
+    lower=[bootstrap_lower(paired,i,1) for i in (0,2)]
+    passed=all(errors[i]-errors[1]>=max(.15,MIN_RELATIVE_IMPROVEMENT*errors[i]) and bound>0
+               for i,bound in zip((0,2),lower))
+    # Reuse the favorite-oriented bucket/direction diagnostic with scale 1.
+    independent=[{"margin_research":x["margin_research"]} for x in graded]
+    corrected=[{"margin_research":(x["residual_candidate"],x["margin_research"][1],x["margin_research"][2])} for x in graded]
+    return {**out,"status":"READY_FOR_MANUAL_REVIEW" if passed else "HOLDOUT_NOT_CONVINCING",
+            "holdout_errors":dict(zip(("independent","candidate","market"),[round(x,5) for x in errors])),
+            "paired_lower_bound":{"vs_independent":round(lower[0],5),"vs_market":round(lower[1],5)},
+            "holdout_direction":{"independent":margin_direction_summary(independent,0),"candidate":margin_direction_summary(corrected,0)}}
+
+
 def evaluate(entries, rows):
     by_ref={(r["sport"],r["cohort"],ref(r)):r for r in rows if ref(r) and usable(r)}
     groups=collections.defaultdict(list);seen=set();coverage=collections.Counter()
@@ -351,6 +410,8 @@ def evaluate(entries, rows):
                 "id":e["entry_key"],"recorded_at":stamp(e.get("recorded_at")),
                 "graded_at":None}
         samples.append(sample)
+        if row:
+            sample["residual_candidate"]=frozen_residual_margin(row,e)
         if not row or not valid_forecast(row):
             coverage["awaiting_grade"]+=1;continue
         if (str(row["game_id"])!=e["game_id"] or row["model_version"]!=e["model_version"]
@@ -371,6 +432,8 @@ def evaluate(entries, rows):
             # only a comparison of point forecasts, not a distribution.
             sample["margin_research"]=(model,market,actual)
             sample["margin_loss"]=[abs(k*model-actual) for k in MARGIN_MULTIPLIERS]+[abs(market-actual)]
+            if sample.get("residual_candidate") is not None:
+                sample["residual_loss"]=[abs(model-actual),abs(sample["residual_candidate"]-actual),abs(market-actual)]
     out=[]
     for (sport,cohort,version,signature,market,period),samples in sorted(groups.items()):
         graded=[x for x in samples if x["loss"] is not None]
@@ -383,6 +446,7 @@ def evaluate(entries, rows):
         if market=="spreads":
             out[-1]["margin_scale_research"]=margin_research(samples)
             out[-1]["margin_calibration_research"]=margin_calibration_research(samples)
+            out[-1]["team_residual_research"]=residual_margin_validation(samples)
     return {"status":"NO_AUTOMATIC_PROMOTION","entries":len(entries),"coverage":dict(coverage),"groups":out,
             "limits":["First fresh complete pregame market paired with original frozen forecast; up to seven days later. Near-forecast versus later-pregame cohorts never pooled.",
                       "The later-pregame market may have newer information; blends are retrospective comparisons of values frozen before kickoff, not re-simulations.",
@@ -390,6 +454,7 @@ def evaluate(entries, rows):
                       "Holdout candidate must beat independent and market-only by at least 3% and minimum error improvement; day-block uncertainty bounds must be positive.",
                       "Margin compression research: fixed independent multipliers 1, 1.5, 2 compared with market margin using the same chronological validation. Favorite/underdog, neutral, push and direction accuracy counts are aggregate diagnostics, not qualification. No target side mix.",
                       "Calibration grid includes margin attenuation and amplification, with or without 50% market assistance; selected by MAE on prior grades only. Fixed holdout direction and favorite-bucket diagnostics are not wagering qualification.",
+                      "Frozen team-residual candidate: fixed first 40 paired market observations spanning 10 dates; require improvement over both independent and market-only forecasts; do not skip pending results.",
                       "Research readiness only; never change the production model or infer wagering ROI."]}
 
 

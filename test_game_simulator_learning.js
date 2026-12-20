@@ -66,3 +66,55 @@ assert.equal(replay.historical_replay.raw.margin.mae,10);
 assert(replay.historical_replay.candidate.margin.mae<10);
 assert.equal(replay.shadow.games,0,'reconstructed forecasts cannot qualify promotion');
 console.log('Game-only ledger: full draws, exact mode, immutable versions, chronological candidate and grading passed');
+
+const marginResidual=require('./game_margin_residual_shadow');
+const dayMs=86400000;
+function residualGame(i,sport='NBA',overrides={}){
+ const tip=now-(40-i)*dayMs,t=tip-3600000;
+ const row={sport,mode:sport==='NBA'?'ui-strength':'matchup-lineup',group:sport+'-same',engine_version:'engine1',model_version:'same',game_id:'game'+i,
+  home_team:i%2?'A':'B',away_team:i%2?'B':'A',draws:100000,captured_at:new Date(t).toISOString(),starts_at:new Date(tip).toISOString(),
+  forecast:{basis:'simulated-score-v1',home:100,away:100,margin:0,total:200,probabilities:{home:.5,away:.5,tie:0}},
+  grade:{graded_at:new Date(tip+3600000).toISOString(),actual:{home:i%2?104:96,away:i%2?96:104},errors:{home:i%2?-4:4,away:i%2?4:-4,margin:i%2?-8:8,total:0}}};
+ return {...row,...overrides};
+}
+const prior=Array.from({length:36},(_,i)=>residualGame(i));
+const target={...residualGame(40),game_id:'future',grade:null,home_team:'A',away_team:'B',captured_at:new Date(now).toISOString(),starts_at:start};
+assert.equal(marginResidual.candidate(prior.slice(0,29),target,now),null);
+const fitted=marginResidual.candidate(prior,target,now);
+assert.equal(fitted.training_games,36);
+assert(fitted.margin>0&&fitted.margin<=6);
+assert.equal(fitted.home+fitted.away,fitted.total);
+assert.equal(fitted.total,target.forecast.total);
+const reverse=marginResidual.candidate(prior,{...target,home_team:'B',away_team:'A'},now);
+assert(reverse.margin<0&&reverse.margin>=-6);
+const laterGrade={...prior[0],game_id:'late',grade:{...prior[0].grade,graded_at:new Date(now+1).toISOString()}};
+const wrongEngine={...prior[0],game_id:'different',engine_version:'engine2'};
+const sameTarget={...prior[0],game_id:target.game_id};
+assert.equal(marginResidual.trainingRows([...prior,wrongEngine,laterGrade,sameTarget],target,now).length,36);
+const ungradedFirst={...prior[1],grade:null,captured_at:new Date(Date.parse(prior[1].captured_at)-1).toISOString()};
+assert.equal(marginResidual.trainingRows([...prior,ungradedFirst],target,now).length,35);
+assert.equal(marginResidual.candidate(prior,{...target,mode:'candidate-shadow'},now),null);
+assert.equal(marginResidual.candidate(prior,target,now+1),null);
+const nflPrior=Array.from({length:36},(_,i)=>residualGame(i,'NFL'));
+const nflTarget={...target,...residualGame(40,'NFL'),game_id:'next-nfl',grade:null,captured_at:new Date(now).toISOString(),starts_at:start};
+assert(Math.abs(marginResidual.candidate(nflPrior,nflTarget,now).adjustment)<=4);
+const frozenTarget={...target,margin_residual_shadow:fitted};
+assert.equal(marginResidual.verifiedFrozen(frozenTarget),true);
+assert.equal(marginResidual.verifiedFrozen({...frozenTarget,captured_at:new Date(now+1).toISOString()}),false);
+const evaluated=grade(frozenTarget,{home:104,away:96},end);
+assert.equal(evaluated.grade.margin_residual_error,fitted.margin-8);
+const residualSummary=marginResidual.report([...prior,evaluated]);
+assert.equal(residualSummary.prospective.games,1);
+assert.equal(residualSummary.prospective.status,'INSUFFICIENT_PROSPECTIVE_GAMES');
+assert(residualSummary.retrospective.games>1);
+assert.equal(residualSummary.retrospective.status,'RETROSPECTIVE_DIAGNOSTIC_ONLY');
+assert.equal(marginResidual.report(prior).prospective.games,0);
+const primaryTask={...task,mode:'ui-strength'};
+const firstPrimary=capture([],primaryTask,'hash1',now,fake);
+const captureTraining=prior.map(r=>({...r,group:firstPrimary.group,mode:firstPrimary.mode,engine_version:firstPrimary.engine_version,model_version:firstPrimary.model_version,home_team:r.home_team==='A'?'H':'A',away_team:r.away_team==='A'?'H':'A'}));
+const trainingCopy=JSON.stringify(captureTraining),frozenCapture=capture(captureTraining,primaryTask,'hash1',now,fake);
+assert.equal(frozenCapture.margin_residual_shadow.version,marginResidual.VERSION);
+assert.equal(frozenCapture.margin_residual_shadow.recorded_at,frozenCapture.captured_at);
+assert.equal(frozenCapture.margin_residual_shadow.total,frozenCapture.forecast.total);
+assert.equal(JSON.stringify(captureTraining),trainingCopy);
+console.log('Team-residual margin shadow: prior-only, exact group, mirrored teams, bounded corrections, frozen grading and no automatic promotion PASS');
