@@ -55,24 +55,29 @@ function anchor(game,feed,engine,current,pilot,now,options={}){
  const cap=v=>Math.max(-.025,Math.min(.025,v));
  const offset=cap(correction/(current.pace*4)),targetMargin=baseline+correction;
  const run=value=>{
-  const model={...current,strengthAnchor:{version:'nba-possession-strength-events-v2',ratingMargin:target.margin,referenceMargin,originalMargin:baseline,targetMargin,historyGames:target.historyGames,shotOffsets:{[game.home]:value,[game.away]:-value}}};
+  const model={...current,strengthAnchor:{version:'nba-possession-strength-events-v3',ratingMargin:target.margin,referenceMargin,originalMargin:baseline,targetMargin,historyGames:target.historyGames,shotOffsets:{[game.home]:value,[game.away]:-value}}};
   const revised=engine.draws(model,1000,6472026);
   model.strengthAnchor.pilotMargin=margin(revised);
   return {model,pilot:revised};
  };
  const first=run(offset);
  const firstMargin=first.model.strengthAnchor.pilotMargin;
+ // A noisy shot response can go in the opposite direction. Never prefer
+ // an adjustment that is farther from the independent target than no change.
+ const gap=x=>Math.abs(x.model.strengthAnchor.pilotMargin-targetMargin);
+ const unchanged={model:{...current,strengthAnchor:{...first.model.strengthAnchor,shotOffsets:{[game.home]:0,[game.away]:0},pilotMargin:baseline}},pilot};
+ const best=gap(first)<gap(unchanged)?first:unchanged;
  // Realized scoring sensitivity depends on possession mix, shot values,
  // rebounds and rotations. One bounded secant step uses the actual pilot
  // response rather than assuming the analytical approximation is exact.
- // Keep the original trial if the alternative is worse or unsupported.
+ // Keep the closest supported trial, including the unadjusted baseline.
  const response=firstMargin-baseline;
- if(Math.abs(offset)<.0001||Math.abs(response)<.25||response*offset<=0||Math.abs(firstMargin-targetMargin)<=.25)return first;
+ if(Math.abs(offset)<.0001||Math.abs(response)<.25||response*offset<=0||Math.abs(firstMargin-targetMargin)<=.25)return best;
  const next=cap(offset*correction/response);
- if(Math.abs(next-offset)<.0002)return first;
+ if(Math.abs(next-offset)<.0002)return best;
  const refined=run(next);
- if(Math.abs(refined.model.strengthAnchor.pilotMargin-targetMargin)<Math.abs(firstMargin-targetMargin))return refined;
- return first;
+ if(gap(refined)<gap(best))return refined;
+ return best;
 }
 
 return {fit,prepare,distribution,cover,anchor};
