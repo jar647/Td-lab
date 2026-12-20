@@ -7,7 +7,7 @@ import json
 from collections import defaultdict
 import numpy as np
 import pandas as pd
-from spread_strength_candidate import metrics
+from spread_strength_candidate import metrics, ats_probabilities
 
 COLS=['game_id','posteam','defteam','epa','success','pass_attempt','rush_attempt','qb_dropback','interception','fumble_lost']
 FEATURES=['epa','success','pass_epa','rush_epa','turnover']
@@ -54,7 +54,7 @@ def predict(schedule, team_games, half_life=5, penalty=12):
             actual=r.home_score-r.away_score
             if fit is not None:
                 mu,sd,beta=fit; p=float(np.r_[1.,(x-mu)/sd]@beta)
-                predictions.append(dict(id=r.game_id,season=int(season),week=int(week),prediction=p,actual=actual,market=r.spread_line))
+                predictions.append(dict(id=r.game_id,season=int(season),week=int(week),prediction=p,actual=actual,market=r.spread_line,home_price=getattr(r,"home_spread_odds",np.nan),away_price=getattr(r,"away_spread_odds",np.nan)))
             if np.isfinite(actual): updates.append((r.game_id,x,actual))
         for gid,x,y in updates:
             train_x.append(x); train_y.append(y)
@@ -69,6 +69,6 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(); p.add_argument('--schedule',required=True); p.add_argument('--pbp',nargs='+',required=True); a=p.parse_args()
     s=pd.read_csv(a.schedule,low_memory=False)
     t=pd.concat([summarize(pd.read_parquet(path,columns=COLS)) for path in a.pbp],ignore_index=True)
-    f=predict(s,t)
+    f=ats_probabilities(predict(s,t))
     report={name:metrics(f[(f.season>=lo)&(f.season<=hi)]) for name,lo,hi in [('development',2017,2019),('validation',2020,2022),('recent_reused',2023,2099)]}
     print(json.dumps({'status':'research_only','promotion_allowed':False,'efficiency_candidate':report},indent=2,allow_nan=False))
