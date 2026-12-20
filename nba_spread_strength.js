@@ -52,12 +52,29 @@ function anchor(game,feed,engine,current,pilot,now,options={}){
  const baseline=margin(pilot),referenceMargin=margin(engine.draws(reference,1000,6472026));
  const correction=Math.max(-8,Math.min(8,target.margin-referenceMargin));
  // Approximate shot sensitivity; bound probability offsets to avoid extreme changes.
- const offset=Math.max(-.025,Math.min(.025,correction/(current.pace*4)));
- const model={...current,strengthAnchor:{version:'nba-possession-strength-events-v1',ratingMargin:target.margin,referenceMargin,originalMargin:baseline,targetMargin:baseline+correction,historyGames:target.historyGames,shotOffsets:{[game.home]:offset,[game.away]:-offset}}};
- const revised=engine.draws(model,1000,6472026);
- model.strengthAnchor.pilotMargin=margin(revised);
- return {model,pilot:revised};
+ const cap=v=>Math.max(-.025,Math.min(.025,v));
+ const offset=cap(correction/(current.pace*4)),targetMargin=baseline+correction;
+ const run=value=>{
+  const model={...current,strengthAnchor:{version:'nba-possession-strength-events-v2',ratingMargin:target.margin,referenceMargin,originalMargin:baseline,targetMargin,historyGames:target.historyGames,shotOffsets:{[game.home]:value,[game.away]:-value}}};
+  const revised=engine.draws(model,1000,6472026);
+  model.strengthAnchor.pilotMargin=margin(revised);
+  return {model,pilot:revised};
+ };
+ const first=run(offset);
+ const firstMargin=first.model.strengthAnchor.pilotMargin;
+ // Realized scoring sensitivity depends on possession mix, shot values,
+ // rebounds and rotations. One bounded secant step uses the actual pilot
+ // response rather than assuming the analytical approximation is exact.
+ // Keep the original trial if the alternative is worse or unsupported.
+ const response=firstMargin-baseline;
+ if(Math.abs(offset)<.0001||Math.abs(response)<.25||response*offset<=0||Math.abs(firstMargin-targetMargin)<=.25)return first;
+ const next=cap(offset*correction/response);
+ if(Math.abs(next-offset)<.0002)return first;
+ const refined=run(next);
+ if(Math.abs(refined.model.strengthAnchor.pilotMargin-targetMargin)<Math.abs(firstMargin-targetMargin))return refined;
+ return first;
 }
 
 return {fit,prepare,distribution,cover,anchor};
 });
+
