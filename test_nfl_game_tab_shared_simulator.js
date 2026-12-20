@@ -65,6 +65,14 @@ function makeHarness(activeFeed=feed,automatic=false,snapshot=null,session={epoc
  assert.equal(lastResult.market.homeSpread,-4.5);assert.equal(lastResult.market.total,45.5);
  assert.equal(lastResult.markets.find(m=>m.key==='homeATS').price,-105);
  assert.deepEqual(lastResult.simulated,repriced.simulated);
+ globalThis.PropShopGameMarket={cancelInlineQuote:()=>{},fromGameMarket:()=>null,trackInlineQuote:()=>{},inlineNFLAssist:async()=>({margin:4.9,homeCover:.61,awayCover:.39,push:.02,trainingGames:500,expiresAt:Date.now()+10000})};
+ try{
+  const assisted=makeHarness(feed,true,snapshot);await assisted.run.click();
+  const rows=assisted.simResults.children[0].children.map(r=>r.children.map(x=>x.textContent));
+  assert.ok(rows.some(r=>r[0]==='Odds-assisted home margin'&&r[1]==='4.9'));
+  assert.ok(rows.some(r=>r[0]==='H -4.5'&&r[1].includes('Odds-assisted: 61.0%')));
+  assert.deepEqual(lastResult.simulated,repriced.simulated);
+ }finally{delete globalThis.PropShopGameMarket;}
  const absent=makeHarness(feed,true,{groups:[],market:{}});await absent.run.click();
  assert.equal(lastResult.market.homeSpread,null);assert.equal(lastResult.market.total,null);
  assert.equal(lastResult.markets.length,2);
