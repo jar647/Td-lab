@@ -13,7 +13,7 @@ for(const g of games){
 }
 assert.ok(chosen,'No supported historical matchup with nontrivial adjustment');
 const {g,model,a}=chosen;
-assert.equal(a.version,'nba-possession-strength-events-v1');
+assert.equal(a.version,'nba-possession-strength-events-v2');
 assert.ok(Object.values(a.shotOffsets).every(x=>Math.abs(x)<=.025));
 assert.ok(Math.abs(a.targetMargin-a.originalMargin)<=8.000001);
 const snapshot=JSON.stringify(model),original={...model,possessionModel:{...model.possessionModel,strengthAnchor:null},strengthRequired:false};
