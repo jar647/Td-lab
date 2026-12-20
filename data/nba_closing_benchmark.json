@@ -1,6 +1,6 @@
 {
   "status": "RESEARCH_ONLY",
-  "generated_at": "2026-12-20T18:51:26.745Z",
+  "generated_at": "2026-12-20T19:55:20.214Z",
   "provider": "ESPN explicit DraftKings closing spread",
   "historical_diagnostic": {
     "eligible": 34,
@@ -404,6 +404,86 @@
       }
     },
     "nba-possession-strength-events-v2": {
+      "eligible": 0,
+      "matched": 0,
+      "missing": 0,
+      "baseline": {
+        "margin_mae": null,
+        "margin_bias": null,
+        "rmse": null
+      },
+      "candidate": {
+        "margin_mae": null,
+        "margin_bias": null,
+        "rmse": null
+      },
+      "market": {
+        "margin_mae": null,
+        "margin_bias": null,
+        "rmse": null
+      },
+      "baseline_comparison": {
+        "closer_than_market": 0,
+        "farther_than_market": 0,
+        "equal": 0,
+        "mean_absolute_market_gap": null,
+        "within_3_points": null,
+        "over_7_points": null
+      },
+      "candidate_comparison": {
+        "closer_than_market": 0,
+        "farther_than_market": 0,
+        "equal": 0,
+        "mean_absolute_market_gap": null,
+        "within_3_points": null,
+        "over_7_points": null
+      },
+      "baseline_direction": {
+        "matched_non_pickem": 0,
+        "pickem_excluded": 0,
+        "favorite": 0,
+        "underdog": 0,
+        "neutral": 0,
+        "favorite_gap3": 0,
+        "underdog_gap3": 0,
+        "pass_gap3": 0,
+        "mean_model_favorite_margin": null,
+        "mean_market_favorite_margin": null,
+        "mean_actual_favorite_margin": null
+      },
+      "candidate_direction": {
+        "matched_non_pickem": 0,
+        "pickem_excluded": 0,
+        "favorite": 0,
+        "underdog": 0,
+        "neutral": 0,
+        "favorite_gap3": 0,
+        "underdog_gap3": 0,
+        "pass_gap3": 0,
+        "mean_model_favorite_margin": null,
+        "mean_market_favorite_margin": null,
+        "mean_actual_favorite_margin": null
+      },
+      "baseline_gap3_ats": {
+        "win": 0,
+        "loss": 0,
+        "push": 0,
+        "pass": 0,
+        "hit_rate": null,
+        "priced": 0,
+        "diagnostic_roi": null
+      },
+      "candidate_gap3_ats": {
+        "win": 0,
+        "loss": 0,
+        "push": 0,
+        "pass": 0,
+        "hit_rate": null,
+        "priced": 0,
+        "diagnostic_roi": null
+      }
+    },
+    "nba-possession-strength-events-v3": {
       "eligible": 0,
       "matched": 0,
       "missing": 0,
@@ -8773,7 +8853,8 @@
           "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910148"
         }
       ],
-      "nba-possession-strength-events-v2": []
+      "nba-possession-strength-events-v2": [],
+      "nba-possession-strength-events-v3": []
     }
   },
   "limits": "Historical replay uses reused games, 1000 draws, no historical injury snapshots, 24h embargo; prospective predictions are frozen before tipoff. Closing quotes used only for grading, not inputs. Gap-3 ATS/ROI at closing quotes is diagnostic, not executable profit. No claim of calibration, no model promotion. Missing explicit quotes excluded, never imputed."
