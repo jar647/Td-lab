@@ -36,7 +36,9 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The PR-only full-slate replay can exceed 15 minutes after an engine version change.
+    # Keep scheduled regression limits unchanged; do not reduce simulation draws.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 45 || 15 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
