@@ -68,6 +68,23 @@ function summarize(rows){
   return {group,margin_residual_research:residualMargin.report(all),frozen:all.length,unique_games:uniqueGames(all).length,graded:done.length,historical_replay,errors:metrics(done,'errors'),brier_three_outcome_mean:mean(done.map(r=>r.grade.brier)),calibration:bins,team_stats,pace:{games:pace.length,bias:mean(pace),mae:mean(pace.map(Math.abs))},shadow:{games:paired.length,raw,candidate,margin_improvement:improve('margin'),total_improvement:improve('total'),status:paired.length>=100&&improve('margin')>=.05&&improve('total')>=.05?'REVIEW_ONLY':'INSUFFICIENT_OR_NO_IMPROVEMENT'}};
  });
 }
+// Freeze the actual empirical distributions, not a normal estimate based on means.
+function settlementHistograms(sim,forecast){
+ const out={version:'settlement-histograms-v1',draws:RUNS};
+ for(const kind of ['margin','total']){
+  const bins=Object.entries(sim.scoreBins?.[kind]||{});let n=0,weighted=0,positive=0,negative=0,ties=0;
+  for(const [key,count] of bins){
+   const value=Number(key);
+   if(!Number.isSafeInteger(value)||String(value)!==key||(kind==='total'&&value<0)||!Number.isSafeInteger(count)||count<=0)throw Error('Invalid settlement histogram');
+   n+=count;weighted+=value*count;
+   if(value>0)positive+=count;else if(value<0)negative+=count;else ties+=count;
+  }
+  if(n!==RUNS||Math.abs(weighted/n-forecast[kind])>.101)throw Error('Settlement histogram does not reconcile with simulation');
+  if(kind==='margin'&&[[positive,'home'],[negative,'away'],[ties,'tie']].some(([count,key])=>Math.abs(count/n-forecast.probabilities[key])>1e-8))throw Error('Settlement histogram win probabilities do not reconcile');
+  out[kind]=Object.fromEntries(bins);
+ }
+ return out;
+}
 function capture(rows,task,version,now,api=engine){
  const start=Date.parse(task.starts_at);
  if(!(now<start))throw Error('Game is not pregame');
@@ -81,6 +98,7 @@ function capture(rows,task,version,now,api=engine){
  const p=sim.simulated,forecast={home:p.home,away:p.away,margin:Number((p.home-p.away).toFixed(1)),total:Number((p.home+p.away).toFixed(1)),simulated_home:p.home,simulated_away:p.away,underlying_projection:sim.projection,basis:'simulated-score-v1',probabilities:{home:p.homeWin,away:p.awayWin,tie:p.tie},pace:task.model.possessionModel?.pace??null,margin_interval:p.margin,total_interval:p.total};
  if(task.sport==='NFL'&&sim.rushing&&sim.passing){forecast.team_stats={};for(const team of [task.model.home,task.model.away]){const rush=sim.rushing[team],pass=sim.passing[team];if(rush&&pass)forecast.team_stats[team]={rush_yards:rush.mean,net_pass_yards:pass.mean,rush_attempts:rush.estimatedAttempts,pass_plays:pass.estimatedPassPlays,plays:rush.estimatedAttempts+pass.estimatedPassPlays};}const teams=Object.values(forecast.team_stats);if(teams.length===2&&teams.every(t=>finite(t.plays)))forecast.pace=teams.reduce((n,t)=>n+t.plays,0);}
  if(![forecast.home,forecast.away,forecast.margin,forecast.total,p.homeWin,p.awayWin,p.tie].every(finite)||Math.abs(p.homeWin+p.awayWin+p.tie-1)>1e-8)throw Error('Invalid forecast');
+ forecast.settlement_histograms=settlementHistograms(sim,forecast);
  const r={key,group,sport:task.sport,mode:task.mode,engine_version:version,model_version:task.model.modelVersion||task.model.possessionModel?.version||'fallback',game_id:task.game_id,starts_at:task.starts_at,captured_at:iso(captured),home_team:task.model.home,away_team:task.model.away,draws:RUNS,seed:SEED,forecast,input_timestamps:task.model.possessionModel?.inputTimes||task.model.pregameInputTimes||{feed:task.model.feedGeneratedAt??null},candidate_diagnostics:task.model.gameCandidate||null,strength_error:task.model.strengthError||null,grade:null};
  r.shadow=shadow(rows,r,now);r.margin_residual_shadow=residualMargin.candidate(rows,r,now);return r;
 }
