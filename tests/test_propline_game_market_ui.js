@@ -72,12 +72,19 @@ test('real comparison engine evaluates exact current spread and total from seale
  assert.equal(ats.win,.7);assert.equal(ats.ats,true);assert.equal(ats.marketFair,.5);assert.equal(ats.conditionalCover,.7);assert.equal(over.win,.6);assert.equal(JSON.stringify(result),before);
 });
 test('market context adjusts a separate forecast only for a fresh audited simulation',()=>{
- const result={runCount:100000,audit:{passed:true},simulated:{home:22,away:20,homeWin:.55,awayWin:.43,tie:.02}};
+ const result={runCount:100000,audit:{passed:true},simulated:{home:22,away:20,homeWin:.5,awayWin:.5,tie:0},scoreBins:{joint:{'32,30':25000,'12,10':25000,'32,10':25000,'12,30':25000}}};
  const snapshot=mainMarkets(event,quotes,now);
- const contextual=marketProjection(result,snapshot,now);
- assert.equal(contextual.margin,2.375);
- assert.equal(contextual.total,42.875);
- assert.equal(contextual.home+contextual.away,contextual.total);
+ const prior=JSON.stringify(result),contextual=marketProjection(result,snapshot,now);
+ assert.ok(contextual);
+ assert.ok(Math.abs(contextual.margin-2.75)<.05);
+ assert.ok(Math.abs(contextual.total-43.75)<.05);
+ assert.ok(Math.abs(contextual.home+contextual.away-contextual.total)<1e-9);
+ assert.ok(contextual.effectiveSamples>=25000);
+ assert.equal(JSON.stringify(result),prior);
+ assert.equal(marketProjection({...result,scoreBins:{joint:{'22,20':100000}}},snapshot,now),null);
+ assert.equal(marketProjection({...result,scoreBins:{joint:{'32,30':1}}},snapshot,now),null);
+ assert.equal(marketProjection(result,{...snapshot,raw:{...snapshot.raw,total:400}},now),null);
+ assert.equal(marketProjection(result,{...snapshot,raw:{...snapshot.raw,over:null}},now),null);
  assert.ok(Math.abs(contextual.homeWin+contextual.awayWin+contextual.tie-1)<1e-12);
  assert.equal(result.simulated.home,22);
  assert.equal(marketProjection(result,snapshot,snapshot.expiresAt),null);
@@ -97,3 +104,4 @@ test('private ATS references normalize opposing odds, handle pushes and both fav
   assert.ok(rows[0].push>0&&rows[1].push>0);
  }
 });
+
