@@ -123,6 +123,74 @@
   if(!Array.isArray(result.markets)||!['homeATS','awayATS'].every(k=>result.markets.some(m=>m.key===k&&m.price===raw[k])))return null;
   return marketProjection(result,{raw,expiresAt:Math.min(start,observed+900000)},now);
  }
+ // Prior-only NFL odds-assisted margin model. The independent score simulation,
+ // odds reference, player props and selection gates are not changed.
+ // Features and ridge penalty fixed in 2021–22; 2023–26 replay is diagnostic.
+ const assistVersion='nfl-odds-assisted-margin-v1';
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ const features=(candidate,book)=>[1,(candidate-book)/10,book/10];
+ const roundEven=x=>{const f=Math.floor(x);return x-f===.5?(f%2===0?f:f+1):Math.round(x)};
+ const ridgeFit=(A,b)=>{
+  const m=A.map((r,i)=>[...r,b[i]]);
+  for(let i=0;i<3;i++){
+   const pivot=m[i][i];if(!Number.isFinite(pivot)||Math.abs(pivot)<1e-12)return null;
+   for(let k=i;k<=3;k++)m[i][k]/=pivot;
+   for(let j=0;j<3;j++)if(j!==i){const v=m[j][i];for(let k=i;k<=3;k++)m[j][k]-=v*m[i][k];}
+  }
+  return m.map(r=>r[3]);
+ };
+ function oddsAssistedNFL(model,result,snapshot,audit,now=Date.now()){
+  const id=/^(\d{4})_(\d{2})_/.exec(String(model?.id||''));
+  const raw=snapshot?.raw,candidate=model?.scoreCandidate?.margin;
+  if(model?.sport!=='NFL'||!id||model.lineupScenario?.available!==true||model.scoreCandidate?.version!=='opponent-score-ridge-v1'||
+     !Number.isFinite(candidate)||Math.abs(candidate)>60||!raw||!validLine(raw.homeSpread)||Math.abs(raw.homeSpread)>60||
+     !validPrice(raw.homeATS)||!validPrice(raw.awayATS)||!Number.isFinite(snapshot.expiresAt)||now>=snapshot.expiresAt||
+     !Number.isFinite(stamp(model.date))||now>=stamp(model.date)||result?.runCount!==100000||result.audit?.passed!==true||
+     audit?.model_version!=='opponent-score-ridge-v1'||!Array.isArray(audit.records))return null;
+  const season=Number(id[1]),week=Number(id[2]),before=r=>r.season<season||r.season===season&&r.week<week;
+  const records=audit.records.filter(r=>Number.isInteger(r.season)&&Number.isInteger(r.week)&&before(r));
+  if(records.length<400||records.some(r=>!r.game_id||r.game_id===model.id||!Number.isFinite(r.market_margin)||
+     Math.abs(r.market_margin)>60||!Number.isFinite(r.candidate_margin)||!Number.isInteger(r.actual_margin))||
+     new Set(records.map(r=>r.game_id)).size!==records.length)return null;
+  records.sort((a,b)=>a.season-b.season||a.week-b.week||String(a.game_id).localeCompare(String(b.game_id)));
+  const A=[[50,0,0],[0,50,0],[0,0,50]],b=[0,0,0],residuals=[];
+  let seen=0;
+  const correction=(candidate,book,beta)=>clamp(features(candidate,book).reduce((sum,x,i)=>sum+x*beta[i],0),-2,2);
+  for(let i=0;i<records.length;){
+   let j=i+1;while(j<records.length&&records[j].season===records[i].season&&records[j].week===records[i].week)j++;
+   const beta=seen>=150?ridgeFit(A,b):[0,0,0];if(!beta)return null;
+   // Forecast the whole week before any of its final scores enter the fit.
+   for(let k=i;k<j;k++){const r=records[k];residuals.push(r.actual_margin-r.market_margin-correction(r.candidate_margin,r.market_margin,beta));}
+   for(let k=i;k<j;k++){const r=records[k],x=features(r.candidate_margin,r.market_margin),y=r.actual_margin-r.market_margin;
+    for(let u=0;u<3;u++){b[u]+=x[u]*y;for(let v=0;v<3;v++)A[u][v]+=x[u]*x[v];}seen++;
+   }
+   i=j;
+  }
+  const beta=ridgeFit(A,b);if(!beta)return null;
+  const book=-raw.homeSpread,delta=correction(candidate,book,beta),margin=book+delta;
+  const average=residuals.reduce((a,b)=>a+b,0)/residuals.length;
+  let wins=0,losses=0,pushes=0;
+  for(const e of residuals){const settle=roundEven(margin+e-average)+raw.homeSpread;
+   if(settle>0)wins++;else if(settle<0)losses++;else pushes++;
+  }
+  if(!(wins+losses))return null;
+  return {version:assistVersion,status:'RESEARCH_ONLY',margin,bookMargin:book,adjustment:delta,
+   homeCover:wins/(wins+losses),awayCover:losses/(wins+losses),push:pushes/residuals.length,trainingGames:seen,
+   expiresAt:Math.min(snapshot.expiresAt,stamp(model.date))};
+ }
+ async function loadNFLAssist(model,result,snapshot,now=Date.now(),fetchImpl=root.fetch){
+  if(model?.sport!=='NFL'||model.lineupScenario?.available!==true||!snapshot?.raw||typeof fetchImpl!=='function')return null;
+  try{const r=await fetchImpl('./data/nfl_score_model_audit.json',{cache:'no-store'});if(!r.ok)return null;
+   const audit=await r.json();return oddsAssistedNFL(model,result,snapshot,audit,now);
+  }catch{return null;}
+ }
+ function inlineNFLAssist(model,result,snapshot,now=Date.now(),fetchImpl=root.fetch){
+  const observed=stamp(snapshot?.observedAt),start=stamp(model?.date),raw=snapshot?.market;
+  if(!snapshot?.groups?.includes('spreads')||!Number.isFinite(observed)||observed>now||!Number.isFinite(start)||start<=now||
+     !raw||result?.market?.homeSpread!==raw.homeSpread||!Array.isArray(result.markets)||
+     !['homeATS','awayATS'].every(k=>result.markets.some(m=>m.key===k&&m.price===raw[k])))return Promise.resolve(null);
+  return loadNFLAssist(model,result,{raw,expiresAt:Math.min(start,observed+900000)},now,fetchImpl);
+ }
  // In inline simulators, all odds-dependent rows share the oldest quote's
  // expiration. Hide them at expiry rather than presenting stale prices as fresh.
  const inlineTimers=new WeakMap();
@@ -202,6 +270,9 @@
     const snapshot=mainMarkets(event,quotes,clock());
     const comparison=compare(model,context.result,snapshot,clock());
     const contextProjection=marketProjection(context.result,snapshot,clock());
+    const assisted=await loadNFLAssist(model,context.result,snapshot,clock());
+    if(!current(context,token))return;
+    if(snapshot&&clock()>=snapshot.expiresAt){status.textContent='Pregame odds snapshot expired.';return;}
     if(!comparison){status.textContent='No complete fresh main-market price pairs available.';return}
     shown={context,expiresAt:comparison.expiresAt};
     const f=p=>(100*p).toFixed(1)+'%';
@@ -231,6 +302,12 @@
      const explanation=document.createElement('p');explanation.className='warn';explanation.textContent=contextProjection?'HOLD both sides · *Conditional on a non-push result. Simulator cover is from independent outcomes. Book fair removes the bookmaker margin. Simulator ATS is unvalidated.':'HOLD both sides · A coherent market-conditioned distribution could not be constructed from these score outcomes and quotes. Independent cover is unvalidated; no spread selection.';
      output.append(title,atsTable,explanation);
     }
+    if(assisted){
+     const title=document.createElement('h3');title.textContent='NFL odds-assisted spread forecast';
+     const details=document.createElement('p');details.textContent='Projected home margin '+assisted.margin.toFixed(1)+' · '+model.home+' cover '+f(assisted.homeCover)+' · '+model.away+' cover '+f(assisted.awayCover)+' · push '+f(assisted.push)+'.';
+     const caution=document.createElement('p');caution.className='muted';caution.textContent='Historical margin model, '+assisted.trainingGames+' earlier games. Cover excludes pushes; research only. Does not establish an edge or change the independent simulation.';
+     output.append(title,details,caution);
+    }
     if(contextProjection){
      const title=document.createElement('h3');title.textContent='Market-conditioned game score reference';
      const scores=document.createElement('p');
@@ -252,6 +329,6 @@
   reset();
   return {refresh,reset};
  }
- return {mainMarkets,compare,marketProjection,fromGameMarket,trackInlineQuote,cancelInlineQuote,mount};
+ return {mainMarkets,compare,marketProjection,fromGameMarket,oddsAssistedNFL,inlineNFLAssist,trackInlineQuote,cancelInlineQuote,mount};
 });
 
