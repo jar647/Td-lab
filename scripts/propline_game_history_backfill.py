@@ -12,9 +12,9 @@ import json
 import os
 from pathlib import Path
 
-from scripts.propline_game_benchmark import first_rows, scheduled_rows, matching_events, relative_outcome, pages, team
+from scripts.propline_game_benchmark import first_rows, scheduled_rows, matching_events, relative_outcome, pages, team, valid_forecast
 from scripts.propline_game_history_probe import historical_pairs, BUFFER, LOOKBACK, MAX_DELAY, MARKETS
-from scripts.propline_game_forward import margin_calibration_research
+from scripts.propline_game_forward import margin_calibration_research, projection_stage, projection_stage_summary
 from scripts.propline_history import HistoryAPI, eligible_events
 from scripts.propline_provider import ProviderUnavailable, stamp, reserve_reached
 from scripts.propline_price_benchmark import SPORT
@@ -137,7 +137,12 @@ def backfill(store,api,selected):
     return {"counts":dict(coverage),"provider_requests":api.calls}
 
 
-def summarize(entries):
+def summarize(entries, ledger=None):
+    # An exact frozen forecast identity is required; duplicate keys are ambiguous.
+    by_ref=collections.defaultdict(list)
+    for row in scheduled_rows(ledger or {}):
+        if row.get("key") and row["cohort"]=="scheduled_primary" and valid_forecast(row):
+            by_ref[str(row["key"])].append(row)
     groups=collections.defaultdict(list); coverage=collections.Counter()
     for r in entries:
         if r.get("reference_version")!=VERSION:
@@ -169,6 +174,16 @@ def summarize(entries):
                     "recorded_at":max(captured,at),"graded_at":graded,"loss_pair":loss,"direction":direction}
             if market=="spreads":
                 sample["margin_research"]=(model,value,actual)
+                matches=by_ref.get(r["forecast_ref"],[])
+                if len(matches)==1:
+                    row=matches[0]
+                    if (row["sport"]==sport and str(row["game_id"])==str(r["game_id"])
+                            and str(row.get("engine_version") or row["model_version"])==r["engine_signature"]
+                            and row["model_version"]==r["model_version"] and stamp(row["captured_at"])==captured
+                            and stamp(row["starts_at"])==stamp(r["forecast_start"])
+                            and stamp(row["graded_at"])==graded and row["actual_home"]==r["actual_home"]
+                            and row["actual_away"]==r["actual_away"]):
+                        sample["projection_stage"]=projection_stage(row,model,value,actual)
             groups[group].append(sample)
             coverage[sport+"_paired_"+market]+=1
     report=[]
@@ -184,6 +199,7 @@ def summarize(entries):
             research["status"]="RETROSPECTIVE_REFERENCE_RESEARCH_ONLY"
             research["validation"]["status"]="RETROSPECTIVE_"+research["validation"]["status"]
             item["margin_calibration_research"]=research
+            item["projection_stage_diagnostic"]=projection_stage_summary(rows)
         report.append(item)
     return {"status":"RETROSPECTIVE_REFERENCE_ONLY_NO_AUTOMATIC_PROMOTION","coverage":dict(coverage),"groups":report,
             "limits":["Archived synchronized, price-balanced references are not verified historical main lines or offers.",
@@ -217,7 +233,7 @@ def main():
         print("PRIVATE_GAME_HISTORY_BACKFILL:",json.dumps(capture,allow_nan=False,separators=(",",":")))
     # Read-only aggregate outside the writer lease. No raw reference rows logged.
     entries=list(pages(store,TABLE,"*","entry_key.asc"))
-    print("PRIVATE_GAME_HISTORY_DATASET:",json.dumps(summarize(entries),allow_nan=False,separators=(",",":")))
+    print("PRIVATE_GAME_HISTORY_DATASET:",json.dumps(summarize(entries,ledger),allow_nan=False,separators=(",",":")))
 
 
 if __name__=="__main__":

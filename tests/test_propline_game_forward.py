@@ -1,7 +1,7 @@
 import copy
 import datetime as dt
 import unittest
-from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, key, timing, readiness, margin_research, margin_calibration_research, frozen_residual_margin, residual_margin_validation
+from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, key, timing, readiness, margin_research, margin_calibration_research, frozen_residual_margin, residual_margin_validation, projection_stage, projection_stage_summary
 from tests.test_propline_game_benchmark import row, event
 from scripts.propline_provider import stamp
 
@@ -19,6 +19,26 @@ def fixture():
     return r,e,qs
 
 class TestGameForward(unittest.TestCase):
+    def test_projection_stage_pending_and_mirrored_direction(self):
+        r,e,q=fixture()
+        r["forecast"].update({"basis":"simulated-score-v1","underlying_projection":{"margin":2}})
+        entry=make_pair(r,e,q,"spreads",NOW)
+        g=evaluate([entry],[r])["groups"][0]["projection_stage_diagnostic"]
+        self.assertEqual(g["games"],1)
+        self.assertEqual(g["direction_transitions"],{"underdog_to_favorite":1})
+        self.assertEqual(g["mean_absolute_draw_shift"],3)
+        pending={**r,"graded_at":None}
+        g=evaluate([entry],[pending])["groups"][0]["projection_stage_diagnostic"]
+        self.assertEqual((g["games"],g["graded_games"]),(1,0))
+        self.assertIsNone(g["input_margin_mae"])
+        self.assertIsNone(projection_stage(r,9,3))
+        mirror=projection_stage_summary([{"projection_stage":(-2,-5,-3,-4)},{}])
+        self.assertEqual(mirror["direction_transitions"],{"underdog_to_favorite":1})
+        self.assertEqual(mirror["missing_stage"],1)
+        self.assertEqual(mirror["input_favorite_margin"],2)
+        self.assertIsNone(projection_stage({**r,"draws":1000},5,3))
+        self.assertIsNone(projection_stage({**r,"forecast":{"margin":5}},5,3))
+
     def test_paired_markets_and_weights(self):
         r,e,q=fixture()
         entries=[make_pair(r,e,q,m,NOW) for m in ("spreads","totals","h2h")]
@@ -209,3 +229,4 @@ class TestGameForward(unittest.TestCase):
         self.assertEqual(len(store.saved),3)
 
 if __name__=="__main__":unittest.main()
+
