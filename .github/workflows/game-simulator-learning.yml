@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'game_simulator_learning.js'
+      - 'game_margin_residual_shadow.js'
       - 'test_game_simulator_learning.js'
       - 'game_simulator_capture_*.js'
       - 'test_game_simulator_capture.js'
@@ -25,6 +26,7 @@ on:
     paths:
       - '.github/workflows/game-simulator-learning.yml'
       - 'game_simulator_learning.js'
+      - 'game_margin_residual_shadow.js'
       - 'nfl_game_learning_results.py'
   schedule:
     - cron: '18,48 * * * *'

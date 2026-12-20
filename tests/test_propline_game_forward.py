@@ -1,7 +1,7 @@
 import copy
 import datetime as dt
 import unittest
-from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, key, timing, readiness, margin_research, margin_calibration_research
+from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, key, timing, readiness, margin_research, margin_calibration_research, frozen_residual_margin, residual_margin_validation
 from tests.test_propline_game_benchmark import row, event
 from scripts.propline_provider import stamp
 
@@ -72,6 +72,50 @@ class TestGameForward(unittest.TestCase):
         self.assertEqual(margin_calibration_research(bad)["validation"]["status"],"HOLDOUT_NOT_CONVINCING")
         pending=[{**x,"margin_research":None,"graded_at":None} if i==45 else x for i,x in enumerate(samples)]
         self.assertEqual(margin_calibration_research(pending)["validation"]["status"],"AWAITING_FIXED_HOLDOUT_RESULTS")
+    def test_frozen_residual_candidate_matching_and_pending(self):
+        r,e,q=fixture()
+        r={**r,"mode":"matchup-lineup","cohort":"scheduled_primary","engine_version":"engine-1","group":"nfl-group","forecast":{**r["forecast"],"basis":"simulated-score-v1"},"margin_residual_shadow":{
+            "version":"team-residual-margin-v1","status":"RESEARCH_ONLY","source_group":"nfl-group",
+            "engine_version":"engine-1","model_version":r["model_version"],"source_mode":"matchup-lineup",
+            "recorded_at":r["captured_at"],"training_cutoff":r["captured_at"],
+            "training_games":35,"training_days":7,"margin":r["forecast"]["margin"]-1,
+            "total":r["forecast"]["total"]}}
+        entry={**make_pair(r,e,q,"spreads",NOW),"recorded_at":NOW.isoformat()}
+        self.assertEqual(frozen_residual_margin(r,entry),r["forecast"]["margin"]-1)
+        self.assertIsNone(frozen_residual_margin({**r,"mode":"matchup"},entry))
+        matchup={**r,"mode":"matchup","group":"matchup-group","margin_residual_shadow":{**r["margin_residual_shadow"],"source_mode":"matchup","source_group":"matchup-group"}}
+        self.assertEqual(frozen_residual_margin(matchup,entry),r["forecast"]["margin"]-1)
+        result=evaluate([entry],[r])["groups"][0]["team_residual_research"]
+        self.assertEqual(result["holdout_games"],1)
+        self.assertEqual(result["holdout_graded"],1)
+        pending={**r,"graded_at":None,"actual_home":None,"actual_away":None}
+        result=evaluate([entry],[pending])["groups"][0]["team_residual_research"]
+        self.assertEqual(result["holdout_games"],1)
+        self.assertEqual(result["holdout_graded"],0)
+        for changes in ({"training_cutoff":"2026-12-18T00:00:00Z"},{"training_games":29},
+                        {"training_days":5},{"margin":r["forecast"]["margin"]+5},{"total":999}):
+            self.assertIsNone(frozen_residual_margin({**r,"margin_residual_shadow":{**r["margin_residual_shadow"],**changes}},entry))
+        self.assertIsNone(frozen_residual_margin({**r,"cohort":"interactive"},entry))
+        self.assertIsNone(frozen_residual_margin(r,{**entry,"model_value":99}))
+
+    def test_team_residual_fixed_holdout_no_cherry_picking(self):
+        base=stamp("2026-01-01T00:00:00Z")
+        samples=[]
+        for i in range(40):
+            t=base+dt.timedelta(days=i//4)
+            samples.append({"id":str(i),"day":t.date().isoformat(),"recorded_at":t,"graded_at":t+dt.timedelta(hours=6),
+                "residual_candidate":8,"margin_research":(4,12,8),"residual_loss":[4,0,4]})
+        self.assertEqual(residual_margin_validation(samples[:39])["status"],"AWAITING_FIXED_HOLDOUT")
+        good=residual_margin_validation(samples)
+        self.assertEqual(good["status"],"READY_FOR_MANUAL_REVIEW")
+        self.assertEqual(good["holdout_errors"],{"independent":4.0,"candidate":0.0,"market":4.0})
+        self.assertEqual(good["holdout_direction"]["independent"]["direction_counts"],{"underdog":40,"correct":40})
+        pending=[{**x,"graded_at":None,"residual_loss":None} if i==3 else x for i,x in enumerate(samples)]
+        extra=[{**x,"id":"later"+x["id"],"recorded_at":x["recorded_at"]+dt.timedelta(days=60)} for x in samples]
+        self.assertEqual(residual_margin_validation(pending+extra)["status"],"AWAITING_FIXED_HOLDOUT_RESULTS")
+        bad=[{**x,"residual_loss":[4,5,4]} for x in samples]
+        self.assertEqual(residual_margin_validation(bad+extra)["status"],"HOLDOUT_NOT_CONVINCING")
+
     def test_incomplete_ambiguous_and_wrong_fixture(self):
         r,e,q=fixture()
         for mutation in ({"line":-2.5},{"line_type":"alternate"},{"home":"Los Angeles Chargers"},
