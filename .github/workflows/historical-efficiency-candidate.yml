@@ -1,0 +1,38 @@
+name: Historical efficiency candidate research
+on:
+  pull_request:
+    paths:
+      - 'research/spread_strength_candidate.py'
+      - 'research/nfl_efficiency_candidate.py'
+      - 'research/test_*candidate.py'
+      - '.github/workflows/historical-efficiency-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chronological-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy pandas pyarrow
+      - run: python -m unittest discover -s research -p 'test_*candidate.py' -v
+      - name: Download public completed NFL history, no paid API
+        run: |
+          mkdir -p /tmp/spread-research
+          curl --retry 3 -fsSL 'https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv' -o /tmp/spread-research/schedules.csv
+          for year in $(seq 2012 2025); do
+            curl --retry 3 -fsSL "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_${year}.parquet" -o "/tmp/spread-research/pbp_${year}.parquet"
+          done
+          python -c "import pandas as p; s=p.read_csv('/tmp/spread-research/schedules.csv',low_memory=False); s[s.season.between(2012,2025)].to_csv('/tmp/spread-research/schedules.csv',index=False)"
+      - name: Run prior-only historical benchmarks
+        run: |
+          set -o pipefail
+          python research/spread_strength_candidate.py --nfl /tmp/spread-research/schedules.csv | tee /tmp/spread-research/strength.json
+          python research/nfl_efficiency_candidate.py --schedule /tmp/spread-research/schedules.csv --pbp /tmp/spread-research/pbp_*.parquet | tee /tmp/spread-research/efficiency.json
+          cat /tmp/spread-research/strength.json /tmp/spread-research/efficiency.json >> "$GITHUB_STEP_SUMMARY"
