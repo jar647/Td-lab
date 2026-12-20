@@ -180,9 +180,19 @@
  }
  async function loadNFLAssist(model,result,snapshot,now=Date.now(),fetchImpl=root.fetch){
   if(model?.sport!=='NFL'||model.lineupScenario?.available!==true||!snapshot?.raw||typeof fetchImpl!=='function')return null;
-  try{const r=await fetchImpl('./data/nfl_score_model_audit.json',{cache:'no-store'});if(!r.ok)return null;
-   const audit=await r.json();return oddsAssistedNFL(model,result,snapshot,audit,now);
-  }catch{return null;}
+  // The optional assistance must never strand already-computed independent results.
+  // Race both response headers and JSON body against the same deadline.
+  const controller=typeof AbortController==='function'?new AbortController():null;
+  let timer;
+  try{
+   const timeout=new Promise(resolve=>{timer=setTimeout(()=>{resolve(null);controller?.abort();},2500);});
+   const request=(async()=>{try{
+    const r=await fetchImpl('./data/nfl_score_model_audit.json',{cache:'no-store',...(controller?{signal:controller.signal}:{})});
+    if(!r.ok)return null;
+    const audit=await r.json();return oddsAssistedNFL(model,result,snapshot,audit,now);
+   }catch{return null;}})();
+   return await Promise.race([request,timeout]);
+  }finally{clearTimeout(timer);}
  }
  function inlineNFLAssist(model,result,snapshot,now=Date.now(),fetchImpl=root.fetch){
   const observed=stamp(snapshot?.observedAt),start=stamp(model?.date),raw=snapshot?.market;
