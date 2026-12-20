@@ -36,20 +36,58 @@
   return {raw,labels,observedAt:Math.min(...used.map(q=>stamp(q.observed_at))),
    expiresAt:Math.min(stamp(event.commence_time),...used.map(q=>stamp(q.observed_at)+900000))};
  }
+ // Exponential reweighting of complete score outcomes. No scores are
+ // fabricated and no price-backed selection is authorized. Both score means
+ // and all probabilities come from the same distribution.
  function marketProjection(result,snapshot,now=Date.now()){
   const raw=snapshot?.raw,sim=result?.simulated;
-  if(!raw||!sim||snapshot.expiresAt<=now||result.runCount!==100000||result.audit?.passed!==true||
-     ![sim.home,sim.away,sim.homeWin,sim.awayWin,sim.tie,raw.homeSpread,raw.total].every(Number.isFinite)||
-     !validPrice(raw.homeML)||!validPrice(raw.awayML))return null;
-  const implied=price=>price<0?-price/(100-price):100/(price+100);
-  const home=implied(raw.homeML),away=implied(raw.awayML);
-  const marketHome=home/(home+away),marketWeight=.25;
-  const retain=1-marketWeight,margin=retain*(sim.home-sim.away)-marketWeight*raw.homeSpread;
-  const total=retain*(sim.home+sim.away)+marketWeight*raw.total;
-  const homeWin=retain*sim.homeWin+marketWeight*(1-sim.tie)*marketHome;
-  return {marketWeight,margin,total,home:(total+margin)/2,away:(total-margin)/2,
-   homeWin,awayWin:1-sim.tie-homeWin,tie:sim.tie,marketHome,
-   marginDifference:sim.home-sim.away+raw.homeSpread,totalDifference:sim.home+sim.away-raw.total};
+  if(!raw||!sim||!Number.isFinite(snapshot.expiresAt)||snapshot.expiresAt<=now||result.runCount!==100000||result.audit?.passed!==true||
+     ![sim.home,sim.away,raw.homeSpread,raw.total].every(Number.isFinite)||!validLine(raw.homeSpread)||!validLine(raw.total)||raw.total<=Math.abs(raw.homeSpread)||
+     !validPrice(raw.homeML)||!validPrice(raw.awayML)||![raw.homeATS,raw.awayATS,raw.over,raw.under].every(validPrice))return null;
+  const rows=[];let count=0,hm=0,am=0;
+  for(const [key,n] of Object.entries(result.scoreBins?.joint||{})){
+   if(!/^\d+,\d+$/.test(key)||!Number.isSafeInteger(n)||n<=0)return null;
+   const [h,a]=key.split(',').map(Number);
+   if(!Number.isSafeInteger(h)||!Number.isSafeInteger(a))return null;
+   rows.push({h,a,n,m:(h-a)/20,t:(h+a)/20});count+=n;hm+=h*n;am+=a*n;
+  }
+  if(count!==result.runCount||Math.abs(hm/count-sim.home)>.051||Math.abs(am/count-sim.away)>.051)return null;
+  const marketWeight=.5,indMargin=(hm-am)/count,indTotal=(hm+am)/count;
+  const targetM=(indMargin-raw.homeSpread)/40,targetT=(indTotal+raw.total)/40;
+  // Center features for numerical stability. Newton steps use the covariance
+  // of the tilted score distribution; reject insufficient support and extreme weights.
+  for(const r of rows){r.m-=targetM;r.t-=targetT;}
+  function stats(alpha,beta){
+   let z=0,m=0,t=0,mm=0,tt=0,mt=0,ss=0,h=0,a=0,win=0,loss=0,tie=0,cover=0,push=0;
+   for(const r of rows){
+    const w=Math.exp(alpha*r.m+beta*r.t),v=w*r.n;
+    z+=v;ss+=w*v;m+=v*r.m;t+=v*r.t;mm+=v*r.m*r.m;tt+=v*r.t*r.t;mt+=v*r.m*r.t;
+    h+=v*r.h;a+=v*r.a;if(r.h>r.a)win+=v;else if(r.h<r.a)loss+=v;else tie+=v;
+    const edge=r.h-r.a+raw.homeSpread;if(edge>0)cover+=v;else if(edge===0)push+=v;
+   }
+   if(!Number.isFinite(z)||z<=0||!Number.isFinite(ss)||ss<=0)return null;
+   m/=z;t/=z;
+   return {m,t,mm:mm/z-m*m,tt:tt/z-t*t,mt:mt/z-m*t,home:h/z,away:a/z,homeWin:win/z,awayWin:loss/z,tie:tie/z,
+    homeCover:cover/z,push:push/z,effective:z*z/ss};
+  }
+  let a=0,b=0,s=stats(a,b);
+  for(let i=0;s&&i<15&&Math.hypot(s.m,s.t)>.0025;i++){
+   const det=s.mm*s.tt-s.mt*s.mt;if(!(det>1e-8))return null;
+   const da=(s.tt*s.m-s.mt*s.t)/det,db=(s.mm*s.t-s.mt*s.m)/det;
+   let next=null;
+   for(let step=1;step>=1/64;step/=2){
+    const na=a-da*step,nb=b-db*step;
+    if(Math.abs(na)>3||Math.abs(nb)>3)continue;
+    const trial=stats(na,nb);
+    if(trial&&Math.hypot(trial.m,trial.t)<Math.hypot(s.m,s.t)){a=na;b=nb;next=trial;break;}
+   }
+   if(!next)return null;s=next;
+  }
+  if(!s||Math.hypot(s.m,s.t)>.0025||s.effective<count*.25)return null;
+  const implied=price=>price<0?-price/(100-price):100/(price+100),mh=implied(raw.homeML),ma=implied(raw.awayML);
+  return {marketWeight,margin:s.home-s.away,total:s.home+s.away,home:s.home,away:s.away,
+   homeWin:s.homeWin,awayWin:s.awayWin,tie:s.tie,marketHome:mh/(mh+ma),effectiveSamples:s.effective,
+   marginDifference:indMargin+raw.homeSpread,totalDifference:indTotal-raw.total};
  }
  function compare(model,result,snapshot,now=Date.now(),analyze=root.CookGameOddsManualReview?.analyze){
   if(!model||!Number.isFinite(stamp(model.date))||!snapshot||!Number.isFinite(snapshot.expiresAt)||now>=snapshot.expiresAt||now>=stamp(model.date)||result?.runCount!==100000||result?.audit?.passed!==true||typeof analyze!=='function')return null;
@@ -131,14 +169,14 @@
     }
     const contextProjection=marketProjection(context.result,mainMarkets(event,quotes,clock()),clock());
     if(contextProjection){
-     const title=document.createElement('h3');title.textContent='Market-informed projection';
+     const title=document.createElement('h3');title.textContent='Market-assisted game simulation';
      const scores=document.createElement('p');
      scores.textContent=model.away+' '+contextProjection.away.toFixed(1)+' at '+model.home+' '+contextProjection.home.toFixed(1)+
       ' · Home margin '+contextProjection.margin.toFixed(1)+' · Total '+contextProjection.total.toFixed(1)+
       ' · Home win '+f(contextProjection.homeWin)+' · Away win '+f(contextProjection.awayWin);
      const method=document.createElement('p');method.className='muted';
-     method.textContent='Research blend: 75% independent simulation, 25% market. Moneyline removes the book margin. Independent model minus book: home margin '+
-      contextProjection.marginDifference.toFixed(1)+', total '+contextProjection.totalDifference.toFixed(1)+'. The blend has not been calibrated.';
+     method.textContent='Game-only research forecast: complete simulated score outcomes reweighted to a 50/50 independent/market spread and total. Win probabilities use the same reweighted score outcomes. No player props or ATS eligibility change. Independent model minus book: home margin '+
+      contextProjection.marginDifference.toFixed(1)+', total '+contextProjection.totalDifference.toFixed(1)+'. Not prospectively calibrated; not an independent sportsbook edge.';
      output.append(title,scores,method);
     }
    }catch(_){if(current(context,token))status.textContent='Private market comparison unavailable. Refresh or sign in again.'}
@@ -153,3 +191,4 @@
  }
  return {mainMarkets,compare,marketProjection,mount};
 });
+
