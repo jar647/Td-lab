@@ -1,21 +1,21 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-20T07:19:06.085Z",
+  "generatedAt": "2026-12-20T08:10:04.662Z",
   "mode": "SHADOW_ONLY",
   "automaticPromotion": false,
   "source": "Frozen public recommendation ledger; active issued NBA/NFL picks only",
   "sports": [
     {
       "sport": "NBA",
-      "tracked": 3247,
-      "settled": 3136,
-      "wins": 2053,
+      "tracked": 3255,
+      "settled": 3137,
+      "wins": 2054,
       "probabilitySample": 265,
-      "missingOrUnsupportedProbability": 2871,
+      "missingOrUnsupportedProbability": 2872,
       "meanEstimate": 0.6525735849056604,
       "observedWinRate": 0.6490566037735849,
       "brier": 0.2207982113207546,
-      "games": 183,
+      "games": 184,
       "days": 36,
       "bins": [
         {
@@ -22845,7 +22845,7 @@
     },
     {
       "key": "[\"NBA\",\"Game-first recommendations\",\"nba-game-first-8b40a99f4dd2\",\"PRA\",\"over\"]",
-      "tracked": 2,
+      "tracked": 3,
       "settled": 2,
       "wins": 1,
       "probabilitySample": 2,
@@ -22894,7 +22894,7 @@
     },
     {
       "key": "[\"NBA\",\"Game-first recommendations\",\"nba-game-first-8b40a99f4dd2\",\"Rebounds + Assists\",\"over\"]",
-      "tracked": 6,
+      "tracked": 8,
       "settled": 5,
       "wins": 2,
       "probabilitySample": 5,
@@ -23155,7 +23155,7 @@
     },
     {
       "key": "[\"NBA\",\"Best Props\",\"nba-matchup-75546748684c\",\"ra\",\"at_least\"]",
-      "tracked": 4,
+      "tracked": 6,
       "settled": 2,
       "wins": 0,
       "probabilitySample": 0,
@@ -23248,7 +23248,7 @@
     },
     {
       "key": "[\"NBA\",\"Best Props\",\"nba-matchup-75546748684c\",\"pa\",\"at_least\"]",
-      "tracked": 5,
+      "tracked": 6,
       "settled": 2,
       "wins": 2,
       "probabilitySample": 0,
@@ -23284,22 +23284,22 @@
     },
     {
       "key": "[\"NBA\",\"Best Props\",\"nba-matchup-75546748684c\",\"points\",\"at_least\"]",
-      "tracked": 6,
-      "settled": 2,
-      "wins": 1,
+      "tracked": 7,
+      "settled": 3,
+      "wins": 2,
       "probabilitySample": 0,
-      "missingOrUnsupportedProbability": 2,
+      "missingOrUnsupportedProbability": 3,
       "meanEstimate": null,
       "observedWinRate": null,
       "brier": null,
-      "games": 1,
+      "games": 2,
       "days": 1,
       "bins": [],
       "scoreBands": [
         {
           "band": "[\"Matchup score /100\",80]",
-          "n": 1,
-          "hitRate": 0
+          "n": 2,
+          "hitRate": 0.5
         },
         {
           "band": "[\"Matchup score /100\",90]",
@@ -23439,6 +23439,31 @@
     },
     {
       "key": "[\"NBA\",\"Competitive NBA Props\",\"nba-competitive-alt-v1-8f57255418f3\",\"Points + Rebounds\",\"over\"]",
+      "tracked": 1,
+      "settled": 0,
+      "wins": 0,
+      "probabilitySample": 0,
+      "missingOrUnsupportedProbability": 0,
+      "meanEstimate": null,
+      "observedWinRate": null,
+      "brier": null,
+      "games": 0,
+      "days": 0,
+      "bins": [],
+      "scoreBands": [],
+      "shadow": {
+        "status": "COLLECTING_EVIDENCE",
+        "frozen": 0,
+        "graded": 0,
+        "games": 0,
+        "days": 0,
+        "baselineBrier": null,
+        "challengerBrier": null,
+        "gameWeightedBrierImprovement": null
+      }
+    },
+    {
+      "key": "[\"NBA\",\"Competitive NBA Props\",\"nba-competitive-alt-v1-8f57255418f3\",\"Points + Rebounds\",\"under\"]",
       "tracked": 1,
       "settled": 0,
       "wins": 0,
@@ -24455,14 +24480,14 @@
       "sport": "NBA",
       "day": "2026-12-19",
       "tracked": 9,
-      "settled": 7,
-      "wins": 6,
+      "settled": 8,
+      "wins": 7,
       "probabilitySample": 2,
-      "missingOrUnsupportedProbability": 5,
+      "missingOrUnsupportedProbability": 6,
       "meanEstimate": 0.7464999999999999,
       "observedWinRate": 1,
       "brier": 0.0675685,
-      "games": 1,
+      "games": 2,
       "days": 1,
       "bins": [
         {
@@ -24482,7 +24507,7 @@
     {
       "sport": "NBA",
       "day": "2026-12-20",
-      "tracked": 25,
+      "tracked": 33,
       "settled": 0,
       "wins": 0,
       "probabilitySample": 0,
