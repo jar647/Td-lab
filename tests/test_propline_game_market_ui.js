@@ -146,7 +146,7 @@ test('inline NFL and NBA adapter requires fresh, identical paired sportsbook quo
  assert.equal(fromGameMarket(result,{...snapshot,market:{...snapshot.market,homeSpread:3.5}},start,now),null);
  for(const file of ['index.html','nba.html']){
   const html=fs.readFileSync(require('node:path').join(__dirname,'../'+file),'utf8');
-  assert.match(html,/propline_game_market_ui\.js\?v=market-score-reference-v3/);
+  assert.match(html,/propline_game_market_ui\.js\?v=independent-ats-first-v1/);
   assert.match(html,/PropShopGameMarket\?\.fromGameMarket\(result,snapshot,/);
  }
  const nfl=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
