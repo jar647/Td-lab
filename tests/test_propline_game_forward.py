@@ -19,6 +19,35 @@ def fixture():
     return r,e,qs
 
 class TestGameForward(unittest.TestCase):
+    def test_settlement_probability_exact_lines_pushes_and_legacy(self):
+        r,e,q=fixture()
+        r["forecast"]["settlement_histograms"]={
+            "version":"settlement-histograms-v1","draws":100000,
+            "margin":{"-5":35000,"0":5000,"3":10000,"11":50000},
+            "total":{"40":20000,"43":40000,"49":40000}}
+        # Exact mean 4.05; adjust to match the frozen distribution.
+        r["forecast"].update(margin=4.05,total=44.8)
+        spread=make_pair(r,e,q,"spreads",NOW)
+        total=make_pair(r,e,q,"totals",NOW)
+        out=evaluate([spread,total],[r])
+        reports={x["market"]:x["settlement_probability_research"] for x in out["groups"]}
+        self.assertEqual(reports["spreads"]["coverage"],{"graded":1})
+        self.assertAlmostEqual(reports["spreads"]["model_brier"],(1-5/9)**2,places=6)
+        self.assertEqual(reports["spreads"]["market_no_vig_brier"],.25)
+        self.assertAlmostEqual(reports["totals"]["model_brier"],(1-2/3)**2,places=6)
+        pending={**r,"graded_at":None}
+        self.assertEqual(evaluate([spread],[pending])["groups"][0]["settlement_probability_research"]["coverage"],{"awaiting_grade":1})
+        push={**r,"actual_home":23}
+        self.assertEqual(evaluate([spread],[push])["groups"][0]["settlement_probability_research"]["coverage"],{"actual_push":1})
+        legacy=copy.deepcopy(r);del legacy["forecast"]["settlement_histograms"]
+        self.assertEqual(evaluate([spread],[legacy])["groups"][0]["settlement_probability_research"]["coverage"],{"missing_histogram":1})
+        broken=copy.deepcopy(r);broken["forecast"]["settlement_histograms"]["margin"]["11"]-=1
+        self.assertEqual(evaluate([spread],[broken])["groups"][0]["settlement_probability_research"]["coverage"],{"invalid_histogram":1})
+        opposite={**spread,"first_line":3,"second_line":-3,"market_value":-3}
+        away_favorite={**r,"actual_home":16}
+        self.assertAlmostEqual(evaluate([opposite],[away_favorite])["groups"][0]["settlement_probability_research"]["model_brier"],.65**2,places=6)
+        self.assertNotIn("first_price",str(out))
+
     def test_projection_stage_pending_and_mirrored_direction(self):
         r,e,q=fixture()
         r["forecast"].update({"basis":"simulated-score-v1","underlying_projection":{"margin":2}})

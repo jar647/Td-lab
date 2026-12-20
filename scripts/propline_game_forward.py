@@ -436,6 +436,77 @@ def residual_margin_validation(samples):
             "holdout_direction":{"independent":margin_direction_summary(independent,0),"candidate":margin_direction_summary(corrected,0)}}
 
 
+def settlement_probability(row, entry):
+    """Conditional home-cover/over probabilities at an exact frozen line.
+    No normal approximation, no reconstructed histograms, no future inputs.
+    """
+    f = row["forecast"]
+    hist = f.get("settlement_histograms")
+    if hist is None:
+        return "missing_histogram", None
+    if (not isinstance(hist, dict) or hist.get("version") != "settlement-histograms-v1"
+            or hist.get("draws") != row["draws"] or row["draws"] != 100000):
+        return "invalid_histogram", None
+    bins = {}
+    for kind in ("margin", "total"):
+        raw = hist.get(kind)
+        if not isinstance(raw, dict) or not raw:
+            return "invalid_histogram", None
+        counts = {}
+        for k, v in raw.items():
+            try:
+                x = int(k)
+            except (ValueError, TypeError):
+                return "invalid_histogram", None
+            if (not isinstance(k, str) or str(x) != k or abs(x) > 10000
+                    or (kind == "total" and x < 0) or type(v) is not int or v <= 0):
+                return "invalid_histogram", None
+            counts[x] = v
+        if sum(counts.values()) != row["draws"] or abs(sum(x*v for x,v in counts.items())/row["draws"]-f[kind]) > .101:
+            return "invalid_histogram", None
+        if kind == "margin":
+            p = f["probabilities"]
+            if any(abs(sum(v for x,v in counts.items() if test(x))/row["draws"]-p[name]) > 1e-8
+                   for name,test in (("home",lambda x:x>0),("away",lambda x:x<0),("tie",lambda x:x==0))):
+                return "invalid_histogram", None
+        bins[kind] = counts
+    first, second = entry.get("first_line"), entry.get("second_line")
+    line = entry.get("market_value")
+    if (not all(number(x) for x in (first,second,line))
+            or not all(valid_price(entry.get(x)) for x in ("first_price","second_price"))):
+        return "invalid_market", None
+    spread = entry["market"] == "spreads"
+    if (spread and (first != -second or line != -first)) or (not spread and (first != second or first != line or line <= 0)):
+        return "invalid_market", None
+    kind = "margin" if spread else "total"
+    if entry.get("model_value") != f[kind]:
+        return "invalid_market", None
+    counts = bins[kind]
+    win = sum(v for x,v in counts.items() if x>line)
+    lose = sum(v for x,v in counts.items() if x<line)
+    if win+lose == 0:
+        return "all_simulated_pushes", None
+    a,b = (implied(entry[x]) for x in ("first_price","second_price"))
+    return "valid", (win/(win+lose), a/(a+b))
+
+
+def settlement_summary(samples):
+    counts = collections.Counter(s.get("settlement_status","missing_forecast") for s in samples)
+    graded = [s["settlement_grade"] for s in samples if "settlement_grade" in s]
+    def average(values):
+        return round(sum(values)/len(values), 6) if values else None
+    bins = []
+    for i in range(10):
+        selected = [g for g in graded if min(9,int(g[0]*10)) == i]
+        bins.append({"low":i/10,"high":(i+1)/10,"games":len(selected),
+                     "predicted":average([g[0] for g in selected]),"observed":average([g[2] for g in selected])})
+    return {"status":"RESEARCH_ONLY","coverage":dict(counts),"decided_games":len(graded),
+            "metric":"conditional_brier_excluding_actual_pushes",
+            "model_brier":average([(m-y)**2 for m,b,y in graded]),
+            "market_no_vig_brier":average([(b-y)**2 for m,b,y in graded]),
+            "calibration":bins}
+
+
 def evaluate(entries, rows):
     by_ref={(r["sport"],r["cohort"],ref(r)):r for r in rows if ref(r) and usable(r)}
     groups=collections.defaultdict(list);seen=set();coverage=collections.Counter()
@@ -463,6 +534,20 @@ def evaluate(entries, rows):
                 or stamp(row["starts_at"])!=stamp(e["forecast_start"])):
             coverage["grade_mismatch"]+=1;continue
         graded=valid_forecast(row)
+        if e["market"] in ("spreads","totals"):
+            status, probs = settlement_probability(row,e)
+            sample["settlement_status"] = status
+            if probs is not None:
+                if not graded:
+                    sample["settlement_status"] = "awaiting_grade"
+                else:
+                    h,a = row["actual_home"],row["actual_away"]
+                    actual = h-a if e["market"] == "spreads" else h+a
+                    if actual == e["market_value"]:
+                        sample["settlement_status"] = "actual_push"
+                    else:
+                        sample["settlement_status"] = "graded"
+                        sample["settlement_grade"] = (*probs, int(actual>e["market_value"]))
         if e["market"]=="spreads":
             sample["projection_stage"]=projection_stage(row,e["model_value"],e["market_value"],
                 row["actual_home"]-row["actual_away"] if graded else None)
@@ -493,6 +578,8 @@ def evaluate(entries, rows):
                     "metric":"conditional_brier" if market=="h2h" else "mae",
                     "errors_by_market_weight":errors,"status":"RESEARCH_ONLY",
                     "validation":readiness(samples,market)})
+        if market in ("spreads","totals"):
+            out[-1]["settlement_probability_research"]=settlement_summary(samples)
         if market=="spreads":
             out[-1]["projection_stage_diagnostic"]=projection_stage_summary(samples)
             out[-1]["margin_scale_research"]=margin_research(samples)
@@ -506,6 +593,7 @@ def evaluate(entries, rows):
                       "Margin compression research: fixed independent multipliers 1, 1.5, 2 compared with market margin using the same chronological validation. Favorite/underdog, neutral, push and direction accuracy counts are aggregate diagnostics, not qualification. No target side mix.",
                       "Calibration grid includes margin attenuation and amplification, with or without 50% market assistance; selected by MAE on prior grades only. Fixed holdout direction and favorite-bucket diagnostics are not wagering qualification.",
                       "Frozen team-residual candidate: fixed first 40 paired market observations spanning 10 dates; require improvement over both independent and market-only forecasts; do not skip pending results.",
+                      "Settlement probability research: exact frozen 100,000-draw model histograms and complete paired prices only; conditional on non-push, with actual pushes excluded. Legacy captures without histograms are not reconstructed; no raw quotes are published.",
                       "Research readiness only; never change the production model or infer wagering ROI."]}
 
 

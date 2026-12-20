@@ -7,13 +7,17 @@ const api={nflGame(g,h,meta){requested.push(meta.modelMode||'baseline');if(meta.
 assert.equal(selectNFL({}, {}, {}, {}, api).mode,'matchup');
 assert.deepEqual(requested,['baseline','matchup-lineup','matchup']);
 const calls=[];
-const fake={simulate(model,market,n,seed){calls.push([n,seed,market]);return {runCount:n,detailedGameCount:n,audit:{passed:true},projection:{home:110,away:105,margin:5,total:215},simulated:{home:110,away:105,homeWin:.6,awayWin:.4,tie:0,margin:{p10:-9,p90:19},total:{p10:190,p90:240}}};}};
+const fake={simulate(model,market,n,seed){calls.push([n,seed,market]);return {runCount:n,detailedGameCount:n,audit:{passed:true},scoreBins:{margin:{15:60000,"-10":40000},total:{215:100000}},projection:{home:110,away:105,margin:5,total:215},simulated:{home:110,away:105,homeWin:.6,awayWin:.4,tie:0,margin:{p10:-9,p90:19},total:{p10:190,p90:240}}};}};
 const task={sport:'NBA',mode:'candidate-shadow',game_id:'a',starts_at:start,model:{home:'H',away:'A',possessionModel:{version:'v1',pace:100}}};
 const a=capture([],task,'hash1',now,fake);
 // Deliberately divergent score inputs: grade the displayed simulation, not its underlying scoring assumptions.
-const divergent={simulate(model,market,n,seed){const r=fake.simulate(model,market,n,seed);return {...r,projection:{home:21.5,away:20.8,margin:.7,total:42.3},simulated:{...r.simulated,home:25.6,away:21.6}};}};
+const divergent={simulate(model,market,n,seed){const r=fake.simulate(model,market,n,seed);return {...r,scoreBins:{margin:{10:60000,"-5":40000},total:{47:80000,48:20000}},projection:{home:21.5,away:20.8,margin:.7,total:42.3},simulated:{...r.simulated,home:25.6,away:21.6}};}};
 const nflCapture=capture([], {...task,sport:'NFL',mode:'matchup-lineup'},'hash1',now,divergent);
 assert.equal(nflCapture.forecast.home,25.6);
+assert.deepEqual(nflCapture.forecast.settlement_histograms,{version:'settlement-histograms-v1',draws:100000,margin:{10:60000,"-5":40000},total:{47:80000,48:20000}});
+assert.throws(()=>capture([],task,'hash1',now,{simulate(...args){const x=fake.simulate(...args);x.scoreBins.margin[15]--;return x;}}),/histogram/);
+assert.throws(()=>capture([],task,'hash1',now,{simulate(...args){const x=fake.simulate(...args);x.scoreBins.margin={"5":100000};return x;}}),/probabilities/);
+
 assert.equal(nflCapture.forecast.away,21.6);
 assert.equal(nflCapture.forecast.margin,4);
 assert.equal(nflCapture.forecast.total,47.2);
@@ -122,3 +126,12 @@ assert.equal(frozenCapture.margin_residual_shadow.recorded_at,frozenCapture.capt
 assert.equal(frozenCapture.margin_residual_shadow.total,frozenCapture.forecast.total);
 assert.equal(JSON.stringify(captureTraining),trainingCopy);
 console.log('Team-residual margin shadow: prior-only, exact group, mirrored teams, bounded corrections, frozen grading and no automatic promotion PASS');
+// Exercise the real simulator/capture interface for both sports, with nonconstant scores.
+for(const sport of ['NFL','NBA']){
+ const realModel={sport,home:'H',away:'A',modelVersion:'test-real',sample:{homeGames:20,awayGames:20,residualGames:30},projectedHome:sport==='NFL'?25.3:112.3,projectedAway:sport==='NFL'?22.8:107.8,residuals:Array.from({length:30},(_,i)=>({homeError:i%9-4,awayError:i%7-3}))};
+ const real=capture([],{...task,sport,model:realModel},'real-hash',now);
+ const hist=real.forecast.settlement_histograms;
+ assert.equal(Object.values(hist.margin).reduce((a,b)=>a+b,0),RUNS);
+ assert.equal(Object.values(hist.total).reduce((a,b)=>a+b,0),RUNS);
+ assert(Object.keys(hist.margin).length>1);
+}
