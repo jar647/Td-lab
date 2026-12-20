@@ -46,17 +46,21 @@ function cover(dist,homeSpread,home){
 // modeled difference instead of forcing an injury-blind team rating.
 function anchor(game,feed,engine,current,pilot,now,options={}){
  const target=prepare(game,feed,engine,now,options);
+ // A 1,000-draw preview can misread the sign of a small scoring response.
+ // Compare the baseline, reference and candidate with the same larger sample.
+ const pilotRuns=5000,seed=6472026;
+ if(pilot.home.length!==pilotRuns)pilot=engine.draws(current,pilotRuns,seed);
  const reference=engine.build(game,feed,{injuries:[]},{},now,{historical:true});
  const mean=x=>x.reduce((s,v)=>s+v,0)/x.length;
  const margin=x=>mean(x.home)-mean(x.away);
- const baseline=margin(pilot),referenceMargin=margin(engine.draws(reference,1000,6472026));
+ const baseline=margin(pilot),referenceMargin=margin(engine.draws(reference,pilotRuns,seed));
  const correction=Math.max(-8,Math.min(8,target.margin-referenceMargin));
  // Approximate shot sensitivity; bound probability offsets to avoid extreme changes.
  const cap=v=>Math.max(-.025,Math.min(.025,v));
  const offset=cap(correction/(current.pace*4)),targetMargin=baseline+correction;
  const run=value=>{
   const model={...current,strengthAnchor:{version:'nba-possession-strength-events-v3',ratingMargin:target.margin,referenceMargin,originalMargin:baseline,targetMargin,historyGames:target.historyGames,shotOffsets:{[game.home]:value,[game.away]:-value}}};
-  const revised=engine.draws(model,1000,6472026);
+  const revised=engine.draws(model,pilotRuns,seed);
   model.strengthAnchor.pilotMargin=margin(revised);
   return {model,pilot:revised};
  };
