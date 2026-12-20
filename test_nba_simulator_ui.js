@@ -85,6 +85,28 @@ vm.createContext(sandbox);vm.runInContext(handler,sandbox);
  await sandbox.runNBASimulation();
  assert.match(el('sim-results').textContent,/Private odds session ended/);
  assert.equal(sandbox.nbaSimBusy,false);assert.equal(el('run-sim').disabled,false);
+ // A hosting CPU failure may run locally, but never join either learning archive.
+ model.rotationFallback=null;
+ sandbox.CookGameCaptureConfig={signedIn:()=>true};
+ sandbox.CookGameCapture={createClient:()=>({run:async()=>{throw Error('Capture service HTTP 546')}})};
+ let previous=sent;
+ await sandbox.runNBASimulation();
+ assert.notEqual(sent,previous,'CPU-limit failure must reach the fresh-input worker');
+ assert.equal(sent.count,100000);
+ worker.onmessage({data:{requestId:sent.requestId,result:complete}});
+ assert.match(el('sim-results').innerHTML,/not saved for learning/);
+ assert.match(el('sim-results').innerHTML,/Simulation Results · 100,000 runs/);
+ assert.equal(saves,0,'Unverified CPU-limit fallback cannot enter the learning archive');
+ assert.equal(sandbox.nbaSimBusy,false);
+ sandbox.CookGameCapture={createClient:()=>({run:async()=>{throw Error('Capture access denied')}})};
+ previous=sent;
+ await sandbox.runNBASimulation();
+ assert.equal(sent,previous,'Authorization failures must not trigger fallback');
+ assert.match(el('sim-results').textContent,/Secure simulation unavailable: Capture access denied/);
+ sandbox.CookGameCapture={createClient:()=>({run:async()=>{throw Error('Capture service HTTP 546')}})};
+ sandbox.CookGameCaptureConfig={signedIn:()=>false};
+ await sandbox.runNBASimulation();
+ assert.equal(sent,previous,'Signed-out users cannot trigger fallback');
  console.log('NBA simulation UI: audit, optional tracking, no-odds button, load/refresh/worker failure recovery PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});
 
