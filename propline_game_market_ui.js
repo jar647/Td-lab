@@ -217,18 +217,18 @@
     if(comparison.rows.some(r=>!r.ats))output.append(table,note);
     const atsRows=comparison.rows.filter(r=>r.ats);
     if(atsRows.length){
-     const title=document.createElement('h3');title.textContent='ATS · market-constrained reference';
+     const title=document.createElement('h3');title.textContent='ATS · independent simulator vs book';
      const atsTable=document.createElement('table');atsTable.style.width='100%';atsTable.setAttribute('aria-label','Spread reference, no ATS selection');
      const hr=document.createElement('tr');
-     for(const label of ['Spread','Odds','Market-conditioned cover*','Independent cover (research)*']){const th=document.createElement('th');th.scope='col';th.textContent=label;hr.append(th)}
+     for(const label of ['Spread','Simulator cover (research)*','Book fair cover*','Push','Odds']){const th=document.createElement('th');th.scope='col';th.textContent=label;hr.append(th)}
      atsTable.append(hr);
      for(const row of atsRows){const tr=document.createElement('tr');
       const ats=contextProjection?.markets?.ats;
       const ref=ats?(row.label===snapshot.labels.homeATS?ats.conditionalWin:1-ats.conditionalWin):null;
-      for(const value of [row.label,row.price>0?'+'+row.price:String(row.price),ref===null?'—':f(ref),row.conditionalCover===null?'—':f(row.conditionalCover)]){const td=document.createElement('td');td.textContent=value;tr.append(td)}
+      for(const value of [row.label,row.conditionalCover===null?'—':f(row.conditionalCover),ref===null?'—':f(ref),f(row.push),row.price>0?'+'+row.price:String(row.price)]){const td=document.createElement('td');td.textContent=value;tr.append(td)}
       atsTable.append(tr);
      }
-     const explanation=document.createElement('p');explanation.className='warn';explanation.textContent=contextProjection?'HOLD both sides · *Conditional on a non-push result. The primary reference uses the exact two-sided price probabilities with bookmaker margin removed; the independent cover figure is an unvalidated diagnostic, not an edge.':'HOLD both sides · A coherent market-conditioned distribution could not be constructed from these score outcomes and quotes. Independent cover is unvalidated; no spread selection.';
+     const explanation=document.createElement('p');explanation.className='warn';explanation.textContent=contextProjection?'HOLD both sides · *Conditional on a non-push result. Simulator cover is from independent outcomes. Book fair removes the bookmaker margin. Simulator ATS is unvalidated.':'HOLD both sides · A coherent market-conditioned distribution could not be constructed from these score outcomes and quotes. Independent cover is unvalidated; no spread selection.';
      output.append(title,atsTable,explanation);
     }
     if(contextProjection){
