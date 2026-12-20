@@ -110,6 +110,20 @@ class TestGameHistoryBackfill(unittest.TestCase):
         self.assertEqual(g["margin_calibration_research"]["validation"]["status"],"RETROSPECTIVE_INSUFFICIENT_TRAINING")
         self.assertNotIn("spread_ref",str(out))
         self.assertNotIn("forecast_ref",str(out))
+    def test_projection_stage_exact_immutable_forecast_join(self):
+        ledger,events=input_data();store=Store()
+        ledger["records"][0]["forecast"]["underlying_projection"]={"margin":2}
+        backfill(store,API(),select_targets(ledger,events,[]))
+        records=list(store.rows.values())
+        g=summarize(records,ledger)["groups"][0]["projection_stage_diagnostic"]
+        self.assertEqual(g["games"],1)
+        self.assertEqual(g["direction_transitions"],{"underdog_to_favorite":1})
+        self.assertEqual(g["mean_absolute_draw_shift"],3)
+        wrong=copy.deepcopy(ledger)
+        wrong["records"][0]["engine_version"]="changed"
+        self.assertEqual(summarize(records,wrong)["groups"][0]["projection_stage_diagnostic"]["missing_stage"],1)
+        self.assertEqual(summarize(records,{"records":ledger["records"]*2})["groups"][0]["projection_stage_diagnostic"]["games"],0)
+
     def test_groups_do_not_mix_engine_or_timing(self):
         ledger,events=input_data(); store=Store()
         backfill(store,API(),select_targets(ledger,events,[]))
