@@ -52,6 +52,10 @@ function makeHarness(activeFeed=feed,automatic=false,snapshot=null,session={epoc
  assert(rows.some(r=>r[0]==='H scoring range (middle 80%)'));
  assert(rows.some(r=>r[0]==='A scoring range (middle 80%)'));
  assert(rows.some(r=>r[0]==='Over 44.5'));
+ const ats=rows.find(r=>r[0]==='H -3.5');
+ const marketRow=lastResult.markets.find(m=>m.key==='homeATS');
+ assert.ok(ats);
+ assert.ok(ats[1].startsWith('Simulator cover: '+(100*marketRow.win/(1-marketRow.push)).toFixed(1)+'% · Book fair: — · Push: '));
  const model=api.nflGame(game,history,{season:2026,week:14,generatedAt:feed.generated_at,live:true});
  const repriced=api.simulate(model,{homeSpread:7.5,total:55.5,homeML:'+200'},100000,6472026);
  assert.deepEqual(repriced.simulated,lastResult.simulated);
