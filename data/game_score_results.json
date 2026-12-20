@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T04:40:22.441655+00:00",
+  "generated_at": "2026-12-20T05:44:02.751987+00:00",
   "games": {
     "2026_01_NE_SEA": {
       "home": 13.0,
@@ -1254,6 +1254,18 @@
       "away": 31.0,
       "home_team": "LAC",
       "away_team": "SF"
+    },
+    "2026_15_SEA_PHI": {
+      "home": 17.0,
+      "away": 25.0,
+      "home_team": "PHI",
+      "away_team": "SEA"
+    },
+    "2026_15_CHI_BUF": {
+      "home": 34.0,
+      "away": 28.0,
+      "home_team": "BUF",
+      "away_team": "CHI"
     }
   },
   "team_statistics": {
@@ -5622,6 +5634,48 @@
         }
       },
       "pace": 131,
+      "source": "nflverse PBP, schedule-score reconciled",
+      "definition": "Eligible run/pass plays with EPA, including sacks; full game, not regulation-normalized."
+    },
+    "2026_15_CHI_BUF": {
+      "teams": {
+        "BUF": {
+          "plays": 61,
+          "rush_attempts": 30,
+          "pass_plays": 31,
+          "rush_yards": 171.0,
+          "net_pass_yards": 275.0
+        },
+        "CHI": {
+          "plays": 64,
+          "rush_attempts": 23,
+          "pass_plays": 41,
+          "rush_yards": 115.0,
+          "net_pass_yards": 350.0
+        }
+      },
+      "pace": 125,
+      "source": "nflverse PBP, schedule-score reconciled",
+      "definition": "Eligible run/pass plays with EPA, including sacks; full game, not regulation-normalized."
+    },
+    "2026_15_SEA_PHI": {
+      "teams": {
+        "PHI": {
+          "plays": 58,
+          "rush_attempts": 26,
+          "pass_plays": 32,
+          "rush_yards": 132.0,
+          "net_pass_yards": 231.0
+        },
+        "SEA": {
+          "plays": 57,
+          "rush_attempts": 26,
+          "pass_plays": 31,
+          "rush_yards": 129.0,
+          "net_pass_yards": 204.0
+        }
+      },
+      "pace": 115,
       "source": "nflverse PBP, schedule-score reconciled",
       "definition": "Eligible run/pass plays with EPA, including sacks; full game, not regulation-normalized."
     },
