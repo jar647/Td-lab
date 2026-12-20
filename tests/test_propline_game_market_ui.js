@@ -210,4 +210,9 @@ test('NFL odds-assisted forecast uses prior weeks, preserves independent outcome
  assert.equal(await inlineNFLAssist(model,result,{...privateSnapshot,market:{...snapshot.raw,homeATS:-120}},now,fakeFetch),null);
  assert.equal(await inlineNFLAssist(model,result,{...privateSnapshot,observedAt:'2026-12-17T17:30:00Z'},now,fakeFetch),null);
  assert.equal(await inlineNFLAssist(model,result,privateSnapshot,now,async()=>{throw Error('offline')}),null);
+ // Even a stalled response body must not hold the completed independent run.
+ let signal;
+ const stalled=await inlineNFLAssist(model,result,privateSnapshot,now,async(_url,opts)=>{signal=opts.signal;return {ok:true,json:()=>new Promise(()=>{})};});
+ assert.equal(stalled,null);assert.equal(signal.aborted,true);
+
 });
