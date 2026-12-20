@@ -69,7 +69,7 @@ test('real comparison engine evaluates exact current spread and total from seale
  assert.equal(data.rows.length,6);
  const ml=data.rows.find(x=>x.label==='Los Angeles Rams ML'),ats=data.rows.find(x=>x.label==='Los Angeles Rams -3.5'),over=data.rows.find(x=>x.label==='Over 45.5');
  assert.equal(ml.win,.7);assert.equal(ml.push,.1);assert.ok(Math.abs(ml.breakEven-.54)<1e-9);
- assert.equal(ats.win,.7);assert.equal(over.win,.6);assert.equal(JSON.stringify(result),before);
+ assert.equal(ats.win,.7);assert.equal(ats.ats,true);assert.equal(ats.marketFair,.5);assert.equal(ats.conditionalCover,.7);assert.equal(over.win,.6);assert.equal(JSON.stringify(result),before);
 });
 test('market context adjusts a separate forecast only for a fresh audited simulation',()=>{
  const result={runCount:100000,audit:{passed:true},simulated:{home:22,away:20,homeWin:.55,awayWin:.43,tie:.02}};
@@ -82,4 +82,18 @@ test('market context adjusts a separate forecast only for a fresh audited simula
  assert.equal(result.simulated.home,22);
  assert.equal(marketProjection(result,snapshot,snapshot.expiresAt),null);
  assert.equal(marketProjection({...result,runCount:1000},snapshot,now),null);
+});
+
+test('private ATS references normalize opposing odds, handle pushes and both favorite orientations',()=>{
+ const manual=require('../game_odds_manual_review');
+ for(const [sport,line] of [['NFL',-4],['NBA',4]]){
+  const model={sport,home:'HOME',away:'AWAY',date:start,sample:{homeGames:7,awayGames:7,residualGames:150}};
+  const result={runCount:100000,audit:{passed:true},scoreBins:{margin:{'-4':20000,'0':10000,'4':70000},total:{'42':100000}}};
+  const snapshot=mainMarkets(event,[q('spreads',event.home,line,-125),q('spreads',event.away,-line,105)],now);
+  const rows=compare(model,result,snapshot,now,manual.analyze).rows;
+  assert.equal(rows.length,2);assert.ok(rows.every(r=>r.ats));
+  assert.ok(Math.abs(rows[0].marketFair+rows[1].marketFair-1)<1e-12);
+  assert.ok(Math.abs(rows[0].conditionalCover+rows[1].conditionalCover-1)<1e-12);
+  assert.ok(rows[0].push>0&&rows[1].push>0);
+ }
 });
