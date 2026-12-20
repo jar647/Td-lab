@@ -19,8 +19,8 @@ class LeakageTests(unittest.TestCase):
         games=[dict(id=str(i),date=str(pd.Timestamp('2024-10-01',tz='UTC')+pd.Timedelta(hours=12*i)),home='A',away='B',homePoints=115,awayPoints=100,poss=100.,duration=48.,neutral=False) for i in range(70)]
         for eff in [False,True]:
             p=nba_forecasts(games,efficiency=eff).set_index('id')
-            target=games[-1]; target.update(homePoints=0,awayPoints=200,poss=40.,duration=100.)
-            q=nba_forecasts(games,efficiency=eff).set_index('id')
+            modified=[dict(g) for g in games]; modified[-1].update(homePoints=0,awayPoints=200,poss=40.,duration=100.)
+            q=nba_forecasts(modified,efficiency=eff).set_index('id')
             self.assertEqual(p.loc['69','prediction'],q.loc['69','prediction'])
 
 if __name__=='__main__': unittest.main()
