@@ -1,7 +1,7 @@
 import copy
 import datetime as dt
 import unittest
-from scripts.propline_game_history_backfill import identity, select_targets, backfill, make_entry, summarize, TABLE, VERSION
+from scripts.propline_game_history_backfill import identity, discover_events, select_targets, backfill, make_entry, summarize, TABLE, VERSION
 from scripts.propline_game_history_probe import historical_pairs
 from tests.test_propline_game_benchmark import row,event
 from tests.test_propline_game_history_probe import payload,spread,market,outcome
@@ -40,6 +40,34 @@ class API:
         return self.data
 
 class TestGameHistoryBackfill(unittest.TestCase):
+    def test_scores_discovery_without_prop_archive(self):
+        ledger,events=input_data()
+        e=events[0]
+        score={"id":"123","status":"final","home_team":e["home"],"away_team":e["away"],
+               "commence_time":e["commence_time"],"scores":[{"score":"999"}]}
+        class Scores:
+            def __init__(self): self.calls=0
+            def get(self,path,**kw):
+                self.calls+=1
+                assert kw=={"days_from":30}
+                return [score, {**score,"id":"456","status":"in_progress"}] if path.endswith("football_nfl/scores") else []
+        api=Scores(); now=stamp("2026-12-18T00:00:00Z")
+        fixtures,discovered=discover_events(api,[],now)
+        self.assertEqual((api.calls,discovered,len(fixtures)),(2,1,1))
+        self.assertNotIn("scores",fixtures[0])
+        selected=select_targets(ledger,fixtures,[])
+        self.assertEqual(len(selected),1)
+        self.assertEqual(selected[0][1]["provider_event_id"],"123")
+        store=Store(); backfill(store,API(),selected)
+        self.assertEqual(next(iter(store.rows.values()))["actual_home"],selected[0][0]["actual_home"])
+        archive=[{**fixtures[0]}]
+        self.assertEqual(discover_events(Scores(),archive,now)[1],0)
+        with self.assertRaises(Exception):
+            discover_events(Scores(),[{**archive[0],"home":"wrong team"}],now)
+        # A second distinct provider ID for the same matchup stays ambiguous.
+        duplicate,_=discover_events(Scores(),events,now)
+        self.assertEqual(select_targets(ledger,duplicate,[]),[])
+
     def test_append_only_idempotent_no_requery_missing_market(self):
         ledger,events=input_data();store=Store();api=API()
         selected=select_targets(ledger,events,[])
@@ -101,3 +129,4 @@ class TestGameHistoryBackfill(unittest.TestCase):
         self.assertFalse(select_targets(ledger,events,[],per_sport=0))
 
 if __name__=="__main__":unittest.main()
+
