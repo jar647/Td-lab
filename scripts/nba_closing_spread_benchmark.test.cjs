@@ -41,3 +41,18 @@ try{
  engine.records=original.records;engine.build=original.build;engine.draws=original.draws;strength.fit=original.fit;anchor.anchor=original.anchor;
 }
 console.log('NBA prospective capture version and separate immutable evidence: PASS');
+
+// Favorite orientation is invariant to home/away labeling, and pick-ems or
+// missing quotes never manufacture a favorite / underdog recommendation.
+const flip={...game,game_id:'away-favorite',actual:{home:100,away:110},baseline:-3,candidate:-8,quote:{...quote,home_spread:6.5,away_spread:-6.5}};
+const direction=summarize([{...game,quote},flip,{...game,game_id:'pickem',quote:{...quote,home_spread:0,away_spread:0}},{...game,game_id:'noquote',quote:null}]);
+assert.equal(direction.baseline_direction.matched_non_pickem,2);
+assert.equal(direction.baseline_direction.pickem_excluded,1);
+assert.equal(direction.baseline_direction.underdog,2);
+assert.equal(direction.baseline_direction.underdog_gap3,2);
+assert.equal(direction.candidate_direction.favorite,2);
+assert.equal(direction.candidate_direction.pass_gap3,2);
+assert.equal(direction.candidate_direction.mean_model_favorite_margin,8);
+assert.equal(direction.candidate_direction.mean_actual_favorite_margin,10);
+assert.equal(summarize([]).candidate_direction.mean_model_favorite_margin,null);
+console.log('Favorite/underdog orientation and margin compression diagnostics passed');
