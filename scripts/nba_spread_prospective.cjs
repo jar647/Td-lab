@@ -23,11 +23,11 @@ function capture(feed,injuries,rosters,context,now=Date.now(),draws=10000,integr
    const model=engine.build(g,feed,injuries,rosters,now,{context});
    const r=engine.draws(model,draws,6472026),raw=r.home.map((h,i)=>h-r.away[i]),center=mean(raw);
    const target=rating.rating[g.home]-rating.rating[g.away]+(String(g.neutralSite)==='true'?0:rating.home);
-   let candidate=raw.map(x=>x+target-center);
-   if(integrated){const anchor=require('../nba_spread_strength.js').anchor(g,feed,engine,model,engine.draws(model,1000,6472026),now);const adjusted=engine.draws(anchor.model,draws,6472026);candidate=adjusted.home.map((h,i)=>h-adjusted.away[i]);}
+   let version=VERSION,candidate=raw.map(x=>x+target-center);
+   if(integrated){const anchor=require('../nba_spread_strength.js').anchor(g,feed,engine,model,engine.draws(model,1000,6472026),now);version=anchor.model?.strengthAnchor?.version;if(!/^nba-possession-strength-events-v[1-9]\d*$/.test(version||''))throw Error('Missing integrated strength model version');const adjusted=engine.draws(anchor.model,draws,6472026);candidate=adjusted.home.map((h,i)=>h-adjusted.away[i]);}
    const captured=Date.now();
    if(captured>=tip)throw Error('Tipoff crossed during calculation');
-   forecasts.push({sport:'NBA',game_id:String(g.id),version:integrated?'nba-possession-strength-events-v1':VERSION,home:g.home,away:g.away,start:g.date,captured_at:new Date(captured).toISOString(),source_at:feed.generated_at,draws,baseline:distribution(raw),candidate:distribution(candidate)});
+   forecasts.push({sport:'NBA',game_id:String(g.id),version,home:g.home,away:g.away,start:g.date,captured_at:new Date(captured).toISOString(),source_at:feed.generated_at,draws,baseline:distribution(raw),candidate:distribution(candidate)});
   }catch(e){failures.push({game_id:String(g.id),reason:e.message})}
  }
  return {forecasts,finals,failures};
@@ -37,3 +37,4 @@ if(require.main===module){
  console.log(JSON.stringify(capture(read('nba_games.json'),read('nba_injuries.json'),read('nba_rosters.json'),read('nba_game_context.json'),Date.now(),10000,true)));
 }
 module.exports={capture,distribution};
+

@@ -146,11 +146,40 @@ test('inline NFL and NBA adapter requires fresh, identical paired sportsbook quo
  assert.equal(fromGameMarket(result,{...snapshot,market:{...snapshot.market,homeSpread:3.5}},start,now),null);
  for(const file of ['index.html','nba.html']){
   const html=fs.readFileSync(require('node:path').join(__dirname,'../'+file),'utf8');
-  assert.match(html,/propline_game_market_ui\.js\?v=market-score-reference-v2/);
+  assert.match(html,/propline_game_market_ui\.js\?v=market-score-reference-v3/);
   assert.match(html,/PropShopGameMarket\?\.fromGameMarket\(result,snapshot,/);
  }
  const nfl=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
  assert.doesNotMatch(nfl,/\(raw model direction\)/);
  const nba=fs.readFileSync(require('node:path').join(__dirname,'../nba.html'),'utf8');
  assert.equal((nba.match(/PropShopGameMarket\?\.fromGameMarket\(result,snapshot,/g)||[]).length,2);
+});
+
+test('inline private odds expire at the earliest quote deadline and never clear a newer result',()=>{
+ const {trackInlineQuote,cancelInlineQuote}=require('../propline_game_market_ui');
+ const snapshot={groups:['spreads'],observedAt:observed};
+ const host={dataset:{privateGameResult:'true'},textContent:'Fresh result'},status={textContent:'Fresh prices'};
+ let clock=now;
+ const originalSet=global.setTimeout,originalClear=global.clearTimeout,tasks=[];
+ try{
+  global.setTimeout=(cb,ms)=>{const t={cb,ms};tasks.push(t);return t};
+  global.clearTimeout=t=>{t.cancelled=true};
+  trackInlineQuote(host,status,snapshot,start,()=>clock);
+  assert.equal(tasks[0].ms,Date.parse(observed)+900000-now);
+  cancelInlineQuote(host);
+  assert.ok(tasks[0].cancelled);
+  clock=Date.parse(observed)+900000;
+  tasks[0].cb();
+  assert.equal(host.textContent,'Fresh result');
+  trackInlineQuote(host,status,snapshot,start,()=>clock);
+  assert.match(host.textContent,/expired/i);
+  assert.match(status.textContent,/expired/i);
+  assert.equal(host.dataset.privateGameResult,undefined);
+  host.dataset.privateGameResult='true';host.textContent='New result';
+  const next={groups:['spreads'],observedAt:new Date(clock).toISOString()};
+  trackInlineQuote(host,status,next,new Date(clock+60000).toISOString(),()=>clock);
+  assert.equal(tasks.at(-1).ms,60000);
+  clock+=60000;tasks.at(-1).cb();
+  assert.match(host.textContent,/expired/i);
+ }finally{global.setTimeout=originalSet;global.clearTimeout=originalClear;}
 });

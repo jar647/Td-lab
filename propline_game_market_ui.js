@@ -109,7 +109,7 @@
    const s=totals(j);markets[constraints[j].key]={win:s.win/z,loss:s.loss/z,push:s.push/z,
     conditionalWin:s.win/s.decided,marketFair:constraints[j].target};
   }
-  return {method:'market-constrained-score-reference-v1',margin:(h-a)/z,total:(h+a)/z,home:h/z,away:a/z,
+  return {method:'market-constrained-score-reference-v1',expiresAt:snapshot.expiresAt,margin:(h-a)/z,total:(h+a)/z,home:h/z,away:a/z,
    homeWin:win/z,awayWin:loss/z,tie:tie/z,effectiveSamples:effective,markets,
    marginDifference:(hm-am)/count+raw.homeSpread,totalDifference:Number.isFinite(raw.total)?(hm+am)/count-raw.total:null};
  }
@@ -122,6 +122,32 @@
   if(!raw||result?.market?.homeSpread!==raw.homeSpread)return null;
   if(!Array.isArray(result.markets)||!['homeATS','awayATS'].every(k=>result.markets.some(m=>m.key===k&&m.price===raw[k])))return null;
   return marketProjection(result,{raw,expiresAt:Math.min(start,observed+900000)},now);
+ }
+ // In inline simulators, all odds-dependent rows share the oldest quote's
+ // expiration. Hide them at expiry rather than presenting stale prices as fresh.
+ const inlineTimers=new WeakMap();
+ function cancelInlineQuote(host){
+  if(!host)return;
+  const previous=inlineTimers.get(host);
+  if(previous){root.clearTimeout?.(previous.timer);inlineTimers.delete(host);}
+ }
+ function trackInlineQuote(host,status,snapshot,gameDate,clock=Date.now){
+  if(!host)return;
+  cancelInlineQuote(host);
+  if(!snapshot?.groups?.length||host.dataset?.privateGameResult!=='true')return;
+  const expiresAt=Math.min(stamp(gameDate),stamp(snapshot.observedAt)+900000);
+  const entry={timer:null};
+  inlineTimers.set(host,entry);
+  const expire=()=>{
+   if(inlineTimers.get(host)!==entry)return;
+   if(host.dataset?.privateGameResult!=='true'){inlineTimers.delete(host);return;}
+   if(Number.isFinite(expiresAt)&&clock()<expiresAt){entry.timer=root.setTimeout(expire,expiresAt-clock());return;}
+   inlineTimers.delete(host);
+   delete host.dataset.privateGameResult;
+   host.textContent='Private game odds expired. Run the simulation again for current prices.';
+   if(status)status.textContent='Pregame odds snapshot expired.';
+  };
+  expire();
  }
  function compare(model,result,snapshot,now=Date.now(),analyze=root.CookGameOddsManualReview?.analyze){
   if(!model||!Number.isFinite(stamp(model.date))||!snapshot||!Number.isFinite(snapshot.expiresAt)||now>=snapshot.expiresAt||now>=stamp(model.date)||result?.runCount!==100000||result?.audit?.passed!==true||typeof analyze!=='function')return null;
@@ -226,6 +252,6 @@
   reset();
   return {refresh,reset};
  }
- return {mainMarkets,compare,marketProjection,fromGameMarket,mount};
+ return {mainMarkets,compare,marketProjection,fromGameMarket,trackInlineQuote,cancelInlineQuote,mount};
 });
 

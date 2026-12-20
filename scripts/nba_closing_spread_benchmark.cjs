@@ -53,10 +53,18 @@ function prospective(ledger,feed,version='nba-possession-strength-prospective-v1
   return [{game_id:r.game_id,home:r.home,away:r.away,start:r.start,captured_at:r.captured_at,actual:{home:g.h.pts,away:g.a.pts},baseline:r.baseline.margin,candidate:r.candidate.margin}];
  });
 }
+// Do not combine different score algorithms in a single prospective accuracy sample.
+// The legacy v1 key remains intact for existing consumers; v2 and future versions
+// receive separate reports. Frozen records are never relabeled.
+function integratedVersions(ledger,feed){
+ const versions=new Set(['nba-possession-strength-events-v1','nba-possession-strength-events-v2']);
+ for(const r of ledger.records||[])if(r.sport==='NBA'&&/^nba-possession-strength-events-v[1-9]\d*$/.test(r.version||''))versions.add(r.version);
+ return Object.fromEntries([...versions].sort().map(version=>[version,prospective(ledger,feed,version)]));
+}
 async function main(){
  const feed=JSON.parse(fs.readFileSync('data/nba_games.json')),ledger=JSON.parse(fs.readFileSync('data/nba_spread_prospective.json'));
- const hist=historical(feed),fresh=prospective(ledger,feed),integrated=prospective(ledger,feed,'nba-possession-strength-events-v1'),cache=new Map();
- for(const r of [...hist.rows,...fresh,...integrated]){
+ const hist=historical(feed),fresh=prospective(ledger,feed),byVersion=integratedVersions(ledger,feed),integrated=byVersion['nba-possession-strength-events-v1'],cache=new Map();
+ for(const r of [...hist.rows,...fresh,...Object.values(byVersion).flat()]){
   if(!cache.has(r.game_id)){
    const url='https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event='+encodeURIComponent(r.game_id);
    try{const response=await fetch(url,{signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('HTTP '+response.status);cache.set(r.game_id,{quote:closingQuote(await response.json(),r),source_url:url});}
@@ -65,8 +73,8 @@ async function main(){
   Object.assign(r,cache.get(r.game_id));
  }
  const dates=[...new Set(hist.rows.map(r=>r.start.slice(0,10)))].sort(),cutoff=dates[Math.floor(dates.length*2/3)];
- const report={status:'RESEARCH_ONLY',generated_at:new Date().toISOString(),provider:'ESPN explicit DraftKings closing spread',historical_diagnostic:summarize(hist.rows.filter(r=>r.start.slice(0,10)>=cutoff)),historical_development:summarize(hist.rows.filter(r=>r.start.slice(0,10)<cutoff)),prospective:summarize(fresh),coherent_scoring_prospective:summarize(integrated),historical_skipped:hist.skipped,rows:{historical:hist.rows,prospective:fresh,coherent_scoring_prospective:integrated},limits:'Historical replay uses reused games, 1000 draws, no historical injury snapshots, 24h embargo; prospective predictions are frozen before tipoff. Closing quotes used only for grading, not inputs. Gap-3 ATS/ROI at closing quotes is diagnostic, not executable profit. No claim of calibration, no model promotion. Missing explicit quotes excluded, never imputed.'};
+ const report={status:'RESEARCH_ONLY',generated_at:new Date().toISOString(),provider:'ESPN explicit DraftKings closing spread',historical_diagnostic:summarize(hist.rows.filter(r=>r.start.slice(0,10)>=cutoff)),historical_development:summarize(hist.rows.filter(r=>r.start.slice(0,10)<cutoff)),prospective:summarize(fresh),coherent_scoring_prospective:summarize(integrated),coherent_scoring_by_version:Object.fromEntries(Object.entries(byVersion).map(([version,rows])=>[version,summarize(rows)])),historical_skipped:hist.skipped,rows:{historical:hist.rows,prospective:fresh,coherent_scoring_prospective:integrated,coherent_scoring_by_version:byVersion},limits:'Historical replay uses reused games, 1000 draws, no historical injury snapshots, 24h embargo; prospective predictions are frozen before tipoff. Closing quotes used only for grading, not inputs. Gap-3 ATS/ROI at closing quotes is diagnostic, not executable profit. No claim of calibration, no model promotion. Missing explicit quotes excluded, never imputed.'};
  console.log(JSON.stringify(report,null,2));
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
-module.exports={closingQuote,summarize,prospective};
+module.exports={closingQuote,summarize,prospective,integratedVersions};
