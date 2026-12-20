@@ -71,13 +71,19 @@ test('real comparison engine evaluates exact current spread and total from seale
  assert.equal(ml.win,.7);assert.equal(ml.push,.1);assert.ok(Math.abs(ml.breakEven-.54)<1e-9);
  assert.equal(ats.win,.7);assert.equal(ats.ats,true);assert.equal(ats.marketFair,.5);assert.equal(ats.conditionalCover,.7);assert.equal(over.win,.6);assert.equal(JSON.stringify(result),before);
 });
-test('market context adjusts a separate forecast only for a fresh audited simulation',()=>{
- const result={runCount:100000,audit:{passed:true},simulated:{home:22,away:20,homeWin:.5,awayWin:.5,tie:0},scoreBins:{joint:{'32,30':25000,'12,10':25000,'32,10':25000,'12,30':25000}}};
- const snapshot=mainMarkets(event,quotes,now);
- const prior=JSON.stringify(result),contextual=marketProjection(result,snapshot,now);
+test('market-constrained game reference matches actual no-vig prices for all three markets',()=>{
+ const result={runCount:100000,audit:{passed:true},scoreBins:{}};
+ // Three margin classes (favorite cover, favorite win/non-cover, away win)
+ // crossed with both totals, independent support and exact weighted means.
+ result.scoreBins.joint={'30,28':10000,'18,16':10000,'30,22':20000,'20,12':20000,'22,30':20000,'12,20':20000};
+ result.simulated={home:21.6,away:21.2};
+ const snapshot=mainMarkets(event,quotes,now),prior=JSON.stringify(result);
+ const contextual=marketProjection(result,snapshot,now);
  assert.ok(contextual);
- assert.ok(Math.abs(contextual.margin-2.75)<.05);
- assert.ok(Math.abs(contextual.total-43.75)<.05);
+ const implied=p=>p<0?-p/(100-p):100/(p+100);
+ assert.ok(Math.abs(contextual.markets.ats.conditionalWin-.5)<1e-6);
+ assert.ok(Math.abs(contextual.markets.ml.conditionalWin-implied(-150)/(implied(-150)+implied(130)))<1e-6);
+ assert.ok(Math.abs(contextual.markets.total.conditionalWin-.5)<1e-6);
  assert.ok(Math.abs(contextual.home+contextual.away-contextual.total)<1e-9);
  assert.ok(contextual.effectiveSamples>=25000);
  assert.equal(JSON.stringify(result),prior);
@@ -86,9 +92,29 @@ test('market context adjusts a separate forecast only for a fresh audited simula
  assert.equal(marketProjection(result,{...snapshot,raw:{...snapshot.raw,total:400}},now),null);
  assert.equal(marketProjection(result,{...snapshot,raw:{...snapshot.raw,over:null}},now),null);
  assert.ok(Math.abs(contextual.homeWin+contextual.awayWin+contextual.tie-1)<1e-12);
- assert.equal(result.simulated.home,22);
  assert.equal(marketProjection(result,snapshot,snapshot.expiresAt),null);
  assert.equal(marketProjection({...result,runCount:1000},snapshot,now),null);
+});
+test('ATS-only input changes both favorite orientations to asymmetric price reference and preserves integer pushes',()=>{
+ const result={runCount:100000,audit:{passed:true},simulated:{home:21.2,away:21.2},scoreBins:{joint:{'24,20':20000,'20,24':20000,'20,20':60000}}};
+ for(const line of [-4,4,0]){
+  const snapshot=mainMarkets(event,[q('spreads',event.home,line,-125),q('spreads',event.away,-line,105)],now);
+  // +/-4 require winning and losing support beyond the push. Include larger wins.
+  const r={...result,simulated:{home:21.2,away:21.2},scoreBins:{joint:{'26,20':20000,'20,26':20000,'24,20':10000,'20,24':10000,'19,19':40000}}};
+  r.simulated={home:21.2,away:21.2}; // mean 21.2 each
+  const ref=marketProjection(r,snapshot,now);
+  assert.ok(ref);
+  assert.ok(Math.abs(ref.markets.ats.conditionalWin-ref.markets.ats.marketFair)<1e-6);
+  assert.ok(Math.abs(ref.markets.ats.win+ref.markets.ats.loss+ref.markets.ats.push-1)<1e-9);
+  assert.ok(ref.markets.ats.push>0);
+  assert.notEqual(ref.markets.ats.marketFair,.5);
+ }
+});
+test('incompatible moneyline and spread constraints fail rather than fabricate outcomes',()=>{
+ const r={runCount:100000,audit:{passed:true},simulated:{home:23,away:23},scoreBins:{joint:{'26,20':50000,'20,26':50000}}};
+ const s=mainMarkets(event,quotes.slice(0,4),now);
+ // All home wins also cover -3.5, so distinct ML and ATS targets conflict.
+ assert.equal(marketProjection(r,s,now),null);
 });
 
 test('private ATS references normalize opposing odds, handle pushes and both favorite orientations',()=>{
@@ -105,3 +131,26 @@ test('private ATS references normalize opposing odds, handle pushes and both fav
  }
 });
 
+
+test('inline NFL and NBA adapter requires fresh, identical paired sportsbook quotes',()=>{
+ const {fromGameMarket}=require('../propline_game_market_ui');
+ const result={runCount:100000,audit:{passed:true},simulated:{home:22,away:22},scoreBins:{joint:{'26,18':50000,'18,26':50000}},market:{homeSpread:-3.5},
+  markets:[{key:'homeATS',price:-125},{key:'awayATS',price:105}]};
+ const snapshot={market:{homeSpread:-3.5,homeATS:-125,awayATS:105},groups:['spreads'],observedAt:observed};
+ const ref=fromGameMarket(result,snapshot,start,now);
+ assert.ok(ref);
+ assert.ok(Math.abs(ref.markets.ats.conditionalWin-ref.markets.ats.marketFair)<1e-6);
+ assert.equal(fromGameMarket(result,{...snapshot,observedAt:'2026-12-17T17:30:00Z'},start,now),null);
+ assert.equal(fromGameMarket(result,{...snapshot,market:{...snapshot.market,homeATS:-110}},start,now),null);
+ assert.equal(fromGameMarket(result,snapshot,start,Date.parse(start)),null);
+ assert.equal(fromGameMarket(result,{...snapshot,market:{...snapshot.market,homeSpread:3.5}},start,now),null);
+ for(const file of ['index.html','nba.html']){
+  const html=fs.readFileSync(require('node:path').join(__dirname,'../'+file),'utf8');
+  assert.match(html,/propline_game_market_ui\.js\?v=market-score-reference-v2/);
+  assert.match(html,/PropShopGameMarket\?\.fromGameMarket\(result,snapshot,/);
+ }
+ const nfl=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+ assert.doesNotMatch(nfl,/\(raw model direction\)/);
+ const nba=fs.readFileSync(require('node:path').join(__dirname,'../nba.html'),'utf8');
+ assert.equal((nba.match(/PropShopGameMarket\?\.fromGameMarket\(result,snapshot,/g)||[]).length,2);
+});
