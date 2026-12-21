@@ -44,6 +44,16 @@ class ForwardTests(unittest.TestCase):
         self.assertEqual(e["forecast_at"],CAPTURE.isoformat())
         self.assertEqual(e["observed_at"],SEEN.isoformat())
         self.assertNotIn("recorded_at",e)
+    def test_opposite_price_requires_exact_contemporaneous_pair(self):
+        e,_=make_entry(eligible(),event(),[quote(),quote(side="Under",american_odds=105)],BOARD,NOW)
+        self.assertEqual(e["opposite_american_odds"],105)
+        self.assertEqual(e["opposite_observed_at"],SEEN.isoformat())
+        for bad in (quote(side="Under",line=50.5),quote(side="Under",line_type="main"),
+                    quote(side="Under",observed_at=(SEEN-dt.timedelta(minutes=3)).isoformat())):
+            e,_=make_entry(eligible(),event(),[quote(),bad],BOARD,NOW)
+            self.assertIsNone(e["opposite_american_odds"])
+        e,_=make_entry(eligible(),event(),[quote(),quote(side="Under"),quote(side="Under",american_odds=110)],BOARD,NOW)
+        self.assertIsNone(e["opposite_american_odds"])
     def test_stale_or_preforecast_or_wrong_selection_never_recorded(self):
         for bad in (quote(line=50.5),quote(player_name="Player One"),quote(side="Under"),
                     quote(observed_at=(CAPTURE-dt.timedelta(seconds=1)).isoformat()),
@@ -68,3 +78,4 @@ class ForwardTests(unittest.TestCase):
         r=capture(s,[row()],{},NOW+dt.timedelta(minutes=20))
         self.assertEqual(s.writes,[])
 if __name__=="__main__":unittest.main()
+
