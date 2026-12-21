@@ -155,3 +155,39 @@ test('game-market snapshots are invalidated by sign-out and sign-in during an in
  assert.equal(Object.keys(res.market).length,0);
  assert.match(res.reason,/session ended/);
 });
+
+test('NBA explorer freshness uses only signed-in matching private snapshots',()=>{
+ const {nbaExplorerStatus}=require('../propline_private_client');
+ const gameSnapshot={gameId:'g',tipoff:e.commence_time,observedAt:q.observed_at,groups:['h2h','spreads','totals']};
+ const propQuotes=[{...q,game_id:'g',bookmaker:'hardrockbet'}];
+ const state={gameId:'g',gameSnapshot,propQuotes,now};
+ assert.match(nbaExplorerStatus({...state,signedIn:false}),/sign in/);
+ assert.doesNotMatch(nbaExplorerStatus({...state,signedIn:false}),/1 fresh|oldest paired/);
+ const live=nbaExplorerStatus({...state,signedIn:true});
+ assert.match(live,/moneyline, spread, total/);
+ assert.match(live,/oldest paired quote 1 min old/);
+ assert.match(live,/1 fresh matched player quotes/);
+ const expired=nbaExplorerStatus({...state,signedIn:true,now:now+15*60000});
+ assert.match(expired,/No fresh prices confirmed/);
+ assert.doesNotMatch(expired,/oldest paired|fresh matched player/);
+ assert.match(nbaExplorerStatus({...state,signedIn:true,gameId:'other'}),/No fresh prices confirmed/);
+ assert.match(nbaExplorerStatus({...state,signedIn:true,gameSnapshot:{...gameSnapshot,observedAt:new Date(now+1000).toISOString()},propQuotes:[]}),/No fresh prices confirmed/);
+ assert.match(nbaExplorerStatus({...state,signedIn:true,gameSnapshot:{...gameSnapshot,tipoff:new Date(now-1).toISOString()},propQuotes:[]}),/No fresh prices confirmed/);
+});
+test('NBA explorer page wires status to private market checks, not legacy status file',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),api=require('../propline_private_client');
+ const page=fs.readFileSync('nba.html','utf8');
+ assert.ok(!page.includes("fetch('./data/nba_market_status.json'"));
+ const source=page.slice(page.indexOf('function rememberNBAGameOdds('),page.indexOf('function nbaPriceStampFresh('));
+ const status={},select={value:'0'};
+ const sandbox={Date,$:id=>id==='nba-market-status'?status:select,games:[{id:'g'}],nbaPrivateGameSnapshot:null,nbaPrivateQuotes:[],
+   window:{CookGameCaptureConfig:{signedIn:()=>true},PropShopPrivateOdds:api}};
+ vm.createContext(sandbox);vm.runInContext(source,sandbox);
+ const recent=new Date(Date.now()-60000).toISOString(),future=new Date(Date.now()+3600000).toISOString();
+ sandbox.rememberNBAGameOdds({id:'g',date:future},{groups:['spreads'],observedAt:recent});
+ assert.match(status.textContent,/Selected game: spread/);
+ sandbox.window.CookGameCaptureConfig.signedIn=()=>false;sandbox.renderNBAMarketStatus();
+ assert.match(status.textContent,/sign in/);
+ assert.doesNotMatch(status.textContent,/Selected game: spread/);
+ assert.ok(page.includes("rememberNBAGameOdds(game,snapshot)"));
+});

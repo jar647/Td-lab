@@ -21,7 +21,24 @@ for(const candidate of [context.row,{...row,key:'g|c|threes',side:'over',market:
 
 for(const side of ['over','under'])for(const researchScore of [74,74.99,79.99,100.01,NaN,Infinity,null,'85']){context.row={...row,side,researchScore};assert.equal(vm.runInContext('nbaMatchupCard(row)',context),'');}
 
-vm.runInContext("nbaMarketStatus={status:'unavailable',reason_code:'provider_rate_limit',reason:'<img onerror=bad>'};nbaMarketData={generated_at:new Date(Date.now()-7200000).toISOString(),markets:[{observed_at:new Date(Date.now()-7200000).toISOString()}]};renderNBAMarketStatus()",context);
-assert(el('nba-market-status').textContent.includes('HTTP 429'));assert(el('nba-market-status').textContent.includes('120 min old'));assert(el('nba-market-status').textContent.includes('0 quotes within one hour'));assert(!el('nba-market-status').textContent.includes('<img'));assert(source.includes("fetch('./data/nba_market_status.json'"));
-
-vm.runInContext("nbaMarketStatus.rate_limit_source='persisted_cooldown';nbaMarketStatus.retry_at=new Date(Date.now()+120000).toISOString();renderNBAMarketStatus()",context);assert(el('nba-market-status').textContent.includes('paused during cooldown'));assert(el('nba-market-status').textContent.includes('Next refresh after'));
+// Private prices are authoritative; stale legacy public status must not leak into this label.
+const now=Date.now();
+context.window={CookGameCaptureConfig:{signedIn:()=>false},PropShopPrivateOdds:require('../propline_private_client.js')};
+context.now=now;
+vm.runInContext("nbaMarketStatus={status:'unavailable',reason_code:'provider_rate_limit'};renderNBAMarketStatus(now)",context);
+assert.match(el('nba-market-status').textContent,/sign in to check current prices/);
+assert(!source.includes("fetch('./data/nba_market_status.json'"));
+context.window.CookGameCaptureConfig.signedIn=()=>true;
+context.game=game;el('games').value='0';
+vm.runInContext("games=[game];renderNBAMarketStatus(now)",context);
+assert.match(el('nba-market-status').textContent,/No fresh prices confirmed for the selected game/);
+context.snapshot={gameId:game.id,tipoff:game.date,groups:['spreads','totals'],observedAt:new Date(now-120000).toISOString()};
+vm.runInContext("nbaPrivateGameSnapshot=snapshot;renderNBAMarketStatus(now)",context);
+assert.match(el('nba-market-status').textContent,/spread, total · oldest paired quote 2 min old/);
+assert(!el('nba-market-status').textContent.includes('429'));
+vm.runInContext("renderNBAMarketStatus(now+900000)",context);
+assert.match(el('nba-market-status').textContent,/No fresh prices confirmed/);
+context.window.CookGameCaptureConfig.signedIn=()=>false;
+vm.runInContext("renderNBAMarketStatus(now)",context);
+assert.match(el('nba-market-status').textContent,/sign in to check current prices/);
+console.log('NBA private odds status: signed-out, unconfirmed, selected fresh and expired prices PASS');

@@ -104,6 +104,25 @@
   const labels={h2h:'moneyline',spreads:'spread',totals:'total'};
   return 'Hard Rock pregame snapshot · '+quote.groups.map(k=>labels[k]).join(', ')+' · oldest quote '+new Date(quote.observedAt).toLocaleString()+'. Missing or unmatched markets are omitted. Prices do not change the simulation draws.';
  }
+
+ // The NBA explorer must describe the authenticated quotes actually loaded,
+ // not the retired public board or a historical provider error.
+ function nbaExplorerStatus({signedIn=false,gameId=null,gameSnapshot=null,propQuotes=[],now=Date.now()}={}){
+  const suffix=' Matchup research does not require sportsbook odds.';
+  if(!signedIn)return 'Hard Rock private odds: sign in to check current prices.'+suffix;
+  const selected=gameId!=null&&String(gameId)!=='';
+  const matches=(propQuotes||[]).filter(q=>q.bookmaker==='hardrockbet'&&isFresh(q,now)&&(!selected||String(q.game_id)===String(gameId)));
+  const details=[];
+  const stamp=Date.parse(gameSnapshot?.observedAt),tip=Date.parse(gameSnapshot?.tipoff);
+  const groups=(gameSnapshot?.groups||[]).filter(k=>['h2h','spreads','totals'].includes(k));
+  if(selected&&String(gameSnapshot?.gameId)===String(gameId)&&groups.length&&Number.isFinite(stamp)&&stamp<=now&&now-stamp<900000&&tip>now){
+   const labels={h2h:'moneyline',spreads:'spread',totals:'total'};
+   details.push('Selected game: '+[...new Set(groups)].map(k=>labels[k]).join(', ')+' · oldest paired quote '+Math.floor((now-stamp)/60000)+' min old.');
+  }
+  if(matches.length)details.push(matches.length+' fresh matched player quotes '+(selected?'for the selected game.':'across loaded games.'));
+  if(!details.length)details.push('No fresh prices confirmed '+(selected?'for the selected game.':'yet.')+' Open the private odds board or run a simulation with automatic odds to check.');
+  return 'Hard Rock private odds: '+details.join(' ')+suffix;
+ }
  function nbaBridge(game,rows,historicalGames,rosterData){
   if(!game||!rosterData?.teams)return [];
   const nameIDs=new Map();
@@ -238,5 +257,5 @@
   root.setInterval?.(()=>{if(!auth()?.signedIn?.()){if(eventRows.length||boardRows.length)clear();return}if(details.open){render();load()}},60000);
   root.addEventListener('pagehide',()=>client.clear());
  }
- return {createClient,matchEvent,nbaBridge,exactNBAQuote,exactNFLQuote,isFresh,gameMarket,loadGameMarket,gameMarketNote,gameSessionEpoch,mount};
+ return {createClient,matchEvent,nbaBridge,exactNBAQuote,exactNFLQuote,isFresh,gameMarket,loadGameMarket,gameMarketNote,nbaExplorerStatus,gameSessionEpoch,mount};
 });
