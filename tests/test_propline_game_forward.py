@@ -1,8 +1,11 @@
 import copy
+import collections
+import json
+from types import SimpleNamespace
 import datetime as dt
 import unittest
 import subprocess
-from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, key, timing, readiness, margin_research, margin_calibration_research, frozen_residual_margin, residual_margin_validation, projection_stage, projection_stage_summary, frozen_score_bias, score_bias_market_review
+from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, freeze_assisted, key, timing, readiness, margin_research, margin_calibration_research, frozen_residual_margin, residual_margin_validation, projection_stage, projection_stage_summary, frozen_score_bias, score_bias_market_review
 from tests.test_propline_game_benchmark import row, event
 from scripts.propline_provider import stamp
 
@@ -35,6 +38,23 @@ assert.equal(freeze({model,entry,now:Date.parse(future)},audit,'a','b'),null);
 assert.equal(freeze({model,entry:{...entry,cohort:'scheduled_primary'},now},audit,'a','b'),null);
 """
         subprocess.run(["node","-e",script],check=True,timeout=10)
+
+    def test_assisted_diagnostic_distinguishes_rejection_and_runner_failure(self):
+        r,e,q=fixture()
+        entry=make_pair(r,e,q,"spreads",NOW)
+        diagnostic=collections.Counter()
+        def never(*args,**kwargs):
+            self.fail("An ineligible model must not invoke the runner")
+        self.assertIsNone(freeze_assisted(r,entry,NOW,runner=never,diagnostics=diagnostic))
+        r.update(source="interactive",replay_verified=True,lineup_available=True,
+                 score_candidate={"version":"opponent-score-ridge-v1","margin":3})
+        def broken(*args,**kwargs):
+            raise subprocess.TimeoutExpired("node",10)
+        self.assertIsNone(freeze_assisted(r,entry,NOW,runner=broken,diagnostics=diagnostic))
+        self.assertIsNone(freeze_assisted(r,entry,NOW,runner=lambda *a,**kw:SimpleNamespace(stdout="null"),diagnostics=diagnostic))
+        value={"status":"RESEARCH_ONLY","margin":3,"homeCover":.5,"awayCover":.5,"push":0,"expiresAt":int(NOW.timestamp()*1000)+1000}
+        self.assertEqual(freeze_assisted(r,entry,NOW,runner=lambda *a,**kw:SimpleNamespace(stdout=json.dumps(value)),diagnostics=diagnostic),value)
+        self.assertEqual(diagnostic,{"assisted_ineligible_model":1,"assisted_runner_error":1,"assisted_candidate_rejected":1})
 
     def test_projection_stage_pending_and_mirrored_direction(self):
         r,e,q=fixture()
@@ -286,8 +306,15 @@ assert.equal(freeze({model,entry:{...entry,cohort:'scheduled_primary'},now},audi
                 if path.startswith("prop_shop_odds_board_chunks?"):return [{"chunk_index":0,"quote_count":len(q),"markets":q}]
                 raise AssertionError(path)
         store=Store()
-        self.assertEqual(capture(store,[r],NOW)["recorded"],3)
-        self.assertEqual(capture(store,[r],NOW)["previously_frozen"],1)
+        report=capture(store,[r],NOW)
+        self.assertEqual(report["recorded"],3)
+        self.assertEqual(report["assisted_opportunities"],1)
+        self.assertEqual(report["assisted_ineligible_model"],1)
+        self.assertEqual(report["assisted_frozen"],0)
+        report=capture(store,[r],NOW)
+        self.assertEqual(report["previously_frozen"],1)
+        self.assertEqual(report["assisted_previously_frozen"],1)
+        self.assertNotIn("assisted_ineligible_model",report)
         self.assertEqual(len(store.saved),3)
 
 if __name__=="__main__":unittest.main()
