@@ -518,9 +518,12 @@ def main():
     print("PRIVATE_GAME_FORWARD_CAPTURE:",json.dumps(capture(store,rows),separators=(",",":")))
     entries=list(pages(store,TABLE,"*","entry_key.asc"))
     print("PRIVATE_GAME_FORWARD_AGGREGATE:",json.dumps(evaluate(entries,rows),allow_nan=False,separators=(",",":")))
+    from scripts.propline_clv import run as closing_value
+    print("PRIVATE_FORWARD_CLV_AGGREGATE:",json.dumps(closing_value(store,entries,rows),allow_nan=False,separators=(",",":")))
 
 
 if __name__=="__main__":
     try:main()
     except StoreUnavailable as exc:raise SystemExit(str(exc)) from None
+
 
