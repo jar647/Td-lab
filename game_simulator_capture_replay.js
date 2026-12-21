@@ -35,7 +35,10 @@ if(require.main===module&&process.argv[2]==='--worker'){
  // Recreate the trusted pregame clock only inside this isolated replay process.
  // Never use this clock override in live inference or to permit a late capture.
  Date.now=()=>Date.parse(ticket.issuedAt);
- const result=engine.simulate(canonical(ticket.model),{},RUNS,ticket.seed);
+ const snapshot=canonical(ticket.model);
+ const model=snapshot.deferredPilot?engine.completeNBA(snapshot):snapshot;
+ const result=engine.simulate(model,{},RUNS,ticket.seed);
  process.stdout.write(JSON.stringify({runCount:result.runCount,detailedGameCount:result.detailedGameCount,audit:result.audit,simulated:result.simulated}));
 }
 module.exports={fingerprint,forecast,verify,runIsolated};
+
