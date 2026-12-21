@@ -139,5 +139,7 @@ class TestGameBenchmark(unittest.TestCase):
         r["forecast"]["basis"]="simulated-score-v1"
         self.assertEqual(len(first_rows(scheduled_rows({"records":[r]}))),1)
         f=row(id="id",source="interactive",tipoff=START);g={"forecast_id":"id","graded_at":GRADE,"actual_home":24,"actual_away":20}
-        self.assertEqual(len(first_rows(interactive_rows([f],[g]))),1)
+        self.assertEqual(len(first_rows(interactive_rows([{**f,"replay_verified":True}],[g]))),1)
+        self.assertEqual(list(interactive_rows([f,{**f,"replay_verified":False}],[g])),[])
 if __name__=="__main__":unittest.main()
+
