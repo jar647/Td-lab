@@ -13,14 +13,15 @@ function validateForecast(f){
  for(const q of [f.margin_interval,f.total_interval]){const k=['p10','p25','median','p75','p90'];if(!q||Object.keys(q).length!==5||!k.every((x,i)=>Number.isFinite(q[x])&&Math.abs(q[x])<=800&&(!i||q[x]>=q[k[i-1]])))throw Error('Invalid forecast interval');}
  return canonical(f);
 }
-function createGateway({loadFeeds,store,engineVersion,authorize,api=engine,clock=Date.now,seed=()=>randomInt(1,2147483647)}){
+function createGateway({loadFeeds,store,engineVersion,authorize,api=engine,clock=Date.now,onStage=()=>{},seed=()=>randomInt(1,2147483647)}){
  if(!loadFeeds||!store?.issue||!store?.submit||!store?.ticket||!authorize||!engineVersion)throw Error('Missing gateway dependencies');
  async function handle(request,credential){
   // Authorize and enforce deployment-specific rate limits before any feed or DB work.
   if(!await authorize(credential,request?.action))throw Error('Unauthorized capture request');
   if(request?.action==='issue'){
-   if(Object.keys(request).some(k=>!['action','sport','gameId'].includes(k))||!['NBA','NFL'].includes(request.sport)||typeof request.gameId!=='string'||!request.gameId||request.gameId.length>128)throw Error('Invalid matchup request');
-   const {sport,gameId}=request,feeds=await loadFeeds(sport),now=clock();
+   if(Object.keys(request).some(k=>!['action','sport','gameId','deferredPilot'].includes(k))||(request.deferredPilot!==undefined&&request.deferredPilot!==true)||!['NBA','NFL'].includes(request.sport)||typeof request.gameId!=='string'||!request.gameId||request.gameId.length>128)throw Error('Invalid matchup request');
+   const {sport,gameId}=request;onStage(sport,"feeds-start");
+   const feeds=await loadFeeds(sport),now=clock();onStage(sport,"feeds-ready");
    let game,model,startsAt;
    if(sport==='NBA'){
     game=feeds.games.games.find(g=>String(g.id)===gameId&&g.status==='STATUS_SCHEDULED');
@@ -28,7 +29,9 @@ function createGateway({loadFeeds,store,engineVersion,authorize,api=engine,clock
     startsAt=game.date;
     const age=now-Date.parse(feeds.injuries?.generated_at);
     if(!Number.isFinite(age)||age<0||age>600000||feeds.injuries.status!=='ok')throw Error('Current NBA injury report required');
-    model=api.nbaGame(game,feeds.games,{injuries:feeds.injuries,rosters:feeds.rosters,gameContext:feeds.gameContext,now,allowScoreFallback:true,integrateStrength:true});
+    onStage(sport,"model-start");
+    model=api.nbaGame(game,feeds.games,{injuries:feeds.injuries,rosters:feeds.rosters,gameContext:feeds.gameContext,now,allowScoreFallback:true,integrateStrength:true,deferPilot:request.deferredPilot===true});
+    onStage(sport,"model-ready");
    }else{
     game=feeds.slate.games.find(g=>String(g.game_id)===gameId);
     if(!game)throw Error('Upcoming NFL matchup unavailable');
@@ -38,8 +41,10 @@ function createGateway({loadFeeds,store,engineVersion,authorize,api=engine,clock
    if(!(clock()<Date.parse(startsAt)))throw Error('Game is not pregame');
    // Use identical JSON-safe, ordered inputs in browser and independent replay.
    model=canonical(JSON.parse(JSON.stringify(model)));
+   onStage(sport,"ticket-write");
    const t=await store.issue({sport,game_id:gameId,starts_at:startsAt,engine_version:engineVersion,seed:seed(),model,model_hash:fingerprint(model)});
    if(!uuid.test(t?.id||'')||!Number.isFinite(Date.parse(t.issued_at))||!(Date.parse(t.issued_at)<Date.parse(startsAt)))throw Error('Ticket storage not confirmed');
+   onStage(sport,"ticket-ready");
    return {ticketId:t.id,issuedAt:t.issued_at,startsAt,engineVersion,seed:t.seed,model,modelHash:fingerprint(model)};
   }
   if(request?.action==='submit'){
@@ -55,3 +60,4 @@ function createGateway({loadFeeds,store,engineVersion,authorize,api=engine,clock
  return handle;
 }
 module.exports={createGateway,validateForecast,canonical};
+
