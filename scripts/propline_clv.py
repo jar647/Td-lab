@@ -22,9 +22,10 @@ def fresh_close(q, entry, event):
     seen = stamp(q.get("closing_last_seen_at")) or close
     start = min(stamp(entry["tipoff"]), stamp(event["commence_time"]))
     observed = stamp(entry.get("last_observed_at") or entry["observed_at"])
-    # Require documented pregame quotes with a genuine later observation.
+    # A documented pregame price may have a last-seen marker at kickoff.
+    # Reject a new price at/after kickoff or any last-seen marker after kickoff.
     return (q.get("is_stale") is False and valid_price(q.get("price")) and
-            close and seen and observed and close <= seen < start and
+            close and seen and observed and close < start and close <= seen <= start and
             observed < seen and start - seen <= dt.timedelta(minutes=30))
 
 

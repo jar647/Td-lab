@@ -26,6 +26,8 @@ class CLV(unittest.TestCase):
         for q in [quote(is_stale=True),quote(closing_at=OBS,closing_last_seen_at=OBS),quote(closing_at=START,closing_last_seen_at=START),quote(line=20.5),quote(line_type="alternate")]:
             self.assertIsNone(prop_close(e,event([q]),"over"))
         self.assertIsNone(prop_close(e,event([quote(),quote(price=-140)]),"over"))
+        self.assertEqual(prop_close(e,event([quote(closing_last_seen_at=START)]),"over"),-120)
+        self.assertIsNone(prop_close(e,event([quote(closing_last_seen_at="2026-12-20T20:01:00Z")]),"over"))
     def test_first_per_player_market_no_result_shopping(self):
         e=entry(); later={**e,"entry_key":"2","line":20.5,"observed_at":"2026-12-20T18:05:00Z"}
         self.assertEqual(prop_selection([later,e]),[e])
