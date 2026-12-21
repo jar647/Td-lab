@@ -4,7 +4,7 @@ import unittest
 import pandas as pd
 from nfl_score_model import fit, predict, history_before
 from track_nfl_score_candidate import track
-from audit_nfl_score_model import walk
+from audit_nfl_score_model import walk, empirical_probabilities
 
 
 def fixture():
@@ -49,6 +49,44 @@ class ScoreModelTests(unittest.TestCase):
         self.assertEqual(before, after)
         self.assertTrue(all(r['training_before_date'] == target_date for r in before))
         self.assertTrue(all(r['point_in_time_verified'] is False and r['source_observed_at'] is None for r in before))
+
+    def test_cutoff_uses_unfinished_earliest_fixture(self):
+        schedule = fixture()
+        schedule['gameday'] = [(pd.Timestamp(year=int(y), month=9, day=1)
+                               + pd.Timedelta(days=int(w)*7)).strftime('%Y-%m-%d')
+                               for y, w in zip(schedule.season, schedule.week)]
+        schedule['spread_line'], schedule['total_line'] = 3, 45
+        target = (schedule.season == 2026) & (schedule.week == 5)
+        early = schedule[target].index[0]
+        cutoff = (pd.Timestamp(schedule.loc[early, 'gameday']) - pd.Timedelta(days=2)).strftime('%Y-%m-%d')
+        schedule.loc[early, 'gameday'] = cutoff
+        schedule.loc[early, ['home_score', 'away_score']] = None
+        postponed = (schedule.season == 2026) & (schedule.week == 4)
+        schedule.loc[postponed, 'gameday'] = cutoff
+        before = [r for r in walk(schedule, [2026]) if r['week'] == 5]
+        self.assertEqual(len(before), 3)
+        self.assertTrue(all(r['training_before_date'] == cutoff for r in before))
+        schedule.loc[postponed, ['home_score', 'away_score']] = [0, 99]
+        self.assertEqual(before, [r for r in walk(schedule, [2026]) if r['week'] == 5])
+
+    def test_residual_pool_rejects_same_day_and_later_prior_week_results(self):
+        def record(i, season, week, date, cutoff):
+            return dict(game_id=str(i), season=season, week=week, game_date=date,
+                        training_before_date=cutoff, actual_home=28.0, actual_away=17.0,
+                        actual_margin=11, actual_total=45, market_margin=3, market_total=44,
+                        baseline_home=24.0, baseline_away=20.0, candidate_home=26.0, candidate_away=18.0)
+        old = [record(i, 2022, 5, '2022-10-01', '2022-10-01') for i in range(99)]
+        target = record(200, 2023, 6, '2023-10-12', '2023-10-12')
+        late = [record(100, 2023, 5, '2023-10-12', '2023-10-05'),
+                record(101, 2023, 5, '2023-10-13', '2023-10-05')]
+        for extra in ([late[0]], [late[1]], late):
+            report = empirical_probabilities(old + extra + [target])
+            self.assertEqual(report['baseline']['home_win']['games'], 0)
+            self.assertEqual(report['candidate']['home_cover']['games'], 0)
+        eligible = record(102, 2022, 6, '2022-10-08', '2022-10-08')
+        control = empirical_probabilities(old + [eligible, target])
+        self.assertEqual(control['baseline']['home_win']['games'], 1)
+        self.assertEqual(control['candidate']['home_cover']['games'], 1)
 
     def test_retrospective_audit_rejects_undated_source(self):
         with self.assertRaisesRegex(ValueError, 'gameday'):
