@@ -106,7 +106,7 @@ test('browser capture runs fresh 100k and returns only after exact persistence r
  assert.equal(a.result,actual);assert.notEqual(a.receipt.ticketId,b.receipt.ticketId);assert.deepEqual(seeds,[101,102]);
  fail=true;await assert.rejects(client.run({sport:'NBA',gameId:'1'}),/503/);
  assert.deepEqual(requests.map(r=>r.action),['issue','submit','issue','submit','issue','submit']);
- assert.deepEqual(Object.keys(requests[0]).sort(),['action','gameId','sport']);
+ assert.deepEqual(Object.keys(requests[0]).sort(),['action','deferredPilot','gameId','sport']);
 });
 
 test('edge bundle uses exact same engine source version as replay runner',async()=>{
@@ -266,4 +266,27 @@ test('stalled sign-in aborts, leaves no session, and allows retry',async()=>{
  assert.equal(auth.signedIn(),false);
  await auth.signIn('test@example.com','fixture');
  assert.equal((await auth.credential()).accessToken,'token');
+});
+
+
+test('deferred NBA ticket does not draw until trusted worker completion',()=>{
+ const engine=require('./game_odds_engine'),nba=require('./nba_possession_engine'),strength=require('./nba_spread_strength');
+ const originals={build:nba.build,draws:nba.draws,prepare:strength.prepare,anchor:strength.anchor,anchorPrepared:strength.anchorPrepared};
+ const game={id:'deferred',status:'STATUS_SCHEDULED',date:future,home:'A',away:'B'};
+ const games=Array.from({length:12},(_,i)=>({id:String(i),status:'STATUS_FINAL',season_type:2,date:new Date(Date.now()-(i+1)*86400000).toISOString(),home:'A',away:'B',players:['A','B'].flatMap(team=>Array.from({length:8},(_,j)=>({team,id:team+j,stats:{PTS:team==='A'?14:13}})))}));
+ let calls=0;
+ const model={game:{home:'A',away:'B'},version:'test',teams:Object.fromEntries(['A','B'].map(t=>[t,{games:12,players:Array.from({length:6},(_,id)=>({id:t+id}))}])),limits:'test'};
+ try{
+  nba.build=()=>JSON.parse(JSON.stringify(model));
+  nba.draws=()=>{calls++;return {home:[110],away:[105]};};
+  strength.prepare=()=>({margin:5});
+  const anchor=(_g,_eng,m,p)=>({model:{...m,strengthAnchor:{version:'test'}},pilot:p});
+  strength.anchor=(g,_feed,eng,m,p)=>anchor(g,eng,m,p);strength.anchorPrepared=anchor;
+  const context={integrateStrength:true,allowScoreFallback:true};
+  const deferred=engine.nbaGame(game,{games},{...context,deferPilot:true});
+  assert.equal(calls,0);assert.equal(deferred.deferredPilot.version,1);
+  assert.throws(()=>engine.simulate(deferred),/pilot must be completed/);
+  const finished=engine.completeNBA(deferred);assert.equal(calls,1);
+  const direct=engine.nbaGame(game,{games},context);assert.deepEqual(finished,direct);
+ }finally{Object.assign(nba,{build:originals.build,draws:originals.draws});Object.assign(strength,{prepare:originals.prepare,anchor:originals.anchor,anchorPrepared:originals.anchorPrepared});}
 });
