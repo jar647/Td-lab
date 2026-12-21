@@ -21,6 +21,14 @@ class CLV(unittest.TestCase):
         self.assertEqual(r["same_line_price_clv_n"],1)
         self.assertEqual(r["no_vig_close_n"],1)
         self.assertAlmostEqual(r["hypothetical_flat_stake_roi_at_entry"],100/110)
+    def test_entry_no_vig_comparison_uses_observed_counterprice(self):
+        e={**entry(),"opposite_american_odds":100,"opposite_observed_at":OBS}
+        r=evaluate_props([e],{"1":"won"},{(SPORT["NBA"],"e"):event([quote(),quote("under",100)])})[0]
+        fair_entry=implied(-110)/(implied(-110)+implied(100))
+        fair_close=implied(-120)/(implied(-120)+implied(100))
+        self.assertAlmostEqual(r["paired_entry_market_brier"],(fair_entry-1)**2)
+        self.assertAlmostEqual(r["mean_no_vig_entry_to_close_pp"],100*(fair_close-fair_entry))
+        self.assertEqual(r["paired_no_vig_entry_graded"],1)
     def test_reject_stale_late_earlier_moved_ambiguous(self):
         e=entry()
         for q in [quote(is_stale=True),quote(closing_at=OBS,closing_last_seen_at=OBS),quote(closing_at=START,closing_last_seen_at=START),quote(line=20.5),quote(line_type="alternate")]:
