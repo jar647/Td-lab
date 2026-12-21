@@ -440,9 +440,9 @@ def frozen_residual_margin(row, entry):
     return c["margin"]
 
 
-def residual_margin_validation(samples):
+def fixed_candidate_validation(samples, candidate_key, loss_key, version):
     """Fixed first pregame candidate cohort; never select a candidate on its holdout."""
-    acceptable = sorted((s for s in samples if s.get("residual_candidate") is not None and s.get("recorded_at")),
+    acceptable = sorted((s for s in samples if s.get(candidate_key) is not None and s.get("recorded_at")),
                         key=lambda s: (s["recorded_at"], s["id"]))
     prefix=[]
     for s in acceptable:
@@ -450,26 +450,70 @@ def residual_margin_validation(samples):
         if len(prefix) >= MIN_HOLDOUT and len({x["day"] for x in prefix}) >= MIN_DAYS:
             break
     days=len({x["day"] for x in prefix})
-    graded=[x for x in prefix if x.get("residual_loss") is not None and x.get("graded_at") and x["recorded_at"] < x["graded_at"]]
-    out={"version":"team-residual-margin-v1","status":"AWAITING_FIXED_HOLDOUT","holdout_games":len(prefix),
+    graded=[x for x in prefix if x.get(loss_key) is not None and x.get("graded_at") and x["recorded_at"] < x["graded_at"]]
+    out={"version":version,"status":"AWAITING_FIXED_HOLDOUT","holdout_games":len(prefix),
          "holdout_days":days,"holdout_graded":len(graded)}
     if len(prefix)<MIN_HOLDOUT or days<MIN_DAYS:
         return out
     out["holdout_end"]=prefix[-1]["recorded_at"].isoformat()
     if len(graded)!=len(prefix):
         return {**out,"status":"AWAITING_FIXED_HOLDOUT_RESULTS"}
-    paired=[{**x,"loss":x["residual_loss"]} for x in graded]
+    paired=[{**x,"loss":x[loss_key]} for x in graded]
     errors=[mean_loss(paired,i) for i in range(3)]
     lower=[bootstrap_lower(paired,i,1) for i in (0,2)]
     passed=all(errors[i]-errors[1]>=max(.15,MIN_RELATIVE_IMPROVEMENT*errors[i]) and bound>0
                for i,bound in zip((0,2),lower))
-    # Reuse the favorite-oriented bucket/direction diagnostic with scale 1.
-    independent=[{"margin_research":x["margin_research"]} for x in graded]
-    corrected=[{"margin_research":(x["residual_candidate"],x["margin_research"][1],x["margin_research"][2])} for x in graded]
     return {**out,"status":"READY_FOR_MANUAL_REVIEW" if passed else "HOLDOUT_NOT_CONVINCING",
             "holdout_errors":dict(zip(("independent","candidate","market"),[round(x,5) for x in errors])),
-            "paired_lower_bound":{"vs_independent":round(lower[0],5),"vs_market":round(lower[1],5)},
-            "holdout_direction":{"independent":margin_direction_summary(independent,0),"candidate":margin_direction_summary(corrected,0)}}
+            "paired_lower_bound":{"vs_independent":round(lower[0],5),"vs_market":round(lower[1],5)}}
+
+
+def residual_margin_validation(samples):
+    out=fixed_candidate_validation(samples,"residual_candidate","residual_loss","team-residual-margin-v1")
+    if "holdout_errors" in out:
+        # The fixed prefix is completely graded here. Keep the existing
+        # favorite-oriented diagnostic, without changing the promotion gate.
+        acceptable=sorted((s for s in samples if s.get("residual_candidate") is not None and s.get("recorded_at")),
+                          key=lambda s:(s["recorded_at"],s["id"]))[:out["holdout_games"]]
+        independent=[{"margin_research":x["margin_research"]} for x in acceptable]
+        corrected=[{"margin_research":(x["residual_candidate"],x["margin_research"][1],x["margin_research"][2])} for x in acceptable]
+        out["holdout_direction"]={"independent":margin_direction_summary(independent,0),
+                                  "candidate":margin_direction_summary(corrected,0)}
+    return out
+
+
+def frozen_score_bias(row, entry):
+    """Previously frozen home/away bias correction, never a reconstructed fit."""
+    c=row.get("shadow") or {};f=row.get("forecast") or {}
+    market=entry.get("market"); field={"spreads":"margin","totals":"total"}.get(market)
+    captured=stamp(row.get("captured_at"));recorded=stamp(entry.get("recorded_at"));tipoff=stamp(entry.get("tipoff"))
+    if (not field or entry.get("cohort")!="scheduled_primary" or row.get("cohort")!="scheduled_primary"
+        or not row.get("mode") or not row.get("engine_version") or row.get("draws")!=100000
+        or row.get("group")!="|".join(str(row.get(k)) for k in ("sport","mode","engine_version","model_version","draws"))+"|simulated-score-v1"
+        or f.get("basis")!="simulated-score-v1" or c.get("method")!="frozen-shrunk-score-bias-v1"
+        or not isinstance(c.get("training_games"),int) or not 30<=c["training_games"]<=100
+        or not captured or not recorded or not tipoff or not captured<=recorded<tipoff
+        or captured!=stamp(entry.get("forecast_at")) or stamp(row.get("starts_at"))!=stamp(entry.get("forecast_start"))
+        or str(row.get("game_id"))!=entry.get("game_id") or row.get("model_version")!=entry.get("model_version")
+        or not all(number(x.get(k)) for x in (c,f) for k in ("home","away","margin","total"))
+        or any(c[k]<0 or f[k]<0 or abs(c[k]-f[k])>3+1e-9 for k in ("home","away"))
+        or abs(c["margin"]-(c["home"]-c["away"]))>1e-6 or abs(c["total"]-(c["home"]+c["away"]))>1e-6
+        or abs(f["margin"]-(f["home"]-f["away"]))>.101 or abs(f["total"]-(f["home"]+f["away"]))>.101
+        or entry.get("model_value")!=f[field]):
+        return None
+    return c[field]
+
+
+def score_bias_market_review(samples):
+    out=fixed_candidate_validation(samples,"score_bias_candidate","score_bias_loss","frozen-shrunk-score-bias-v1")
+    paired=[{**x,"loss":x["score_bias_loss"]} for x in samples
+            if x.get("score_bias_loss") is not None and x.get("recorded_at") and x.get("graded_at")
+            and x["recorded_at"]<x["graded_at"]]
+    out["all_paired_games"]=len(paired)
+    out["all_paired_mae"]={k:round(mean_loss(paired,i),5) if paired else None
+                           for i,k in enumerate(("independent","candidate","market"))}
+    out["scope"]="SCORE_POINT_FORECAST_ONLY_NO_AUTOMATIC_PROMOTION"
+    return out
 
 
 def evaluate(entries, rows):
@@ -492,6 +536,9 @@ def evaluate(entries, rows):
         samples.append(sample)
         if row:
             sample["residual_candidate"]=frozen_residual_margin(row,e)
+            sample["score_bias_candidate"]=frozen_score_bias(row,e)
+            if sample["score_bias_candidate"] is not None:
+                sample["score_bias_group"]=row["group"]
         if not row:
             coverage["awaiting_grade"]+=1;continue
         if (str(row["game_id"])!=e["game_id"] or row["model_version"]!=e["model_version"]
@@ -512,6 +559,8 @@ def evaluate(entries, rows):
         model,market=e["model_value"],e["market_value"]
         values=[(1-w)*model+w*market for w in WEIGHTS]
         sample["loss"]=[((v-actual)**2 if e["market"]=="h2h" else abs(v-actual)) for v in values]
+        if sample.get("score_bias_candidate") is not None:
+            sample["score_bias_loss"]=[abs(model-actual),abs(sample["score_bias_candidate"]-actual),abs(market-actual)]
         if e["market"]=="spreads":
             # Signed home margins; never add the book line to the model's
             # forecast. A multiplier preserves direction and total, but is
@@ -529,6 +578,13 @@ def evaluate(entries, rows):
                     "metric":"conditional_brier" if market=="h2h" else "mae",
                     "errors_by_market_weight":errors,"status":"RESEARCH_ONLY",
                     "validation":readiness(samples,market)})
+        if market in ("spreads","totals"):
+            bias_groups=collections.defaultdict(list)
+            for sample in samples:
+                if sample.get("score_bias_group"):
+                    bias_groups[sample["score_bias_group"]].append(sample)
+            out[-1]["score_bias_market_review"]=[{"source_group":key,**score_bias_market_review(items)}
+                                                  for key,items in sorted(bias_groups.items())]
         if market=="spreads":
             out[-1]["projection_stage_diagnostic"]=projection_stage_summary(samples)
             out[-1]["margin_scale_research"]=margin_research(samples)
@@ -542,6 +598,7 @@ def evaluate(entries, rows):
                       "Margin compression research: fixed independent multipliers 1, 1.5, 2 compared with market margin using the same chronological validation. Favorite/underdog, neutral, push and direction accuracy counts are aggregate diagnostics, not qualification. No target side mix.",
                       "Calibration grid includes margin attenuation and amplification, with or without 50% market assistance; selected by MAE on prior grades only. Fixed holdout direction and favorite-bucket diagnostics are not wagering qualification.",
                       "Frozen team-residual candidate: fixed first 40 paired market observations spanning 10 dates; require improvement over both independent and market-only forecasts; do not skip pending results.",
+                      "Previously frozen score-bias correction is evaluated against independent and market point forecasts, separately by engine, market and timing. No probability change or automatic promotion.",
                       "Research readiness only; never change the production model or infer wagering ROI."]}
 
 
