@@ -2,7 +2,7 @@ import copy
 import datetime as dt
 import unittest
 import subprocess
-from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, key, timing, readiness, margin_research, margin_calibration_research, frozen_residual_margin, residual_margin_validation, projection_stage, projection_stage_summary
+from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, key, timing, readiness, margin_research, margin_calibration_research, frozen_residual_margin, residual_margin_validation, projection_stage, projection_stage_summary, frozen_score_bias, score_bias_market_review
 from tests.test_propline_game_benchmark import row, event
 from scripts.propline_provider import stamp
 
@@ -134,6 +134,47 @@ assert.equal(freeze({model,entry:{...entry,cohort:'scheduled_primary'},now},audi
             self.assertIsNone(frozen_residual_margin({**r,"margin_residual_shadow":{**r["margin_residual_shadow"],**changes}},entry))
         self.assertIsNone(frozen_residual_margin({**r,"cohort":"interactive"},entry))
         self.assertIsNone(frozen_residual_margin(r,{**entry,"model_value":99}))
+
+    def test_score_bias_uses_exact_frozen_candidate_and_market(self):
+        r,e,q=fixture()
+        r.update(mode="matchup-lineup",cohort="scheduled_primary",engine_version="engine-1",
+                 group="NFL|matchup-lineup|engine-1|v1|100000|simulated-score-v1")
+        r["forecast"].update(basis="simulated-score-v1",home=25,away=20)
+        r["shadow"]={"method":"frozen-shrunk-score-bias-v1","training_games":35,
+                     "home":24,"away":20,"margin":4,"total":44}
+        entries=[{**make_pair(r,e,q,m,NOW),"recorded_at":NOW.isoformat()} for m in ("spreads","totals","h2h")]
+        self.assertEqual(frozen_score_bias(r,entries[1]),44)
+        out=evaluate(entries,[r])
+        totals=next(x for x in out["groups"] if x["market"]=="totals")["score_bias_market_review"][0]
+        self.assertEqual(totals["all_paired_mae"],{"independent":1,"candidate":0,"market":1})
+        self.assertEqual(totals["status"],"AWAITING_FIXED_HOLDOUT")
+        self.assertEqual(totals["source_group"],r["group"])
+        pending={**r,"graded_at":None,"actual_home":None,"actual_away":None}
+        review=evaluate(entries,[pending])["groups"]
+        self.assertEqual(next(x for x in review if x["market"]=="totals")["score_bias_market_review"][0]["holdout_graded"],0)
+        for change in ({"training_games":29},{"total":99},{"home":29},{"method":"reconstructed"}):
+            self.assertIsNone(frozen_score_bias({**r,"shadow":{**r["shadow"],**change}},entries[1]))
+        self.assertIsNone(frozen_score_bias({**r,"cohort":"interactive"},entries[1]))
+        self.assertIsNone(frozen_score_bias({**r,"group":"other"},entries[1]))
+        self.assertIsNone(frozen_score_bias(r,{**entries[1],"model_value":99}))
+        self.assertIsNone(frozen_score_bias(r,{**entries[1],"recorded_at":r["starts_at"]}))
+        self.assertIsNone(frozen_score_bias(r,entries[2]))
+
+    def test_score_bias_market_gate_waits_and_rejects_market_loss(self):
+        base=stamp("2026-01-01T00:00:00Z")
+        samples=[]
+        for i in range(40):
+            t=base+dt.timedelta(days=i//4)
+            samples.append({"id":str(i),"day":t.date().isoformat(),"recorded_at":t,"graded_at":t+dt.timedelta(hours=6),
+                            "score_bias_candidate":44,"score_bias_loss":[4,1,3]})
+        self.assertEqual(score_bias_market_review(samples[:39])["status"],"AWAITING_FIXED_HOLDOUT")
+        self.assertEqual(score_bias_market_review(samples)["status"],"READY_FOR_MANUAL_REVIEW")
+        pending=[{**x,"graded_at":None,"score_bias_loss":None} if i==3 else x for i,x in enumerate(samples)]
+        extra=[{**x,"id":"later"+x["id"],"recorded_at":x["recorded_at"]+dt.timedelta(days=60),
+                "graded_at":x["graded_at"]+dt.timedelta(days=60)} for x in samples]
+        self.assertEqual(score_bias_market_review(pending+extra)["status"],"AWAITING_FIXED_HOLDOUT_RESULTS")
+        bad=[{**x,"score_bias_loss":[4,2,1]} for x in samples]
+        self.assertEqual(score_bias_market_review(bad)["status"],"HOLDOUT_NOT_CONVINCING")
 
     def test_team_residual_fixed_holdout_no_cherry_picking(self):
         base=stamp("2026-01-01T00:00:00Z")
