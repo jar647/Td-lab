@@ -120,7 +120,7 @@ def evaluate_props(entries, grades, events):
 
 def evaluate_games(entries, rows, events):
     refs = {(r["sport"],r["cohort"],str(r.get("forecast_ref") or r.get("key"))):r for r in rows}
-    groups = collections.defaultdict(lambda: {"entries":0,"closes":0,"points":[],"prices":[],"errors":[]})
+    groups = collections.defaultdict(lambda: {"entries":0,"closes":0,"points":[],"prices":[],"errors":[],"assisted_margin":[],"assisted_cover":[],"assisted_cover_close":[]})
     for e in entries:
         r = refs.get((e["sport"],e["cohort"],e["forecast_ref"]))
         signature = str((r or {}).get("engine_version") or e["model_version"])
@@ -146,6 +146,17 @@ def evaluate_games(entries, rows, events):
         loss = (lambda x:(x-actual)**2) if market=="h2h" else (lambda x:abs(x-actual))
         g["closes"] += 1
         g["errors"].append([loss(v) for v in (mv,ev,close_value)])
+        assisted=e.get("odds_assisted")
+        if market=="spreads" and isinstance(assisted,dict) and assisted.get("source")=="VERIFIED_FORECAST_FORWARD_EXACT_QUOTE":
+            g["assisted_margin"].append([loss(v) for v in (mv,assisted["margin"],ev,close_value)])
+            settle=actual+e["first_line"]
+            if settle != 0:
+                outcome=int(settle>0)
+                p=assisted["homeCover"]; entry_fair=implied(e["first_price"])/(implied(e["first_price"])+implied(e["second_price"]))
+                g["assisted_cover"].append((p,entry_fair,outcome))
+                if a[0]==e["first_line"]:
+                    close_fair=implied(a[1])/(implied(a[1])+implied(b[1]))
+                    g["assisted_cover_close"].append((p,entry_fair,close_fair,outcome))
         direction = (mv>ev)-(mv<ev)
         if not direction:
             continue
@@ -159,7 +170,13 @@ def evaluate_games(entries, rows, events):
              "matched_graded_closes":g["closes"],"metric":"conditional_brier" if k[4]=="h2h" else "mae",
              "matched_errors":{key:mean([v[i] for v in g["errors"]]) for i,key in enumerate(("independent","entry_market","closing_market"))},
              "directional_point_clv_n":len(g["points"]),"mean_directional_point_clv":mean(g["points"]),
-             "same_line_price_clv_n":len(g["prices"]),"mean_price_clv_probability_points":None if not g["prices"] else 100*mean(g["prices"])}
+             "same_line_price_clv_n":len(g["prices"]),"mean_price_clv_probability_points":None if not g["prices"] else 100*mean(g["prices"]),
+             "assisted_matched_margin_games":len(g["assisted_margin"]),
+             "assisted_matched_margin_mae":{key:mean([v[i] for v in g["assisted_margin"]]) for i,key in enumerate(("independent","assisted","entry_market","closing_market"))},
+             "assisted_entry_cover_games":len(g["assisted_cover"]),
+             "assisted_entry_cover_brier":{key:mean([(v[i]-v[-1])**2 for v in g["assisted_cover"]]) for i,key in enumerate(("assisted","entry_no_vig"))},
+             "assisted_exact_close_cover_games":len(g["assisted_cover_close"]),
+             "assisted_exact_close_cover_brier":{key:mean([(v[i]-v[-1])**2 for v in g["assisted_cover_close"]]) for i,key in enumerate(("assisted","entry_no_vig","close_no_vig"))}}
             for k,g in sorted(groups.items())]
 
 
@@ -182,4 +199,5 @@ def run(store, game_entries, rows):
             "limits":["Frozen pregame entries only; missing, stale, ambiguous, or changed-line quotes not substituted.",
                       "Price CLV is change in implied probability at the same line, not a guaranteed profit; point CLV separate.",
                       "One prop per player/game/market/version; game-balanced ROI is diagnostic. No executed wagers.",
-                      "Game selection uses model disagreement at entry; independent vs entry vs close errors on identical graded fixtures. No deployed assisted comparison until captured."]}
+                      "Game selection uses model disagreement at entry; independent vs entry vs close errors on identical graded fixtures. Trusted forward invocation of the deployed NFL ATS function only; not a recorded UI display. Independent ATS probability is not archived, so margin comparison is separate from cover Brier."]}
+

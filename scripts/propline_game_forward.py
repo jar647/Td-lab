@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import random
+import subprocess
 from pathlib import Path
 
 from scripts.propline_game_benchmark import (
@@ -130,6 +131,24 @@ def make_pair(row, event, quotes, market, now):
             "first_line":a[0],"second_line":b[0]}
 
 
+def freeze_assisted(row, entry, now, runner=subprocess.run):
+    # Only the actual trusted, replay-verified interactive model enters this
+    # path. Scheduled score summaries lack the full lineup candidate context.
+    if (entry["sport"]!="NFL" or entry["market"]!="spreads" or row.get("cohort")!="interactive"
+        or row.get("source")!="interactive" or row.get("draws")!=100000 or row.get("replay_verified") is not True or
+        (row.get("score_candidate") or {}).get("version")!="opponent-score-ridge-v1" or row.get("lineup_available") is not True):
+        return None
+    model={"sport":"NFL","id":str(row["game_id"]),"date":row["starts_at"],"scoreCandidate":row["score_candidate"],"lineupScenario":{"available":True}}
+    payload={"model":model,"entry":entry,"now":int(now.timestamp()*1000)}
+    try:
+        result=runner(["node","scripts/propline_freeze_nfl_assist.cjs"],input=json.dumps(payload),text=True,capture_output=True,timeout=10,check=True)
+        value=json.loads(result.stdout)
+    except (OSError,ValueError,subprocess.SubprocessError):
+        return None
+    if not isinstance(value,dict) or value.get("status")!="RESEARCH_ONLY" or not all(number(value.get(k)) for k in ("margin","homeCover","awayCover","push","expiresAt")):
+        return None
+    return value
+
 def capture(store, rows, now=None):
     clock = (lambda:now) if now is not None else (lambda:dt.datetime.now(UTC))
     t=clock(); candidates=list(eligible(rows,t))
@@ -149,11 +168,17 @@ def capture(store, rows, now=None):
         if event_key not in cache:
             cache[event_key]=read_quotes(store,event)
         pending=[p for m in markets if (p:=make_pair(row,event,cache[event_key],m,clock()))]
+        for p in pending:
+            p["odds_assisted"]=freeze_assisted(row,p,clock())
+            if p["odds_assisted"] is not None:report["assisted_prepared"]+=1
         report["missing_or_stale_market"]+=len(markets)-len(pending)
         t=clock()
         valid=[p for p in pending if stamp(p["tipoff"])>t+BUFFER and stamp(p["observed_at"])>=t-AGE+BUFFER and stamp(p["forecast_at"])>=t-MAX_FORECAST_AGE+BUFFER]
         report["expired_before_write"]+=len(pending)-len(valid)
         if valid:
+            for p in valid:
+                if p["odds_assisted"] is not None and p["odds_assisted"]["expiresAt"]<=t.timestamp()*1000:
+                    p["odds_assisted"]=None
             inserted=store._request(TABLE+"?on_conflict=entry_key&select=entry_key",valid,ignore_duplicates=True)
             if not isinstance(inserted,list) or not {x.get("entry_key") for x in inserted}<={x["entry_key"] for x in valid}:
                 raise StoreUnavailable("Invalid game market evidence receipt")
@@ -162,6 +187,7 @@ def capture(store, rows, now=None):
             for p in valid:
                 if p["entry_key"] in inserted_keys:
                     report["recorded_"+p["sport"]+"_"+timing(p)]+=1
+                    if p["odds_assisted"] is not None:report["assisted_frozen"]+=1
             keys.update(p["entry_key"] for p in valid)
     return dict(report)
 
@@ -512,7 +538,9 @@ def evaluate(entries, rows):
 def main():
     store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY",""))
     ledger=json.loads(Path("data/game_simulator_learning.json").read_text())
-    forecasts=list(pages(store,"game_simulator_forecasts","id,sport,game_id,tipoff,captured_at,model_version,draws,source,home:input_snapshot->>home,away:input_snapshot->>away,forecast","id.asc"))
+    forecasts=list(pages(store,"game_simulator_forecasts","id,sport,game_id,tipoff,captured_at,model_version,draws,source,home:input_snapshot->>home,away:input_snapshot->>away,score_candidate:input_snapshot->scoreCandidate,lineup_available:input_snapshot->lineupScenario->available,forecast","id.asc"))
+    verified={r["forecast_id"] for r in pages(store,"game_simulator_replay_receipts","forecast_id,status","ticket_id.asc") if r.get("status")=="VERIFIED" and r.get("forecast_id")}
+    forecasts=[{**r,"replay_verified":r["id"] in verified} for r in forecasts]
     grades=list(pages(store,"game_simulator_grades","forecast_id,graded_at,actual_home,actual_away","forecast_id.asc"))
     rows=list(all_rows(ledger,forecasts,grades))
     print("PRIVATE_GAME_FORWARD_CAPTURE:",json.dumps(capture(store,rows),separators=(",",":")))
@@ -525,5 +553,6 @@ def main():
 if __name__=="__main__":
     try:main()
     except StoreUnavailable as exc:raise SystemExit(str(exc)) from None
+
 
 
