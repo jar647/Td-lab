@@ -72,13 +72,30 @@ def make_entry(row,event,quotes,board_fetched,now):
     choices=[q for q in matches if ranks[q["line_type"]]==rank]
     if len({q["american_odds"] for q in choices})!=1:return None,"ambiguous_price"
     quote=max(choices,key=lambda q:stamp(q["observed_at"]))
-    market,_,side,line=identity
+    market,normalized_player,side,line=identity
+    opposite=None
+    if quote["line_type"] in ("main","alternate"):
+        expected=(market,normalized_player,"under" if side=="over" else "over",line)
+        opposite_rows=[]
+        quote_at=stamp(quote["observed_at"])
+        for q in quotes:
+            observed=stamp(q.get("observed_at"))
+            if (str(q.get("provider_event_id"))==str(event["provider_event_id"]) and stamp(q.get("commence_time"))==provider_start
+                and q.get("provider_market")==quote["provider_market"] and q.get("line_type")==quote["line_type"]
+                and valid_price(q.get("american_odds")) and observed and max(captured,now-AGE+BUFFER)<=observed<=board_fetched
+                and abs(observed-quote_at)<=dt.timedelta(minutes=2)
+                and live_quote_identity(q,event["sport"])==expected):
+                opposite_rows.append(q)
+        if opposite_rows and len({q["american_odds"] for q in opposite_rows})==1:
+            opposite=max(opposite_rows,key=lambda q:stamp(q["observed_at"]))
     return {"entry_key":entry_key(row),"sport":row["sport"],"game_id":str(row["gameId"]),"model_version":row["modelVersion"],
             "player_id":str(row["playerId"]),"player_name":row["player"],"market":market,"side":side,"line":line,
             "matchup_score":row["score"],"win_probability":row["probability"],"push_probability":row["pushProbability"],
             "provider_event_id":str(event["provider_event_id"]),"provider_market":quote["provider_market"],"quote_side":quote["side"],
             "quote_line_type":quote["line_type"],"american_odds":quote["american_odds"],"forecast_at":captured.isoformat(),
-            "observed_at":stamp(quote["observed_at"]).isoformat(),"board_fetched_at":board_fetched.isoformat(),"tipoff":tipoff.isoformat()},"matched"
+            "observed_at":stamp(quote["observed_at"]).isoformat(),"board_fetched_at":board_fetched.isoformat(),"tipoff":tipoff.isoformat(),
+            "opposite_american_odds":opposite["american_odds"] if opposite else None,
+            "opposite_observed_at":stamp(opposite["observed_at"]).isoformat() if opposite else None},"matched"
 
 
 def read_pages(store,table,params,limit=100):
@@ -150,6 +167,9 @@ def capture(store,rows,nba_games,now=None):
         data=[e for e in pending[i:i+100] if stamp(e["tipoff"])>t+BUFFER and stamp(e["observed_at"])>=t-AGE+BUFFER]
         report["expired_before_write"]+=len(pending[i:i+100])-len(data)
         if not data:continue
+        for e in data:
+            if e["opposite_observed_at"] and stamp(e["opposite_observed_at"])<t-AGE+BUFFER:
+                e["opposite_american_odds"]=e["opposite_observed_at"]=None
         inserted=store._request(TABLE+"?on_conflict=entry_key&select=entry_key",data,ignore_duplicates=True)
         if not isinstance(inserted,list) or not {x.get("entry_key") for x in inserted}<={x["entry_key"] for x in data}:
             raise StoreUnavailable("Invalid forward evidence receipt")
@@ -167,3 +187,4 @@ def main():
 if __name__=="__main__":
     try:main()
     except StoreUnavailable as exc:raise SystemExit(str(exc)) from None
+

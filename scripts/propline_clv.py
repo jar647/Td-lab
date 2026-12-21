@@ -61,13 +61,17 @@ def prop_selection(entries):
 
 
 def evaluate_props(entries, grades, events):
-    groups = collections.defaultdict(lambda: {"entries": 0, "games": set(), "prices": [], "fair": [],
+    groups = collections.defaultdict(lambda: {"entries": 0, "games": set(), "prices": [], "fair": [], "fair_move": [], "paired_calibration": [],
                                                 "profits": [], "calibration": [], "game_profits": collections.defaultdict(list)})
     for e in prop_selection(entries):
         g = groups[(e["sport"], e["model_version"])]
         g["entries"] += 1
         g["games"].add(e["game_id"])
         grade = grades.get(e["entry_key"])
+        entry_fair = None
+        if valid_price(e.get("opposite_american_odds")) and valid_price(e.get("american_odds")):
+            own,opp=implied(e["american_odds"]),implied(e["opposite_american_odds"])
+            entry_fair=own/(own+opp)
         if grade in ("won", "lost", "push") and valid_price(e["american_odds"]):
             profit = decimal(e["american_odds"])-1 if grade == "won" else -1 if grade == "lost" else 0
             g["profits"].append(profit)
@@ -75,6 +79,8 @@ def evaluate_props(entries, grades, events):
             push = e["push_probability"]
             if grade != "push" and 0 <= push < 1 and 0 <= e["win_probability"] <= 1-push+1e-9:
                 g["calibration"].append((min(1, e["win_probability"]/(1-push)), int(grade == "won")))
+                if entry_fair is not None:
+                    g["paired_calibration"].append((min(1,e["win_probability"]/(1-push)),entry_fair,int(grade=="won")))
         event = events.get((SPORT[e["sport"]], str(e["provider_event_id"])))
         if not event or not stamp(event.get("commence_time")) or abs(stamp(event["commence_time"])-stamp(e["tipoff"])) > dt.timedelta(minutes=30):
             continue
@@ -86,6 +92,7 @@ def evaluate_props(entries, grades, events):
         if opposite is not None:
             fair = implied(p)/(implied(p)+implied(opposite))
             g["fair"].append(fair-implied(e["american_odds"]))
+            if entry_fair is not None:g["fair_move"].append(fair-entry_fair)
     report = []
     for (sport, version), g in sorted(groups.items()):
         bins = []
@@ -102,7 +109,12 @@ def evaluate_props(entries, grades, events):
                        "calibration":bins,"same_line_price_clv_n":len(g["prices"]),
                        "mean_price_clv_probability_points":None if not g["prices"] else 100*mean(g["prices"]),
                        "no_vig_close_n":len(g["fair"]),
-                       "mean_no_vig_close_minus_entry_break_even_pp":None if not g["fair"] else 100*mean(g["fair"])})
+                       "mean_no_vig_close_minus_entry_break_even_pp":None if not g["fair"] else 100*mean(g["fair"]),
+                       "paired_no_vig_entry_graded":len(g["paired_calibration"]),
+                       "paired_model_brier":mean([(p-y)**2 for p,m,y in g["paired_calibration"]]),
+                       "paired_entry_market_brier":mean([(m-y)**2 for p,m,y in g["paired_calibration"]]),
+                       "no_vig_entry_to_close_n":len(g["fair_move"]),
+                       "mean_no_vig_entry_to_close_pp":None if not g["fair_move"] else 100*mean(g["fair_move"])})
     return report
 
 
@@ -110,9 +122,10 @@ def evaluate_games(entries, rows, events):
     refs = {(r["sport"],r["cohort"],str(r.get("forecast_ref") or r.get("key"))):r for r in rows}
     groups = collections.defaultdict(lambda: {"entries":0,"closes":0,"points":[],"prices":[],"errors":[]})
     for e in entries:
-        g = groups[(e["sport"], e["cohort"], e["model_version"], e["market"])]
-        g["entries"] += 1
         r = refs.get((e["sport"],e["cohort"],e["forecast_ref"]))
+        signature = str((r or {}).get("engine_version") or e["model_version"])
+        g = groups[(e["sport"], e["cohort"], e["model_version"], signature, e["market"])]
+        g["entries"] += 1
         event = events.get((SPORT[e["sport"]],str(e["provider_event_id"])))
         if not r or not event or not valid_forecast(r) or str(r["game_id"]) != e["game_id"] or r["model_version"] != e["model_version"] or stamp(r["captured_at"]) != stamp(e["forecast_at"]) or stamp(r["starts_at"]) != stamp(e["forecast_start"]):
             continue
@@ -142,8 +155,8 @@ def evaluate_games(entries, rows, events):
             p = a[1] if direction>0 else b[1]
             entry = e["first_price"] if direction>0 else e["second_price"]
             g["prices"].append(implied(p)-implied(entry))
-    return [{"sport":k[0],"cohort":k[1],"model_version":k[2],"market":k[3],"entries":g["entries"],
-             "matched_graded_closes":g["closes"],"metric":"conditional_brier" if k[3]=="h2h" else "mae",
+    return [{"sport":k[0],"cohort":k[1],"model_version":k[2],"engine_signature":k[3],"market":k[4],"entries":g["entries"],
+             "matched_graded_closes":g["closes"],"metric":"conditional_brier" if k[4]=="h2h" else "mae",
              "matched_errors":{key:mean([v[i] for v in g["errors"]]) for i,key in enumerate(("independent","entry_market","closing_market"))},
              "directional_point_clv_n":len(g["points"]),"mean_directional_point_clv":mean(g["points"]),
              "same_line_price_clv_n":len(g["prices"]),"mean_price_clv_probability_points":None if not g["prices"] else 100*mean(g["prices"])}
