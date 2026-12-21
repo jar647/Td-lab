@@ -4,21 +4,25 @@ on:
     paths:
       - '.github/workflows/propline-game-benchmark.yml'
       - 'scripts/propline_game_benchmark.py'
+      - 'scripts/propline_historical_learning.py'
       - 'scripts/propline_game_forward.py'
       - 'scripts/propline_price_benchmark.py'
       - 'scripts/propline_provider.py'
       - 'scripts/propline_store.py'
       - 'tests/test_propline_game_benchmark.py'
+      - 'tests/test_propline_historical_learning.py'
   push:
     branches: [main, feature/propline-game-market-benchmark-20261217]
     paths:
       - '.github/workflows/propline-game-benchmark.yml'
       - 'scripts/propline_game_benchmark.py'
+      - 'scripts/propline_historical_learning.py'
       - 'scripts/propline_game_forward.py'
       - 'scripts/propline_price_benchmark.py'
       - 'scripts/propline_provider.py'
       - 'scripts/propline_store.py'
       - 'tests/test_propline_game_benchmark.py'
+      - 'tests/test_propline_historical_learning.py'
   workflow_dispatch:
   schedule:
     # After the overnight history-capture jobs; before the morning report.
@@ -35,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate paired game markets and regression guards
-        run: python3 -m unittest -v tests.test_propline_game_benchmark tests.test_propline_price_benchmark tests.test_propline_store
+        run: python3 -m unittest -v tests.test_propline_game_benchmark tests.test_propline_historical_learning tests.test_propline_price_benchmark tests.test_propline_store
   benchmark:
     needs: regression
     if: github.event_name != 'pull_request'
