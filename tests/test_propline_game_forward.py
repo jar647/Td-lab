@@ -1,6 +1,7 @@
 import copy
 import datetime as dt
 import unittest
+import subprocess
 from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, key, timing, readiness, margin_research, margin_calibration_research, frozen_residual_margin, residual_margin_validation, projection_stage, projection_stage_summary
 from tests.test_propline_game_benchmark import row, event
 from scripts.propline_provider import stamp
@@ -19,6 +20,22 @@ def fixture():
     return r,e,qs
 
 class TestGameForward(unittest.TestCase):
+    def test_actual_deployed_nfl_assist_frozen_only_before_tip(self):
+        script=r"""
+const assert=require('node:assert/strict'),{freeze}=require('./scripts/propline_freeze_nfl_assist.cjs');
+const now=Date.parse('2026-12-20T18:00:00Z'),future='2026-12-20T20:00:00Z',observed=new Date(now-1000).toISOString();
+const model={sport:'NFL',id:'2026_15_A_B',date:future,scoreCandidate:{version:'opponent-score-ridge-v1',margin:3},lineupScenario:{available:true}};
+const records=Array.from({length:420},(_,i)=>({season:2024+Math.floor(i/210),week:1+Math.floor(i%210/14),game_id:'sample-'+i,market_margin:2,candidate_margin:3,actual_margin:(i%9)-2}));
+const entry={sport:'NFL',market:'spreads',cohort:'interactive',observed_at:observed,last_observed_at:observed,tipoff:future,forecast_at:observed,first_line:-2,first_price:-110,second_price:-110};
+const audit={model_version:'opponent-score-ridge-v1',records};
+const value=freeze({model,entry,now},audit,'a','b');
+assert.ok(value);assert.equal(value.status,'RESEARCH_ONLY');assert.equal(value.as_of,new Date(now).toISOString());
+assert.ok(Math.abs(value.homeCover+value.awayCover-1)<1e-9);
+assert.equal(freeze({model,entry,now:Date.parse(future)},audit,'a','b'),null);
+assert.equal(freeze({model,entry:{...entry,cohort:'scheduled_primary'},now},audit,'a','b'),null);
+"""
+        subprocess.run(["node","-e",script],check=True,timeout=10)
+
     def test_projection_stage_pending_and_mirrored_direction(self):
         r,e,q=fixture()
         r["forecast"].update({"basis":"simulated-score-v1","underlying_projection":{"margin":2}})
@@ -229,4 +246,5 @@ class TestGameForward(unittest.TestCase):
         self.assertEqual(len(store.saved),3)
 
 if __name__=="__main__":unittest.main()
+
 
