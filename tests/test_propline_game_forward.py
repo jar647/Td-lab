@@ -199,6 +199,9 @@ assert.equal(freeze({model,entry:{...entry,cohort:'scheduled_primary'},now},audi
         self.assertEqual(readiness(samples[:39],"spreads")["status"],"INSUFFICIENT_TRAINING")
         self.assertEqual(readiness(samples[:40],"spreads")["status"],"AWAITING_HOLDOUT")
         self.assertEqual(readiness(samples,"spreads")["status"],"READY_FOR_REVIEW")
+        scope=readiness(samples,"spreads")["evidence_scope"]
+        self.assertFalse(scope["betting_edge_validated"])
+        self.assertEqual(scope["independent_decisions_planning_targets_at_minus_110"]["55_percent"],2240)
         overlap=[{**x,"recorded_at":base} if i>=40 else x for i,x in enumerate(samples)]
         self.assertEqual(readiness(overlap,"spreads")["holdout_games"],0)
         bad=[{**x,"loss":[.5,1.5,1.0,2.0]} if i>=40 else x for i,x in enumerate(samples)]
@@ -223,7 +226,8 @@ assert.equal(freeze({model,entry:{...entry,cohort:'scheduled_primary'},now},audi
         r,e,q=fixture(); i={**r,"source":"interactive","id":"abc","tipoff":r["starts_at"]}
         s={**r,"mode":"ui-strength","home_team":r["home"],"away_team":r["away"],"key":"scheduled",
            "forecast":{**r["forecast"],"basis":"simulated-score-v1"},"grade":None}
-        items=list(all_rows({"records":[s]},[i],[]))
+        items=list(all_rows({"records":[s]},[{**i,"replay_verified":True}],[]))
+        self.assertEqual(len(list(all_rows({"records":[]},[i,{**i,"replay_verified":False}],[]))),0)
         self.assertEqual(len(list(eligible(items,NOW))),2)
     def test_capture_append_only_and_no_provider(self):
         r,e,q=fixture()
@@ -246,5 +250,6 @@ assert.equal(freeze({model,entry:{...entry,cohort:'scheduled_primary'},now},audi
         self.assertEqual(len(store.saved),3)
 
 if __name__=="__main__":unittest.main()
+
 
 

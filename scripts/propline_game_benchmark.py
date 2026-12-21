@@ -55,7 +55,7 @@ def interactive_rows(forecasts, grades):
     by_id = {g["forecast_id"]: g for g in grades}
     for row in forecasts:
         g = by_id.get(row["id"])
-        if g and row.get("source") == "interactive":
+        if g and row.get("source") == "interactive" and row.get("replay_verified") is True:
             snap = row.get("input_snapshot") or {}
             yield {**row, **g, "cohort": "interactive", "starts_at": row.get("tipoff"),
                    "home": row.get("home", snap.get("home")), "away": row.get("away", snap.get("away"))}
@@ -288,6 +288,8 @@ def main():
     store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY",""))
     ledger=json.loads(Path("data/game_simulator_learning.json").read_text())
     forecasts=list(pages(store,"game_simulator_forecasts","id,sport,game_id,tipoff,captured_at,model_version,draws,source,home:input_snapshot->>home,away:input_snapshot->>away,forecast","id.asc"))
+    verified={r["forecast_id"] for r in pages(store,"game_simulator_replay_receipts","forecast_id,status","ticket_id.asc") if r.get("status")=="VERIFIED" and r.get("forecast_id")}
+    forecasts=[{**r,"replay_verified":r["id"] in verified} for r in forecasts]
     grades=list(pages(store,"game_simulator_grades","forecast_id,graded_at,actual_home,actual_away","forecast_id.asc"))
     rows=first_rows([*scheduled_rows(ledger),*interactive_rows(forecasts,grades)])
     metadata=list(pages(store,"prop_shop_odds_history_events","sport,provider_event_id,home,away,commence_time","sport.asc,provider_event_id.asc"))
@@ -304,3 +306,4 @@ def main():
 if __name__=="__main__":
     try:main()
     except StoreUnavailable as exc:raise SystemExit(str(exc)) from None
+

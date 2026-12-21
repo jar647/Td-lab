@@ -1,5 +1,5 @@
 import unittest
-from scripts.propline_clv import evaluate_props,evaluate_games,prop_close,prop_selection
+from scripts.propline_clv import evaluate_props,evaluate_games,prop_close,prop_selection,clustered_evidence
 from scripts.propline_provider import MARKETS
 from scripts.propline_price_benchmark import SPORT
 from scripts.propline_game_benchmark import implied
@@ -22,7 +22,7 @@ class CLV(unittest.TestCase):
         self.assertEqual(r["no_vig_close_n"],1)
         self.assertAlmostEqual(r["hypothetical_flat_stake_roi_at_entry"],100/110)
     def test_entry_no_vig_comparison_uses_observed_counterprice(self):
-        e={**entry(),"opposite_american_odds":100,"opposite_observed_at":OBS}
+        e={**entry(),"opposite_american_odds":100,"opposite_observed_at":OBS,"board_fetched_at":OBS}
         r=evaluate_props([e],{"1":"won"},{(SPORT["NBA"],"e"):event([quote(),quote("under",100)])})[0]
         fair_entry=implied(-110)/(implied(-110)+implied(100))
         fair_close=implied(-120)/(implied(-120)+implied(100))
@@ -39,6 +39,19 @@ class CLV(unittest.TestCase):
     def test_first_per_player_market_no_result_shopping(self):
         e=entry(); later={**e,"entry_key":"2","line":20.5,"observed_at":"2026-12-20T18:05:00Z"}
         self.assertEqual(prop_selection([later,e]),[e])
+    def test_first_freeze_cannot_be_replaced_by_later_observed_earlier_forecast(self):
+        e={**entry(),"recorded_at":"2026-12-20T18:01:00Z"}
+        later={**e,"entry_key":"2","line":20.5,"recorded_at":"2026-12-20T18:10:00Z","forecast_at":"2026-12-20T17:59:00Z"}
+        self.assertEqual(prop_selection([later,e]),[e])
+    def test_counterprice_must_be_contemporaneous(self):
+        e={**entry(),"opposite_american_odds":100,"opposite_observed_at":"2026-12-20T18:05:00Z","board_fetched_at":"2026-12-20T18:06:00Z"}
+        r=evaluate_props([e],{"1":"won"},{})[0]
+        self.assertEqual(r["paired_no_vig_entry_graded"],0)
+    def test_cluster_size_not_quote_count(self):
+        rows=[("g",str(p),1.0) for p in range(25) for _ in range(20)]
+        v=clustered_evidence(rows)
+        self.assertEqual(v["game"],{"clusters":1,"interval_95":None})
+        self.assertEqual(v["player"],{"clusters":25,"interval_95":[1.0,1.0]})
     def test_spread_direction_and_matched_error(self):
         r=dict(sport="NBA",game_id="g",cohort="interactive",forecast_ref="ref",model_version="m",draws=100000,captured_at=OBS,starts_at=START,graded_at="2026-12-21T00:00:00Z",actual_home=110,actual_away=100,home="Boston Celtics",away="Miami Heat",forecast={"margin":8,"total":210,"probabilities":{"home":.7,"away":.3,"tie":0}})
         e=dict(entry_key="g",sport="NBA",game_id="g",cohort="interactive",forecast_ref="ref",model_version="m",forecast_at=OBS,forecast_start=START,tipoff=START,observed_at=OBS,market="spreads",model_value=8,market_value=5,provider_event_id="e",first_line=-5,first_price=-110,second_price=-110)
@@ -48,3 +61,4 @@ class CLV(unittest.TestCase):
         self.assertEqual(g["same_line_price_clv_n"],0)
         self.assertEqual(g["matched_errors"],{"independent":2,"entry_market":5,"closing_market":3})
 if __name__=="__main__":unittest.main()
+
