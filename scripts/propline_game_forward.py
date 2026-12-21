@@ -32,6 +32,15 @@ MIN_TRAIN = 40
 MIN_HOLDOUT = 40
 MIN_DAYS = 10
 MIN_RELATIVE_IMPROVEMENT = .03
+# Audit planning targets, approximate one-sided 5% alpha / 80% power
+# vs -110 break-even, assuming independently decided bets.
+EDGE_SAMPLE_TARGETS = {"56_percent":1170,"55_percent":2240,"54_percent":5860,"53_5_percent":12270}
+
+
+def edge_evidence_scope():
+    return {"scope":"MODEL_ACCURACY_REVIEW_ONLY", "betting_edge_validated":False,
+            "independent_decisions_planning_targets_at_minus_110":dict(EDGE_SAMPLE_TARGETS),
+            "note":"Illustrative independent-bet power targets, not promotion thresholds; clustered games and variable prices require separate evaluation."}
 
 
 def usable(row):
@@ -231,7 +240,8 @@ def readiness(samples, market, candidate_values=WEIGHTS, candidate_key="candidat
         train.append(x)
         if len(train)>=MIN_TRAIN and len({a["day"] for a in train})>=MIN_DAYS:
             break
-    out={"status":"INSUFFICIENT_TRAINING","training_games":len(train),"holdout_games":0}
+    out={"status":"INSUFFICIENT_TRAINING","training_games":len(train),"holdout_games":0,
+         "evidence_scope":edge_evidence_scope()}
     if len(train)<MIN_TRAIN or len({a["day"] for a in train})<MIN_DAYS:
         return out
     cutoff=train[-1]["graded_at"]
@@ -524,7 +534,7 @@ def evaluate(entries, rows):
             out[-1]["margin_scale_research"]=margin_research(samples)
             out[-1]["margin_calibration_research"]=margin_calibration_research(samples)
             out[-1]["team_residual_research"]=residual_margin_validation(samples)
-    return {"status":"NO_AUTOMATIC_PROMOTION","entries":len(entries),"coverage":dict(coverage),"groups":out,
+    return {"status":"NO_AUTOMATIC_PROMOTION","evidence_scope":edge_evidence_scope(),"entries":len(entries),"coverage":dict(coverage),"groups":out,
             "limits":["First fresh complete pregame market paired with original frozen forecast; up to seven days later. Near-forecast versus later-pregame cohorts never pooled.",
                       "The later-pregame market may have newer information; blends are retrospective comparisons of values frozen before kickoff, not re-simulations.",
                       "Fixed weights 0%, 25%, 50%, 100%; candidate selected on prior grades; minimum 40 training and a fixed earliest 40 later-captured holdout games spanning 10 UTC game dates each; wait for the entire prefix to grade.",
@@ -553,6 +563,7 @@ def main():
 if __name__=="__main__":
     try:main()
     except StoreUnavailable as exc:raise SystemExit(str(exc)) from None
+
 
 
 
