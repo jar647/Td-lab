@@ -140,54 +140,69 @@ def make_pair(row, event, quotes, market, now):
             "first_line":a[0],"second_line":b[0]}
 
 
-def freeze_assisted(row, entry, now, runner=subprocess.run):
+def freeze_assisted(row, entry, now, runner=subprocess.run, diagnostics=None):
+    def skip(reason):
+        if diagnostics is not None:
+            diagnostics["assisted_"+reason]+=1
+        return None
     # Only the actual trusted, replay-verified interactive model enters this
     # path. Scheduled score summaries lack the full lineup candidate context.
     if (entry["sport"]!="NFL" or entry["market"]!="spreads" or row.get("cohort")!="interactive"
         or row.get("source")!="interactive" or row.get("draws")!=100000 or row.get("replay_verified") is not True or
         (row.get("score_candidate") or {}).get("version")!="opponent-score-ridge-v1" or row.get("lineup_available") is not True):
-        return None
+        return skip("ineligible_model")
     model={"sport":"NFL","id":str(row["game_id"]),"date":row["starts_at"],"scoreCandidate":row["score_candidate"],"lineupScenario":{"available":True}}
     payload={"model":model,"entry":entry,"now":int(now.timestamp()*1000)}
     try:
         result=runner(["node","scripts/propline_freeze_nfl_assist.cjs"],input=json.dumps(payload),text=True,capture_output=True,timeout=10,check=True)
         value=json.loads(result.stdout)
     except (OSError,ValueError,subprocess.SubprocessError):
-        return None
+        return skip("runner_error")
     if not isinstance(value,dict) or value.get("status")!="RESEARCH_ONLY" or not all(number(value.get(k)) for k in ("margin","homeCover","awayCover","push","expiresAt")):
-        return None
+        return skip("candidate_rejected")
     return value
 
 def capture(store, rows, now=None):
     clock = (lambda:now) if now is not None else (lambda:dt.datetime.now(UTC))
     t=clock(); candidates=list(eligible(rows,t))
-    report=collections.Counter(eligible_forecasts=len(candidates))
+    report=collections.Counter(eligible_forecasts=len(candidates), assisted_opportunities=0, assisted_frozen=0)
     if not candidates:
         return dict(report)
     keys={r["entry_key"] for r in read_pages(store,TABLE,{"select":"entry_key","tipoff":"gt."+t.isoformat(),"order":"entry_key.asc"},limit=500)}
     events=current_events(store,t); cache={}
     for row in candidates:
         markets=[m for m in MARKETS if key(row,m) not in keys]
+        assist=row["sport"]=="NFL" and row["cohort"]=="interactive"
+        if assist:
+            report["assisted_opportunities"]+=1
+            if "spreads" not in markets:
+                report["assisted_previously_frozen"]+=1
         if not markets:
             report["previously_frozen"]+=1;continue
         matches=matching_events(row,events)
         if len(matches)!=1:
-            report["no_unique_fixture"]+=1;continue
+            report["no_unique_fixture"]+=1
+            if assist and "spreads" in markets:report["assisted_no_unique_fixture"]+=1
+            continue
         event=matches[0]; event_key=(event["sport"],str(event["provider_event_id"]),event["fetched_at"])
         if event_key not in cache:
             cache[event_key]=read_quotes(store,event)
         pending=[p for m in markets if (p:=make_pair(row,event,cache[event_key],m,clock()))]
+        if assist and "spreads" in markets and not any(p["market"]=="spreads" for p in pending):
+            report["assisted_missing_or_stale_pair"]+=1
         for p in pending:
-            p["odds_assisted"]=freeze_assisted(row,p,clock())
+            p["odds_assisted"]=freeze_assisted(row,p,clock(),diagnostics=report if assist and p["market"]=="spreads" else None)
             if p["odds_assisted"] is not None:report["assisted_prepared"]+=1
         report["missing_or_stale_market"]+=len(markets)-len(pending)
         t=clock()
         valid=[p for p in pending if stamp(p["tipoff"])>t+BUFFER and stamp(p["observed_at"])>=t-AGE+BUFFER and stamp(p["forecast_at"])>=t-MAX_FORECAST_AGE+BUFFER]
         report["expired_before_write"]+=len(pending)-len(valid)
+        report["assisted_expired_before_write"]+=sum(p["odds_assisted"] is not None and p not in valid for p in pending)
         if valid:
             for p in valid:
                 if p["odds_assisted"] is not None and p["odds_assisted"]["expiresAt"]<=t.timestamp()*1000:
                     p["odds_assisted"]=None
+                    report["assisted_expired_before_write"]+=1
             inserted=store._request(TABLE+"?on_conflict=entry_key&select=entry_key",valid,ignore_duplicates=True)
             if not isinstance(inserted,list) or not {x.get("entry_key") for x in inserted}<={x["entry_key"] for x in valid}:
                 raise StoreUnavailable("Invalid game market evidence receipt")
@@ -197,6 +212,7 @@ def capture(store, rows, now=None):
                 if p["entry_key"] in inserted_keys:
                     report["recorded_"+p["sport"]+"_"+timing(p)]+=1
                     if p["odds_assisted"] is not None:report["assisted_frozen"]+=1
+                elif p["odds_assisted"] is not None:report["assisted_insert_conflict"]+=1
             keys.update(p["entry_key"] for p in valid)
     return dict(report)
 
