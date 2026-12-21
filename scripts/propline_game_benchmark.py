@@ -301,6 +301,8 @@ def main():
             if not isinstance(result,list) or len(result)!=1:raise StoreUnavailable("Missing closing history")
             e["closing"]=result[0]["closing"]
     print("PRIVATE_GAME_MARKET_BENCHMARK:",json.dumps(benchmark(rows,metadata),allow_nan=False,separators=(",",":")))
+    from scripts.propline_historical_learning import historical_report
+    print("PRIVATE_HISTORICAL_GAME_LEARNING:",json.dumps(historical_report(rows,metadata),allow_nan=False,separators=(",",":")))
 
 
 if __name__=="__main__":
