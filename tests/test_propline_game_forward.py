@@ -226,7 +226,8 @@ assert.equal(freeze({model,entry:{...entry,cohort:'scheduled_primary'},now},audi
         r,e,q=fixture(); i={**r,"source":"interactive","id":"abc","tipoff":r["starts_at"]}
         s={**r,"mode":"ui-strength","home_team":r["home"],"away_team":r["away"],"key":"scheduled",
            "forecast":{**r["forecast"],"basis":"simulated-score-v1"},"grade":None}
-        items=list(all_rows({"records":[s]},[i],[]))
+        items=list(all_rows({"records":[s]},[{**i,"replay_verified":True}],[]))
+        self.assertEqual(len(list(all_rows({"records":[]},[i,{**i,"replay_verified":False}],[]))),0)
         self.assertEqual(len(list(eligible(items,NOW))),2)
     def test_capture_append_only_and_no_provider(self):
         r,e,q=fixture()
