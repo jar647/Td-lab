@@ -46,11 +46,14 @@ function cover(dist,homeSpread,home){
 // modeled difference instead of forcing an injury-blind team rating.
 function anchor(game,feed,engine,current,pilot,now,options={}){
  const target=prepare(game,feed,engine,now,options);
+ const reference=engine.build(game,feed,{injuries:[]},{},now,{historical:true});
+ return anchorPrepared(game,engine,current,pilot,target,reference);
+}
+function anchorPrepared(game,engine,current,pilot,target,reference){
  // A 1,000-draw preview can misread the sign of a small scoring response.
  // Compare the baseline, reference and candidate with the same larger sample.
  const pilotRuns=5000,seed=6472026;
  if(pilot.home.length!==pilotRuns)pilot=engine.draws(current,pilotRuns,seed);
- const reference=engine.build(game,feed,{injuries:[]},{},now,{historical:true});
  const mean=x=>x.reduce((s,v)=>s+v,0)/x.length;
  const margin=x=>mean(x.home)-mean(x.away);
  const baseline=margin(pilot),referenceMargin=margin(engine.draws(reference,pilotRuns,seed));
@@ -84,6 +87,7 @@ function anchor(game,feed,engine,current,pilot,now,options={}){
  return best;
 }
 
-return {fit,prepare,distribution,cover,anchor};
+return {fit,prepare,distribution,cover,anchor,anchorPrepared};
 });
+
 

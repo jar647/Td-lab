@@ -43,7 +43,7 @@ function diagnosticForecast(row){
 }
 function modelGroup(row){
  const m=row.input_snapshot||{};
- const mode=row.sport==='NBA'?(m.rotationFallback?'team-score-fallback':m.possessionModel?.strengthAnchor?'strength-anchored':m.possessionModel?'possession-unanchored':'unknown'):m.matchupScenario?(m.lineupScenario?'matchup-lineup':'matchup'):m.lineupScenario?'lineup':'baseline';
+ const mode=row.sport==='NBA'?(m.rotationFallback?'team-score-fallback':m.deferredPilot?'deferred-pilot-verified':m.possessionModel?.strengthAnchor?'strength-anchored':m.possessionModel?'possession-unanchored':'unknown'):m.matchupScenario?(m.lineupScenario?'matchup-lineup':'matchup'):m.lineupScenario?'lineup':'baseline';
  const version=m.modelVersion||m.possessionModel?.strengthAnchor?.version||m.possessionModel?.version||'unspecified';
  return [row.sport,row.source,row.model_version,mode,version,row.draws,'interactive-capture-v2'].join('|');
 }
@@ -69,3 +69,4 @@ function candidatesToFreeze(rows,grades,candidates,now=Date.now()){
 }
 function reportCaptures(rows,grades,candidates=[]){return summarize(learningRows(rows,grades,candidates));}
 module.exports={gradeCapture,reportCaptures,diagnosticForecast,modelGroup,candidatesToFreeze};
+

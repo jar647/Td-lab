@@ -38,7 +38,9 @@ Deno.serve(async req=>{
   const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.byteLength;}
   const payload=JSON.parse(new TextDecoder().decode(bytes));
   if(!payload||typeof payload!=='object'||Array.isArray(payload))return respond({error:'Invalid request'},400);
-  const gateway=createGateway({loadFeeds,store:createGatewayStore({url,key}),engineVersion,authorize});
+  const started=performance.now();
+  const gateway=createGateway({loadFeeds,store:createGatewayStore({url,key}),engineVersion,authorize,onStage:(sport,stage)=>console.info("Capture stage",sport,stage,Math.round(performance.now()-started)+"ms wall")});
   return respond(await gateway(payload,req.headers.get('authorization')));
  }catch(e){if(e.message==='Unauthorized capture request')return respond({error:'Capture access denied or quota exhausted'},403);console.error('Capture request failed:',String(e.message).slice(0,200));return respond({error:'Secure capture unavailable'},400);}
 });
+
