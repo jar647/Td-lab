@@ -1,6 +1,15 @@
 {
   "model_version": "opponent-score-ridge-v1",
   "status": "RETROSPECTIVE_COMPARISON_NOT_CALIBRATED",
+  "historical_provenance": {
+    "generated_at": "2026-12-21T13:17:52.926519+00:00",
+    "training_cutoff": "STRICTLY_EARLIER_WEEK_AND_CALENDAR_DATE",
+    "point_in_time_verified": false,
+    "source_observed_at": null,
+    "verified_records": 0,
+    "record_count": 1198,
+    "historical_prices": "UNTIMESTAMPED_CLOSING_LINE_PROXY"
+  },
   "selection": {
     "development_season": 2022,
     "trials": [
@@ -43,12 +52,12 @@
   },
   "evaluation": {
     "baseline": {
-      "games": 782,
-      "margin_mae": 10.27302,
-      "margin_bias": -0.27634,
-      "total_mae": 10.59015,
-      "total_bias": -0.61624,
-      "winner_accuracy": 0.63205,
+      "games": 783,
+      "margin_mae": 10.26501,
+      "margin_bias": -0.27088,
+      "total_mae": 10.58608,
+      "total_bias": -0.6249,
+      "winner_accuracy": 0.63124,
       "favorite_buckets": {
         "0-3": {
           "games": 175,
@@ -59,12 +68,12 @@
           "ats_direction_accuracy": 0.47093
         },
         "3-7": {
-          "games": 393,
-          "market_favorite_margin": 4.26718,
-          "model_favorite_margin": 1.82595,
-          "actual_favorite_margin": 5.92366,
-          "underdog_selection_rate": 0.875,
-          "ats_direction_accuracy": 0.44737
+          "games": 394,
+          "market_favorite_margin": 4.26523,
+          "model_favorite_margin": 1.82386,
+          "actual_favorite_margin": 5.90102,
+          "underdog_selection_rate": 0.87532,
+          "ats_direction_accuracy": 0.44882
         },
         "7-10": {
           "games": 128,
@@ -85,12 +94,12 @@
       }
     },
     "candidate": {
-      "games": 782,
-      "margin_mae": 10.12583,
-      "margin_bias": -0.14373,
-      "total_mae": 10.51944,
-      "total_bias": -0.20639,
-      "winner_accuracy": 0.64615,
+      "games": 783,
+      "margin_mae": 10.11852,
+      "margin_bias": -0.13793,
+      "total_mae": 10.51392,
+      "total_bias": -0.21405,
+      "winner_accuracy": 0.64533,
       "favorite_buckets": {
         "0-3": {
           "games": 175,
@@ -101,12 +110,12 @@
           "ats_direction_accuracy": 0.47647
         },
         "3-7": {
-          "games": 393,
-          "market_favorite_margin": 4.26718,
-          "model_favorite_margin": 3.25369,
-          "actual_favorite_margin": 5.92366,
-          "underdog_selection_rate": 0.63918,
-          "ats_direction_accuracy": 0.44562
+          "games": 394,
+          "market_favorite_margin": 4.26523,
+          "model_favorite_margin": 3.24898,
+          "actual_favorite_margin": 5.90102,
+          "underdog_selection_rate": 0.6401,
+          "ats_direction_accuracy": 0.44709
         },
         "7-10": {
           "games": 128,
@@ -388,12 +397,12 @@
     },
     "2026": {
       "baseline": {
-        "games": 158,
-        "margin_mae": 10.17975,
-        "margin_bias": 0.11519,
-        "total_mae": 11.00886,
-        "total_bias": -0.86582,
-        "winner_accuracy": 0.61538,
+        "games": 159,
+        "margin_mae": 10.14088,
+        "margin_bias": 0.13962,
+        "total_mae": 10.98616,
+        "total_bias": -0.90692,
+        "winner_accuracy": 0.61146,
         "favorite_buckets": {
           "0-3": {
             "games": 30,
@@ -404,12 +413,12 @@
             "ats_direction_accuracy": 0.4
           },
           "3-7": {
-            "games": 90,
-            "market_favorite_margin": 4.36111,
-            "model_favorite_margin": 1.49778,
-            "actual_favorite_margin": 5.45556,
-            "underdog_selection_rate": 0.96667,
-            "ats_direction_accuracy": 0.41573
+            "games": 91,
+            "market_favorite_margin": 4.35165,
+            "model_favorite_margin": 1.49231,
+            "actual_favorite_margin": 5.36264,
+            "underdog_selection_rate": 0.96703,
+            "ats_direction_accuracy": 0.42222
           },
           "7-10": {
             "games": 22,
@@ -430,12 +439,12 @@
         }
       },
       "candidate": {
-        "games": 158,
-        "margin_mae": 9.7538,
-        "margin_bias": -0.25,
-        "total_mae": 10.9019,
-        "total_bias": 0.05,
-        "winner_accuracy": 0.64103,
+        "games": 159,
+        "margin_mae": 9.72013,
+        "margin_bias": -0.22075,
+        "total_mae": 10.87233,
+        "total_bias": 0.01069,
+        "winner_accuracy": 0.63694,
         "favorite_buckets": {
           "0-3": {
             "games": 30,
@@ -446,12 +455,12 @@
             "ats_direction_accuracy": 0.43333
           },
           "3-7": {
-            "games": 90,
-            "market_favorite_margin": 4.36111,
-            "model_favorite_margin": 3.08111,
-            "actual_favorite_margin": 5.45556,
-            "underdog_selection_rate": 0.7,
-            "ats_direction_accuracy": 0.4382
+            "games": 91,
+            "market_favorite_margin": 4.35165,
+            "model_favorite_margin": 3.06264,
+            "actual_favorite_margin": 5.36264,
+            "underdog_selection_rate": 0.7033,
+            "ats_direction_accuracy": 0.44444
           },
           "7-10": {
             "games": 22,
@@ -475,19 +484,19 @@
   },
   "paired_improvement_95pct_week_cluster_interval": {
     "margin": [
-      -0.06606,
-      0.35235
+      -0.06648,
+      0.35125
     ],
     "total": [
-      -0.10691,
-      0.25129
+      -0.10537,
+      0.2519
     ]
   },
   "probability_audit": {
     "baseline": {
       "home_win": {
-        "games": 780,
-        "brier": 0.22463,
+        "games": 781,
+        "brier": 0.22469,
         "bins": [
           {
             "range": "20-30",
@@ -509,9 +518,9 @@
           },
           {
             "range": "50-60",
-            "games": 323,
-            "predicted": 0.5491,
-            "observed": 0.5511
+            "games": 324,
+            "predicted": 0.549,
+            "observed": 0.5494
           },
           {
             "range": "60-70",
@@ -534,8 +543,8 @@
         ]
       },
       "home_cover": {
-        "games": 767,
-        "brier": 0.27316,
+        "games": 768,
+        "brier": 0.27301,
         "bins": [
           {
             "range": "10-20",
@@ -551,9 +560,9 @@
           },
           {
             "range": "30-40",
-            "games": 134,
-            "predicted": 0.3592,
-            "observed": 0.4776
+            "games": 135,
+            "predicted": 0.3595,
+            "observed": 0.4741
           },
           {
             "range": "40-50",
@@ -588,8 +597,8 @@
         ]
       },
       "over": {
-        "games": 777,
-        "brier": 0.26349,
+        "games": 778,
+        "brier": 0.26369,
         "bins": [
           {
             "range": "20-30",
@@ -599,9 +608,9 @@
           },
           {
             "range": "30-40",
-            "games": 101,
-            "predicted": 0.3652,
-            "observed": 0.4752
+            "games": 102,
+            "predicted": 0.3651,
+            "observed": 0.4804
           },
           {
             "range": "40-50",
@@ -632,8 +641,8 @@
     },
     "candidate": {
       "home_win": {
-        "games": 780,
-        "brier": 0.21992,
+        "games": 781,
+        "brier": 0.22,
         "bins": [
           {
             "range": "10-20",
@@ -661,9 +670,9 @@
           },
           {
             "range": "50-60",
-            "games": 152,
-            "predicted": 0.5526,
-            "observed": 0.4671
+            "games": 153,
+            "predicted": 0.5525,
+            "observed": 0.4641
           },
           {
             "range": "60-70",
@@ -686,8 +695,8 @@
         ]
       },
       "home_cover": {
-        "games": 767,
-        "brier": 0.26927,
+        "games": 768,
+        "brier": 0.26915,
         "bins": [
           {
             "range": "10-20",
@@ -709,9 +718,9 @@
           },
           {
             "range": "40-50",
-            "games": 277,
-            "predicted": 0.4551,
-            "observed": 0.5235
+            "games": 278,
+            "predicted": 0.455,
+            "observed": 0.5216
           },
           {
             "range": "50-60",
@@ -740,14 +749,14 @@
         ]
       },
       "over": {
-        "games": 777,
-        "brier": 0.25902,
+        "games": 778,
+        "brier": 0.25915,
         "bins": [
           {
             "range": "30-40",
-            "games": 62,
-            "predicted": 0.3667,
-            "observed": 0.5
+            "games": 63,
+            "predicted": 0.3672,
+            "observed": 0.5079
           },
           {
             "range": "40-50",
@@ -787,6 +796,7 @@
   "limits": [
     "Retrospective evaluation; these seasons are not a sealed external holdout.",
     "Historical schedule spreads are closing-line proxies, not verified executable prices.",
+    "Game dates exclude postponed same-day or later prior-week games; historical score and QB publication timestamps are unavailable. No record is verified point-in-time.",
     "Home-perspective handicap equals negative nflverse spread_line.",
     "QB effects use earlier-game starter history. Historical forecasts assume the last observed QB; target-game realized QB IDs never enter features. Other injuries are not modeled.",
     "Probability audit enumerates the broad historical residual pool; production context conditioning is excluded.",
@@ -794,5 +804,6 @@
   ],
   "margin_improved": false,
   "total_improved": false,
+  "retrospective_both_dimensions_improved": false,
   "production_promotion_eligible": false
 }
