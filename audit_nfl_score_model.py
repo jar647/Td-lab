@@ -2,6 +2,7 @@
 """Reproducible chronological model comparison; never tune on evaluation years."""
 import argparse
 import json
+import datetime as dt
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -13,22 +14,40 @@ SPREAD_SOURCE = 'https://github.com/nflverse/nflreadr/blob/main/data-raw/diction
 
 
 def walk(schedule, years, penalty=8, prior_weight=.25):
+    # nflverse is a retrospective schedule, not a versioned as-of feed.
+    # Week numbers alone are insufficient when a prior-week game is postponed.
+    # Exclude same-day/later and undated history using the earliest scheduled
+    # game date in the target week. This is a conservative calendar guard,
+    # NOT proof that final scores or QB fields were available at that instant.
+    if 'gameday' not in schedule:
+        raise ValueError('Historical audit requires gameday')
+    schedule = schedule.copy()
+    schedule['audit_game_date'] = pd.to_datetime(schedule.gameday, format='%Y-%m-%d', errors='coerce')
     output = []
     for season in years:
         regular = schedule[(schedule.season == season) & (schedule.game_type == 'REG')]
         for week in sorted(regular.week.unique()):
             if week < 5:
                 continue
-            target = regular[(regular.week == week) & regular.home_score.notna() & regular.away_score.notna()]
+            fixtures = regular[regular.week == week]
+            if fixtures.audit_game_date.isna().any():
+                continue
+            cutoff = fixtures.audit_game_date.min()
+            target = fixtures[fixtures.home_score.notna() & fixtures.away_score.notna()]
             if target.empty:
                 continue
-            model = fit(schedule, season, week, penalty, prior_weight)
-            past = regular[(regular.week < week) & regular.home_score.notna() & regular.away_score.notna()]
+            dated_history = schedule[schedule.audit_game_date < cutoff]
+            model = fit(dated_history, season, week, penalty, prior_weight)
+            past = dated_history[(dated_history.season == season) & (dated_history.game_type == 'REG')
+                & (dated_history.week < week) & dated_history.home_score.notna() & dated_history.away_score.notna()]
             for g in target.itertuples():
                 baseline = score_projection(team_rates(past, g.home_team), team_rates(past, g.away_team))
                 candidate = predict(model, g.home_team, g.away_team, str(g.location).lower() == 'neutral')
                 row = {'game_id': g.game_id, 'season': int(season), 'week': int(week),
                        'home': g.home_team, 'away': g.away_team,
+                       'game_date': g.audit_game_date.date().isoformat(),
+                       'training_before_date': cutoff.date().isoformat(),
+                       'source_observed_at': None, 'point_in_time_verified': False,
                        'actual_home': float(g.home_score), 'actual_away': float(g.away_score),
                        'market_margin': float(g.spread_line) if pd.notna(g.spread_line) else None,
                        'market_total': float(g.total_line) if pd.notna(g.total_line) else None}
@@ -87,7 +106,8 @@ def empirical_probabilities(records):
     """
     output = []
     for r in records:
-        earlier = [p for p in records if (p['season'], p['week']) < (r['season'], r['week'])]
+        earlier = [p for p in records if (p['season'], p['week']) < (r['season'], r['week'])
+                   and p['game_date'] < r['training_before_date']]
         if len(earlier) < 100 or r['season'] < 2023:
             continue
         entry = {'game_id': r['game_id'], 'season': r['season']}
@@ -142,6 +162,14 @@ def main():
     records = walk(schedule, list(range(2021, int(schedule.season.max())+1)), selected['penalty'], selected['prior_weight'])
     evaluation = [r for r in records if r['season'] >= 2023]
     out = {'model_version': VERSION, 'status': 'RETROSPECTIVE_COMPARISON_NOT_CALIBRATED',
+           'historical_provenance': {
+               'generated_at': dt.datetime.now(dt.timezone.utc).isoformat(),
+               'training_cutoff': 'STRICTLY_EARLIER_WEEK_AND_CALENDAR_DATE',
+               'point_in_time_verified': False,
+               'source_observed_at': None,
+               'verified_records': 0,
+               'record_count': len(records),
+               'historical_prices': 'UNTIMESTAMPED_CLOSING_LINE_PROXY'},
            'selection': {'development_season': 2022, 'trials': trials, 'selected': selected},
            'evaluation': {n: metrics(evaluation, n) for n in ['baseline', 'candidate']},
            'by_season': {str(y): {n: metrics([r for r in evaluation if r['season'] == y], n) for n in ['baseline', 'candidate']} for y in sorted({r['season'] for r in evaluation})},
@@ -150,6 +178,7 @@ def main():
            'spread_definition_source': SPREAD_SOURCE,
            'limits': ['Retrospective evaluation; these seasons are not a sealed external holdout.',
                       'Historical schedule spreads are closing-line proxies, not verified executable prices.',
+                      'Game dates exclude postponed same-day or later prior-week games; historical score and QB publication timestamps are unavailable. No record is verified point-in-time.',
                       'Home-perspective handicap equals negative nflverse spread_line.',
                       'QB effects use earlier-game starter history. Historical forecasts assume the last observed QB; target-game realized QB IDs never enter features. Other injuries are not modeled.',
                       'Probability audit enumerates the broad historical residual pool; production context conditioning is excluded.',
@@ -157,8 +186,9 @@ def main():
            'records': records}
     for kind in ['margin', 'total']:
         out[kind+'_improved'] = out['paired_improvement_95pct_week_cluster_interval'][kind][0] > 0
-    # Candidate remains separate unless both score dimensions improve reliably.
-    out['production_promotion_eligible'] = out['margin_improved'] and out['total_improved']
+    # Retrospective improvements may justify prospective research, never promotion.
+    out['retrospective_both_dimensions_improved'] = out['margin_improved'] and out['total_improved']
+    out['production_promotion_eligible'] = False
     destination = ROOT/'data/nfl_score_model_audit.json'
     destination.parent.mkdir(exist_ok=True)
     destination.write_text(json.dumps(out, indent=2, allow_nan=False)+'\n')
