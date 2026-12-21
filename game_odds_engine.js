@@ -222,6 +222,18 @@
     if(context.allowScoreFallback!==true)throw Error('Rotation availability cannot be simulated: '+reason+' Refresh availability or explicitly choose the team-score baseline.');
     return {...baseline,strengthRequired:!!context.integrateStrength,rotationFallback:{reason,teams:unsupported},pregameInputTimes:{...possessionModel.inputTimes},method:'Team-score baseline · player rotation scenarios unavailable. '+baseline.method,warning:'Team-score baseline only. '+reason+' Player availability, minutes and player props are not modeled. Game percentages are uncalibrated; all markets remain PASS.'};
    }
+   if(context.deferPilot===true&&context.integrateStrength&&!context.integrateGameCandidate){
+    // Only trusted, compact current/reference inputs are constructed on Edge.
+    // The browser and replay runner execute identical deterministic pilots.
+    let target=null,reference=null,strengthError=null;
+    try{const api=typeof module==='object'&&module.exports?require('./nba_spread_strength.js'):globalThis.CookNBASpreadStrength;
+     target=api.prepare(game,all,engine,context.now??Date.now());
+     reference=engine.build(game,all,{injuries:[]},{},context.now??Date.now(),{historical:true});
+    }catch(e){target=null;reference=null;strengthError=String(e.message||e);}
+    return {sport:'NBA',id:String(game.id),date:game.date,home:game.home,away:game.away,possessionModel,gameCandidate:null,strengthRequired:true,strengthError,
+     baseline:{home:projectedHome,away:projectedAway},sample:{homeGames:possessionModel.teams[game.home].games,awayGames:possessionModel.teams[game.away].games,residualGames:hist.length},
+     warning:possessionModel.limits,atsBacktestVerified:false,deferredPilot:{version:1,target,reference}};
+   }
    let pilot=engine.draws(possessionModel,1000,6472026),strengthError=null,gameCandidate=null;
    if(context.integrateGameCandidate===true){
     const api=typeof module==='object'&&module.exports?require('./nba_game_candidate.js'):globalThis.CookNBAGameCandidate;
@@ -234,6 +246,19 @@
    return {sport:'NBA',id:String(game.id),date:game.date,home:game.home,away:game.away,projectedHome:round(mean(pilot.home)),projectedAway:round(mean(pilot.away)),possessionModel,gameCandidate,strengthRequired:!!context.integrateStrength||!!context.integrateGameCandidate,strengthError,baseline:{home:projectedHome,away:projectedAway},sample:{homeGames:possessionModel.teams[game.home].games,awayGames:possessionModel.teams[game.away].games,residualGames:hist.length},method:(possessionModel.strengthAnchor?'Opponent-adjusted team strength applied to scoring events. ':'')+'Injury-adjusted rotations and shared box-score-estimated possessions; two/three-point shooting, free throws, turnovers, offensive rebounds, assists, rest and home/road context. '+engine.VERSION,warning:possessionModel.limits,atsBacktestVerified:false};
   }
   return baseline;
+ }
+ function completeNBA(model){
+  if(!model?.deferredPilot)return model;
+  if(model.sport!=='NBA'||model.deferredPilot.version!==1||!model.possessionModel)throw Error('Unsupported trusted pilot snapshot');
+  const {deferredPilot,...finished}=model,engine=typeof module==='object'&&module.exports?require('./nba_possession_engine.js'):globalThis.CookNBAPossessions;
+  let possessionModel=finished.possessionModel,pilot=engine.draws(possessionModel,1000,6472026),strengthError=finished.strengthError;
+  if(deferredPilot.target&&deferredPilot.reference){try{
+   const api=typeof module==='object'&&module.exports?require('./nba_spread_strength.js'):globalThis.CookNBASpreadStrength;
+   const anchored=api.anchorPrepared({home:finished.home,away:finished.away},engine,possessionModel,pilot,deferredPilot.target,deferredPilot.reference);
+   possessionModel=anchored.model;pilot=anchored.pilot;
+  }catch(e){strengthError=String(e.message||e);}}
+  return {...finished,possessionModel,strengthError,projectedHome:round(mean(pilot.home)),projectedAway:round(mean(pilot.away)),
+   method:(possessionModel.strengthAnchor?'Opponent-adjusted team strength applied to scoring events. ':'')+'Injury-adjusted rotations and shared box-score-estimated possessions; two/three-point shooting, free throws, turnovers, offensive rebounds, assists, rest and home/road context. '+engine.VERSION};
  }
  function marketInput(raw={}){
   const spread=finite(raw.homeSpread),total=finite(raw.total);
@@ -260,6 +285,7 @@
   return Math.round(decimal>=2?100*(decimal-1):-100/(decimal-1));
  }
  function simulate(game,rawMarket={},count=100000,seed=6472026,options={}){
+  if(game?.deferredPilot)throw Error('Trusted NBA pilot must be completed before simulation');
   if(!game||!game.possessionModel&&(!Array.isArray(game.residuals)||game.residuals.length<8))throw Error('Historical score distribution unavailable');
   if(!Number.isInteger(count)||count<1000||count>100000)throw Error('Simulation count must be between 1,000 and 100,000');
   if(game.possessionModel&&!game.possessionModel.historical){const m=game.possessionModel,now=Date.now();if(now>=Date.parse(game.date)||[['games',12],['injuries',12],['rosters',72]].some(([key,hours])=>!Number.isFinite(Date.parse(m.inputTimes[key]))||Date.parse(m.inputTimes[key])>now+300000||now-Date.parse(m.inputTimes[key])>hours*3600000))throw Error('Pregame inputs are stale or the game has started; reload the feeds');if(Date.parse(game.date)-now<=90*60000&&now-Date.parse(m.inputTimes.injuries)>15*60000)throw Error('Inside 90 minutes of tipoff, availability must be refreshed within 15 minutes');}
@@ -454,8 +480,9 @@
   const bins=[{low:0,high:.2},{low:.2,high:.4},{low:.4,high:.6},{low:.6,high:.8},{low:.8,high:1.000001}].map(b=>{const sample=rows.filter(r=>r.probability>=b.low&&r.probability<b.high);return {range:[b.low,b.high>1?1:b.high],games:sample.length,predicted:sample.length?round(mean(sample.map(r=>r.probability))*100)/100:null,observed:sample.length?round(mean(sample.map(r=>r.outcome))*100)/100:null};});
   return {method:'Walk-forward NBA score baseline only; no historical injury snapshots or sportsbook prices. NOT a validated live possession model.',games:rows.length,brier:rows.length?mean(rows.map(r=>r.brier)):null,benchmarkBrier:rows.length?mean(rows.map(r=>r.benchmarkBrier)):null,beatsCoinFlip:rows.length>=50?mean(rows.map(r=>r.brier))<mean(rows.map(r=>r.benchmarkBrier)):null,scoreMAE:rows.length?mean(rows.map(r=>r.scoreMAE)):null,calibration:bins,skipped,rows};
  }
- return {opponentFallback,opponentScoreFit,fallbackProjected,quote,nflGame,nbaGame,gamePoints,marketInput,simulate,backtestNBA};
+ return {opponentFallback,opponentScoreFit,fallbackProjected,quote,nflGame,nbaGame,completeNBA,gamePoints,marketInput,simulate,backtestNBA};
 });
+
 
 
 
