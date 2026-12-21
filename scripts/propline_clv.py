@@ -4,6 +4,7 @@ No provider requests, no model adjustments, no wagers and no raw quote logging.
 import collections
 import datetime as dt
 import math
+import random
 import urllib.parse
 
 from scripts.propline_game_benchmark import implied, main_pair, team, valid_forecast
@@ -44,7 +45,7 @@ def decimal(price):
 
 
 def prop_selection(entries):
-    # Fixed selection policy: first stored observation per player/market/game/version.
+    # Fixed selection policy: first frozen entry per player/market/game/version.
     # Prefer main over alternate over milestone only for simultaneous observations;
     # use immutable entry key to break ties, not final outcomes or CLV.
     chosen = {}
@@ -53,34 +54,71 @@ def prop_selection(entries):
         if not stamp(e.get("observed_at")) or not stamp(e.get("forecast_at")):
             continue
         k = (e["sport"], e["game_id"], e["model_version"], e["player_id"], e["market"])
-        rank = (stamp(e["forecast_at"]), stamp(e["observed_at"]),
+        rank = (stamp(e.get("recorded_at")) or stamp(e["observed_at"]),
+                stamp(e["forecast_at"]), stamp(e["observed_at"]),
                 ranks.get(e["quote_line_type"], 9), e["entry_key"])
         if k not in chosen or rank < chosen[k][0]:
             chosen[k] = (rank, e)
     return [e for _, e in chosen.values()]
 
 
+def cluster_interval(rows, field, seed=6472026):
+    """Separate cluster-resampling diagnostics, not independent-prop confidence."""
+    clusters = collections.defaultdict(list)
+    for game, player, value in rows:
+        clusters[game if field == "game" else player].append(value)
+    blocks = [(sum(v), len(v)) for _, v in sorted(clusters.items())]
+    if len(blocks) < 20:
+        return {"clusters": len(blocks), "interval_95": None}
+    rng = random.Random(seed)
+    estimates = []
+    for _ in range(2000):
+        selected = rng.choices(blocks, k=len(blocks))
+        estimates.append(sum(x[0] for x in selected) / sum(x[1] for x in selected))
+    estimates.sort()
+    return {"clusters": len(blocks), "interval_95": [estimates[50], estimates[1949]]}
+
+
+def clustered_evidence(rows):
+    return {field: cluster_interval(rows, field) for field in ("game", "player")}
+
+
+def paired_entry_fair(entry):
+    # An opposite quote is admissible only when observed contemporaneously,
+    # after the forecast and strictly before the stored kickoff.
+    a, b, forecast, board, start = map(stamp, (entry.get("observed_at"), entry.get("opposite_observed_at"),
+                                              entry.get("forecast_at"), entry.get("board_fetched_at"), entry.get("tipoff")))
+    if (not all((a,b,forecast,board,start)) or not forecast <= min(a,b) <= max(a,b) <= board < start
+            or abs(a-b) > dt.timedelta(minutes=2)
+            or not valid_price(entry.get("american_odds")) or not valid_price(entry.get("opposite_american_odds"))):
+        return None
+    own, opp = implied(entry["american_odds"]), implied(entry["opposite_american_odds"])
+    return own/(own+opp)
+
+
 def evaluate_props(entries, grades, events):
     groups = collections.defaultdict(lambda: {"entries": 0, "games": set(), "prices": [], "fair": [], "fair_move": [], "paired_calibration": [],
-                                                "profits": [], "calibration": [], "game_profits": collections.defaultdict(list)})
+                                                "profits": [], "calibration": [], "game_profits": collections.defaultdict(list),
+                                                "roi_clusters": [], "clv_clusters": [], "paired_brier_clusters": []})
     for e in prop_selection(entries):
         g = groups[(e["sport"], e["model_version"])]
         g["entries"] += 1
         g["games"].add(e["game_id"])
         grade = grades.get(e["entry_key"])
-        entry_fair = None
-        if valid_price(e.get("opposite_american_odds")) and valid_price(e.get("american_odds")):
-            own,opp=implied(e["american_odds"]),implied(e["opposite_american_odds"])
-            entry_fair=own/(own+opp)
+        entry_fair = paired_entry_fair(e)
+        game, player = e["game_id"], e["player_id"]
         if grade in ("won", "lost", "push") and valid_price(e["american_odds"]):
             profit = decimal(e["american_odds"])-1 if grade == "won" else -1 if grade == "lost" else 0
             g["profits"].append(profit)
+            g["roi_clusters"].append((game,player,profit))
             g["game_profits"][e["game_id"]].append(profit)
             push = e["push_probability"]
             if grade != "push" and 0 <= push < 1 and 0 <= e["win_probability"] <= 1-push+1e-9:
                 g["calibration"].append((min(1, e["win_probability"]/(1-push)), int(grade == "won")))
                 if entry_fair is not None:
-                    g["paired_calibration"].append((min(1,e["win_probability"]/(1-push)),entry_fair,int(grade=="won")))
+                    p, y = min(1,e["win_probability"]/(1-push)), int(grade=="won")
+                    g["paired_calibration"].append((p,entry_fair,y))
+                    g["paired_brier_clusters"].append((game,player,(entry_fair-y)**2-(p-y)**2))
         event = events.get((SPORT[e["sport"]], str(e["provider_event_id"])))
         if not event or not stamp(event.get("commence_time")) or abs(stamp(event["commence_time"])-stamp(e["tipoff"])) > dt.timedelta(minutes=30):
             continue
@@ -88,6 +126,7 @@ def evaluate_props(entries, grades, events):
         if p is None or not valid_price(e["american_odds"]):
             continue
         g["prices"].append(implied(p)-implied(e["american_odds"]))
+        g["clv_clusters"].append((game,player,100*(implied(p)-implied(e["american_odds"]))))
         opposite = prop_close(e, event, "under" if e["side"] == "over" else "over")
         if opposite is not None:
             fair = implied(p)/(implied(p)+implied(opposite))
@@ -104,6 +143,9 @@ def evaluate_props(entries, grades, events):
         report.append({"sport":sport,"model_version":version,"entries":g["entries"],"games":len(g["games"]),
                        "graded":len(g["profits"]),"hypothetical_flat_stake_roi_at_entry":mean(g["profits"]),
                        "game_balanced_roi":mean([mean(v) for v in g["game_profits"].values()]),
+                       "roi_cluster_diagnostics":clustered_evidence(g["roi_clusters"]),
+                       "price_clv_pp_cluster_diagnostics":clustered_evidence(g["clv_clusters"]),
+                       "paired_brier_improvement_cluster_diagnostics":clustered_evidence(g["paired_brier_clusters"]),
                        "conditional_brier":mean([(p-y)**2 for p,y in cal]),
                        "conditional_log_loss":mean([-math.log(max(1e-6,p if y else 1-p)) for p,y in cal]),
                        "calibration":bins,"same_line_price_clv_n":len(g["prices"]),
@@ -198,6 +240,7 @@ def run(store, game_entries, rows):
             "games":evaluate_games(game_entries,rows,events),
             "limits":["Frozen pregame entries only; missing, stale, ambiguous, or changed-line quotes not substituted.",
                       "Price CLV is change in implied probability at the same line, not a guaranteed profit; point CLV separate.",
-                      "One prop per player/game/market/version; game-balanced ROI is diagnostic. No executed wagers.",
+                      "One prop per player/game/market/version; separate game and player bootstrap diagnostics require 20 clusters each; they are not a joint confidence interval or proof of edge. No executed wagers.",
                       "Game selection uses model disagreement at entry; independent vs entry vs close errors on identical graded fixtures. Trusted forward invocation of the deployed NFL ATS function only; not a recorded UI display. Independent ATS probability is not archived, so margin comparison is separate from cover Brier."]}
+
 
