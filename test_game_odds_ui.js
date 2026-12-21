@@ -6,6 +6,8 @@ const review=require('./game_odds_manual_review.js');
 const html=fs.readFileSync('game-odds.html','utf8');
 assert.match(html,/<script src="\.\/game_odds_engine\.js\?v=score-correction-v1"><\/script>/,'Engine assets must be versioned with the worker');
 assert.doesNotMatch(html,/id="nflModelMode"|NFL score model<\/label>/,'NFL must not show manual model choices');
+assert.doesNotMatch(html,/Model advantage:|modelEdge>0\?'good'|m\.ev>0\?'good'/,'Unvalidated market differences must not imply a positive betting edge');
+assert.match(html,/Uncalibrated model vs\. market/);
 assert.match(html,/Automatic NFL analysis:/,'Automatic model coverage must be disclosed');
 assert.ok(html.indexOf('id="run"')<html.indexOf('id="trustPreview"'),'Simulate must appear before detailed research on mobile');
 assert.match(html,/<details id="nflEvidence"[^>]*hidden>/,'Long NFL research must be collapsed by default');
