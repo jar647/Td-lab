@@ -55,7 +55,7 @@ def all_rows(ledger, forecasts, grades):
     # Include ungraded verified interactive forecasts in the capture phase.
     by_id = {g["forecast_id"]: g for g in grades}
     for r in forecasts:
-        if r.get("source") != "interactive":
+        if r.get("source") != "interactive" or r.get("replay_verified") is not True:
             continue
         yield {**r, **by_id.get(r["id"], {}), "cohort": "interactive",
                "starts_at": r["tipoff"], "forecast_ref": r["id"]}
