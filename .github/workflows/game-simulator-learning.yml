@@ -31,10 +31,24 @@ on:
   schedule:
     - cron: '18,48 * * * *'
   workflow_dispatch:
+  # Cron delivery can be delayed for hours. Successful trusted data refreshes
+  # also kick the existing learning pipeline without requiring a user simulation.
+  workflow_run:
+    workflows: ['NBA data refresh', 'TD LAB verified NFL feed']
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
 jobs:
   regression:
+    # Never run secret-bearing downstream jobs for a PR/fork or failed upstream
+    # workflow. Only default-branch code is used; no upstream artifacts are read.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event.workflow_run.event))
     runs-on: ubuntu-latest
     # The PR-only full-slate replay can exceed 15 minutes after an engine version change.
     # Keep scheduled regression limits unchanged; do not reduce simulation draws.
