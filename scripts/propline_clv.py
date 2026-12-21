@@ -189,7 +189,10 @@ def evaluate_games(entries, rows, events):
         g["closes"] += 1
         g["errors"].append([loss(v) for v in (mv,ev,close_value)])
         assisted=e.get("odds_assisted")
-        if market=="spreads" and isinstance(assisted,dict) and assisted.get("source")=="VERIFIED_FORECAST_FORWARD_EXACT_QUOTE":
+        if market=="spreads" and isinstance(assisted,dict) and assisted.get("source")=={
+            "interactive":"VERIFIED_FORECAST_FORWARD_EXACT_QUOTE",
+            "scheduled_primary":"SCHEDULED_FULL_SCALE_FORECAST_FORWARD_EXACT_QUOTE",
+        }.get(e["cohort"]) and e["cohort"] in ("interactive","scheduled_primary"):
             g["assisted_margin"].append([loss(v) for v in (mv,assisted["margin"],ev,close_value)])
             settle=actual+e["first_line"]
             if settle != 0:

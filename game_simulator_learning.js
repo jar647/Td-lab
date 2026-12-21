@@ -82,6 +82,13 @@ function capture(rows,task,version,now,api=engine){
  if(task.sport==='NFL'&&sim.rushing&&sim.passing){forecast.team_stats={};for(const team of [task.model.home,task.model.away]){const rush=sim.rushing[team],pass=sim.passing[team];if(rush&&pass)forecast.team_stats[team]={rush_yards:rush.mean,net_pass_yards:pass.mean,rush_attempts:rush.estimatedAttempts,pass_plays:pass.estimatedPassPlays,plays:rush.estimatedAttempts+pass.estimatedPassPlays};}const teams=Object.values(forecast.team_stats);if(teams.length===2&&teams.every(t=>finite(t.plays)))forecast.pace=teams.reduce((n,t)=>n+t.plays,0);}
  if(![forecast.home,forecast.away,forecast.margin,forecast.total,p.homeWin,p.awayWin,p.tie].every(finite)||Math.abs(p.homeWin+p.awayWin+p.tie-1)>1e-8)throw Error('Invalid forecast');
  const r={key,group,sport:task.sport,mode:task.mode,engine_version:version,model_version:task.model.modelVersion||task.model.possessionModel?.version||'fallback',game_id:task.game_id,starts_at:task.starts_at,captured_at:iso(captured),home_team:task.model.home,away_team:task.model.away,draws:RUNS,seed:SEED,forecast,input_timestamps:task.model.possessionModel?.inputTimes||task.model.pregameInputTimes||{feed:task.model.feedGeneratedAt??null},candidate_diagnostics:task.model.gameCandidate||null,strength_error:task.model.strengthError||null,grade:null};
+ // Scheduled odds-assisted research needs exactly the inputs used by the
+ // deployed ATS function, frozen with a full audited pregame simulation.
+ // No sportsbook quote or private feed is stored in the public score ledger.
+ const sc=task.model.scoreCandidate;
+ if(task.sport==='NFL'&&task.mode==='matchup-lineup'&&task.model.lineupScenario?.available===true&&sc?.version==='opponent-score-ridge-v1'&&finite(sc.margin)&&Math.abs(sc.margin)<=60){
+  r.scheduled_assist_context={version:'scheduled-nfl-assist-v1',frozen_at:r.captured_at,score_candidate:{version:sc.version,margin:sc.margin},lineup_available:true};
+ }
  r.shadow=shadow(rows,r,now);r.margin_residual_shadow=residualMargin.candidate(rows,r,now);return r;
 }
 function publish(root=__dirname,now=Date.now()){

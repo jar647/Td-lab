@@ -145,13 +145,25 @@ def freeze_assisted(row, entry, now, runner=subprocess.run, diagnostics=None):
         if diagnostics is not None:
             diagnostics["assisted_"+reason]+=1
         return None
-    # Only the actual trusted, replay-verified interactive model enters this
-    # path. Scheduled score summaries lack the full lineup candidate context.
-    if (entry["sport"]!="NFL" or entry["market"]!="spreads" or row.get("cohort")!="interactive"
-        or row.get("source")!="interactive" or row.get("draws")!=100000 or row.get("replay_verified") is not True or
-        (row.get("score_candidate") or {}).get("version")!="opponent-score-ridge-v1" or row.get("lineup_available") is not True):
+    # Interactive rows require a replay receipt. Scheduled rows originate
+    # from the full-scale CI ledger, with context frozen at capture, not
+    # reconstructed from a later slate. Keep the two cohorts separate.
+    if entry["sport"]!="NFL" or entry["market"]!="spreads" or row.get("draws")!=100000 or entry.get("cohort")!=row.get("cohort"):
         return skip("ineligible_model")
-    model={"sport":"NFL","id":str(row["game_id"]),"date":row["starts_at"],"scoreCandidate":row["score_candidate"],"lineupScenario":{"available":True}}
+    if row.get("cohort")=="interactive" and row.get("source")=="interactive" and row.get("replay_verified") is True:
+        score=row.get("score_candidate") or {}
+        lineup=row.get("lineup_available")
+    elif row.get("cohort")=="scheduled_primary" and row.get("mode")=="matchup-lineup":
+        context=row.get("scheduled_assist_context") or {}
+        if context.get("version")!="scheduled-nfl-assist-v1" or not stamp(context.get("frozen_at")) or stamp(context.get("frozen_at"))!=stamp(row.get("captured_at")):
+            return skip("missing_frozen_context")
+        score=context.get("score_candidate") or {}
+        lineup=context.get("lineup_available")
+    else:
+        return skip("ineligible_model")
+    if score.get("version")!="opponent-score-ridge-v1" or not number(score.get("margin")) or abs(score["margin"])>60 or lineup is not True:
+        return skip("ineligible_model")
+    model={"sport":"NFL","id":str(row["game_id"]),"date":row["starts_at"],"scoreCandidate":score,"lineupScenario":{"available":True}}
     payload={"model":model,"entry":entry,"now":int(now.timestamp()*1000)}
     try:
         result=runner(["node","scripts/propline_freeze_nfl_assist.cjs"],input=json.dumps(payload),text=True,capture_output=True,timeout=10,check=True)
@@ -172,7 +184,7 @@ def capture(store, rows, now=None):
     events=current_events(store,t); cache={}
     for row in candidates:
         markets=[m for m in MARKETS if key(row,m) not in keys]
-        assist=row["sport"]=="NFL" and row["cohort"]=="interactive"
+        assist=row["sport"]=="NFL" and row["cohort"] in ("interactive","scheduled_primary")
         if assist:
             report["assisted_opportunities"]+=1
             if "spreads" not in markets:

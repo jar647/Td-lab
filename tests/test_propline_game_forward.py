@@ -4,6 +4,7 @@ import json
 from types import SimpleNamespace
 import datetime as dt
 import unittest
+from unittest.mock import patch
 import subprocess
 from scripts.propline_game_forward import all_rows, eligible, make_pair, evaluate, capture, freeze_assisted, key, timing, readiness, margin_research, margin_calibration_research, frozen_residual_margin, residual_margin_validation, projection_stage, projection_stage_summary, frozen_score_bias, score_bias_market_review
 from tests.test_propline_game_benchmark import row, event
@@ -35,7 +36,11 @@ const value=freeze({model,entry,now},audit,'a','b');
 assert.ok(value);assert.equal(value.status,'RESEARCH_ONLY');assert.equal(value.as_of,new Date(now).toISOString());
 assert.ok(Math.abs(value.homeCover+value.awayCover-1)<1e-9);
 assert.equal(freeze({model,entry,now:Date.parse(future)},audit,'a','b'),null);
-assert.equal(freeze({model,entry:{...entry,cohort:'scheduled_primary'},now},audit,'a','b'),null);
+const scheduled=freeze({model,entry:{...entry,cohort:'scheduled_primary'},now},audit,'a','b');
+assert.equal(scheduled.source,'SCHEDULED_FULL_SCALE_FORECAST_FORWARD_EXACT_QUOTE');
+assert.equal(scheduled.margin,value.margin);
+assert.equal(freeze({model,entry:{...entry,cohort:'scheduled_candidate'},now},audit,'a','b'),null);
+assert.equal(freeze({model,entry:{...entry,cohort:'scheduled_primary'},now:Date.parse(future)},audit,'a','b'),null);
 """
         subprocess.run(["node","-e",script],check=True,timeout=10)
 
@@ -55,6 +60,30 @@ assert.equal(freeze({model,entry:{...entry,cohort:'scheduled_primary'},now},audi
         value={"status":"RESEARCH_ONLY","margin":3,"homeCover":.5,"awayCover":.5,"push":0,"expiresAt":int(NOW.timestamp()*1000)+1000}
         self.assertEqual(freeze_assisted(r,entry,NOW,runner=lambda *a,**kw:SimpleNamespace(stdout=json.dumps(value)),diagnostics=diagnostic),value)
         self.assertEqual(diagnostic,{"assisted_ineligible_model":1,"assisted_runner_error":1,"assisted_candidate_rejected":1})
+
+    def test_scheduled_assist_requires_immutable_full_scale_context(self):
+        r,e,q=fixture()
+        r.update(cohort="scheduled_primary",mode="matchup-lineup")
+        entry=make_pair(r,e,q,"spreads",NOW)
+        diagnostic=collections.Counter()
+        def never(*args,**kwargs):
+            self.fail("No runner without trustworthy frozen context")
+        self.assertIsNone(freeze_assisted(r,entry,NOW,runner=never,diagnostics=diagnostic))
+        self.assertEqual(diagnostic["assisted_missing_frozen_context"],1)
+        ctx={"version":"scheduled-nfl-assist-v1","frozen_at":r["captured_at"],
+             "score_candidate":{"version":"opponent-score-ridge-v1","margin":3},"lineup_available":True}
+        r["scheduled_assist_context"]=ctx
+        value={"status":"RESEARCH_ONLY","margin":3,"homeCover":.5,"awayCover":.5,
+               "push":0,"expiresAt":int(NOW.timestamp()*1000)+1000}
+        def runner(*args,**kwargs):
+            self.assertEqual(json.loads(kwargs["input"])["model"]["scoreCandidate"],ctx["score_candidate"])
+            return SimpleNamespace(stdout=json.dumps(value))
+        self.assertEqual(freeze_assisted(r,entry,NOW,runner=runner),value)
+        for bad in ({**r,"draws":1000},{**r,"mode":"matchup"},
+                    {**r,"scheduled_assist_context":{**ctx,"frozen_at":NOW.isoformat()}},
+                    {**r,"scheduled_assist_context":{**ctx,"lineup_available":False}}):
+            self.assertIsNone(freeze_assisted(bad,entry,NOW,runner=never))
+        self.assertIsNone(freeze_assisted(r,{**entry,"cohort":"interactive"},NOW,runner=never))
 
     def test_projection_stage_pending_and_mirrored_direction(self):
         r,e,q=fixture()
@@ -316,6 +345,24 @@ assert.equal(freeze({model,entry:{...entry,cohort:'scheduled_primary'},now},audi
         self.assertEqual(report["assisted_previously_frozen"],1)
         self.assertNotIn("assisted_ineligible_model",report)
         self.assertEqual(len(store.saved),3)
+        scheduled={**r,"cohort":"scheduled_primary","mode":"matchup-lineup",
+                   "forecast_ref":"scheduled","scheduled_assist_context":{
+                       "version":"scheduled-nfl-assist-v1","frozen_at":r["captured_at"],
+                       "score_candidate":{"version":"opponent-score-ridge-v1","margin":3},
+                       "lineup_available":True}}
+        value={"status":"RESEARCH_ONLY","margin":3,"homeCover":.5,"awayCover":.5,
+               "push":0,"expiresAt":int(NOW.timestamp()*1000)+1000,
+               "source":"SCHEDULED_FULL_SCALE_FORECAST_FORWARD_EXACT_QUOTE"}
+        def freeze_with_fixture(row,entry,now,**kw):
+            return freeze_assisted(row,entry,now,runner=lambda *a,**k:SimpleNamespace(stdout=json.dumps(value)),**kw)
+        with patch("scripts.propline_game_forward.freeze_assisted",side_effect=freeze_with_fixture):
+            report=capture(store,[scheduled],NOW)
+            self.assertEqual(report["assisted_frozen"],1)
+            self.assertEqual(report["recorded"],3)
+            self.assertEqual(len(store.saved),6)
+            self.assertEqual(next(x for x in store.saved if x["cohort"]=="scheduled_primary" and x["market"]=="spreads")["odds_assisted"],value)
+            self.assertEqual(capture(store,[scheduled],NOW)["assisted_previously_frozen"],1)
+            self.assertEqual(len(store.saved),6)
 
 if __name__=="__main__":unittest.main()
 

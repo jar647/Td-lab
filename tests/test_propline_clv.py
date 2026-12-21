@@ -60,5 +60,18 @@ class CLV(unittest.TestCase):
         self.assertEqual(g["mean_directional_point_clv"],2)
         self.assertEqual(g["same_line_price_clv_n"],0)
         self.assertEqual(g["matched_errors"],{"independent":2,"entry_market":5,"closing_market":3})
+    def test_scheduled_assisted_comparison_is_separate_and_source_checked(self):
+        r=dict(sport="NFL",game_id="g",cohort="scheduled_primary",forecast_ref="ref",model_version="m",draws=100000,captured_at=OBS,starts_at=START,graded_at="2026-12-21T00:00:00Z",actual_home=24,actual_away=17,home="Dallas Cowboys",away="New York Giants",forecast={"margin":4,"total":41,"probabilities":{"home":.6,"away":.4,"tie":0}})
+        e=dict(entry_key="g",sport="NFL",game_id="g",cohort="scheduled_primary",forecast_ref="ref",model_version="m",forecast_at=OBS,forecast_start=START,tipoff=START,observed_at=OBS,market="spreads",model_value=4,market_value=3,provider_event_id="e",first_line=-3,first_price=-110,second_price=-110)
+        a=quote(market="spreads",side=r["home"],line=-3,player=None)
+        b=quote(market="spreads",side=r["away"],line=3,player=None)
+        events={(SPORT["NFL"],"e"):{**event([a,b]),"sport":SPORT["NFL"],"home":r["home"],"away":r["away"]}}
+        e["odds_assisted"]={"source":"SCHEDULED_FULL_SCALE_FORECAST_FORWARD_EXACT_QUOTE","margin":5,"homeCover":.6}
+        g=evaluate_games([e],[r],events)[0]
+        self.assertEqual(g["assisted_matched_margin_games"],1)
+        self.assertEqual(g["assisted_matched_margin_mae"],{"independent":3,"assisted":2,"entry_market":4,"closing_market":4})
+        self.assertEqual(g["assisted_exact_close_cover_games"],1)
+        e["odds_assisted"]["source"]="VERIFIED_FORECAST_FORWARD_EXACT_QUOTE"
+        self.assertEqual(evaluate_games([e],[r],events)[0]["assisted_matched_margin_games"],0)
 if __name__=="__main__":unittest.main()
 

@@ -20,6 +20,14 @@ assert.equal(nflCapture.forecast.total,47.2);
 assert.equal(nflCapture.forecast.underlying_projection.total,42.3);
 assert.equal(nflCapture.forecast.basis,'simulated-score-v1');
 assert(nflCapture.group.endsWith('|simulated-score-v1'));
+const assistTask={...task,sport:'NFL',mode:'matchup-lineup',model:{...task.model,scoreCandidate:{version:'opponent-score-ridge-v1',margin:3},lineupScenario:{available:true}}};
+const assist=capture([],assistTask,'hash1',now,divergent);
+assert.deepEqual(assist.scheduled_assist_context,{version:'scheduled-nfl-assist-v1',frozen_at:assist.captured_at,score_candidate:{version:'opponent-score-ridge-v1',margin:3},lineup_available:true});
+for(const variant of [{...assistTask,mode:'matchup'},{...assistTask,model:{...assistTask.model,lineupScenario:{available:false}}},{...assistTask,model:{...assistTask.model,scoreCandidate:{version:'opponent-score-ridge-v1',margin:Infinity}}}]){
+ assert.equal(capture([],variant,'hash1',now,divergent).scheduled_assist_context,undefined);
+}
+assert.equal(nflCapture.scheduled_assist_context,undefined,'legacy and fallback inputs cannot be reconstructed');
+assert.equal(capture([nflCapture],assistTask,'hash1',now,divergent),null,'never overwrite older frozen forecast');
 const legacy=JSON.parse(JSON.stringify(nflCapture));
 legacy.group=legacy.group.replace('|simulated-score-v1','');
 legacy.key=JSON.stringify([legacy.group,legacy.game_id,legacy.starts_at]);
