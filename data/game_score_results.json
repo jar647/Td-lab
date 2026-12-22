@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T01:49:12.566217+00:00",
+  "generated_at": "2026-12-22T08:02:24.682522+00:00",
   "games": {
     "2026_01_NE_SEA": {
       "home": 13.0,
@@ -1338,6 +1338,12 @@
       "away": 27.0,
       "home_team": "MIN",
       "away_team": "DET"
+    },
+    "2026_15_NE_KC": {
+      "home": 20.0,
+      "away": 23.0,
+      "home_team": "KC",
+      "away_team": "NE"
     }
   },
   "team_statistics": {
@@ -5937,6 +5943,27 @@
         }
       },
       "pace": 109,
+      "source": "nflverse PBP, schedule-score reconciled",
+      "definition": "Eligible run/pass plays with EPA, including sacks; full game, not regulation-normalized."
+    },
+    "2026_15_NE_KC": {
+      "teams": {
+        "KC": {
+          "plays": 63,
+          "rush_attempts": 34,
+          "pass_plays": 29,
+          "rush_yards": 161.0,
+          "net_pass_yards": 104.0
+        },
+        "NE": {
+          "plays": 73,
+          "rush_attempts": 33,
+          "pass_plays": 40,
+          "rush_yards": 117.0,
+          "net_pass_yards": 219.0
+        }
+      },
+      "pace": 136,
       "source": "nflverse PBP, schedule-score reconciled",
       "definition": "Eligible run/pass plays with EPA, including sacks; full game, not regulation-normalized."
     },
