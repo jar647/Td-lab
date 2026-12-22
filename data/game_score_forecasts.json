@@ -1,9 +1,9 @@
 {
   "status": "PROSPECTIVE_RESEARCH_NOT_CALIBRATED",
-  "updated_at": "2026-12-21T19:32:10.805Z",
+  "updated_at": "2026-12-22T01:49:13.349Z",
   "method": "First baseline and supported lineup-scenario forecasts per game/model frozen before verified scheduled kickoff. Existing predictions are never replaced. Results graded next calendar day from schedule finals; no historical backfill.",
   "summary": {
-    "frozen": 221,
+    "frozen": 252,
     "graded": 219,
     "non_tie_winner_games": 217,
     "margin_mae": 9.943378995433791,
@@ -133,6 +133,20 @@
         "margin_mae": 8.146666666666667,
         "total_mae": 9.319999999999999,
         "brier": 0.21002030657458265
+      },
+      "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30": {
+        "frozen": 16,
+        "graded": 0,
+        "margin_mae": null,
+        "total_mae": null,
+        "brier": null
+      },
+      "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury": {
+        "frozen": 15,
+        "graded": 0,
+        "margin_mae": null,
+        "total_mae": null,
+        "brier": null
       }
     },
     "scope": "Aggregate research scorecard; compare per-signature groups when model code changes."
@@ -28120,6 +28134,3025 @@
         "brier": 0.3156980428402766,
         "home_won": false
       }
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_HOU_PHI",
+      "game_id": "2026_16_HOU_PHI",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-25T01:15:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "PHI",
+      "away": "HOU",
+      "projection": {
+        "home": 20.7,
+        "away": 23.2,
+        "margin": -2.5,
+        "total": 43.9
+      },
+      "home_win_probability": 0.3846075433231396,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "PHI": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "HOU": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_GB_CHI",
+      "game_id": "2026_16_GB_CHI",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-25T18:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "CHI",
+      "away": "GB",
+      "projection": {
+        "home": 24.5,
+        "away": 21,
+        "margin": 3.5,
+        "total": 45.5
+      },
+      "home_win_probability": 0.5715467328370554,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "CHI": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "GB": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_BUF_DEN",
+      "game_id": "2026_16_BUF_DEN",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-25T21:30:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "DEN",
+      "away": "BUF",
+      "projection": {
+        "home": 24.3,
+        "away": 24,
+        "margin": 0.3,
+        "total": 48.3
+      },
+      "home_win_probability": 0.47969724864477853,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "DEN": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "BUF": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_LA_SEA",
+      "game_id": "2026_16_LA_SEA",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-26T01:15:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "SEA",
+      "away": "LA",
+      "projection": {
+        "home": 22.6,
+        "away": 19.8,
+        "margin": 2.8,
+        "total": 42.4
+      },
+      "home_win_probability": 0.5378352990293289,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "SEA": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "LA": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_TB_ATL",
+      "game_id": "2026_16_TB_ATL",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T18:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "ATL",
+      "away": "TB",
+      "projection": {
+        "home": 22,
+        "away": 23.6,
+        "margin": -1.6,
+        "total": 45.6
+      },
+      "home_win_probability": 0.41164305656085204,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "ATL": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "TB": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_CLE_BAL",
+      "game_id": "2026_16_CLE_BAL",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T18:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "BAL",
+      "away": "CLE",
+      "projection": {
+        "home": 22.2,
+        "away": 21.6,
+        "margin": 0.6,
+        "total": 43.8
+      },
+      "home_win_probability": 0.5205552023733843,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "BAL": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "CLE": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_CIN_IND",
+      "game_id": "2026_16_CIN_IND",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-26T21:30:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "IND",
+      "away": "CIN",
+      "projection": {
+        "home": 22.6,
+        "away": 24.2,
+        "margin": -1.6,
+        "total": 46.8
+      },
+      "home_win_probability": 0.4203834931221342,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "IND": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "CIN": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_LAC_MIA",
+      "game_id": "2026_16_LAC_MIA",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T18:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "MIA",
+      "away": "LAC",
+      "projection": {
+        "home": 21.6,
+        "away": 21.3,
+        "margin": 0.3,
+        "total": 42.9
+      },
+      "home_win_probability": 0.47177419354838707,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "MIA": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "LAC": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_WAS_MIN",
+      "game_id": "2026_16_WAS_MIN",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T01:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "MIN",
+      "away": "WAS",
+      "projection": {
+        "home": 22.9,
+        "away": 19.2,
+        "margin": 3.7,
+        "total": 42.1
+      },
+      "home_win_probability": 0.574501409627232,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "MIN": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "WAS": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_ARI_NO",
+      "game_id": "2026_16_ARI_NO",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T18:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "NO",
+      "away": "ARI",
+      "projection": {
+        "home": 25.2,
+        "away": 22.1,
+        "margin": 3.1,
+        "total": 47.3
+      },
+      "home_win_probability": 0.5515864892528147,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "NO": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "ARI": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_NE_NYJ",
+      "game_id": "2026_16_NE_NYJ",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T18:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "NYJ",
+      "away": "NE",
+      "projection": {
+        "home": 22.7,
+        "away": 21.8,
+        "margin": 0.9,
+        "total": 44.5
+      },
+      "home_win_probability": 0.5140734540127655,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "NYJ": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "NE": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_CAR_PIT",
+      "game_id": "2026_16_CAR_PIT",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T18:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "PIT",
+      "away": "CAR",
+      "projection": {
+        "home": 23.2,
+        "away": 21.6,
+        "margin": 1.6,
+        "total": 44.8
+      },
+      "home_win_probability": 0.5825636861869481,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "PIT": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "CAR": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_TEN_LV",
+      "game_id": "2026_16_TEN_LV",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T21:05:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "LV",
+      "away": "TEN",
+      "projection": {
+        "home": 26,
+        "away": 23.7,
+        "margin": 2.3,
+        "total": 49.7
+      },
+      "home_win_probability": 0.5362467866323908,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "LV": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "TEN": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_SF_KC",
+      "game_id": "2026_16_SF_KC",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T21:25:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "KC",
+      "away": "SF",
+      "projection": {
+        "home": 23.7,
+        "away": 22.3,
+        "margin": 1.4,
+        "total": 46
+      },
+      "home_win_probability": 0.5269041897398391,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "KC": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "SF": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_JAX_DAL",
+      "game_id": "2026_16_JAX_DAL",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-28T01:20:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "DAL",
+      "away": "JAX",
+      "projection": {
+        "home": 24.1,
+        "away": 25.6,
+        "margin": -1.5,
+        "total": 49.7
+      },
+      "home_win_probability": 0.4067468406033429,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "DAL": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "JAX": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "score-baseline-trust-v3|2026_16_NYG_DET",
+      "game_id": "2026_16_NYG_DET",
+      "model_version": "score-baseline-trust-v3",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-29T01:15:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "DET",
+      "away": "NYG",
+      "projection": {
+        "home": 26,
+        "away": 21.5,
+        "margin": 4.5,
+        "total": 47.5
+      },
+      "home_win_probability": 0.620584652862363,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "qb_context": {
+        "DET": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        },
+        "NYG": {
+          "player": null,
+          "status": "STARTER_UNCONFIRMED"
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_HOU_PHI",
+      "game_id": "2026_16_HOU_PHI",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-25T01:15:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "PHI",
+      "away": "HOU",
+      "projection": {
+        "home": 18.7,
+        "away": 22.6,
+        "margin": -3.9,
+        "total": 41.3
+      },
+      "home_win_probability": 0.3583645380022265,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:02.601427+00:00",
+        "available": true,
+        "quarterbacks": {
+          "PHI": {
+            "player_id": "00-0039398",
+            "player": "Joe Milton III",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/21/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:18+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Joe Milton III starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "HOU": {
+            "player_id": "00-0039163",
+            "player": "C.J. Stroud",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/34/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:18+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes C.J. Stroud starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "PHI": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "HOU": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 18.7,
+          "away": 22.6
+        },
+        "home": 18.7,
+        "away": 22.6,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_GB_CHI",
+      "game_id": "2026_16_GB_CHI",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-25T18:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "CHI",
+      "away": "GB",
+      "projection": {
+        "home": 27.1,
+        "away": 22.7,
+        "margin": 4.4,
+        "total": 49.8
+      },
+      "home_win_probability": 0.6093765890369165,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:03.336285+00:00",
+        "available": true,
+        "quarterbacks": {
+          "CHI": {
+            "player_id": "00-0039918",
+            "player": "Caleb Williams",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/3/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:16+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Caleb Williams starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "GB": {
+            "player_id": "00-0036264",
+            "player": "Jordan Love",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/9/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:17+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Jordan Love starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "CHI": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "GB": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 27.1,
+          "away": 22.7
+        },
+        "home": 27.1,
+        "away": 22.7,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_BUF_DEN",
+      "game_id": "2026_16_BUF_DEN",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-25T21:30:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "DEN",
+      "away": "BUF",
+      "projection": {
+        "home": 24.1,
+        "away": 26.4,
+        "margin": -2.3,
+        "total": 50.5
+      },
+      "home_win_probability": 0.4465,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:04.077287+00:00",
+        "available": true,
+        "quarterbacks": {
+          "DEN": {
+            "player_id": "00-0039732",
+            "player": "Bo Nix",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/7/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:47:12+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Bo Nix starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "BUF": {
+            "player_id": "00-0034857",
+            "player": "Josh Allen",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/2/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:17+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Josh Allen starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "DEN": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "BUF": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 24.1,
+          "away": 26.4
+        },
+        "home": 24.1,
+        "away": 26.4,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_LA_SEA",
+      "game_id": "2026_16_LA_SEA",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-26T01:15:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "SEA",
+      "away": "LA",
+      "projection": {
+        "home": 22.6,
+        "away": 19,
+        "margin": 3.6,
+        "total": 41.6
+      },
+      "home_win_probability": 0.5703,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:04.738238+00:00",
+        "available": true,
+        "quarterbacks": {
+          "SEA": {
+            "player_id": "00-0034869",
+            "player": "Sam Darnold",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/26/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:18+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Sam Darnold starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "LA": {
+            "player_id": "00-0026498",
+            "player": "Matthew Stafford",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/14/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:47:21+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Matthew Stafford starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "SEA": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "LA": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 22.6,
+          "away": 19
+        },
+        "home": 22.6,
+        "away": 19,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_TB_ATL",
+      "game_id": "2026_16_TB_ATL",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T18:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "ATL",
+      "away": "TB",
+      "projection": {
+        "home": 20.7,
+        "away": 22.6,
+        "margin": -1.9,
+        "total": 43.3
+      },
+      "home_win_probability": 0.42302878598247806,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:05.532114+00:00",
+        "available": true,
+        "quarterbacks": {
+          "ATL": {
+            "player_id": "00-0027973",
+            "player": "Andy Dalton",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/1/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:47:42+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Andy Dalton starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "TB": {
+            "player_id": "00-0034855",
+            "player": "Baker Mayfield",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/27/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:18+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Baker Mayfield starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "ATL": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "TB": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 20.7,
+          "away": 22.6
+        },
+        "home": 20.7,
+        "away": 22.6,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_CLE_BAL",
+      "game_id": "2026_16_CLE_BAL",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T18:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "BAL",
+      "away": "CLE",
+      "projection": {
+        "home": 23.1,
+        "away": 20.6,
+        "margin": 2.5,
+        "total": 43.7
+      },
+      "home_win_probability": 0.5883020425005158,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:06.218228+00:00",
+        "available": true,
+        "quarterbacks": {
+          "BAL": {
+            "player_id": "00-0033119",
+            "player": "Jacoby Brissett",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/33/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:18+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Jacoby Brissett starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "CLE": {
+            "player_id": "00-0040668",
+            "player": "Shedeur Sanders",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/5/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:16+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Shedeur Sanders starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "BAL": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "CLE": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 23.1,
+          "away": 20.6
+        },
+        "home": 23.1,
+        "away": 20.6,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_CIN_IND",
+      "game_id": "2026_16_CIN_IND",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-26T21:30:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "IND",
+      "away": "CIN",
+      "projection": {
+        "home": 24.6,
+        "away": 26.5,
+        "margin": -1.9,
+        "total": 51.1
+      },
+      "home_win_probability": 0.411764705882353,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:06.977949+00:00",
+        "available": true,
+        "quarterbacks": {
+          "IND": {
+            "player_id": "00-0039164",
+            "player": "Anthony Richardson",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/11/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:17+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Anthony Richardson starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "CIN": {
+            "player_id": "00-0036442",
+            "player": "Joe Burrow",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/4/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:16+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Joe Burrow starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "IND": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "CIN": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 24.6,
+          "away": 26.5
+        },
+        "home": 24.6,
+        "away": 26.5,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_LAC_MIA",
+      "game_id": "2026_16_LAC_MIA",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T18:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "MIA",
+      "away": "LAC",
+      "projection": {
+        "home": 19.9,
+        "away": 21.1,
+        "margin": -1.2,
+        "total": 41
+      },
+      "home_win_probability": 0.424737334859045,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:07.685277+00:00",
+        "available": true,
+        "quarterbacks": {
+          "MIA": {
+            "player_id": "00-0038128",
+            "player": "Malik Willis",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/15/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:17+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Malik Willis starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "LAC": {
+            "player_id": "00-0036355",
+            "player": "Justin Herbert",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/24/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:18+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Justin Herbert starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "MIA": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "LAC": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 19.9,
+          "away": 21.1
+        },
+        "home": 19.9,
+        "away": 21.1,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_WAS_MIN",
+      "game_id": "2026_16_WAS_MIN",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T01:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "MIN",
+      "away": "WAS",
+      "projection": {
+        "home": 24,
+        "away": 16.6,
+        "margin": 7.4,
+        "total": 40.6
+      },
+      "home_win_probability": 0.722489037377323,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:08.095771+00:00",
+        "available": true,
+        "quarterbacks": {
+          "MIN": {
+            "player_id": "00-0029604",
+            "player": "Kirk Cousins",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/16/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:17+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Kirk Cousins starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "WAS": {
+            "player_id": "00-0039910",
+            "player": "Jayden Daniels",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/28/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:18+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Jayden Daniels starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "MIN": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "WAS": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 24,
+          "away": 16.6
+        },
+        "home": 24,
+        "away": 16.6,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_NE_NYJ",
+      "game_id": "2026_16_NE_NYJ",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T18:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "NYJ",
+      "away": "NE",
+      "projection": {
+        "home": 19.9,
+        "away": 23.1,
+        "margin": -3.2,
+        "total": 43
+      },
+      "home_win_probability": 0.4087530966143683,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:09.261213+00:00",
+        "available": true,
+        "quarterbacks": {
+          "NYJ": {
+            "player_id": "00-0030565",
+            "player": "Geno Smith",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/20/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:18+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Geno Smith starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "NE": {
+            "player_id": "00-0038476",
+            "player": "Tommy DeVito",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/17/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:47:47+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Tommy DeVito starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "NYJ": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "NE": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 19.9,
+          "away": 23.1
+        },
+        "home": 19.9,
+        "away": 23.1,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_CAR_PIT",
+      "game_id": "2026_16_CAR_PIT",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T18:00:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "PIT",
+      "away": "CAR",
+      "projection": {
+        "home": 22.3,
+        "away": 22.7,
+        "margin": -0.4,
+        "total": 45
+      },
+      "home_win_probability": 0.5467188626764191,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:09.989096+00:00",
+        "available": true,
+        "quarterbacks": {
+          "PIT": {
+            "player_id": "00-0034771",
+            "player": "Mason Rudolph",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/23/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:18+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Mason Rudolph starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "CAR": {
+            "player_id": "00-0039150",
+            "player": "Bryce Young",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/29/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:18+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Bryce Young starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "PIT": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "CAR": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 22.3,
+          "away": 22.7
+        },
+        "home": 22.3,
+        "away": 22.7,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_TEN_LV",
+      "game_id": "2026_16_TEN_LV",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T21:05:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "LV",
+      "away": "TEN",
+      "projection": {
+        "home": 25.8,
+        "away": 23.5,
+        "margin": 2.3,
+        "total": 49.3
+      },
+      "home_win_probability": 0.5343455497382199,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:10.396983+00:00",
+        "available": true,
+        "quarterbacks": {
+          "LV": {
+            "player_id": "00-0041562",
+            "player": "Fernando Mendoza",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/13/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:46:40+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Fernando Mendoza starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "TEN": {
+            "player_id": "00-0040676",
+            "player": "Cam Ward",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/10/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:47:19+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Cam Ward starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "LV": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "TEN": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 25.8,
+          "away": 23.5
+        },
+        "home": 25.8,
+        "away": 23.5,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_SF_KC",
+      "game_id": "2026_16_SF_KC",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-27T21:25:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "KC",
+      "away": "SF",
+      "projection": {
+        "home": 22.3,
+        "away": 24.2,
+        "margin": -1.9,
+        "total": 46.5
+      },
+      "home_win_probability": 0.42991329479768786,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:11.157601+00:00",
+        "available": true,
+        "quarterbacks": {
+          "KC": {
+            "player_id": "00-0033873",
+            "player": "Patrick Mahomes",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/12/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:45:49+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Patrick Mahomes starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "SF": {
+            "player_id": "00-0037834",
+            "player": "Brock Purdy",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/25/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:18+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Brock Purdy starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "KC": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "SF": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 22.3,
+          "away": 24.2
+        },
+        "home": 22.3,
+        "away": 24.2,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_JAX_DAL",
+      "game_id": "2026_16_JAX_DAL",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-28T01:20:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "DAL",
+      "away": "JAX",
+      "projection": {
+        "home": 24.8,
+        "away": 30.1,
+        "margin": -5.3,
+        "total": 54.9
+      },
+      "home_win_probability": 0.3257738277658596,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:11.821851+00:00",
+        "available": true,
+        "quarterbacks": {
+          "DAL": {
+            "player_id": "00-0033077",
+            "player": "Dak Prescott",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/6/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:16+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Dak Prescott starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "JAX": {
+            "player_id": "00-0036971",
+            "player": "Trevor Lawrence",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/30/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:18+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Trevor Lawrence starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "DAL": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "JAX": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 24.8,
+          "away": 30.1
+        },
+        "home": 24.8,
+        "away": 30.1,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
+    },
+    {
+      "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_NYG_DET",
+      "game_id": "2026_16_NYG_DET",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+      "model_signature": "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury",
+      "captured_at": "2026-12-22T01:49:13.349Z",
+      "kickoff_at": "2026-12-29T01:15:00+00:00",
+      "feed_generated_at": "2026-12-22T01:49:12.566205+00:00",
+      "source_sha256": "b62e7733a46e2cec64be83fd157ffc2194b4edf86a50bde6f240d9b04d4dd476",
+      "home": "DET",
+      "away": "NYG",
+      "projection": {
+        "home": 28.9,
+        "away": 22,
+        "margin": 6.9,
+        "total": 50.9
+      },
+      "home_win_probability": 0.697331822396209,
+      "probability_definition": "Home win conditional on non-tie; ties excluded from winner grading.",
+      "draws": 10000,
+      "seed": 6472026,
+      "lineup_scenario": {
+        "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
+        "base_version": "opponent-score-ridge-v1",
+        "generated_at": "2026-12-22T01:49:12.230076+00:00",
+        "available": true,
+        "quarterbacks": {
+          "DET": {
+            "player_id": "00-0033106",
+            "player": "Jared Goff",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/8/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:17+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes Jared Goff starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          },
+          "NYG": {
+            "player_id": "00-0039923",
+            "player": "J.J. McCarthy",
+            "source": "SOURCED_DEPTH_CHART",
+            "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/19/depthcharts",
+            "source_observed_at": "2026-12-22T01:48:34.438042+00:00",
+            "source_updated_at": "2026-12-22T01:48:18+00:00",
+            "effect_available": true,
+            "assumption": "Depth-chart first unit; assumes J.J. McCarthy starts. Game-day starting status is not confirmed.",
+            "availability": "NOT_REPORTED"
+          }
+        },
+        "training_games": 495,
+        "through_week": 15,
+        "status": "EXPERIMENTAL_SCENARIO",
+        "injuries": {
+          "DET": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          },
+          "NYG": {
+            "coverage": "NO_MATCHED_CURRENT_WEEK_REPORT",
+            "reports": [],
+            "report_count": 0,
+            "live_report_count": 0,
+            "live_source": {
+              "status": "ok",
+              "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
+              "observed_at": "2026-12-22T01:48:34.438042+00:00",
+              "accepted_reports": 0,
+              "rejected_rows": 0
+            },
+            "official_inactives_confirmed": false,
+            "source": "https://github.com/nflverse/nflverse-data/releases/tag/injuries",
+            "other_out_reports": [],
+            "units": [
+              {
+                "side": "offense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              },
+              {
+                "side": "defense",
+                "players": [],
+                "shift": 0,
+                "applied": false,
+                "absent_games": 0,
+                "present_games": 0,
+                "method": "Same-team score residuals with all listed players absent versus all present, after opponent/QB scoring fit; shrunk toward zero. Descriptive association, not a causal injury penalty.",
+                "status": "NO_KNOWN_OUTS",
+                "reason": "No matched OUT players for this unit. Missing reports do not establish health."
+              }
+            ]
+          }
+        },
+        "non_qb_injury_policy": {
+          "shrink_games": 64,
+          "status": "PROVISIONAL_HISTORICAL_RESEARCH",
+          "maximum_absolute_unit_shift": 6
+        },
+        "limits": [
+          "Sourced OUT players are considered; practice-only and questionable statuses are not assumed OUT.",
+          "Complete matching injury histories can be sparse; unsupported injury effects remain explicitly unmodeled.",
+          "Residual uncertainty comes from chronological opponent/QB model errors, without historical injury-announcement validation.",
+          "No verified betting edge or calibrated probability is claimed."
+        ],
+        "before_absence_adjustment": {
+          "home": 28.9,
+          "away": 22
+        },
+        "home": 28.9,
+        "away": 22,
+        "reason": "Opponent-adjusted scoring with explicit QB assumptions and supported observed lineup scenarios; unsupported injuries are listed, not silently declared modeled.",
+        "score_source_check": {
+          "matching_training_games": 408,
+          "training_games": 495,
+          "checked_at": "2026-11-12T13:07:35.668270+00:00",
+          "source": "ESPN final scoreboards",
+          "audit_path": "./docs/nfl-game-score-input-audit-2026-11-12.json",
+          "scope": "Final game scores only; this does not externally verify EPA, injuries or player identities."
+        }
+      },
+      "status": "FROZEN_BEFORE_KICKOFF",
+      "result": null
     }
   ]
 }
