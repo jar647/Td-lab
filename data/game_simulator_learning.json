@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-22T07:16:32.023Z",
+  "generated_at": "2026-12-22T08:08:13.468Z",
   "mode": "GAME_ONLY_SHADOW_REVIEW",
   "runs": 100000,
   "coverage": {
@@ -1542,7 +1542,7 @@
       },
       "frozen": 30,
       "unique_games": 30,
-      "graded": 29,
+      "graded": 30,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
         "games": 0,
@@ -1594,27 +1594,27 @@
       },
       "errors": {
         "home": {
-          "bias": -1.1689655172413795,
-          "mae": 7.403448275862068,
-          "rmse": 10.213192955429149
+          "bias": -1.0400000000000003,
+          "mae": 7.246666666666666,
+          "rmse": 10.053622895918332
         },
         "away": {
-          "bias": -0.08275862068965513,
-          "mae": 7.344827586206897,
-          "rmse": 8.787726550765816
+          "bias": -0.25,
+          "mae": 7.27,
+          "rmse": 8.69005178350509
         },
         "margin": {
-          "bias": -1.086206896551724,
-          "mae": 9.299999999999999,
-          "rmse": 12.558868277587479
+          "bias": -0.7899999999999999,
+          "mae": 9.25,
+          "rmse": 12.429628581203328
         },
         "total": {
-          "bias": -1.2517241379310344,
-          "mae": 10.858620689655172,
-          "rmse": 14.329749618815082
+          "bias": -1.2899999999999998,
+          "mae": 10.576666666666664,
+          "rmse": 14.095708566794363
         }
       },
-      "brier_three_outcome_mean": 0.1444715168183908,
+      "brier_three_outcome_mean": 0.14879596501111111,
       "calibration": [
         {
           "low": 0,
@@ -1661,9 +1661,9 @@
         {
           "low": 0.6,
           "high": 0.7,
-          "games": 6,
-          "predicted": 0.652825,
-          "observed": 0.6666666666666666
+          "games": 7,
+          "predicted": 0.6486171428571428,
+          "observed": 0.5714285714285714
         },
         {
           "low": 0.7,
@@ -1689,35 +1689,35 @@
       ],
       "team_stats": {
         "rush_yards": {
-          "team_games": 58,
-          "bias": -2.9137931034482767,
-          "mae": 35.37586206896551
+          "team_games": 60,
+          "bias": -3.6833333333333345,
+          "mae": 35.063333333333325
         },
         "net_pass_yards": {
-          "team_games": 58,
-          "bias": -3.0965517241379295,
-          "mae": 54.23103448275863
+          "team_games": 60,
+          "bias": -0.771666666666665,
+          "mae": 55.14833333333334
         },
         "rush_attempts": {
-          "team_games": 58,
-          "bias": -0.5598965517241378,
-          "mae": 5.545172413793104
+          "team_games": 60,
+          "bias": -0.7840499999999999,
+          "mae": 5.60315
         },
         "pass_plays": {
-          "team_games": 58,
-          "bias": -0.09513793103448277,
-          "mae": 6.470862068965515
+          "team_games": 60,
+          "bias": -0.09991666666666663,
+          "mae": 6.469783333333331
         },
         "plays": {
-          "team_games": 58,
-          "bias": -0.6550344827586201,
-          "mae": 6.5746206896551715
+          "team_games": 60,
+          "bias": -0.8839666666666659,
+          "mae": 6.606233333333333
         }
       },
       "pace": {
-        "games": 29,
-        "bias": -1.310068965517241,
-        "mae": 6.344137931034481
+        "games": 30,
+        "bias": -1.7679333333333327,
+        "mae": 6.634199999999998
       },
       "shadow": {
         "games": 0,
@@ -3028,7 +3028,7 @@
       },
       "frozen": 10,
       "unique_games": 10,
-      "graded": 9,
+      "graded": 10,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
         "games": 0,
@@ -3080,27 +3080,27 @@
       },
       "errors": {
         "home": {
-          "bias": -0.2666666666666657,
-          "mae": 6.333333333333333,
-          "rmse": 8.825845883288215
+          "bias": 0.030000000000000783,
+          "mae": 5.970000000000001,
+          "rmse": 8.416353129473595
         },
         "away": {
-          "bias": 1.5222222222222221,
-          "mae": 6.944444444444445,
-          "rmse": 7.922611802794441
+          "bias": 0.8699999999999999,
+          "mae": 6.75,
+          "rmse": 7.680559875425749
         },
         "margin": {
-          "bias": -1.7888888888888883,
-          "mae": 9.366666666666667,
-          "rmse": 12.744628498138168
+          "bias": -0.8399999999999995,
+          "mae": 9.200000000000001,
+          "rmse": 12.333369369316724
         },
         "total": {
-          "bias": 1.255555555555556,
-          "mae": 8.722222222222221,
-          "rmse": 10.90417860781412
+          "bias": 0.9000000000000007,
+          "mae": 8.079999999999998,
+          "rmse": 10.370149468546728
         }
       },
-      "brier_three_outcome_mean": 0.20403684328888894,
+      "brier_three_outcome_mean": 0.21023262644666668,
       "calibration": [
         {
           "low": 0,
@@ -3147,9 +3147,9 @@
         {
           "low": 0.6,
           "high": 0.7,
-          "games": 1,
-          "predicted": 0.67058,
-          "observed": 1
+          "games": 2,
+          "predicted": 0.6427449999999999,
+          "observed": 0.5
         },
         {
           "low": 0.7,
@@ -3175,35 +3175,35 @@
       ],
       "team_stats": {
         "rush_yards": {
-          "team_games": 18,
-          "bias": -2.672222222222222,
-          "mae": 30.02777777777778
+          "team_games": 20,
+          "bias": -5.005,
+          "mae": 29.625
         },
         "net_pass_yards": {
-          "team_games": 18,
-          "bias": 1.6444444444444457,
-          "mae": 51.988888888888894
+          "team_games": 20,
+          "bias": 8.145000000000001,
+          "mae": 54.964999999999996
         },
         "rush_attempts": {
-          "team_games": 18,
-          "bias": -1.5012222222222218,
-          "mae": 5.289333333333335
+          "team_games": 20,
+          "bias": -2.07955,
+          "mae": 5.488850000000001
         },
         "pass_plays": {
-          "team_games": 18,
-          "bias": 1.1238888888888887,
-          "mae": 7.477111111111112
+          "team_games": 20,
+          "bias": 0.98765,
+          "mae": 7.3732500000000005
         },
         "plays": {
-          "team_games": 18,
-          "bias": -0.37733333333333263,
-          "mae": 6.4801111111111105
+          "team_games": 20,
+          "bias": -1.091899999999999,
+          "mae": 6.5844
         }
       },
       "pace": {
-        "games": 9,
-        "bias": -0.7546666666666668,
-        "mae": 7.325777777777777
+        "games": 10,
+        "bias": -2.1837999999999993,
+        "mae": 8.097799999999998
       },
       "shadow": {
         "games": 0,
@@ -4036,7 +4036,7 @@
       },
       "frozen": 2,
       "unique_games": 2,
-      "graded": 1,
+      "graded": 2,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
         "games": 0,
@@ -4088,27 +4088,27 @@
       },
       "errors": {
         "home": {
-          "bias": -0.8999999999999986,
-          "mae": 0.8999999999999986,
-          "rmse": 0.8999999999999986
+          "bias": 0.9500000000000011,
+          "mae": 1.8499999999999996,
+          "rmse": 2.0796634343085425
         },
         "away": {
-          "bias": -5.300000000000001,
-          "mae": 5.300000000000001,
-          "rmse": 5.300000000000001
+          "bias": -5.200000000000001,
+          "mae": 5.200000000000001,
+          "rmse": 5.2009614495783385
         },
         "margin": {
-          "bias": 4.4,
-          "mae": 4.4,
-          "rmse": 4.4
+          "bias": 6.15,
+          "mae": 6.15,
+          "rmse": 6.394137940332536
         },
         "total": {
-          "bias": -6.200000000000003,
-          "mae": 6.200000000000003,
-          "rmse": 6.200000000000003
+          "bias": -4.25,
+          "mae": 4.25,
+          "rmse": 4.676002566295276
         }
       },
-      "brier_three_outcome_mean": 0.19728247686666667,
+      "brier_three_outcome_mean": 0.23703519206666668,
       "calibration": [
         {
           "low": 0,
@@ -4155,9 +4155,9 @@
         {
           "low": 0.6,
           "high": 0.7,
-          "games": 0,
-          "predicted": null,
-          "observed": null
+          "games": 1,
+          "predicted": 0.62643,
+          "observed": 0
         },
         {
           "low": 0.7,
@@ -4183,35 +4183,35 @@
       ],
       "team_stats": {
         "rush_yards": {
-          "team_games": 2,
-          "bias": 7.299999999999997,
-          "mae": 17.5
+          "team_games": 4,
+          "bias": -9.350000000000001,
+          "mae": 21.75
         },
         "net_pass_yards": {
-          "team_games": 2,
-          "bias": 29.25,
-          "mae": 32.25
+          "team_games": 4,
+          "bias": 47.95,
+          "mae": 56.95
         },
         "rush_attempts": {
-          "team_games": 2,
-          "bias": 3.027000000000001,
-          "mae": 3.3580000000000005
+          "team_games": 4,
+          "bias": -2.1287499999999993,
+          "mae": 5.32125
         },
         "pass_plays": {
-          "team_games": 2,
-          "bias": -3.1114999999999995,
-          "mae": 10.6965
+          "team_games": 4,
+          "bias": -1.674999999999999,
+          "mae": 8.5675
         },
         "plays": {
-          "team_games": 2,
-          "bias": -0.08449999999999847,
-          "mae": 7.338500000000003
+          "team_games": 4,
+          "bias": -3.8037499999999973,
+          "mae": 7.43075
         }
       },
       "pace": {
-        "games": 1,
-        "bias": -0.16899999999999693,
-        "mae": 0.16899999999999693
+        "games": 2,
+        "bias": -7.607499999999995,
+        "mae": 7.607499999999995
       },
       "shadow": {
         "games": 0,
@@ -4779,7 +4779,7 @@
       },
       "frozen": 16,
       "unique_games": 16,
-      "graded": 0,
+      "graded": 1,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
         "games": 0,
@@ -4831,27 +4831,27 @@
       },
       "errors": {
         "home": {
-          "bias": null,
-          "mae": null,
-          "rmse": null
+          "bias": 2.8000000000000007,
+          "mae": 2.8000000000000007,
+          "rmse": 2.8000000000000007
         },
         "away": {
-          "bias": null,
-          "mae": null,
-          "rmse": null
+          "bias": -5.100000000000001,
+          "mae": 5.100000000000001,
+          "rmse": 5.100000000000001
         },
         "margin": {
-          "bias": null,
-          "mae": null,
-          "rmse": null
+          "bias": 7.9,
+          "mae": 7.9,
+          "rmse": 7.9
         },
         "total": {
-          "bias": null,
-          "mae": null,
-          "rmse": null
+          "bias": -2.299999999999997,
+          "mae": 2.299999999999997,
+          "rmse": 2.299999999999997
         }
       },
-      "brier_three_outcome_mean": null,
+      "brier_three_outcome_mean": 0.2767879072666667,
       "calibration": [
         {
           "low": 0,
@@ -4898,9 +4898,9 @@
         {
           "low": 0.6,
           "high": 0.7,
-          "games": 0,
-          "predicted": null,
-          "observed": null
+          "games": 1,
+          "predicted": 0.62643,
+          "observed": 0
         },
         {
           "low": 0.7,
@@ -4924,11 +4924,37 @@
           "observed": null
         }
       ],
-      "team_stats": {},
+      "team_stats": {
+        "rush_yards": {
+          "team_games": 2,
+          "bias": -26,
+          "mae": 26
+        },
+        "net_pass_yards": {
+          "team_games": 2,
+          "bias": 66.65,
+          "mae": 81.65
+        },
+        "rush_attempts": {
+          "team_games": 2,
+          "bias": -7.2844999999999995,
+          "mae": 7.2844999999999995
+        },
+        "pass_plays": {
+          "team_games": 2,
+          "bias": -0.23849999999999838,
+          "mae": 6.438500000000001
+        },
+        "plays": {
+          "team_games": 2,
+          "bias": -7.522999999999996,
+          "mae": 7.522999999999996
+        }
+      },
       "pace": {
-        "games": 0,
-        "bias": null,
-        "mae": null
+        "games": 1,
+        "bias": -15.045999999999992,
+        "mae": 15.045999999999992
       },
       "shadow": {
         "games": 0,
@@ -29351,7 +29377,54 @@
       },
       "candidate_diagnostics": null,
       "strength_error": null,
-      "grade": null,
+      "grade": {
+        "graded_at": "2026-12-22T08:03:26.208Z",
+        "actual": {
+          "home": 20,
+          "away": 23,
+          "pace": 136,
+          "team_stats": {
+            "KC": {
+              "plays": 63,
+              "rush_attempts": 34,
+              "pass_plays": 29,
+              "rush_yards": 161,
+              "net_pass_yards": 104
+            },
+            "NE": {
+              "plays": 73,
+              "rush_attempts": 33,
+              "pass_plays": 40,
+              "rush_yards": 117,
+              "net_pass_yards": 219
+            }
+          },
+          "source": "existing NFL schedule finals feed",
+          "stats_source": "nflverse PBP, schedule-score reconciled"
+        },
+        "errors": {
+          "home": 2.6999999999999993,
+          "away": -5.100000000000001,
+          "margin": 7.8,
+          "total": -2.3999999999999986
+        },
+        "shadow_errors": null,
+        "margin_residual_error": null,
+        "team_errors": {
+          "KC|rush_yards": -40.900000000000006,
+          "KC|net_pass_yards": 148.4,
+          "KC|rush_attempts": -8.238,
+          "KC|pass_plays": 6.200000000000003,
+          "KC|plays": -2.0379999999999967,
+          "NE|rush_yards": -11.099999999999994,
+          "NE|net_pass_yards": -15.099999999999994,
+          "NE|rush_attempts": -6.3309999999999995,
+          "NE|pass_plays": -6.677,
+          "NE|plays": -13.007999999999996
+        },
+        "brier": 0.2742049626,
+        "pace_error": -15.045999999999992
+      },
       "shadow": null
     },
     {
@@ -45495,7 +45568,54 @@
       },
       "candidate_diagnostics": null,
       "strength_error": null,
-      "grade": null,
+      "grade": {
+        "graded_at": "2026-12-22T08:03:26.208Z",
+        "actual": {
+          "home": 20,
+          "away": 23,
+          "pace": 136,
+          "team_stats": {
+            "KC": {
+              "plays": 63,
+              "rush_attempts": 34,
+              "pass_plays": 29,
+              "rush_yards": 161,
+              "net_pass_yards": 104
+            },
+            "NE": {
+              "plays": 73,
+              "rush_attempts": 33,
+              "pass_plays": 40,
+              "rush_yards": 117,
+              "net_pass_yards": 219
+            }
+          },
+          "source": "existing NFL schedule finals feed",
+          "stats_source": "nflverse PBP, schedule-score reconciled"
+        },
+        "errors": {
+          "home": 2.6999999999999993,
+          "away": -5,
+          "margin": 7.7,
+          "total": -2.299999999999997
+        },
+        "shadow_errors": null,
+        "margin_residual_error": null,
+        "team_errors": {
+          "KC|rush_yards": -40.900000000000006,
+          "KC|net_pass_yards": 148.4,
+          "KC|rush_attempts": -8.238,
+          "KC|pass_plays": 6.200000000000003,
+          "KC|plays": -2.0379999999999967,
+          "NE|rush_yards": -11.099999999999994,
+          "NE|net_pass_yards": -15.099999999999994,
+          "NE|rush_attempts": -6.3309999999999995,
+          "NE|pass_plays": -6.677,
+          "NE|plays": -13.007999999999996
+        },
+        "brier": 0.26599467486666667,
+        "pace_error": -15.045999999999992
+      },
       "shadow": null,
       "margin_residual_shadow": null
     },
@@ -49515,7 +49635,54 @@
       },
       "candidate_diagnostics": null,
       "strength_error": null,
-      "grade": null,
+      "grade": {
+        "graded_at": "2026-12-22T08:03:26.208Z",
+        "actual": {
+          "home": 20,
+          "away": 23,
+          "pace": 136,
+          "team_stats": {
+            "KC": {
+              "plays": 63,
+              "rush_attempts": 34,
+              "pass_plays": 29,
+              "rush_yards": 161,
+              "net_pass_yards": 104
+            },
+            "NE": {
+              "plays": 73,
+              "rush_attempts": 33,
+              "pass_plays": 40,
+              "rush_yards": 117,
+              "net_pass_yards": 219
+            }
+          },
+          "source": "existing NFL schedule finals feed",
+          "stats_source": "nflverse PBP, schedule-score reconciled"
+        },
+        "errors": {
+          "home": 2.8000000000000007,
+          "away": -5.100000000000001,
+          "margin": 7.9,
+          "total": -2.299999999999997
+        },
+        "shadow_errors": null,
+        "margin_residual_error": null,
+        "team_errors": {
+          "KC|rush_yards": -40.8,
+          "KC|net_pass_yards": 148.3,
+          "KC|rush_attempts": -8.238,
+          "KC|pass_plays": 6.200000000000003,
+          "KC|plays": -2.0379999999999967,
+          "NE|rush_yards": -11.200000000000003,
+          "NE|net_pass_yards": -15,
+          "NE|rush_attempts": -6.3309999999999995,
+          "NE|pass_plays": -6.677,
+          "NE|plays": -13.007999999999996
+        },
+        "brier": 0.2767879072666667,
+        "pace_error": -15.045999999999992
+      },
       "shadow": null,
       "margin_residual_shadow": null
     },
@@ -52474,7 +52641,54 @@
       },
       "candidate_diagnostics": null,
       "strength_error": null,
-      "grade": null,
+      "grade": {
+        "graded_at": "2026-12-22T08:03:26.208Z",
+        "actual": {
+          "home": 20,
+          "away": 23,
+          "pace": 136,
+          "team_stats": {
+            "KC": {
+              "plays": 63,
+              "rush_attempts": 34,
+              "pass_plays": 29,
+              "rush_yards": 161,
+              "net_pass_yards": 104
+            },
+            "NE": {
+              "plays": 73,
+              "rush_attempts": 33,
+              "pass_plays": 40,
+              "rush_yards": 117,
+              "net_pass_yards": 219
+            }
+          },
+          "source": "existing NFL schedule finals feed",
+          "stats_source": "nflverse PBP, schedule-score reconciled"
+        },
+        "errors": {
+          "home": 2.8000000000000007,
+          "away": -5.100000000000001,
+          "margin": 7.9,
+          "total": -2.299999999999997
+        },
+        "shadow_errors": null,
+        "margin_residual_error": null,
+        "team_errors": {
+          "KC|rush_yards": -40.8,
+          "KC|net_pass_yards": 148.3,
+          "KC|rush_attempts": -8.238,
+          "KC|pass_plays": 6.200000000000003,
+          "KC|plays": -2.0379999999999967,
+          "NE|rush_yards": -11.200000000000003,
+          "NE|net_pass_yards": -15,
+          "NE|rush_attempts": -6.3309999999999995,
+          "NE|pass_plays": -6.677,
+          "NE|plays": -13.007999999999996
+        },
+        "brier": 0.2767879072666667,
+        "pace_error": -15.045999999999992
+      },
       "shadow": null,
       "margin_residual_shadow": null
     },
