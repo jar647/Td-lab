@@ -6,7 +6,7 @@ importScripts('./nba_game_context.js?v=leakline-until-tipoff-v1',
  './nba_prop_lines.js?v=two-sided-props-v1',
  './nba_matchup_discovery.js?v=matchup-first-over-v3',
  './nba_game_first.js?v=two-sided-props-v2',
- './nba_parlay.js?v=propline-decision-v1');
+ './nba_parlay.js?v=20261222-main-only');
 self.onmessage=function(event){
  const {requestId,feed,rosters,injuries,context,games,now}=event.data||{};
  try{

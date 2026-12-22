@@ -164,3 +164,18 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  view.controller.destroy();assert.deepEqual(view.host.listeners,{});
  console.log('NBA parlay UI: supported full-pool drafts, exact-line joint frequencies, real book payouts, input focus, save metadata, source freshness and asynchronous race guards PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});
+
+// Main-only production mode must not construct, edit or save an alternate.
+(async()=>{
+ const main=new Map(pool().map(c=>[c.key,{line_type:'main',line:20.5,american_odds:-110,display_selection:'Over 20.5'}]));
+ const view=mount(pool(),undefined,{getMainQuote:c=>main.get(c.key),getLiveQuote:(c,line)=>main.get(c.key)?.line===line?main.get(c.key):null,getLiveLines:c=>main.has(c.key)?[main.get(c.key).line]:[],prepareLiveOdds:async()=>{},canUseLiveOdds:()=>true,enablePriceScreen:true});
+ const draft=await view.controller.generate();
+ assert.equal(draft.length,3);assert(draft.every(c=>c.line===20.5));
+ assert.doesNotMatch(view.host.innerHTML,/data-nba-parlay-alt|Parlay alternate/);assert.match(view.host.innerHTML,/Hard Rock main line/);
+ assert(view.host.querySelectorAll('[data-nba-parlay-line]').every(n=>n.value==='20.5'&&Object.hasOwn(n.attributes,'readonly')));
+ assert.equal(view.controller.setQuote(draft[0].key,{line:'19.5'}),false);
+ assert.equal(await view.controller.addResearch(),true);assert(view.picks.slice(1).every(c=>c.line===20.5&&c.lineOfferingConfirmed));
+ main.set(draft[0].key,{...main.get(draft[0].key),line:29.5});assert.equal(await view.controller.addResearch(),false);view.controller.refreshPrices();assert.equal(view.controller.getDraft().length,0);
+ main.clear();assert.deepEqual(await view.controller.generate(),[]);assert.doesNotMatch(view.host.innerHTML,/data-nba-parlay-key/);
+ console.log('NBA main-only generator: exact quote, no editable alternates, moved/missing line rejection PASS');
+})().catch(e=>{console.error(e);process.exitCode=1});

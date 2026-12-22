@@ -150,7 +150,7 @@
  // milestone is equivalent to a half-point over for integer-valued statistics.
  // A main quote is accepted only when all fresh rows agree on exact line and price.
  function uniqueMain(rows,now=Date.now()){
-  const matches=rows.filter(q=>q.bookmaker==='hardrockbet'&&q.line_type==='main'&&isFresh(q,now));
+  const matches=rows.filter(q=>q.bookmaker==='hardrockbet'&&q.line_type==='main'&&isFresh(q,now)&&Math.abs(q.american_odds)<=100000);
   if(!matches.length||new Set(matches.map(q=>JSON.stringify([q.line,q.american_odds]))).size!==1)return null;
   return matches.sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0];
  }
