@@ -58,6 +58,21 @@ assert.equal(report[0].status,'DESCRIPTIVE_UNCALIBRATED');
 assert.equal(ledger.activePicks(graded).length,0,'archived alternate menus do not inflate published recommendations');
 let added=null;const ui=auto.create({getCandidates:async()=>payload,quickSlip:{add:p=>{added=p}},now:()=>now});const html=ui.render(pool);assert.equal((html.match(/auto-nba-prop/g)||[]).length,3);assert(html.includes('Alternate-line research'));assert(html.includes('ALTERNATE ONLY'));assert.match(html,/data-nba-primary-line>OVER 19.5 points</);assert(html.includes('No competitive model line qualified. Alternate research only.'));assert(html.includes('Unpriced research target'));assert(html.includes('heuristic rating, not win probability'));assert(html.includes('Optional sportsbook odds'));ui.add(pool[0].key).then(ok=>{assert(ok);assert.equal(added.side,'over');assert.equal(added.researchScore,89);assert.equal(added.scenarioRate,.7);assert.equal(added.sportsbookAvailable,null);console.log('Automatic NFL/NBA alternatives: missing prices, strict pushes, stale inputs, confidence/probability separation, top-three cap, 1–10 shared legs and retired threshold capture PASS')}).catch(e=>{console.error(e);process.exitCode=1});
 
+// Matchup-qualified alternate-only cards must be visible without expanding a section.
+assert.match(html,/<h3>Alternate-line research · 3<\/h3><article/);
+assert.doesNotMatch(html,/<details[^>]*class="nba-alternate-only"/);
+const mixed=ui.render([candidate(),{...candidate(1),samples:competitiveSamples}, {...candidate(2),score:79}],{market:'points',allQualified:true});
+assert.equal((mixed.match(/class="player auto-nba-prop/g)||[]).length,2);
+assert.ok(mixed.indexOf('Player 1')<mixed.indexOf('Player 0'),'Competitive cards remain first');
+assert.match(mixed,/<h3>Alternate-line research · 1<\/h3><article/);
+assert.doesNotMatch(mixed,/Player 2|<details[^>]*class="nba-alternate-only"/);
+const assist={...candidate(3),market:'assists',key:'g|p3|assists',line:7.5,samples:[...Array(508).fill(8),...Array(492).fill(7)],score:97};
+const assistMarkup=ui.render([candidate(),assist],{market:'assists',allQualified:true});
+assert.equal((assistMarkup.match(/class="player auto-nba-prop/g)||[]).length,1);
+assert.match(assistMarkup,/<h3>Alternate-line research · 1<\/h3><article/);
+assert.match(assistMarkup,/50.8% simulated at OVER 7.5/);
+assert.doesNotMatch(assistMarkup,/Player 0|<details[^>]*class="nba-alternate-only"/);
+
 const listeners={};const nodes=Object.fromEntries(['[data-nba-primary-line]','[data-nba-recent-clears]','[data-nba-lead-frequency]','.auto-alt-evidence > p'].map(k=>[k,{textContent:'',innerHTML:''}]));
  const actual={...candidate(),samples:competitiveSamples,position:'PF',roleEvidence:{...candidate().roleEvidence,attempts:{fga:17,freeThrows:4},observedHistory:[{points:25},{points:22},{points:18},{points:26},{points:20}]},matchupEvidence:[{market:'points',position:'PF',opponent:'B',allowed:28,leagueAverage:24,defenseRank:{rank:27,total:30,tied:1,games:10}}],forecast:23.1,median:23};
  const article={dataset:{autoKey:actual.key},querySelector:k=>nodes[k]};
