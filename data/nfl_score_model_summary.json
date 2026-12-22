@@ -2,12 +2,12 @@
   "model_version": "opponent-score-ridge-v1",
   "status": "RETROSPECTIVE_COMPARISON_NOT_CALIBRATED",
   "historical_provenance": {
-    "generated_at": "2026-12-21T13:17:52.926519+00:00",
+    "generated_at": "2026-12-22T18:18:18.758236+00:00",
     "training_cutoff": "STRICTLY_EARLIER_WEEK_AND_CALENDAR_DATE",
     "point_in_time_verified": false,
     "source_observed_at": null,
     "verified_records": 0,
-    "record_count": 1198,
+    "record_count": 1199,
     "historical_prices": "UNTIMESTAMPED_CLOSING_LINE_PROXY"
   },
   "selection": {
@@ -52,12 +52,12 @@
   },
   "evaluation": {
     "baseline": {
-      "games": 783,
-      "margin_mae": 10.26501,
-      "margin_bias": -0.27088,
-      "total_mae": 10.58608,
-      "total_bias": -0.6249,
-      "winner_accuracy": 0.63124,
+      "games": 784,
+      "margin_mae": 10.26237,
+      "margin_bias": -0.26008,
+      "total_mae": 10.57283,
+      "total_bias": -0.62385,
+      "winner_accuracy": 0.63043,
       "favorite_buckets": {
         "0-3": {
           "games": 175,
@@ -84,22 +84,22 @@
           "ats_direction_accuracy": 0.53968
         },
         "10-100": {
-          "games": 86,
-          "market_favorite_margin": 12.79651,
-          "model_favorite_margin": 5.73372,
-          "actual_favorite_margin": 15.27907,
+          "games": 87,
+          "market_favorite_margin": 12.77011,
+          "model_favorite_margin": 5.72759,
+          "actual_favorite_margin": 15.06897,
           "underdog_selection_rate": 1.0,
-          "ats_direction_accuracy": 0.42353
+          "ats_direction_accuracy": 0.43023
         }
       }
     },
     "candidate": {
-      "games": 783,
-      "margin_mae": 10.11852,
-      "margin_bias": -0.13793,
-      "total_mae": 10.51392,
-      "total_bias": -0.21405,
-      "winner_accuracy": 0.64533,
+      "games": 784,
+      "margin_mae": 10.11531,
+      "margin_bias": -0.12806,
+      "total_mae": 10.50383,
+      "total_bias": -0.21709,
+      "winner_accuracy": 0.6445,
       "favorite_buckets": {
         "0-3": {
           "games": 175,
@@ -126,12 +126,12 @@
           "ats_direction_accuracy": 0.46341
         },
         "10-100": {
-          "games": 86,
-          "market_favorite_margin": 12.79651,
-          "model_favorite_margin": 9.61163,
-          "actual_favorite_margin": 15.27907,
-          "underdog_selection_rate": 0.85882,
-          "ats_direction_accuracy": 0.47619
+          "games": 87,
+          "market_favorite_margin": 12.77011,
+          "model_favorite_margin": 9.55402,
+          "actual_favorite_margin": 15.06897,
+          "underdog_selection_rate": 0.86047,
+          "ats_direction_accuracy": 0.48235
         }
       }
     }
@@ -397,12 +397,12 @@
     },
     "2026": {
       "baseline": {
-        "games": 159,
-        "margin_mae": 10.14088,
-        "margin_bias": 0.13962,
-        "total_mae": 10.98616,
-        "total_bias": -0.90692,
-        "winner_accuracy": 0.61146,
+        "games": 160,
+        "margin_mae": 10.12875,
+        "margin_bias": 0.19,
+        "total_mae": 10.91875,
+        "total_bias": -0.9,
+        "winner_accuracy": 0.60759,
         "favorite_buckets": {
           "0-3": {
             "games": 30,
@@ -429,22 +429,22 @@
             "ats_direction_accuracy": 0.47619
           },
           "10-100": {
-            "games": 16,
-            "market_favorite_margin": 12.84375,
-            "model_favorite_margin": 4.9875,
-            "actual_favorite_margin": 15.6875,
+            "games": 17,
+            "market_favorite_margin": 12.70588,
+            "model_favorite_margin": 5.0,
+            "actual_favorite_margin": 14.58824,
             "underdog_selection_rate": 1.0,
-            "ats_direction_accuracy": 0.375
+            "ats_direction_accuracy": 0.41176
           }
         }
       },
       "candidate": {
-        "games": 159,
-        "margin_mae": 9.72013,
-        "margin_bias": -0.22075,
-        "total_mae": 10.87233,
-        "total_bias": 0.01069,
-        "winner_accuracy": 0.63694,
+        "games": 160,
+        "margin_mae": 9.70688,
+        "margin_bias": -0.17188,
+        "total_mae": 10.82062,
+        "total_bias": -0.00563,
+        "winner_accuracy": 0.63291,
         "favorite_buckets": {
           "0-3": {
             "games": 30,
@@ -471,12 +471,12 @@
             "ats_direction_accuracy": 0.38095
           },
           "10-100": {
-            "games": 16,
-            "market_favorite_margin": 12.84375,
-            "model_favorite_margin": 9.025,
-            "actual_favorite_margin": 15.6875,
-            "underdog_selection_rate": 0.875,
-            "ats_direction_accuracy": 0.5
+            "games": 17,
+            "market_favorite_margin": 12.70588,
+            "model_favorite_margin": 8.76471,
+            "actual_favorite_margin": 14.58824,
+            "underdog_selection_rate": 0.88235,
+            "ats_direction_accuracy": 0.52941
           }
         }
       }
@@ -484,19 +484,19 @@
   },
   "paired_improvement_95pct_week_cluster_interval": {
     "margin": [
-      -0.06648,
-      0.35125
+      -0.06564,
+      0.35171
     ],
     "total": [
-      -0.10537,
-      0.2519
+      -0.10691,
+      0.24922
     ]
   },
   "probability_audit": {
     "baseline": {
       "home_win": {
-        "games": 781,
-        "brier": 0.22469,
+        "games": 782,
+        "brier": 0.22495,
         "bins": [
           {
             "range": "20-30",
@@ -524,9 +524,9 @@
           },
           {
             "range": "60-70",
-            "games": 155,
-            "predicted": 0.6398,
-            "observed": 0.729
+            "games": 156,
+            "predicted": 0.6399,
+            "observed": 0.7244
           },
           {
             "range": "70-80",
@@ -543,8 +543,8 @@
         ]
       },
       "home_cover": {
-        "games": 768,
-        "brier": 0.27301,
+        "games": 769,
+        "brier": 0.27278,
         "bins": [
           {
             "range": "10-20",
@@ -560,9 +560,9 @@
           },
           {
             "range": "30-40",
-            "games": 135,
-            "predicted": 0.3595,
-            "observed": 0.4741
+            "games": 136,
+            "predicted": 0.3592,
+            "observed": 0.4706
           },
           {
             "range": "40-50",
@@ -597,8 +597,8 @@
         ]
       },
       "over": {
-        "games": 778,
-        "brier": 0.26369,
+        "games": 779,
+        "brier": 0.26349,
         "bins": [
           {
             "range": "20-30",
@@ -626,9 +626,9 @@
           },
           {
             "range": "60-70",
-            "games": 106,
-            "predicted": 0.6394,
-            "observed": 0.5
+            "games": 107,
+            "predicted": 0.6398,
+            "observed": 0.5047
           },
           {
             "range": "70-80",
@@ -641,8 +641,8 @@
     },
     "candidate": {
       "home_win": {
-        "games": 781,
-        "brier": 0.22,
+        "games": 782,
+        "brier": 0.22025,
         "bins": [
           {
             "range": "10-20",
@@ -676,9 +676,9 @@
           },
           {
             "range": "60-70",
-            "games": 137,
+            "games": 138,
             "predicted": 0.6447,
-            "observed": 0.6934
+            "observed": 0.6884
           },
           {
             "range": "70-80",
@@ -695,8 +695,8 @@
         ]
       },
       "home_cover": {
-        "games": 768,
-        "brier": 0.26915,
+        "games": 769,
+        "brier": 0.26891,
         "bins": [
           {
             "range": "10-20",
@@ -706,9 +706,9 @@
           },
           {
             "range": "20-30",
-            "games": 18,
-            "predicted": 0.2735,
-            "observed": 0.6111
+            "games": 19,
+            "predicted": 0.2748,
+            "observed": 0.5789
           },
           {
             "range": "30-40",
@@ -749,8 +749,8 @@
         ]
       },
       "over": {
-        "games": 778,
-        "brier": 0.25915,
+        "games": 779,
+        "brier": 0.25903,
         "bins": [
           {
             "range": "30-40",
@@ -766,9 +766,9 @@
           },
           {
             "range": "50-60",
-            "games": 320,
-            "predicted": 0.546,
-            "observed": 0.5312
+            "games": 321,
+            "predicted": 0.5462,
+            "observed": 0.5327
           },
           {
             "range": "60-70",
