@@ -1,6 +1,7 @@
 """Capture first eligible, actually observed pregame forecast/quote pair.
 Private append-only research: no bets, no provider calls, no raw output.
 """
+import argparse
 import collections
 import datetime as dt
 import hashlib
@@ -12,12 +13,13 @@ from scripts.propline_price_benchmark import (
     SPORT, THRESHOLD, candidate_identity, first_forecasts, matching_events, market_identity,
     number, player_name
 )
-from scripts.propline_provider import stamp, valid_price
+from scripts.propline_provider import MARKETS, stamp, valid_price
 from scripts.propline_store import PrivateStore, StoreUnavailable, UTC
 
 AGE=dt.timedelta(minutes=15)
 BUFFER=dt.timedelta(seconds=30)
 TABLE="prop_shop_odds_forward_entries"
+SHADOW_UNSUPPORTED={"anytime_td","first_td"}
 
 def load_forecasts():
     rows=[]
@@ -178,13 +180,101 @@ def capture(store,rows,nba_games,now=None):
     return dict(report)
 
 
-def main():
+def shadow_supported_market(row):
+    sport=row.get("sport")
+    if sport not in SPORT:
+        return False
+    market=row.get("market")
+    return market in set(MARKETS[SPORT[sport]].values())-SHADOW_UNSUPPORTED
+
+
+def capture_shadow_mainline(store,rows,nba_games,now=None,dry_run=False,max_entries=None):
+    """Shadow-only main-line capture. No change to the live forecast path.
+
+    It selects only frozen forecasts whose exact line matches a two-sided main
+    quote in the same board snapshot. Alternate or milestone quotes are skipped,
+    never reused for a main line. It writes only new rows to the existing table.
+    """
+    clock=(lambda:now) if now is not None else (lambda:dt.datetime.now(UTC))
+    now=clock()
+    candidates=[r for r in qualifying(rows,now) if shadow_supported_market(r)]
+    report=collections.Counter(eligible_candidates=len(candidates))
+    if not candidates:
+        return dict(report)
+    keys={r["entry_key"] for r in read_pages(store,TABLE,{"select":"entry_key","tipoff":"gt."+now.isoformat(),"order":"entry_key.asc"},limit=500)}
+    events=current_events(store,now)
+    grouped=collections.defaultdict(list);by_event={}
+    for r in candidates:
+        k=entry_key(r)
+        if k in keys:
+            report["previously_frozen"]+=1
+            continue
+        matches=matching_events(r,events,nba_games)
+        if len(matches)!=1:
+            report["no_unique_fixture"]+=1
+            continue
+        e=matches[0];key=e["sport"],str(e["provider_event_id"])
+        grouped[key].append(r);by_event[key]=e
+    pending=[]
+    for key,group in grouped.items():
+        event=by_event[key];quotes=read_quotes(store,event)
+        t=clock()
+        for r in group:
+            entry,reason=make_entry(r,event,quotes,stamp(event["fetched_at"]),t)
+            if not entry:
+                report[reason]+=1
+                continue
+            if entry.get("quote_line_type")!="main":
+                report["not_main_line"]+=1
+                continue
+            if not entry.get("opposite_american_odds") or not entry.get("opposite_observed_at"):
+                report["missing_main_opposite"]+=1
+                continue
+            report["matched_mainline_two_sided"]+=1
+            pending.append(entry)
+    if max_entries is not None and max_entries>=0 and len(pending)>max_entries:
+        report["dropped_over_max_entries"]=len(pending)-max_entries
+        pending=pending[:max_entries]
+    if dry_run:
+        t=clock()
+        fresh=[e for e in pending if stamp(e["tipoff"])>t+BUFFER and stamp(e["observed_at"])>=t-AGE+BUFFER and stamp(e["opposite_observed_at"])>=t-AGE+BUFFER]
+        report["expired_before_write"]+=len(pending)-len(fresh)
+        report["would_record"]+=len(fresh)
+        report["would_record_two_sided"]+=sum(bool(e.get("opposite_american_odds")) for e in fresh)
+        report["would_record_mainline"]+=sum(e.get("quote_line_type")=="main" for e in fresh)
+        return dict(report)
+    for i in range(0,len(pending),100):
+        t=clock()
+        data=[e for e in pending[i:i+100] if stamp(e["tipoff"])>t+BUFFER and stamp(e["observed_at"])>=t-AGE+BUFFER and stamp(e["opposite_observed_at"])>=t-AGE+BUFFER]
+        report["expired_before_write"]+=len(pending[i:i+100])-len(data)
+        if not data:
+            continue
+        inserted=store._request(TABLE+"?on_conflict=entry_key&select=entry_key",data,ignore_duplicates=True)
+        if not isinstance(inserted,list) or not {x.get("entry_key") for x in inserted}<={x["entry_key"] for x in data}:
+            raise StoreUnavailable("Invalid forward evidence receipt")
+        report["recorded"]+=len(inserted)
+        report["recorded_mainline"]+=sum(e.get("quote_line_type")=="main" for e in data)
+        report["recorded_two_sided"]+=sum(bool(e.get("opposite_american_odds")) for e in data)
+        report["already_recorded_concurrently"]+=len(data)-len(inserted)
+    return dict(report)
+
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description="Private forward evidence capture")
+    parser.add_argument("--shadow-mainline",action="store_true",help="Run the shadow-only main-line two-sided path")
+    parser.add_argument("--dry-run",action="store_true",help="Report shadow main-line matches without writing")
+    parser.add_argument("--max-entries",type=int,default=0,help="Optional cap for this shadow capture run")
+    args=parser.parse_args(argv)
     store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY",""))
     rows,nba_games=load_forecasts()
+    if args.shadow_mainline:
+        counts=capture_shadow_mainline(store,rows,nba_games,dry_run=args.dry_run,max_entries=args.max_entries or None)
+        status="SHADOW_MAINLINE_DRY_RUN" if args.dry_run else "SHADOW_MAINLINE_CAPTURE"
+        print("SHADOW_MAINLINE_SUMMARY:",json.dumps({"status":status,"provider_requests":0,"counts":counts},separators=(",",":")))
+        return
     print("PRIVATE_FORWARD_QUOTE_SUMMARY:",json.dumps({"status":"RESEARCH_ONLY","provider_requests":0,"counts":capture(store,rows,nba_games)},separators=(",",":")))
 
 
 if __name__=="__main__":
     try:main()
     except StoreUnavailable as exc:raise SystemExit(str(exc)) from None
-

@@ -1,7 +1,7 @@
 import datetime as dt
 import unittest
 from scripts.propline_store import UTC
-from scripts.propline_forward_entries import capture,make_entry,qualifying,entry_key
+from scripts.propline_forward_entries import capture,capture_shadow_mainline,make_entry,qualifying,entry_key
 
 NOW=dt.datetime(2026,12,17,18,tzinfo=UTC)
 CAPTURE=NOW-dt.timedelta(minutes=8)
@@ -77,5 +77,40 @@ class ForwardTests(unittest.TestCase):
         s=FakeStore()
         r=capture(s,[row()],{},NOW+dt.timedelta(minutes=20))
         self.assertEqual(s.writes,[])
+    def main_pair(self):
+        return [quote(side="Over",line_type="main"),quote(side="Under",line_type="main",american_odds=105)]
+    def test_shadow_mainline_requires_exact_main_and_two_sided(self):
+        s=FakeStore(quotes=self.main_pair())
+        r=capture_shadow_mainline(s,[row()],{},NOW,dry_run=True)
+        self.assertEqual(r["matched_mainline_two_sided"],1)
+        self.assertEqual(r["would_record_mainline"],1)
+        self.assertEqual(r["would_record_two_sided"],1)
+        self.assertEqual(s.writes,[])
+        s=FakeStore(quotes=self.main_pair())
+        r=capture_shadow_mainline(s,[row()],{},NOW)
+        self.assertEqual(r["recorded"],1)
+        self.assertEqual(r["recorded_mainline"],1)
+        self.assertEqual(r["recorded_two_sided"],1)
+        self.assertEqual(s.writes[0]["quote_line_type"],"main")
+        self.assertEqual(s.writes[0]["opposite_american_odds"],105)
+    def test_shadow_mainline_skips_alt_milestone_and_missing_opposite(self):
+        for quotes,key in (([quote()],"not_main_line"),
+                           ([quote(line=None,side="50+ Receiving Yards",line_type="milestone",american_odds=100)],"not_main_line"),
+                           ([quote(line_type="main")],"missing_main_opposite")):
+            s=FakeStore(quotes=quotes)
+            r=capture_shadow_mainline(s,[row()],{},NOW)
+            self.assertEqual(s.writes,[])
+            self.assertEqual(r.get(key),1)
+    def test_shadow_mainline_does_not_reuse_wrong_line(self):
+        s=FakeStore(quotes=[quote(line=50.5,line_type="main"),quote(side="Under",line=50.5,line_type="main",american_odds=105)])
+        r=capture_shadow_mainline(s,[row()],{},NOW)
+        self.assertEqual(s.writes,[])
+        self.assertEqual(r["eligible_candidates"],1)
+    def test_shadow_mainline_skips_existing_and_nonstandard_market(self):
+        s=FakeStore(known=[entry_key(eligible())],quotes=self.main_pair())
+        r=capture_shadow_mainline(s,[row()],{},NOW)
+        self.assertEqual(r["previously_frozen"],1);self.assertEqual(s.writes,[])
+        s=FakeStore(quotes=self.main_pair())
+        r=capture_shadow_mainline(s,[row(market="anytime_td")],{},NOW)
+        self.assertEqual(r["eligible_candidates"],0);self.assertEqual(s.writes,[])
 if __name__=="__main__":unittest.main()
-

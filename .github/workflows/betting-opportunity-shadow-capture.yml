@@ -1,0 +1,67 @@
+name: Betting opportunity shadow main-line capture (research)
+
+on:
+  push:
+    branches: [research/betting-opportunity-ranking]
+    paths:
+      - '.github/workflows/betting-opportunity-shadow-capture.yml'
+      - 'scripts/propline_forward_entries.py'
+      - 'tests/test_propline_forward_entries.py'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry_run reports matches without writes; capture writes new two-sided main-line rows only'
+        type: choice
+        default: dry_run
+        options:
+          - dry_run
+          - capture
+
+permissions:
+  contents: read
+
+jobs:
+  shadow-capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test forward capture and shadow-only main-line rules
+        run: python3 -m unittest -v tests.test_propline_forward_entries tests.test_betting_opportunity_shadow
+
+      - name: Run shadow-only main-line capture
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+          CAPTURE_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'dry_run' }}
+        run: |
+          if [ "$CAPTURE_MODE" = "capture" ]; then
+            python3 -m scripts.propline_forward_entries --shadow-mainline | tee "$RUNNER_TEMP/shadow_capture_summary.txt"
+          else
+            python3 -m scripts.propline_forward_entries --shadow-mainline --dry-run | tee "$RUNNER_TEMP/shadow_capture_summary.txt"
+          fi
+
+      - name: Run read-only shadow scorer in report mode
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 -m scripts.betting_opportunity_shadow \
+            --mode report \
+            --out "$RUNNER_TEMP/betting_opportunity_shadow.json"
+
+      - name: Upload aggregate shadow capture and scorer artifacts only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: betting-opportunity-shadow-capture-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/shadow_capture_summary.txt
+            ${{ runner.temp }}/betting_opportunity_shadow.json
+          retention-days: 30
+          if-no-files-found: warn
