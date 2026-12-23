@@ -1,15 +1,6 @@
 name: Betting opportunity shadow main-line capture (research)
 
 on:
-  push:
-    branches: [research/betting-opportunity-ranking]
-    paths:
-      - '.github/workflows/betting-opportunity-shadow-capture.yml'
-      - 'scripts/propline_forward_entries.py'
-      - 'scripts/propline_forward_grades.py'
-      - 'scripts/shadow_mainline_forecasts.cjs'
-      - 'tests/test_propline_forward_entries.py'
-      - 'tests/test_propline_forward_grades.py'
   workflow_dispatch:
     inputs:
       mode:
