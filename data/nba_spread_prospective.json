@@ -59,19 +59,19 @@
       }
     },
     "NBA|nba-possession-strength-events-v3": {
-      "frozen": 38,
-      "graded": 20,
+      "frozen": 40,
+      "graded": 23,
       "baseline": {
-        "margin_mae": 9.167554999999998,
-        "margin_bias": 1.163595,
-        "spread_brier": 0.16672430164285718,
-        "interval80_coverage": 0.9
+        "margin_mae": 8.999373913043478,
+        "margin_bias": 1.7344521739130432,
+        "spread_brier": 0.16761707198757764,
+        "interval80_coverage": 0.9130434782608695
       },
       "candidate": {
-        "margin_mae": 8.84107,
-        "margin_bias": 0.7460700000000005,
-        "spread_brier": 0.1661865835,
-        "interval80_coverage": 0.9
+        "margin_mae": 8.511021739130435,
+        "margin_bias": 0.8535260869565222,
+        "spread_brier": 0.16433748248447205,
+        "interval80_coverage": 0.9130434782608695
       }
     }
   },
@@ -10482,7 +10482,11 @@
           21
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 109,
+        "away": 102,
+        "graded_at": "2026-12-23T22:03:03.438Z"
+      }
     },
     {
       "sport": "NBA",
@@ -10526,7 +10530,11 @@
           22
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 117,
+        "away": 127,
+        "graded_at": "2026-12-23T22:03:03.438Z"
+      }
     },
     {
       "sport": "NBA",
@@ -10570,7 +10578,11 @@
           13
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 118,
+        "away": 128,
+        "graded_at": "2026-12-23T22:03:03.438Z"
+      }
     },
     {
       "sport": "NBA",
@@ -11231,9 +11243,97 @@
         ]
       },
       "actual": null
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401909097",
+      "version": "nba-possession-strength-events-v3",
+      "home": "New York Knicks",
+      "away": "San Antonio Spurs",
+      "start": "2026-12-25T17:00Z",
+      "captured_at": "2026-12-23T22:02:50.482Z",
+      "source_at": "2026-12-23T21:16:41.796105+00:00",
+      "draws": 10000,
+      "baseline": {
+        "margin": -2.0941,
+        "probabilities": [
+          0.7653,
+          0.6244,
+          0.5214,
+          0.4524,
+          0.3736,
+          0.2885,
+          0.1657
+        ],
+        "interval80": [
+          -24,
+          20
+        ]
+      },
+      "candidate": {
+        "margin": -2.6742,
+        "probabilities": [
+          0.752,
+          0.6084,
+          0.5119,
+          0.4386,
+          0.3611,
+          0.2778,
+          0.1609
+        ],
+        "interval80": [
+          -25,
+          19
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401909098",
+      "version": "nba-possession-strength-events-v3",
+      "home": "Boston Celtics",
+      "away": "Miami Heat",
+      "start": "2026-12-25T19:30Z",
+      "captured_at": "2026-12-23T22:03:03.389Z",
+      "source_at": "2026-12-23T21:16:41.796105+00:00",
+      "draws": 10000,
+      "baseline": {
+        "margin": 3.3474,
+        "probabilities": [
+          0.8413,
+          0.7321,
+          0.6461,
+          0.5793,
+          0.5076,
+          0.4129,
+          0.263
+        ],
+        "interval80": [
+          -20,
+          26
+        ]
+      },
+      "candidate": {
+        "margin": 2.6101,
+        "probabilities": [
+          0.8353,
+          0.7207,
+          0.6342,
+          0.5621,
+          0.4895,
+          0.3937,
+          0.2516
+        ],
+        "interval80": [
+          -20,
+          25
+        ]
+      },
+      "actual": null
     }
   ],
   "latest_failures": [],
-  "updated_at": "2026-12-22T22:12:40.038Z",
+  "updated_at": "2026-12-23T22:03:03.438Z",
   "limits": "First paired pregame freeze per model version. Synthetic fixed thresholds, not sportsbook lines; no profitability or live promotion implied."
 }
