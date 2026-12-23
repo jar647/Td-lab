@@ -1,10 +1,6 @@
 name: Betting opportunity older A-only closing baseline (read-only)
 
 on:
-  push:
-    branches: [research/betting-opportunity-ranking]
-    paths:
-      - '.github/workflows/betting-opportunity-older.yml'
   workflow_dispatch:
     inputs:
       date_from:
