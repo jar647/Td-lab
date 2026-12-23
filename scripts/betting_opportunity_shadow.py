@@ -196,11 +196,24 @@ def _annotate_entry_roi(value):
 def _shadow_coverage(rows, scoring_rows, window_entries, window_grades):
     base = forward_coverage(rows)
     scored = forward_coverage(scoring_rows)
+    settled = {str(g.get("entry_key")) for g in window_grades if g.get("entry_key")}
+    pending_entries = [e for e in window_entries if str(e.get("entry_key")) not in settled]
+    main_entries = [e for e in window_entries if e.get("quote_line_type") == "main"]
+    two_sided = lambda items: sum(
+        bool(e.get("opposite_american_odds")) and bool(e.get("opposite_observed_at"))
+        for e in items
+    )
     return {
         **base,
         "entries_in_window": len(window_entries),
         "settled_grades_in_window": len(window_grades),
-        "pending_entries_in_window": max(0, len({e.get("entry_key") for e in window_entries}) - len(window_grades)),
+        "pending_entries_in_window": len(pending_entries),
+        "main_line_entries_in_window": len(main_entries),
+        "two_sided_entries_in_window": two_sided(window_entries),
+        "pending_main_line_entries_in_window": sum(
+            e.get("quote_line_type") == "main" for e in pending_entries
+        ),
+        "pending_two_sided_entries_in_window": two_sided(pending_entries),
         "missing_entry_no_vig_rows": len(rows) - len(scoring_rows),
         "scoring_rows": scored["rows"],
         "scoring_games": scored["games"],
