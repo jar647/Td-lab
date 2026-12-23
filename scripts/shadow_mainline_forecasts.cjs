@@ -45,18 +45,21 @@ function generateNba(targets, capturedAt, nowMs, counts) {
     catch (error) { counts.nba_analysis_error += gameTargets.length; counts.nba_error = error.message; continue; }
     if (analysis.reason) { counts.nba_analysis_withheld += gameTargets.length; continue; }
     for (const target of gameTargets) {
+      counts.nba_targets++;
       const name = normalizeName(target.playerName);
       const market = canonicalNba(target.market);
       const matches = (analysis.rows || []).filter(row =>
         normalizeName(row.name) === name && canonicalNba(row.market) === market);
+      if (!matches.length) counts.nba_no_model_row++;
       let generated = 0;
       for (const row of matches) {
-        if (!Array.isArray(row.samples) || !row.samples.length) continue;
-        if (row.matchupRating?.side && row.matchupRating.side !== row.side) continue;
+        if (!Array.isArray(row.samples) || !row.samples.length) { counts.nba_no_samples++; continue; }
+        if (row.matchupRating?.side && row.matchupRating.side !== row.side) { counts.nba_side_mismatch++; continue; }
         let candidate = null;
         try { candidate = gf.candidate(row, [], { [row.key]: Number(target.line) }, {}); }
-        catch (error) { continue; }
-        if (!candidate || Number(candidate.line) !== Number(target.line)) continue;
+        catch (error) { counts.nba_candidate_error++; continue; }
+        if (!candidate) { counts.nba_candidate_null++; continue; }
+        if (Number(candidate.line) !== Number(target.line)) { counts.nba_line_mismatch++; continue; }
         const line = Number(candidate.line);
         let pushes = 0;
         for (const value of row.samples) if (value === line) pushes++;
@@ -166,7 +169,8 @@ function main() {
   const targets = input.targets || [];
   const counts = {
     targets: targets.length, generated_nba: 0, generated_nfl: 0,
-    nba_missing_game: 0, nba_analysis_error: 0, nba_analysis_withheld: 0, nba_no_mainline_candidate: 0,
+    nba_targets: 0, nba_missing_game: 0, nba_analysis_error: 0, nba_analysis_withheld: 0, nba_no_mainline_candidate: 0,
+    nba_no_model_row: 0, nba_no_samples: 0, nba_side_mismatch: 0, nba_candidate_error: 0, nba_candidate_null: 0, nba_line_mismatch: 0,
     nfl_missing_game: 0, nfl_empty_pool: 0, nfl_simulation_error: 0,
     nfl_no_mainline_candidate: 0, nfl_missing_settlement: 0, nfl_invalid_count: 0,
   };
