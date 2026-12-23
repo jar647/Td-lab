@@ -1169,7 +1169,11 @@ async function loadPerformance(){
   if(!metaRes.ok)throw Error('Status unavailable');
   const meta=await metaRes.json(), season=Number(meta.season), week=Number(meta.week);
   let weeks=0,players=0,scorers=0,top3=0,top3Scorers=0,scoredWithRank=0,excludedWeeks=0,legacyWeeks=0;const byPos={RB:{n:0,h:0},WR:{n:0,h:0},TE:{n:0,h:0},QB:{n:0,h:0}};const weekDetails=[];const modelDifferences=[];let comparisonWeeks=0,baseHits=0,basePicks=0,challengerHits=0,challengerPicks=0;
-  for(let w=Math.max(1,week-18);w<week;w++){
+  const auditRes=await fetch('data/history_audit.json',{cache:'no-store'});
+  if(!auditRes.ok)throw Error('History audit unavailable');
+  const audit=await auditRes.json();
+  const availableWeeks=(Array.isArray(audit.weeks)?audit.weeks:[]).map(x=>{const m=/^(\d+)-week-(\d+)$/.exec(String(x?.week||''));return m&&Number(m[1])===season&&x.results_present===true?Number(m[2]):null}).filter(w=>Number.isInteger(w)&&w>=Math.max(1,week-18)&&w<week).sort((a,b)=>a-b);
+  for(const w of availableWeeks){
    const res=await fetch('data/history/'+season+'-week-'+w+'-results.json',{cache:'no-store'});
    if(!res.ok)continue;
    const data=await res.json();
