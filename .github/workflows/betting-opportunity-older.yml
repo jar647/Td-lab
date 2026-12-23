@@ -1,6 +1,10 @@
 name: Betting opportunity older A-only closing baseline (read-only)
 
 on:
+  push:
+    branches: [research/betting-opportunity-ranking]
+    paths:
+      - '.github/workflows/betting-opportunity-older.yml'
   workflow_dispatch:
     inputs:
       date_from:
@@ -40,10 +44,10 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
         run: |
           python3 -m scripts.betting_opportunity_older \
-            --propline-date-from "${{ inputs.date_from }}" \
-            --propline-date-to "${{ inputs.date_to }}" \
-            --propline-events "${{ inputs.events_per_sport }}" \
-            --propline-call-cap "${{ inputs.call_cap }}" \
+            --propline-date-from "${{ github.event_name == 'workflow_dispatch' && inputs.date_from || '2026-11-01' }}" \
+            --propline-date-to "${{ github.event_name == 'workflow_dispatch' && inputs.date_to || '2026-12-17' }}" \
+            --propline-events "${{ github.event_name == 'workflow_dispatch' && inputs.events_per_sport || '8' }}" \
+            --propline-call-cap "${{ github.event_name == 'workflow_dispatch' && inputs.call_cap || '600' }}" \
             --max-store-events 100 \
             --max-forward-entries 500 \
             --out "$RUNNER_TEMP/betting_opportunity_older.json"
