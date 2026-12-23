@@ -1,7 +1,7 @@
 import datetime as dt
 import unittest
 from scripts.propline_store import UTC
-from scripts.propline_forward_entries import capture,capture_shadow_mainline,make_entry,qualifying,entry_key
+from scripts.propline_forward_entries import capture,capture_shadow_mainline,capture_shadow_generated,make_entry,qualifying,entry_key
 
 NOW=dt.datetime(2026,12,17,18,tzinfo=UTC)
 CAPTURE=NOW-dt.timedelta(minutes=8)
@@ -113,4 +113,35 @@ class ForwardTests(unittest.TestCase):
         s=FakeStore(quotes=self.main_pair())
         r=capture_shadow_mainline(s,[row(market="anytime_td")],{},NOW)
         self.assertEqual(r["eligible_candidates"],0);self.assertEqual(s.writes,[])
+    def generated(self):
+        return {"sport":"NFL","gameId":"2026_14_DAL_LA","playerId":"7","player":"Player One Jr.",
+            "modelVersion":"shadow-mainline-nfl-v1","market":"rec_yds","side":"over","line":49.5,
+            "probability":.55,"pushProbability":0,"score":85,"eligible":True,"reviewRequired":False,
+            "capturedAt":CAPTURE.isoformat(),"startsAt":START.isoformat(),"projection":52.0}
+    def test_shadow_generated_capture_requires_main_two_sided_after_forecast(self):
+        s=FakeStore(quotes=self.main_pair())
+        r=capture_shadow_generated(s,[self.generated()],{},NOW)
+        self.assertEqual(r["generated_forecasts"],1)
+        self.assertEqual(r["matched_mainline_two_sided"],1)
+        self.assertEqual(r["recorded"],1)
+        self.assertEqual(r["recorded_mainline"],1)
+        self.assertEqual(r["recorded_two_sided"],1)
+        self.assertEqual(s.writes[0]["quote_line_type"],"main")
+        self.assertEqual(s.writes[0]["opposite_american_odds"],105)
+        for quotes,key in (([quote()],"not_main_line"),([quote(line_type="main")],"missing_main_opposite")):
+            s=FakeStore(quotes=quotes)
+            r=capture_shadow_generated(s,[self.generated()],{},NOW)
+            self.assertEqual(s.writes,[])
+            self.assertEqual(r.get(key),1)
+    def test_shadow_generated_capture_rejects_preforecast_quote_and_wrong_prefix(self):
+        stale=FakeStore(quotes=[quote(side="Over",line_type="main",observed_at=(CAPTURE-dt.timedelta(seconds=1)).isoformat()),
+                                quote(side="Under",line_type="main",american_odds=105,observed_at=(CAPTURE-dt.timedelta(seconds=1)).isoformat())])
+        r=capture_shadow_generated(stale,[self.generated()],{},NOW)
+        self.assertEqual(stale.writes,[])
+        self.assertEqual(r["no_fresh_exact_quote_after_forecast"],1)
+        unsupported=dict(self.generated());unsupported["modelVersion"]="live-v1"
+        ok=FakeStore(quotes=self.main_pair())
+        r=capture_shadow_generated(ok,[unsupported],{},NOW)
+        self.assertEqual(ok.writes,[])
+        self.assertEqual(r["eligible_generated_forecasts"],0)
 if __name__=="__main__":unittest.main()
