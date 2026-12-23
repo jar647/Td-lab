@@ -3,6 +3,12 @@ import datetime as dt
 import unittest
 
 from scripts import betting_opportunity_backtest as bt
+from scripts.betting_opportunity_research import (
+    MAX_REPORT_PROPLINE_CALLS,
+    parse_window,
+    report_call_cap,
+    select_final_events,
+)
 
 
 def kickoff(day=10, hour=0):
@@ -449,6 +455,56 @@ class ClvAndForwardTests(unittest.TestCase):
         self.assertFalse(result["sufficient_for_entry_price_evidence"])
         self.assertEqual(result["model_results"], {})
         self.assertEqual(result["label"], "ENTRY_PRICE_EVIDENCE")
+
+
+class DateWindowPaginationTests(unittest.TestCase):
+    def setUp(self):
+        self.now = dt.datetime(2026, 12, 23, 12, 0, tzinfo=dt.timezone.utc)
+        self.scores = [
+            {"id": "1", "status": "final", "commence_time": "2026-11-16T23:59:00Z"},
+            {"id": "2", "status": "final", "commence_time": "2026-11-17T00:00:00Z"},
+            {"id": "3", "status": "final", "commence_time": "2026-12-10T02:00:00Z"},
+            {"id": "4", "status": "final", "commence_time": "2026-12-16T03:00:00Z"},
+            {"id": "5", "status": "final", "commence_time": "2026-12-17T00:00:00Z"},
+            {"id": "6", "status": "scheduled", "commence_time": "2026-12-15T03:00:00Z"},
+        ]
+
+    def test_window_is_inclusive_and_newest_first(self):
+        selected, total = select_final_events(
+            self.scores, self.now, 10,
+            date_from="2026-11-17", date_to="2026-12-16",
+        )
+        self.assertEqual(total, 3)
+        self.assertEqual([event["id"] for event in selected], ["4", "3", "2"])
+
+    def test_offset_pages_through_window(self):
+        first, total = select_final_events(
+            self.scores, self.now, 2,
+            date_from="2026-11-17", date_to="2026-12-16", offset=0,
+        )
+        second, total = select_final_events(
+            self.scores, self.now, 2,
+            date_from="2026-11-17", date_to="2026-12-16", offset=2,
+        )
+        self.assertEqual(total, 3)
+        self.assertEqual([event["id"] for event in first], ["4", "3"])
+        self.assertEqual([event["id"] for event in second], ["2"])
+
+    def test_window_validation_and_31_day_max(self):
+        self.assertIsNone(parse_window("", ""))
+        with self.assertRaises(ValueError):
+            parse_window("2026-11-17", "")
+        with self.assertRaises(ValueError):
+            parse_window("2026-12-16", "2026-11-17")
+        with self.assertRaises(ValueError):
+            parse_window("2026-11-16", "2026-12-17")
+
+    def test_recent_mode_and_call_cap(self):
+        selected, total = select_final_events(self.scores, self.now, 10, days=3)
+        self.assertEqual(total, 0)  # All fixture events are older than three days.
+        self.assertEqual(selected, [])
+        self.assertEqual(report_call_cap(8, 5), 170)
+        self.assertLessEqual(report_call_cap(8, 5), MAX_REPORT_PROPLINE_CALLS)
 
 
 if __name__ == "__main__":
