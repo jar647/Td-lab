@@ -40,6 +40,8 @@ from scripts.propline_store import PrivateStore, StoreUnavailable, UTC
 ROOT = Path(__file__).resolve().parents[1]
 LOCK_PATH = ROOT / "research" / "betting_opportunity_holdout.json"
 SUPABASE_DEFAULT = "https://sztsnosjypcokgwpquxx.supabase.co"
+MAX_REPORT_PROPLINE_CALLS = 250
+MAX_WINDOW_DAYS = 31
 BACKTEST_TABLES = (
     "prop_shop_odds_history_events",
     "prop_shop_odds_forward_entries",
@@ -190,22 +192,57 @@ def read_store_events(store, max_per_sport):
     return events, dict(counts)
 
 
-def _recent_final_events(scores, now, days, limit):
-    earliest = now - dt.timedelta(days=days)
+def parse_window(date_from, date_to):
+    if not date_from and not date_to:
+        return None
+    if not date_from or not date_to:
+        raise ValueError("Both date_from and date_to are required")
+    try:
+        start = dt.date.fromisoformat(date_from)
+        end = dt.date.fromisoformat(date_to)
+    except (TypeError, ValueError):
+        raise ValueError("Dates must be YYYY-MM-DD") from None
+    if end < start:
+        raise ValueError("date_to must be on or after date_from")
+    if (end - start).days + 1 > MAX_WINDOW_DAYS:
+        raise ValueError("Date window must be at most 31 days")
+    return start, end
+
+
+def report_call_cap(events_per_sport, batches):
+    """Maximum Propline calls for the report pull: 2 scores calls plus 2 per event."""
+    return batches * (2 + 4 * events_per_sport)
+
+
+def select_final_events(scores, now, limit, days=None, date_from=None, date_to=None, offset=0):
+    """Select final events in an optional UTC date window, newest first, with offset paging."""
+    if limit < 0 or offset < 0:
+        raise ValueError("limit and offset must be non-negative")
+    window = parse_window(date_from, date_to)
     valid = []
     for event in scores or []:
         if not isinstance(event, dict) or event.get("status") != "final":
             continue
         eid = str(event.get("id") or "")
         start = stamp(event.get("commence_time"))
-        if not eid.isdigit() or not start or not (earliest < start <= now):
+        if not eid.isdigit() or not start:
             continue
+        if window:
+            start_date, end_date = window
+            earliest = dt.datetime.combine(start_date, dt.time.min, tzinfo=UTC)
+            end_exclusive = dt.datetime.combine(end_date + dt.timedelta(days=1), dt.time.min, tzinfo=UTC)
+            if not (earliest <= start < end_exclusive and start <= now):
+                continue
+        else:
+            earliest = now - dt.timedelta(days=days if days is not None else 3)
+            if not (earliest < start <= now):
+                continue
         valid.append(event)
     valid.sort(key=lambda event: (stamp(event["commence_time"]), str(event["id"])), reverse=True)
-    return valid[:limit]
+    return valid[offset:offset + limit], len(valid)
 
 
-def fetch_propline_events(api_key, events_per_sport, days, now=None):
+def fetch_propline_events(api_key, events_per_sport, days, now=None, date_from="", date_to="", offset=0, batches=1):
     """Small capped read-only historical check. Never prints or stores raw quotes."""
     now = now or dt.datetime.now(UTC)
     events = []
@@ -213,6 +250,11 @@ def fetch_propline_events(api_key, events_per_sport, days, now=None):
         "enabled": bool(api_key),
         "events_per_sport": events_per_sport,
         "days": days,
+        "date_from": date_from or None,
+        "date_to": date_to or None,
+        "offset": offset,
+        "batches_requested": batches,
+        "batches_run": 0,
         "provider_requests": 0,
         "events_fetched": 0,
         "closing_player_quotes": 0,
@@ -225,70 +267,99 @@ def fetch_propline_events(api_key, events_per_sport, days, now=None):
         return events, summary
     if events_per_sport <= 0:
         return events, summary
-    cap = 2 + 4 * events_per_sport
     try:
-        api = HistoryAPI(api_key, cap)
-    except ProviderUnavailable as exc:
+        parse_window(date_from, date_to)
+    except ValueError as exc:
         summary["errors"].append(str(exc))
         return events, summary
+    if batches < 1 or batches > 5:
+        summary["errors"].append("batches must be between 1 and 5")
+        return events, summary
+    if report_call_cap(events_per_sport, batches) > MAX_REPORT_PROPLINE_CALLS:
+        summary["errors"].append("Batch request ceiling exceeds safe cap")
+        return events, summary
     for sport in SPORT.values():
-        sport_summary = collections.Counter()
-        try:
-            scores = api.get("/sports/" + sport + "/scores", days_from=days)
-        except ProviderUnavailable as exc:
-            summary["errors"].append(sport + ": " + str(exc))
-            continue
-        if not isinstance(scores, list):
-            summary["errors"].append(sport + ": malformed scores")
-            continue
-        candidates = _recent_final_events(scores, now, days, events_per_sport)
-        sport_summary["scores_final_events"] = len(candidates)
-        for event in candidates:
-            if reserve_reached(api.quota, now):
-                summary["errors"].append(sport + ": quota reserve reached")
-                break
-            eid = str(event["id"])
-            kickoff = stamp(event.get("commence_time"))
+        summary["by_sport"][sport] = {
+            "scores_final_events": 0,
+            "events_selected": 0,
+            "events_checked": 0,
+            "closing_player_quotes": 0,
+            "graded_outcomes": 0,
+            "events_usable": 0,
+        }
+    for batch_index in range(batches):
+        batch_offset = offset + batch_index * events_per_sport
+        batch_had_candidates = False
+        api = HistoryAPI(api_key, 2 + 4 * events_per_sport)
+        for sport in SPORT.values():
+            sport_summary = summary["by_sport"][sport]
             try:
-                closing_data = api.get(
-                    "/sports/" + sport + "/events/" + eid + "/odds/closing",
-                    bookmakers="hardrock",
-                    markets=",".join(MARKETS[sport].keys()),
-                )
-                results_data = api.get(
-                    "/sports/" + sport + "/events/" + eid + "/results",
-                    bookmakers="hardrock",
-                    markets=",".join(MARKETS[sport].keys()),
-                )
+                params = {"date_from": date_from, "date_to": date_to} if date_from or date_to else {"days_from": days}
+                scores = api.get("/sports/" + sport + "/scores", **params)
             except ProviderUnavailable as exc:
                 summary["errors"].append(sport + ": " + str(exc))
                 continue
-            if not isinstance(closing_data, dict) or not isinstance(results_data, dict):
-                summary["errors"].append(sport + ": malformed event history")
+            if not isinstance(scores, list):
+                summary["errors"].append(sport + ": malformed scores")
                 continue
-            closing = closing_rows(sport, closing_data, kickoff)
-            grades = grade_rows(sport, results_data, kickoff)
-            sport_summary["events_checked"] += 1
-            sport_summary["closing_player_quotes"] += len(closing)
-            sport_summary["graded_outcomes"] += len(grades)
-            if closing and grades:
-                events.append({
-                    "sport": sport,
-                    "provider_event_id": eid,
-                    "home": event.get("home_team"),
-                    "away": event.get("away_team"),
-                    "commence_time": event.get("commence_time"),
-                    "closing": closing,
-                    "grades": grades,
-                    "origin": "propline_readonly",
-                })
-                summary["events_fetched"] += 1
-                sport_summary["events_usable"] += 1
-        summary["by_sport"][sport] = dict(sport_summary)
-        summary["closing_player_quotes"] += sport_summary.get("closing_player_quotes", 0)
-        summary["graded_outcomes"] += sport_summary.get("graded_outcomes", 0)
-    summary["provider_requests"] = api.calls
-    summary["quota"] = api.quota
+            candidates, total_available = select_final_events(
+                scores, now, events_per_sport, days=days,
+                date_from=date_from, date_to=date_to, offset=batch_offset,
+            )
+            sport_summary["scores_final_events"] = max(sport_summary["scores_final_events"], total_available)
+            sport_summary["events_selected"] += len(candidates)
+            if candidates:
+                batch_had_candidates = True
+            for event in candidates:
+                if reserve_reached(api.quota, now):
+                    summary["errors"].append(sport + ": quota reserve reached")
+                    break
+                eid = str(event["id"])
+                kickoff = stamp(event.get("commence_time"))
+                try:
+                    closing_data = api.get(
+                        "/sports/" + sport + "/events/" + eid + "/odds/closing",
+                        bookmakers="hardrock",
+                        markets=",".join(MARKETS[sport].keys()),
+                    )
+                    results_data = api.get(
+                        "/sports/" + sport + "/events/" + eid + "/results",
+                        bookmakers="hardrock",
+                        markets=",".join(MARKETS[sport].keys()),
+                    )
+                except ProviderUnavailable as exc:
+                    summary["errors"].append(sport + ": " + str(exc))
+                    continue
+                if not isinstance(closing_data, dict) or not isinstance(results_data, dict):
+                    summary["errors"].append(sport + ": malformed event history")
+                    continue
+                closing = closing_rows(sport, closing_data, kickoff)
+                grades = grade_rows(sport, results_data, kickoff)
+                sport_summary["events_checked"] += 1
+                sport_summary["closing_player_quotes"] += len(closing)
+                sport_summary["graded_outcomes"] += len(grades)
+                if closing and grades:
+                    events.append({
+                        "sport": sport,
+                        "provider_event_id": eid,
+                        "home": event.get("home_team"),
+                        "away": event.get("away_team"),
+                        "commence_time": event.get("commence_time"),
+                        "closing": closing,
+                        "grades": grades,
+                        "origin": "propline_readonly",
+                    })
+                    summary["events_fetched"] += 1
+                    sport_summary["events_usable"] += 1
+        summary["provider_requests"] += api.calls
+        if api.quota:
+            summary["quota"] = api.quota
+        summary["batches_run"] += 1
+        if not batch_had_candidates:
+            break
+    summary["closing_player_quotes"] = sum(item["closing_player_quotes"] for item in summary["by_sport"].values())
+    summary["graded_outcomes"] = sum(item["graded_outcomes"] for item in summary["by_sport"].values())
+    summary["next_offset"] = offset + summary["batches_run"] * events_per_sport
     return events, summary
 
 
@@ -363,6 +434,10 @@ def build_report(args, now=None):
         args.propline_events,
         args.propline_days,
         now=now,
+        date_from=args.propline_date_from,
+        date_to=args.propline_date_to,
+        offset=args.propline_offset,
+        batches=args.propline_batches,
     )
     events, origin_counts = _merge_events(store_events, propline_events)
 
@@ -492,6 +567,10 @@ def main(argv=None):
     parser.add_argument("--mode", choices=("local", "probe", "report"), default="probe")
     parser.add_argument("--propline-events", type=int, default=2, help="Max final events per sport to read from Propline (0-8)")
     parser.add_argument("--propline-days", type=int, default=3, help="Recent score days for the small read-only check (1-30)")
+    parser.add_argument("--propline-date-from", default="", help="UTC start date YYYY-MM-DD for a historical window")
+    parser.add_argument("--propline-date-to", default="", help="UTC end date YYYY-MM-DD inclusive for a historical window")
+    parser.add_argument("--propline-offset", type=int, default=0, help="Pagination offset per sport in date-window results (0-500)")
+    parser.add_argument("--propline-batches", type=int, default=1, help="Sequential offset batches per run (1-5)")
     parser.add_argument("--max-store-events", type=int, default=20, help="Max history events per sport to read from Supabase (0-100)")
     parser.add_argument("--max-forward-entries", type=int, default=1000, help="Max forward entries to read (50-5000)")
     parser.add_argument("--out", default="", help="Write aggregate JSON report to this path")
@@ -500,6 +579,16 @@ def main(argv=None):
         parser.error("--propline-events must be between 0 and 8")
     if not 1 <= args.propline_days <= 30:
         parser.error("--propline-days must be between 1 and 30")
+    try:
+        parse_window(args.propline_date_from, args.propline_date_to)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if not 0 <= args.propline_offset <= 500:
+        parser.error("--propline-offset must be between 0 and 500")
+    if not 1 <= args.propline_batches <= 5:
+        parser.error("--propline-batches must be between 1 and 5")
+    if report_call_cap(args.propline_events, args.propline_batches) > MAX_REPORT_PROPLINE_CALLS:
+        parser.error("batch request ceiling exceeds 250 Propline calls")
     if not 0 <= args.max_store_events <= 100:
         parser.error("--max-store-events must be between 0 and 100")
 
@@ -517,7 +606,7 @@ def main(argv=None):
     elif args.mode == "probe":
         report = probe_report(args)
     else:
-        if args.propline_days < 30:
+        if not args.propline_date_from and not args.propline_date_to and args.propline_days < 30:
             args.propline_days = 30
         report = build_report(args)
 
