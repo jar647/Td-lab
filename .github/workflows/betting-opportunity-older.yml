@@ -1,0 +1,58 @@
+name: Betting opportunity older A-only closing baseline (read-only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      date_from:
+        description: 'UTC start date YYYY-MM-DD (default 2026-11-01)'
+        default: '2026-11-01'
+      date_to:
+        description: 'UTC end date YYYY-MM-DD inclusive (default 2026-12-17)'
+        default: '2026-12-17'
+      call_cap:
+        description: 'Hard Propline call cap for this run (1-600)'
+        default: '600'
+      events_per_sport:
+        description: 'Events per sport per paging cycle (1-8)'
+        default: '8'
+
+permissions:
+  contents: read
+
+jobs:
+  older:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test research harness, shadow scorer and older baseline
+        run: python3 -m unittest -v tests.test_betting_opportunity_backtest tests.test_betting_opportunity_score tests.test_betting_opportunity_shadow tests.test_betting_opportunity_older
+
+      - name: Run capped read-only older closing baseline
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 -m scripts.betting_opportunity_older \
+            --propline-date-from "${{ inputs.date_from }}" \
+            --propline-date-to "${{ inputs.date_to }}" \
+            --propline-events "${{ inputs.events_per_sport }}" \
+            --propline-call-cap "${{ inputs.call_cap }}" \
+            --max-store-events 100 \
+            --max-forward-entries 500 \
+            --out "$RUNNER_TEMP/betting_opportunity_older.json"
+
+      - name: Upload aggregate older baseline artifact only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: betting-opportunity-older-${{ github.run_id }}
+          path: ${{ runner.temp }}/betting_opportunity_older.json
+          retention-days: 30
+          if-no-files-found: error
