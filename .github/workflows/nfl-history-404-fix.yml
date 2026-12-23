@@ -1,0 +1,41 @@
+name: Apply NFL history 404 fix
+on:
+  push:
+    branches: ['fix/nfl-history-404']
+    paths:
+      - '.github/workflows/nfl-history-404-fix.yml'
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/nfl-history-404
+          fetch-depth: 0
+      - name: Patch index.html and remove this temporary workflow
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('index.html')
+          s = p.read_text()
+          old = "  for(let w=Math.max(1,week-18);w<week;w++){\n   const res=await fetch('data/history/'+season+'-week-'+w+'-results.json',{cache:'no-store'});\n   if(!res.ok)continue;"
+          new = "  const auditRes=await fetch('data/history_audit.json',{cache:'no-store'});\n  if(!auditRes.ok)throw Error('History audit unavailable');\n  const audit=await auditRes.json();\n  const availableWeeks=(Array.isArray(audit.weeks)?audit.weeks:[]).map(x=>{const m=/^(\\d+)-week-(\\d+)$/.exec(String(x?.week||''));return m&&Number(m[1])===season&&x.results_present===true?Number(m[2]):null}).filter(w=>Number.isInteger(w)&&w>=Math.max(1,week-18)&&w<week).sort((a,b)=>a-b);\n  for(const w of availableWeeks){\n   const res=await fetch('data/history/'+season+'-week-'+w+'-results.json',{cache:'no-store'});\n   if(!res.ok)continue;"
+          assert s.count(old) == 1, 'expected exactly one loader loop'
+          p.write_text(s.replace(old, new))
+          PY
+          git rm .github/workflows/nfl-history-404-fix.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Stop NFL performance loader requesting missing history weeks"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase -X theirs origin/main || { git rebase --abort; sleep 3; continue; }
+            if git push origin HEAD:fix/nfl-history-404; then exit 0; fi
+            sleep 3
+          done
+          echo "Could not publish fix branch" >&2
+          exit 1
