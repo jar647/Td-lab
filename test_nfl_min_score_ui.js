@@ -23,9 +23,10 @@ const roster=[low,high,
  {...high,player_id:'manual',player:'Manually excluded player'},
  {...high,player_id:'other-game',player:'Other matchup',team:'C',opp:'D'}];
 const futureFixture={home:'A',away:'B',kickoff_at:new Date(Date.now()+3600000).toISOString()};
+const mainQuotes={};
 const context={PropVaultGoal1:goal,PropShopNFLBoard:board,PropShopNFLTD:td,CookItUpNFLReturns:returns,propCategory:'RUSH',autoRecords:roster,propLines:{},activeFeedWeek:'test',propVaultGameFeed:{games:[futureFixture]},
  document:{getElementById:el},num:Number,gameKey:r=>[r.team,r.opp].sort().join('|'),gameMatches:()=>true,inactiveOrBackup:()=>false,manuallyInactive:r=>r.player_id==='manual',playerDisplay:r=>r.player,escapeHTML:s=>String(s??''),
- propLineKey:(r,c)=>r.player_id+'|'+c,lastFiveChart:()=>'',suggestAltLine:()=>null,
+ propLineKey:(r,c)=>r.player_id+'|'+c,nflResearchMain:(r,market)=>mainQuotes[r.player_id+'|'+market]||null,lastFiveChart:()=>'',suggestAltLine:()=>null,
  CookItUpQuickSlip:{button(pick){picks.push(pick);return '<button>Add</button>'}},simplePosition:'ALL',
  hardRockPrice:()=>''};
 vm.createContext(context);
@@ -44,12 +45,15 @@ assert.match(el('propRankings').innerHTML,/Limited sample/);
 const card=(id,html=el('propRankings').innerHTML)=>{const start=html.indexOf('data-player-id="'+id+'"');return html.slice(start,html.indexOf('</article>',start))};
 assert.match(card('missing'),/N\/A/);
 assert.doesNotMatch(card('missing'),/>0\/100/,'missing history must not become a zero score');
-assert.equal(picks.length,0,'missing posted line cannot create an incomplete Quick Slip pick');
-assert.match(card('high'),/ENTER POSTED LINE/);
-context.propLines['high|RUSH']=20;
+assert.equal(picks.length,0,'missing main quote cannot create a Quick Slip pick');
+assert.match(card('high'),/Hard Rock main line unavailable/);
+assert.doesNotMatch(card('high'),/Hard Rock main line<\/span><strong>\d/);
+mainQuotes['high|rushYards']={line:20};
 vm.runInContext('renderPropMatchups()',context);
-assert.equal(picks.length,1);assert.equal(picks[0].researchScore,60);assert.equal(picks[0].side,'over');assert.equal(picks[0].line,20);
-assert.equal(picks[0].player,'Boundary qualifier','visible below-floor, OUT, backup, manual and short-sample rows cannot be added');
+assert.equal(picks.length,0,'prop cards reference the main board instead of adding unverified picks');
+assert.match(card('high'),/Hard Rock main line<\/span><strong>20<\/strong>/);
+assert.match(card('high'),/Use the main prop board to add verified selections/);
+assert.doesNotMatch(card('low'),/Hard Rock main line<\/span><strong>20<\/strong>/,'only the quoted player shows a main line');
 // The line-comparison function enforces the same gate before choosing a side.
 const cfg=goal.SPECS.RUSH;
 context.entry={r:high,score:60};context.cfg=cfg;
@@ -60,13 +64,12 @@ for(const [line,side] of [[20,'OVER'],[100,'PASS.*OVER UNSUPPORTED']]){
  assert.match(vm.runInContext("propDecision(entry,cfg,'RUSH').label",context),/PASS.*60\/100/);
  context.entry.score=60;
 }
-for(const line of [0,-1,Infinity,100]){
- context.propLines['high|RUSH']=line;picks.length=0;
- vm.runInContext('renderPropMatchups()',context);
- assert.equal(picks.length,0,'invalid or unsupported posted OVER lines cannot be added');
- assert.doesNotMatch(card('high'),/UNDER LEAN/);
-}
-context.propLines['high|RUSH']=20;
+delete mainQuotes['high|rushYards'];picks.length=0;
+vm.runInContext('renderPropMatchups()',context);
+assert.equal(picks.length,0,'removed main quote cannot create a pick');
+assert.doesNotMatch(card('high'),/Hard Rock main line<\/span><strong>\d/);
+assert.match(card('high'),/Hard Rock main line unavailable/);
+mainQuotes['high|rushYards']={line:20};
 // The full TD board includes weak/unavailable rows; recommendation panels remain gated.
 vm.runInContext(section('function renderSimpleMatchups(){','\nlet propVaultGameFeed=' )+';renderSimpleMatchups()',context);
 for(const player of roster.filter(r=>r.player_id!=='other-game'))assert(el('simpleRankings').innerHTML.includes(player.player),player.player+' remains in the TD roster');

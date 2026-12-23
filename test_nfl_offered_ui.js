@@ -5,11 +5,11 @@ const records=[];for(const [team,opp]of [['A','B'],['B','A']])for(const pos of [
  seasonGameStats:Array.from({length:5},(_,i)=>({gameId:team+i,week:i+1,passAttempts:32,passYards:250,rushAttempts:pos==='RB'?16:2,rushYards:60,targets:8,receptions:6,recYards:90})),last5GameStats:Array.from({length:5},()=>({targets:8,receptions:6,recYards:90,rushAttempts:16,rushYards:60}))});
 const candidates=records.filter(p=>p.pos!=='QB').map((p,i)=>({p,key:'AB|'+p.player_id+'|recYards',fixture,market:'recYards',side:'at_least',line:60,scenarioRate:.7,researchScore:85-i,score:100,d:{key:'recYards',label:'receiving yards'}}));
 const base=engine.simulate(records,10000,982451653,[],{collectSettlements:true});
-function mount(optimizerWorkerFactory){
+function mount(optimizerWorkerFactory,options={}){
  const host={innerHTML:'',listeners:{},addEventListener(k,v){this.listeners[k]=v},removeEventListener(k){delete this.listeners[k]}};
  const state={ready:true,signature:'fresh-1',candidates:candidates.slice(0,1),offeredCandidates:candidates,fixtures:[fixture],records,simulations:new Map([['AB',base]]),quotes:{}};
  const jobs=[],saved=[{sport:'NBA',player:'Saved existing'}],timers=new Map();let serial=0;
- const controller=ui.create({optimizerWorkerFactory,root:host,getState:()=>state,now:()=>now,quickSlip:{add:p=>saved.push(p)},setTimeout(fn){timers.set(++serial,fn);return serial},clearTimeout(id){timers.delete(id)},workerFactory(){const job={terminate(){this.terminated=true},postMessage(m){this.message=m}};jobs.push(job);return job}});
+ const controller=ui.create({optimizerWorkerFactory,root:host,getState:()=>state,now:()=>now,quickSlip:{add:p=>saved.push(p)},setTimeout(fn){timers.set(++serial,fn);return serial},clearTimeout(id){timers.delete(id)},workerFactory(){const job={terminate(){this.terminated=true},postMessage(m){this.message=m}};jobs.push(job);return job},...options});
  const change=(key,value)=>host.listeners.change({target:{dataset:{[key]:''},value:String(value)}}),input=(key,value)=>host.listeners.input({target:{dataset:{[key]:''},value:String(value)}});
  function finish(job){const m=job.message,result=engine.simulate(m.players,m.count,m.seed,m.selected,m.options);job.onmessage({data:{requestId:m.requestId,result}})}
  return {host,state,jobs,saved,timers,controller,change,input,finish};
@@ -67,3 +67,28 @@ function mount(optimizerWorkerFactory){
  view.controller.destroy();stale.controller.destroy();failure.controller.destroy();
  console.log('NFL offered UI: exact options before selection, broader pool, real shared simulation, refresh/race guards, actual payout, quote edits and preserved Quick Slip PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});
+
+(async()=>{
+ const book=require('./nfl_book_review');
+ const quotes=new Map();
+ for(const c of candidates){
+  const settlement=base.settlements.find(r=>r.id===c.p.player_id&&r.market===c.market);
+  for(let line=40;line<=150;line+=.5){
+   const exact=book.settleLine(settlement,line);
+   if(exact&&exact.winRate>=.55&&exact.winRate<=.7){quotes.set(c.key,{line_type:'main',line,american_odds:-110,display_selection:'Over '+line});break;}
+  }
+ }
+ assert(quotes.size>=2);
+ const view=mount(undefined,{getMainQuote:c=>quotes.get(c.key)||null,prepareLiveOdds:async()=>{},canUseLiveOdds:()=>true,enablePriceScreen:true,uniqueResearch:true});
+ view.change('parlayMode','same');view.change('parlayCount',2);
+ assert.doesNotMatch(view.host.innerHTML,/Add offered alternative|Compare my options|Explore mixed research/);
+ const pending=view.controller.generate();await new Promise(r=>setImmediate(r));
+ assert(view.jobs.length>0,view.host.innerHTML);view.finish(view.jobs.at(-1));
+ const result=await pending;assert(result.available,result.reason);
+ const draft=view.controller.getDraft();assert.equal(draft.length,2);assert(draft.every(c=>c.mainLine===quotes.get(c.key).line));
+ assert.equal(view.controller.setQuote(draft[0].key,{line:'50.5'}),false);
+ assert(view.controller.add());assert(view.saved.slice(1).every(p=>draft.some(c=>c.p.player_id===p.playerId&&p.line===c.mainLine&&p.side==='over')));
+ quotes.delete(draft[0].key);assert.equal(view.controller.add(),false);assert.equal(view.controller.getDraft().length,0);
+ quotes.clear();assert.equal(await view.controller.generate(),null);assert.equal(view.controller.getDraft().length,0);
+ view.controller.destroy();console.log('NFL main-only generator: strict lines, exact joint outcomes, missing quote rejection PASS');
+})().catch(e=>{console.error(e);process.exitCode=1});

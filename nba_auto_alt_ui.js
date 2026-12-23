@@ -14,8 +14,8 @@
   const sorted=[...totals].sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);
   return {hits:totals.filter(n=>c.side==='under'?n<line:n>line).length,games:totals.length,totals,mean:totals.reduce((a,b)=>a+b,0)/totals.length,median:sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2};
  }
- function selectionText(c,line){return String(c.side||'over').toUpperCase()+' '+line+' '+label(policy.canonical(c.market)||c.market);}
- function recentText(c,line){const r=recentClears(c,line);return r?'Recent clears '+r.hits+'/'+r.games+' at '+String(c.side||'over').toUpperCase()+' '+line+' · actual results '+r.totals.join(', ')+' · Recent mean '+r.mean.toFixed(1)+' · Recent median '+r.median.toFixed(1):'Recent exact-line results unavailable';}
+ function selectionText(c,line){return String(c.side||'over').toUpperCase()+' '+(finite(line)?line+' ':'')+label(policy.canonical(c.market)||c.market);}
+ function recentText(c,line){if(!finite(line))return 'Recent exact-line results unavailable';const r=recentClears(c,line);return r?'Recent clears '+r.hits+'/'+r.games+' at '+String(c.side||'over').toUpperCase()+' '+line+' · actual results '+r.totals.join(', ')+' · Recent mean '+r.mean.toFixed(1)+' · Recent median '+r.median.toFixed(1):'Recent exact-line results unavailable';}
  function workloadText(c){
   const role=c.roleEvidence||{},v=c.volumeEvidence||{},m=policy.canonical(c.market),parts=[];
   const minutes=c.minutes??role.projectedMinutes;
@@ -46,10 +46,10 @@
    (projection?'<div><span class="nba-evidence-label">Model projection</span><p class="statsline">'+esc(projection)+'</p></div>':'')+'</div>'+
    (finite(frequency)?'<p class="statsline" data-nba-lead-frequency><strong>'+esc((100*frequency).toFixed(1)+'% simulated at '+String(c.side||'over').toUpperCase()+' '+line)+'</strong> · uncalibrated</p>':'');
  }
- function shortlist(rows,{game='all',market='all',limit=3,allQualified=false}={}){
+ function shortlist(rows,{game='all',market='all',limit=3,allQualified=false,mainOnly=false}={}){
   const games=new Map(),out=[];
   const ranked=rows.filter(c=>policy.recommendationSupported(c)&&(game==='all'||String(c.gameId)===game)&&(market==='all'||policy.canonical(c.market)===market)&&c.eligible===true&&policy.qualifiesScore(c.score,c.market,c.side)&&!c.reviewRequired)
-   .map(c=>({c,competitive:!!policy.competitive(c)}))
+   .map(c=>({c,competitive:!mainOnly&&!!policy.competitive(c)}))
    .sort((a,b)=>Number(b.competitive)-Number(a.competitive)||b.c.score-a.c.score||a.c.key.localeCompare(b.c.key));
   if(allQualified)return ranked.map(({c})=>c);
   for(const {c} of ranked){
@@ -69,7 +69,7 @@
   const ladder=policy.ladder({market:c.market,samples:c.samples,sampleKind:'simulation_outcomes',side:c.side}),thresholds=ladder.filter(r=>r.frequency>=.12&&r.frequency<=.97||r.line===c.line).map(r=>r.line);if(!thresholds.includes(c.line))thresholds.push(c.line);if(competitive&&!thresholds.includes(competitive.line))thresholds.push(competitive.line);if(safer&&!thresholds.includes(safer.line))thresholds.push(safer.line);
   return {...cards.nba(c,[...new Set([...thresholds,...offeredLines.filter(line=>finite(line)&&line>=.5&&line<=400&&Number.isInteger(line*2))])],{now,sourceUpdatedAt:times.injuries,startsAt:c.game?.date,maxAgeMs:12*3600000,stale}),competitive,safer};
  }
- function create({getCandidates,quickSlip,now=Date.now,document,bookComparison=null,opportunityEvidence,runOpportunity,getLiveQuote,getLiveLines,reviewLiveQuote}){
+ function create({getCandidates,quickSlip,now=Date.now,document,bookComparison=null,opportunityEvidence,runOpportunity,getLiveQuote,getLiveLines,reviewLiveQuote,getMainQuote}){
   const rows=new Map(),chosen=new Map(),selectedExact=new Map(),manualLines=new Set();let sourceKey='';
   function liveText(c,line,exact){
    const q=getLiveQuote?.(c,line);
@@ -88,8 +88,28 @@
     node.textContent=liveText(c,line,exact);
    }
   }
+  function mainEvidence(c,q){
+   if(!q||q.line_type!=='main'||!finite(q.line))return null;
+   const times=c.inputTimes||{},clock=now(),valid=(key,hours)=>Number.isFinite(Date.parse(times[key]))&&Date.parse(times[key])<=clock+300000&&clock-Date.parse(times[key])<=hours*3600000;
+   const data=cards.nba(c,[q.line],{now:clock,sourceUpdatedAt:times.injuries,startsAt:c.game?.date,maxAgeMs:12*3600000,stale:!valid('games',12)||!valid('rosters',72)||!valid('injuries',12)});
+   return data.status==='research-only'?{data,exact:data.lines[0]}:null;
+  }
+  function renderMain(candidates,filters){
+   rows.clear();chosen.clear();selectedExact.clear();
+   return shortlist(candidates,{...filters,mainOnly:true}).map(c=>{
+    rows.set(c.key,c);
+    const q=getMainQuote(c),line=q?.line??null,e=mainEvidence(c,q);
+    chosen.set(c.key,line);
+    if(e)selectedExact.set(c.key,e.exact);
+    return '<article class="player auto-nba-prop nba-nfl-style-card" data-auto-key="'+esc(c.key)+'">'+
+     lead(c,line,{badge:'MATCHUP RESEARCH',frequency:e?.exact.probability})+
+     '<p class="statsline" data-auto-live-price="'+esc(c.key)+'">'+esc(q?liveText(c,line,e?.exact):'Hard Rock main line unavailable')+'</p>'+
+     '<button class="primary" data-auto-add="'+esc(c.key)+'"'+(!e?' disabled':'')+'>Add to Quick Slip</button>'+
+     '<details><summary>Why this matchup?</summary><p>'+esc(c.reason)+'</p></details></article>';
+   }).join('');
+  }
   const researchWithOffers=c=>research(c,now(),getLiveLines?.(c)||[]);
-  function render(candidates,filters){const selected=shortlist(candidates,filters);for(const c of selected)rows.set(c.key,c);
+  function render(candidates,filters){if(getMainQuote)return renderMain(candidates,filters);const selected=shortlist(candidates,filters);for(const c of selected)rows.set(c.key,c);
    const competitive=[],alternates=[],unavailable=[];
    for(const [index,c] of selected.entries()){const data=researchWithOffers(c);if(data.status!=='research-only'){unavailable.push('<p class="warn">PASS · '+esc(data.reason)+'</p>');continue;}const offered=typeof window!=='undefined'?window.PropShopValue?.bestOffer(data.lines.map(r=>r.line),line=>{
      const q=getLiveQuote?.(c,line);return q?{q,v:reviewLiveQuote?.(c,line,data.lines.find(r=>r.line===line),q)}:null;
@@ -117,7 +137,12 @@
    const main=competitive.join('')||(alternates.length?'<p>No competitive model lines qualified. Matchup-qualified research is shown below.</p>':'');
    return main+(alternates.length?'<h3>Alternate-line research · '+alternates.length+'</h3>'+alternates.join(''):'')+unavailable.join('');
   }
-  async function add(key){const original=rows.get(key),line=chosen.get(key);if(!original)return false;const payload=await getCandidates();sourceKey=payload.signature||'';const fresh=payload.ready&&payload.candidates.find(r=>r.key===key);if(!fresh||!policy.recommendationSupported(fresh)||!policy.qualifiesScore(fresh.score,fresh.market,fresh.side))return false;const data=researchWithOffers(fresh),exact=data.lines.find(r=>r.line===line);if(data.status!=='research-only'||!exact)return false;
+  async function add(key){const original=rows.get(key),line=chosen.get(key);if(!original)return false;const payload=await getCandidates();sourceKey=payload.signature||'';const fresh=payload.ready&&payload.candidates.find(r=>r.key===key);if(!fresh||!policy.recommendationSupported(fresh)||!policy.qualifiesScore(fresh.score,fresh.market,fresh.side))return false;if(getMainQuote){
+    const q=getMainQuote(fresh),e=mainEvidence(fresh,q);
+    if(!e||q.line!==line||fresh.eligible!==true||fresh.reviewRequired)return false;
+    quickSlip.add({sport:'NBA',game:fresh.game.away+' @ '+fresh.game.home,gameId:fresh.gameId,playerId:String(fresh.playerId),player:fresh.name,team:fresh.team,opponent:fresh.opponent,position:fresh.position,market:fresh.market,line,side:fresh.side,recommendation:selectionText(fresh,line),researchMethod:'unpriced-side-alt-v2',researchScore:fresh.score,matchupConfidence:fresh.score,scenarioRate:e.exact.probability,probabilityCalibrated:false,sourceUpdatedAt:e.data.sourceUpdatedAt,startsAt:fresh.game.date,sourceSignature:sourceKey,sportsbookAvailable:true,sampleSize:e.data.sampleSize,notes:'Exact Hard Rock main line; model frequency is uncalibrated.'});return true;
+   }
+   const data=researchWithOffers(fresh),exact=data.lines.find(r=>r.line===line);if(data.status!=='research-only'||!exact)return false;
    quickSlip.add({sport:'NBA',game:fresh.game.away+' @ '+fresh.game.home,gameId:fresh.gameId,playerId:String(fresh.playerId),player:fresh.name,team:fresh.team,opponent:fresh.opponent,position:fresh.position,market:fresh.market,line,side:fresh.side,recommendation:fresh.side.toUpperCase()+' '+line+' '+label(fresh.market),researchMethod:'unpriced-side-alt-v2',researchScore:fresh.score,matchupConfidence:fresh.score,scenarioRate:exact.probability,probabilityCalibrated:false,sourceUpdatedAt:data.sourceUpdatedAt,startsAt:fresh.game.date,sourceSignature:sourceKey,sportsbookAvailable:null,sampleSize:data.sampleSize,notes:'Unpriced side-aware research. Shared model draws; not a calibrated probability or verified betting edge.'});return true;
   }
   document?.addEventListener('click',async e=>{const b=e.target.closest?.('[data-auto-add]');if(b){b.disabled=true;try{b.textContent=await add(b.dataset.autoAdd)?'Added ✓':'Unavailable after fresh source check. Refresh research.'}catch{b.textContent='Source check failed. Refresh research.'}finally{b.disabled=false}}});
@@ -142,3 +167,4 @@
  }
  return {shortlist,research,create,lead,recentClears,workloadText};
 });
+

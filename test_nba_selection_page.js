@@ -85,15 +85,15 @@ const old={key:'late|player|rebounds',game:late,gameId:'late',playerId:'player',
  element('games').value='';evaluate('updateNBASelectionInputs(payload)');assert.equal(element('games').value,'','An unselected board does not silently choose a matchup');
 
  // Quick Slip must save the newly verified exact line and outcome frequency.
- const refreshed={...old,line:11.5,probability:.72,reason:'FRESH source evidence',matchupBoost:.08};
- context.refreshed=refreshed;let buildOptions;
+ const refreshed={...old,line:11.5,samples:[...Array(72).fill(12),...Array(28).fill(11)],probability:.72,reason:'FRESH source evidence',matchupBoost:.08};
+ context.refreshed=refreshed;context.currentMain={line:11.5,american_odds:-110};evaluate('nbaMainQuote=()=>currentMain');let buildOptions;
  context.CookNBAGameFirst={analyze:()=>({rows:[refreshed]}),build:(rows,options)=>{assert.equal(rows[0],refreshed);buildOptions=options;return {picks:[],qualifying:[context.refreshed]}}};
- evaluate('nbaGameFirstResult={picks:[],qualifying:[old]};nbaGameFirstLines={};nbaGameFirstExcluded=["threes"];nbaGameFirstCache.clear();nbaGameFirstPick(old.key)');
+ evaluate('nbaGameFirstResult={picks:[],qualifying:[{...old,line:11.5,mainOdds:-110}]};nbaGameFirstLines={};nbaGameFirstExcluded=["threes"];nbaGameFirstCache.clear();nbaGameFirstPick(old.key)');
  assert.equal(saved.length,1);assert.equal(saved[0].line,11.5);assert.equal(saved[0].scenarioRate,.72);
  assert.match(saved[0].notes,/^FRESH source evidence/);assert(!saved[0].notes.includes('OLD'));
  assert.equal(saved[0].recommendation,'OVER 11.5 Rebounds');
  assert.deepEqual(plain(buildOptions.excludedMarkets),['threes']);
- context.refreshed={...refreshed,score:74};evaluate('nbaGameFirstPick(old.key)');assert.equal(saved.length,1,'A newly disqualified player cannot enter Quick Slip');
+ context.currentMain={line:12.5,american_odds:-110};evaluate('nbaGameFirstPick(old.key)');assert.equal(saved.length,1,'Moved line must not save');context.currentMain={line:11.5,american_odds:-110};context.refreshed={...refreshed,score:74};evaluate('nbaGameFirstPick(old.key)');assert.equal(saved.length,1,'A newly disqualified player cannot enter Quick Slip');
 
  // Matchup research remains available internally, but the retired historical
  // "Where to look" panel is not mounted in the game explorer.

@@ -32,7 +32,7 @@ assert.deepEqual(slip.getPicks(),[]);
 for(const file of ['index.html','nba.html','analyst.html']){
  const html=require('node:fs').readFileSync(file,'utf8');
  assert.ok(html.includes('quick_slip.js'),file+' must load the shared slip UI');
- assert.ok(html.includes('CookItUpQuickSlip.button'),file+' must add recommendations to the slip');
+ assert.ok(/CookItUpQuickSlip\.(button|createButton)/.test(html),file+' must add recommendations to the slip');
 }
 console.log('Compact NFL/NBA Quick Slip persistence, evidence display, and deduplication checks passed');
 
