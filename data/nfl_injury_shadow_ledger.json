@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-23T16:33:41.972Z",
+  "generated_at": "2026-12-23T21:34:47.010Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -3975,6 +3975,156 @@
         }
       },
       "engine_fingerprint": "310c7325c5e3098c836461354ad9e826757b8006a8abef15d4fbd650f8151107"
+    },
+    {
+      "game_id": "2026_16_JAX_DAL",
+      "home_team": "DAL",
+      "away_team": "JAX",
+      "starts_at": "2026-12-28T01:20:00+00:00",
+      "captured_at": "2026-12-23T21:34:47.010Z",
+      "source_generated_at": "2026-12-23T20:46:16.380604+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 27.1,
+            "away": 30.2
+          },
+          "units": [
+            {
+              "team": "DAL",
+              "affected": "DAL",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038041",
+                  "name": "Jake Ferguson",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.44,
+              "shift": 2.32,
+              "absent": 5,
+              "present": 26
+            }
+          ],
+          "home": 27.1,
+          "away": 30.7,
+          "margin": -3.6,
+          "total": 57.8,
+          "probabilities": {
+            "home": 0.35515,
+            "away": 0.61925,
+            "tie": 0.0256
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 25.6,
+            "away": 30.2
+          },
+          "units": [
+            {
+              "team": "DAL",
+              "affected": "DAL",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038041",
+                  "name": "Jake Ferguson",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.44,
+              "shift": 0.82,
+              "absent": 5,
+              "present": 26
+            }
+          ],
+          "home": 25.6,
+          "away": 30.7,
+          "margin": -5.1,
+          "total": 56.3,
+          "probabilities": {
+            "home": 0.31627,
+            "away": 0.6611,
+            "tie": 0.02263
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 25.2,
+            "away": 30.2
+          },
+          "units": [
+            {
+              "team": "DAL",
+              "affected": "DAL",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038041",
+                  "name": "Jake Ferguson",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.44,
+              "shift": 0.44,
+              "absent": 5,
+              "present": 26
+            }
+          ],
+          "home": 25.2,
+          "away": 30.7,
+          "margin": -5.5,
+          "total": 55.9,
+          "probabilities": {
+            "home": 0.30982,
+            "away": 0.66749,
+            "tie": 0.02269
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 24.8,
+            "away": 30.2
+          },
+          "units": [
+            {
+              "team": "DAL",
+              "affected": "DAL",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0038041",
+                  "name": "Jake Ferguson",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.44,
+              "shift": 0,
+              "absent": 5,
+              "present": 26
+            }
+          ],
+          "home": 24.8,
+          "away": 30.7,
+          "margin": -5.9,
+          "total": 55.5,
+          "probabilities": {
+            "home": 0.30201,
+            "away": 0.6775,
+            "tie": 0.02049
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
     }
   ],
   "failures": [],
@@ -4065,6 +4215,36 @@
           "margin_mae": 9.005555555555555,
           "total_mae": 12.583333333333334,
           "brier": 0.17377530655555554
+        }
+      },
+      "status": "RESEARCH_ONLY_NO_AUTO_PROMOTION"
+    },
+    "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|matchup-lineup": {
+      "games": 0,
+      "results": {
+        "current": {
+          "games": 0,
+          "margin_mae": null,
+          "total_mae": null,
+          "brier": null
+        },
+        "shrink32": {
+          "games": 0,
+          "margin_mae": null,
+          "total_mae": null,
+          "brier": null
+        },
+        "shrink64": {
+          "games": 0,
+          "margin_mae": null,
+          "total_mae": null,
+          "brier": null
+        },
+        "none": {
+          "games": 0,
+          "margin_mae": null,
+          "total_mae": null,
+          "brier": null
         }
       },
       "status": "RESEARCH_ONLY_NO_AUTO_PROMOTION"
