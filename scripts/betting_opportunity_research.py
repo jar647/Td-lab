@@ -399,6 +399,8 @@ def _status(report):
     coverage = closing["coverage"]
     if closing["coverage"]["training"]["rows"] == 0 and closing["coverage"]["holdout"]["rows"] == 0:
         return "BLOCKED_NO_MATCHED_CLOSING_PRICE_ROWS"
+    if closing.get("holdout_retired"):
+        return "HOLDOUT_RETIRED_DESCRIPTIVE_ONLY_FORWARD_SHADOW_REQUIRED"
     if not closing["sufficient_for_out_of_sample_test"]:
         return "INSUFFICIENT_DATA_FOR_HONEST_OUT_OF_SAMPLE_CLOSING_TEST"
     return "RESEARCH_ONLY_CLOSING_PRICE_STUDY_NO_PROMOTION"
@@ -472,14 +474,14 @@ def build_report(args, now=None):
             "Closing-price study uses recorded closing prices, not executable entry prices. No entry-price ROI claim is made.",
             "Forward entry-price evidence is separate and uses only actually observed two-sided pregame quotes.",
             "No model probability is calibrated. Historical calibration and reliability components stay 0 until an approved out-of-sample record exists.",
-            "No truly untouched historical block exists in the public repo: prior outcomes were already published and inspected. The holdout below is locked for this analysis, not historically unseen.",
+            "The old locked block [2026-12-17, 2026-12-22) was read twice: first 2 rows, then 215 rows. It is retired for validation and its numbers are descriptive only, not out-of-sample evidence.",
             "No wagers, no promotion, no production ranking change. Research only.",
         ],
         "decisions": {
             "price_rule": "Closing-price study on historical data with ROI at recorded closing prices. Forward capture evaluated separately as entry-price evidence.",
             "scope": "Main lines only, over and under, Hard Rock Bet only from Propline, NBA and NFL standard player props only; game markets excluded.",
             "model_b_inputs": "Only frozen, time-stamped pregame forecasts and simulator inputs stored at that time. No retrospective input reconstruction.",
-            "holdout": "Chronological split chosen from date availability before viewing model outcomes: older games train, newest complete predeclared block is locked and run once.",
+            "holdout": "The block [2026-12-17, 2026-12-22) was read twice and is retired for validation. Numbers are descriptive only. Use the forward shadow test locked at 2026-12-24T00:00:00Z.",
             "selection_rules": "Primary: top-ranked side per game for each model. Secondary: all positive-EV sides.",
             "scoring": "EV component 35% with 100 points at 20% EV and 0 at EV<=0; independent projection reliability 25% and historical calibration 10% stay 0 until approved records exist; matchup 20%; workload/role 10%. Research ranking only.",
             "propline_budget": "Small capped read-only pull first. No raw prices logged or uploaded.",
@@ -516,6 +518,11 @@ def build_report(args, now=None):
             "Do not treat this thin sample as out-of-sample evidence. Use a forward shadow test: "
             "freeze ranked research picks before start, capture main-line Hard Rock prices with both sides, "
             "and grade only after new unseen games complete."
+        )
+    if closing.get("holdout_retired"):
+        report["recommended_next_step"] = (
+            "Retire the old holdout for validation and run the weekly read-only forward shadow score "
+            "for settled rows from 2026-12-24T00:00:00Z onward."
         )
     return report
 
@@ -643,7 +650,9 @@ def main(argv=None):
             summary["holdout_rows"] = closing["holdout"]["rows"]
             summary["sufficient_for_out_of_sample_test"] = report["closing_price_research"]["sufficient_for_out_of_sample_test"]
             summary["holdout_status"] = (
-                "locked_run_once" if report["closing_price_research"]["holdout_locked_once"] else "not_run"
+                "retired_read_twice_descriptive_only"
+                if report["closing_price_research"].get("holdout_retired")
+                else ("locked_run_once" if report["closing_price_research"]["holdout_descriptive_only"] else "not_run")
             )
         if report.get("forward_entry_evidence"):
             fwd = report["forward_entry_evidence"]
