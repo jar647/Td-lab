@@ -362,6 +362,8 @@ def split_train_holdout(rows: Iterable[dict], lock: dict):
             "holdout_start": lock["holdout_start"],
             "holdout_end": lock["holdout_end"],
             "training_before": lock["holdout_start"],
+            "retired": bool(lock.get("retired")),
+            "status": lock.get("status"),
         },
     }
 
@@ -635,7 +637,8 @@ def evaluate_closing(rows: Iterable[dict], lock: dict, thresholds: dict | None =
     holdout_report = model_report(holdout_rows, weights) if holdout_rows else {}
     training_cov = split["training"]
     holdout_cov = split["holdout"]
-    sufficient = (
+    retired = bool(lock.get("retired"))
+    meets_thresholds = (
         training_cov["games"] >= thresholds["training_games"]
         and training_cov["rows"] >= thresholds["training_rows"]
         and holdout_cov["games"] >= thresholds["holdout_games"]
@@ -649,10 +652,16 @@ def evaluate_closing(rows: Iterable[dict], lock: dict, thresholds: dict | None =
             "excluded_outside_lock": split["excluded"],
         },
         "holdout_lock": split["lock"],
-        "sufficient_for_out_of_sample_test": sufficient,
+        "holdout_retired": retired,
+        "holdout_status": (
+            "RETIRED_READ_TWICE_DESCRIPTIVE_ONLY" if retired
+            else ("LOCKED_OUT_OF_SAMPLE" if meets_thresholds else "LOCKED_BELOW_MINIMUMS")
+        ),
+        "meets_sample_size_thresholds": meets_thresholds,
+        "sufficient_for_out_of_sample_test": meets_thresholds and not retired,
         "blend_fit": weights,
         "training_descriptive": training_report,
-        "holdout_locked_once": holdout_report,
+        "holdout_descriptive_only": holdout_report,
     }
 
 
