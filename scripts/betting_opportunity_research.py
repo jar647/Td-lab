@@ -285,6 +285,8 @@ def fetch_propline_events(api_key, events_per_sport, days, now=None):
                 summary["events_fetched"] += 1
                 sport_summary["events_usable"] += 1
         summary["by_sport"][sport] = dict(sport_summary)
+        summary["closing_player_quotes"] += sport_summary.get("closing_player_quotes", 0)
+        summary["graded_outcomes"] += sport_summary.get("graded_outcomes", 0)
     summary["provider_requests"] = api.calls
     summary["quota"] = api.quota
     return events, summary
