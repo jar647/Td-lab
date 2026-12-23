@@ -291,8 +291,8 @@ class BlendLeakageTests(unittest.TestCase):
         flipped = bt.evaluate_closing(training + changed, lock())
         self.assertEqual(original["blend_fit"]["NBA"]["weight"], flipped["blend_fit"]["NBA"]["weight"])
         self.assertNotEqual(
-            original["holdout_locked_once"]["A"]["calibration_all"]["brier"],
-            flipped["holdout_locked_once"]["A"]["calibration_all"]["brier"],
+            original["holdout_descriptive_only"]["A"]["calibration_all"]["brier"],
+            flipped["holdout_descriptive_only"]["A"]["calibration_all"]["brier"],
         )
 
     def test_split_never_overlaps_and_excludes_outside_block(self):
@@ -320,6 +320,31 @@ class BlendLeakageTests(unittest.TestCase):
         self.assertFalse(result["sufficient_for_out_of_sample_test"])
         self.assertEqual(result["coverage"]["training"]["rows"], 3)
         self.assertEqual(result["coverage"]["holdout"]["rows"], 2)
+
+    def test_retired_holdout_is_descriptive_only_even_when_thresholds_met(self):
+        rows = []
+        for game in range(30):
+            for i in range(4):
+                rows.append(paired_row(
+                    gameId=f"t{game}", gameKey=f"NBA:t{game}", playerId=f"tp{game}_{i}",
+                    kickoff=kickoff(10), outcome="win" if i % 2 else "loss",
+                ))
+        for game in range(10):
+            for i in range(5):
+                rows.append(paired_row(
+                    gameId=f"h{game}", gameKey=f"NBA:h{game}", playerId=f"hp{game}_{i}",
+                    kickoff=kickoff(18), outcome="win" if i % 2 else "loss",
+                ))
+        active = bt.evaluate_closing(rows, lock())
+        self.assertTrue(active["sufficient_for_out_of_sample_test"])
+        self.assertEqual(active["holdout_status"], "LOCKED_OUT_OF_SAMPLE")
+        retired_lock = {**lock(), "retired": True, "status": "RETIRED_READ_TWICE_NOT_OUT_OF_SAMPLE"}
+        retired = bt.evaluate_closing(rows, retired_lock)
+        self.assertTrue(retired["meets_sample_size_thresholds"])
+        self.assertTrue(retired["holdout_retired"])
+        self.assertEqual(retired["holdout_status"], "RETIRED_READ_TWICE_DESCRIPTIVE_ONLY")
+        self.assertFalse(retired["sufficient_for_out_of_sample_test"])
+        self.assertEqual(retired["holdout_descriptive_only"]["A"]["calibration_all"]["rows"], 50)
 
 
 class SelectionAndSplitTests(unittest.TestCase):
