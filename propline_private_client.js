@@ -148,6 +148,23 @@
  }
  // For cards, only attach a quote for the precise model selection. An integer
  // milestone is equivalent to a half-point over for integer-valued statistics.
+ // A main quote is accepted only when all fresh rows agree on exact line and price.
+ function uniqueMain(rows,now=Date.now()){
+  const matches=rows.filter(q=>q.bookmaker==='hardrockbet'&&q.line_type==='main'&&isFresh(q,now)&&Math.abs(q.american_odds)<=100000);
+  if(!matches.length||new Set(matches.map(q=>JSON.stringify([q.line,q.american_odds]))).size!==1)return null;
+  return matches.sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0];
+ }
+ function mainNBAQuote(candidate,quotes,now=Date.now()){
+  const market=({'Steals + Blocks':'stocks','PRA':'pra'})[candidate.market]||candidate.market;
+  return uniqueMain((quotes||[]).filter(q=>q.game_id===String(candidate.gameId)&&q.player_id===String(candidate.playerId)&&q.market===market&&q.side===candidate.side&&Number.isFinite(q.line)&&q.line>=.5&&q.line<=400&&Number.isInteger(q.line*2)),now);
+ }
+ function mainNFLQuote(row,quotes,now=Date.now()){
+  const market=({passYards:'pass_yds',rushYards:'rush_yds',recYards:'rec_yds'})[row?.market]||row?.market;
+  if(!row?.p?.player||!['pass_yds','rush_yds','rec_yds','receptions','anytime_td'].includes(market))return null;
+  const td=market==='anytime_td';
+  const q=uniqueMain((quotes||[]).filter(q=>q.market===market&&strictNameKey(q.player_name)===strictNameKey(row.p.player)&&(td?q.side==='Yes':String(q.side).toLowerCase()===(row.side==='under'?'under':'over')&&Number.isFinite(q.line)&&q.line>=0&&q.line<=10000&&Number.isInteger(q.line*2))),now);
+  return q?{...q,display_selection:td?'Anytime TD':q.side+' '+q.line}:null;
+ }
  function exactNBAQuote(candidate,line,quotes,now=Date.now()){
   const market=({'Steals + Blocks':'stocks','PRA':'pra'})[candidate.market]||candidate.market;
   const matches=(quotes||[]).filter(q=>q.game_id===String(candidate.gameId)&&q.player_id===String(candidate.playerId)&&q.market===market&&q.side===candidate.side&&q.line===line&&q.bookmaker==='hardrockbet'&&isFresh(q,now));
@@ -202,7 +219,7 @@
   function render(){
    output.replaceChildren();
    const term=search.value.trim().toLowerCase();
-   const filtered=boardRows.filter(q=>isFresh(q,Date.now())&&q.market===markets.value&&(!term||String(q.player_name||q.side).toLowerCase().includes(term)));
+   const filtered=boardRows.filter(q=>q.line_type==='main'&&isFresh(q,Date.now())&&q.market===markets.value&&(!term||String(q.player_name||q.side).toLowerCase().includes(term)));
    if(!filtered.length){output.textContent='No fresh matching quotes. Try another market or player.';return}
    filtered.sort((a,b)=>String(a.player_name||a.side).localeCompare(String(b.player_name||b.side))||((a.line??a.threshold??0)-(b.line??b.threshold??0))||String(a.side).localeCompare(String(b.side)));
    const table=document.createElement('table');table.style.width='100%';table.setAttribute('aria-label','Current Hard Rock odds');
@@ -257,5 +274,6 @@
   root.setInterval?.(()=>{if(!auth()?.signedIn?.()){if(eventRows.length||boardRows.length)clear();return}if(details.open){render();load()}},60000);
   root.addEventListener('pagehide',()=>client.clear());
  }
- return {createClient,matchEvent,nbaBridge,exactNBAQuote,exactNFLQuote,isFresh,gameMarket,loadGameMarket,gameMarketNote,nbaExplorerStatus,gameSessionEpoch,mount};
+ return {createClient,matchEvent,nbaBridge,mainNBAQuote,mainNFLQuote,exactNBAQuote,exactNFLQuote,isFresh,gameMarket,loadGameMarket,gameMarketNote,nbaExplorerStatus,gameSessionEpoch,mount};
 });
+

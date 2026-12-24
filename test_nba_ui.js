@@ -37,7 +37,7 @@ assert.equal(vm.runInContext('nbaPlayerTitle("Sample Guard",{id:"42"})',sandbox)
 assert.equal(vm.runInContext('nbaPlayerTitle("Broad Guard",{id:"43"})',sandbox),'Broad Guard');
 assert.equal(vm.runInContext('nbaPlayerTitle("Known Center",{playerId:"no-roster",position:"C"})',sandbox),'Known Center · C');
 assert.equal(vm.runInContext('nbaPlayerTitle("Missing Position",{playerId:"none"})',sandbox),'Missing Position');
-assert.ok(match[1].includes('const summary=r=>nbaPlayerTitle(r.name,r)'), 'Best single, top three and ticket must show sourced positions');
+assert.ok(match[1].includes("compactLead(result.bestSingle,'BEST SINGLE')")&&match[1].includes('compactLead(r,')&&match[1].includes('position:nbaPlayerPosition('), 'Best single, top three and ticket must use shared sourced-position cards');
 assert.ok(match[1].includes('esc(nbaPlayerTitle(p.name,p))'), 'Projected starters and first basket must show sourced positions');
 console.log('NBA sourced player position display: PASS');
 
@@ -88,16 +88,16 @@ console.log('NBA lineup/projections UI smoke test: PASS');
  assert.ok(idx>=0,'Integration matchup must be today');
  el('games').value=String(idx);el('show').click();
  const html=el('output').innerHTML+el('projections').innerHTML;
- assert.ok(html.includes('projected five'),'Selected game must render lineups');
- assert.ok(html.includes('First basket scorer'),'Selected game must render first basket research');
+ assert.ok(!html.includes('projected five'),'Retired earlier projection lineups must not render in the primary workflow');
+ assert.ok(!html.includes('First basket scorer'),'Retired earlier first-basket panel must not render in the primary workflow');
  assert.ok(html.includes('NBA Game Simulator'),'Selected NBA game must render simulator');
  assert.ok(html.indexOf('Game Analyzer · NBA props')>=0&&html.indexOf('NBA Game Simulator')<html.indexOf('Game Analyzer · NBA props'),'Simulator must precede player research');
- assert.ok(html.indexOf('NBA Game Simulator')<html.indexOf('<summary>Earlier projection tools</summary>')&&html.includes('<summary>Earlier projection tools</summary>'),'Simulator must be outside the collapsed earlier projection tools');
+ assert.ok(!html.includes('Earlier projection tools'),'The retired earlier projection tools panel must not appear');
  assert.ok(!html.includes('Where to look &amp; why'),'Game explorer must omit the removed historical panel');
- assert.ok(html.includes('PTS <strong>')&&html.includes('REB <strong>')&&html.includes('AST <strong>')&&html.includes('3PM <strong>'),'Selected game must render all projected stat labels');
- assert.ok(html.includes('Player recommendations · matchup opportunities'),'Selected game must render prop section');
+ assert.ok(html.includes('Only fresh Hard Rock main lines are shown'),'Selected game must render main-line-only player research');
+ assert.ok(!html.includes('Player recommendations · matchup opportunities'),'Retired legacy player recommendation panel must not render');
  assert(!html.includes('Over &amp; Under'),'No two-sided recommendations in the primary workflow');
- assert.ok(/PTS <strong>\d/.test(html),'Selected game must render numeric player projections; selected '+el('games').value+'; preview '+html.slice(0,700));
+ assert.ok(!/PTS <strong>/.test(html),'Retired legacy projected stat labels must not render; preview '+html.slice(0,700));
  // Reproduce a two-game sample with verified old box scores; this will not
  // start failing simply because Portland–Lakers finished yesterday.
  const minimal=[...new Map([...prior(game,game.away).slice(0,2),

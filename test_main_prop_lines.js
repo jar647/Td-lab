@@ -1,0 +1,26 @@
+'use strict';
+const assert=require('node:assert/strict');
+const api=require('./propline_private_client'),ui=require('./nba_auto_alt_ui');
+const now=Date.parse('2026-12-22T19:00:00Z'),stamp=new Date(now).toISOString(),tip='2026-12-23T01:00:00Z';
+const quote={line_type:'main',bookmaker:'hardrockbet',game_id:'g',player_id:'p',market:'points',side:'over',line:29.5,american_odds:-110,display_selection:'Over 29.5',observed_at:stamp,commence_time:tip};
+const c={key:'g|p|points',gameId:'g',playerId:'p',name:'Test Player',team:'A',opponent:'B',game:{away:'A',home:'B',date:tip},market:'points',side:'over',score:89,eligible:true,reviewRequired:false,line:19.5,samples:[...Array(550).fill(30),...Array(450).fill(29)],inputTimes:{games:stamp,injuries:stamp,rosters:stamp},roleEvidence:{historyGames:8},reason:'Supported matchup'};
+assert.equal(api.mainNBAQuote(c,[{...quote,line_type:'alternate'}],now),null);
+assert.equal(api.mainNBAQuote(c,[{...quote,line_type:'milestone'}],now),null);
+assert.equal(api.mainNBAQuote(c,[quote,{...quote,line:30.5}],now),null);
+assert.equal(api.mainNBAQuote(c,[quote,{...quote,american_odds:-115}],now),null);
+assert.equal(api.mainNBAQuote(c,[{...quote,observed_at:'2026-12-22T18:00:00Z'}],now),null);
+assert.equal(api.mainNBAQuote(c,[quote],now).line,29.5);
+const nfl={market:'recYards',side:'under',p:{player:'Test Player'}},nq={...quote,player_name:'Test Player',market:'rec_yds',side:'Under',line:56.5};
+assert.equal(api.mainNFLQuote(nfl,[nq],now).line,56.5);
+assert.equal(api.mainNFLQuote(nfl,[{...nq,line_type:'alternate'}],now),null);
+assert.equal(api.mainNFLQuote(nfl,[nq,{...nq,line:57.5}],now),null);
+let current=null,added=[];
+const view=ui.create({now:()=>now,getCandidates:async()=>({ready:true,candidates:[c]}),quickSlip:{add:x=>added.push(x)},getMainQuote:()=>current,getLiveQuote:(_,line)=>current?.line===line?current:null});
+(async()=>{
+ let html=view.render([c]);assert.match(html,/Hard Rock main line unavailable/);assert.doesNotMatch(html,/19\.5|29\.5|Alternate line|simulated at/);assert.match(html,/data-auto-add="[^"]+" disabled/);assert.equal(await view.add(c.key),false);
+ current=quote;html=view.render([c]);assert.match(html,/OVER 29\.5 points/);assert.match(html,/55\.0% simulated at OVER 29\.5/);assert.doesNotMatch(html,/19\.5|Alternate line/);assert.equal(await view.add(c.key),true);assert.equal(added[0].line,29.5);
+ current={...quote,line:30.5};assert.equal(await view.add(c.key),false,'do not silently add a moved main line');
+ current=null;html=view.render([c]);assert.doesNotMatch(html,/29\.5|30\.5/);assert.equal(await view.add(c.key),false);
+ assert.equal(ui.shortlist([{...c,score:79}],{mainOnly:true}).length,0);
+ console.log('Strict Hard Rock main quote identity, freshness, ambiguity, missing/moved line and exact simulation tests passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

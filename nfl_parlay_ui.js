@@ -26,7 +26,28 @@
   const draftPool=s=>researchPool(s).map(c=>parlay.draftCandidate(c,now())).filter(Boolean);
   const allKeys=s=>new Set([...(s.candidates||[]),...researchPool(s)].map(c=>c.key));
   const state=()=>options.getState();
+  const mainOnly=typeof options.getMainQuote==='function';
+  function currentMain(c){const q=options.getMainQuote?.(c,c.fixture);return q?.line_type==='main'&&book.parseLine(q.line)!==null&&typeof q.line==='number'&&Number.isSafeInteger(q.american_odds)&&Math.abs(q.american_odds)>=100?q:null;}
+  function sameMain(c){const q=currentMain(c);return !!q&&q.line===c.mainLine&&q.american_odds===c.mainOdds;}
+  function mainCandidate(c,s,counts,priceScreen){
+   if(!parlay.eligible(c,now()))return null;
+   const q=currentMain(c);if(!q)return null;
+   counts.matched++;
+   const rows=s.simulations?.get(gameId(c))?.settlements?.filter(r=>r.id===playerId(c)&&r.market===c.market);
+   const exact=rows?.length===1?book.settleLine(rows[0],q.line,direction(c)):null;
+   if(!exact||exact.winRate<parlay.MIN_DRAFT_FREQUENCY||exact.winRate>parlay.MAX_DRAFT_FREQUENCY){counts.line++;return null;}
+   const candidate={...c,line:direction(c)==='under'?q.line:q.line+.5,mainLine:q.line,mainOdds:q.american_odds,scenarioRate:exact.winRate,pushRate:exact.pushRate,alternatives:[]};
+   if(!parlay.eligible(candidate,now())){counts.line++;return null;}
+   if(priceScreen){
+    const v=options.reviewLiveQuote?.(candidate,candidate,candidate.fixture,q);
+    if(q.american_odds<-200){counts.price++;return null;}
+    if(!Number.isFinite(v?.estimatedEv)||v.estimatedEv<=0){counts.value++;return null;}
+    candidate.priceOdds=q.american_odds;candidate.priceEv=v.estimatedEv;
+   }
+   return candidate;
+  }
   function liveReview(c){
+   if(mainOnly){const q=currentMain(c);if(!q||q.line!==c.mainLine)return null;return {q,v:options.reviewLiveQuote?.(c,c,c.fixture,q)};}
    const actual=c.offered?{...c,line:c.side==='under'?c.bookLine:Number.isInteger(c.bookLine+.5)?c.bookLine+.5:NaN}:c;
    const q=options.getLiveQuote?.(c,actual,c.fixture);if(!q)return null;
    const v=options.reviewLiveQuote?.(c,actual,c.fixture,q);return {q,v};
@@ -54,6 +75,7 @@
   }
   const canUseLiveOdds=()=>options.canUseLiveOdds?.()===true;
   function refreshPrices(){
+   if(mainOnly&&draft.some(c=>!sameMain(c))){cancel();draft=[];simulation=null;quotes.clear();combinedOdds='';message='Hard Rock main line or price changed. Generate again.';render();return;}
    const control=host.querySelector?.("[data-live-odds-controls]");
    if(control)control.hidden=!canUseLiveOdds();
    for(const n of host.querySelectorAll?.('[data-parlay-live-price]')||[]){
@@ -80,12 +102,12 @@
   }
   const isTD=c=>c.market==='anytime_td';
   const direction=c=>c?.side==='under'?'under':'over';
-  const bookLine=c=>direction(c)==='under'?c.line:c.line-.5;
-  const researchLabel=c=>direction(c)==='under'?'UNDER '+c.line:c.line+'+';
+  const bookLine=c=>mainOnly?c.mainLine:direction(c)==='under'?c.line:c.line-.5;
+  const researchLabel=c=>mainOnly?direction(c).toUpperCase()+' '+c.mainLine:direction(c)==='under'?'UNDER '+c.line:c.line+'+';
   const hasTD=()=>draft.some(isTD);
   function resultHTML(s){
    if(hasTD())return 'Full-ticket simulation is unavailable for drafts with Anytime TD legs. You can save the complete research draft.';
-   if(running)return running.kind==='optimize'?'Comparing your offered alternatives together within each game…':'Simulating this ticket’s players together within each game…';
+   if(running)return running.kind==='optimize'?(mainOnly?'Comparing confirmed main lines together within each game…':'Comparing your offered alternatives together within each game…'):'Simulating this ticket’s players together within each game…';
    if(!simulation||simulation.fingerprint!==fingerprint(s))return 'Enter each leg’s actual book line and odds, then simulate the ticket.';
    const result=parlay.combine(simulation.groups,{combinedOdds});
    if(result.status==='unavailable')return 'Ticket simulation unavailable. Generate a new draft.';
@@ -126,15 +148,15 @@
     '<label>Ticket type<select data-parlay-mode aria-label="Parlay ticket type"><option value="across"'+(mode==='across'?' selected':'')+'>Different games</option><option value="same"'+(mode==='same'?' selected':'')+'>Same game</option><option value="custom"'+(mode==='custom'?' selected':'')+'>Custom games</option></select></label></div>'+ 
     (mode==='same'?'<label>Matchup<select data-parlay-game aria-label="Parlay matchup">'+fixtures.map(g=>{const id=String(g.game_id??g.id);return '<option value="'+esc(id)+'"'+(id===game?' selected':'')+'>'+esc(g.away+' @ '+g.home)+'</option>'}).join('')+'</select></label>':'')+
     (mode==='custom'?'<fieldset style="margin:8px 0;padding:10px;border:1px solid currentColor;border-radius:9px"><legend>Choose games · '+selectedGames.size+' selected</legend><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="smallbtn" data-parlay-select-all>Select all</button><button type="button" class="smallbtn" data-parlay-clear-games>Clear</button></div>'+selectable.map(g=>{const id=String(g.game_id??g.id);return '<label style="display:flex;align-items:center;gap:8px;padding:6px 0"><input style="width:auto" type="checkbox" data-parlay-custom-game value="'+esc(id)+'"'+(selectedGames.has(id)?' checked':'')+'>'+'<span style="flex:1;min-width:0">'+esc(g.away+' @ '+g.home)+'</span><span class="muted" style="white-space:nowrap;font-variant-numeric:tabular-nums">'+esc(kickoffLabel(g))+'</span></label>'}).join('')+'<p class="statsline">Only selected matchups are eligible. Multiple legs per game are allowed. Use the board’s All games filter to see the full slate.</p></fieldset>':'')+
-    '<details class="nfl-offered-options" open><summary>Book options · '+offers.length+' entered</summary><p class="statsline">Add multiple players or alternative lines for the same player. Same-game tickets can include different markets for one player. Each market can use one line. Enter strict OVER lines: 3+ catches corresponds to OVER 2.5.</p>'+
+    (mainOnly?'':'<details class="nfl-offered-options" open><summary>Book options · '+offers.length+' entered</summary><p class="statsline">Add multiple players or alternative lines for the same player. Same-game tickets can include different markets for one player. Each market can use one line. Enter strict OVER lines: 3+ catches corresponds to OVER 2.5.</p>'+
     '<label>Player and market<select data-parlay-offer-player aria-label="Offered player and market">'+pool.map(c=>'<option value="'+esc(c.key)+'"'+(c.key===offerChoice?' selected':'')+'>'+esc(c.fixture.away+' @ '+c.fixture.home+' · '+c.p.player+' · '+c.d.label+' · '+c.researchScore+'/100')+'</option>').join('')+'</select></label>'+
     '<div class="grid"><label>Actual book OVER line<input type="number" min="0.5" step="0.5" data-parlay-offer-line value="'+esc(offerLine)+'" aria-label="New offered OVER line" placeholder="Exact book line"></label><label>American odds<input type="text" data-parlay-offer-odds value="'+esc(offerOdds)+'" aria-label="New offered American odds" placeholder="-110 or +150"></label></div>'+
     '<button type="button" class="smallbtn" data-parlay-offer-add>Add offered alternative</button><button type="button" class="smallbtn" data-parlay-offer-import>Use book lines entered on the board</button>'+
     '<div data-parlay-offer-list>'+offers.map(o=>{const c=researchPool(s).find(c=>c.key===o.candidateKey);return '<p class="statsline">'+esc(c?.p.player||'Unavailable player')+' · '+direction(c).toUpperCase()+' '+esc(o.line)+' '+esc(c?.d.label||'')+' · '+esc(Number(o.odds)>0?'+'+Number(o.odds):o.odds)+' <button type="button" class="smallbtn" data-parlay-offer-remove="'+esc(o.id)+'">Remove option</button></p>'}).join('')+'</div></details>'+
-    '<button type="button" class="primary" data-parlay-optimize'+(!s.ready||running||noSelection()?' disabled':'')+'>Compare my options · '+count+' legs</button>'+
+    '<button type="button" class="primary" data-parlay-optimize'+(!s.ready||running||noSelection()?' disabled':'')+'>Compare my options · '+count+' legs</button>')+
     '<button type="button" class="smallbtn" data-parlay-generate'+(!s.ready||noSelection()?' disabled':'')+'>Generate '+count+' research legs</button>'+
     (options.enablePriceScreen===true&&options.prepareLiveOdds?'<div data-live-odds-controls'+(canUseLiveOdds()?'':' hidden')+'><button type="button" class="smallbtn" data-parlay-price-screen'+(!s.ready||noSelection()||running?' disabled':'')+'>Generate price-screened research draft</button><p class="muted">Requires fresh exact Hard Rock prices and positive uncalibrated individual EV. Combined ticket value requires the actual book price.</p></div>':'')+
-    ((s.candidates||[]).some(isTD)?'<button type="button" class="smallbtn" data-parlay-mixed-research'+(!s.ready||noSelection()?' disabled':'')+'>Explore mixed research with Anytime TDs</button>':'')+
+    (!mainOnly&&(s.candidates||[]).some(isTD)?'<button type="button" class="smallbtn" data-parlay-mixed-research'+(!s.ready||noSelection()?' disabled':'')+'>Explore mixed research with Anytime TDs</button>':'')+
     '<button type="button" class="primary" data-parlay-add-research'+(!draft.length||optimized||!s.ready?' disabled':'')+'>＋ Add all '+draft.length+' picks to Quick Slip</button>'+ 
     '<p class="statsline" data-parlay-status role="status">'+esc(message||(!s.ready?s.reason:'Research drafts include supported yardage and reception props within the 50–75% simulated hit band, plus unchanged Anytime TD research.'))+'</p>'+
     '<div data-parlay-legs>'+draft.map((c,i)=>{
@@ -142,9 +164,9 @@
      return '<section class="nfl-parlay-leg" data-parlay-key="'+esc(c.key)+'"><div class="row"><strong>Leg '+(i+1)+' · '+esc(c.p.player)+'</strong><span class="pill">'+c.researchScore+'/100</span></div>'+
       '<p class="statsline">'+esc(c.fixture.away+' @ '+c.fixture.home)+' · '+esc(c.d.label)+'</p><p class="statsline opponent-defense-rank"><strong>'+esc(c.opponentContext?.defensiveRankLabel||'Defensive rank unavailable')+'</strong></p>'+
       (isTD(c)?'<p class="statsline">Anytime TD research pick · matchup score only.</p>':(
-      (optimized?'<p class="statsline"><strong>Selected book '+direction(c).toUpperCase()+' '+esc(c.bookLine)+' '+esc(c.d.label)+'</strong> · '+percent(c.scenarioRate)+' simulated.</p><p class="statsline">'+esc(c.selectionReason)+'</p>':'<p class="statsline">Research target: '+researchLabel(c)+' · '+percent(c.scenarioRate)+' simulated. Availability at your book is unconfirmed.</p>')+
-      '<div class="grid"><label>Book '+direction(c).toUpperCase()+' line<input type="number" min="0" max="10000" step="0.5" inputmode="decimal" data-parlay-line="'+esc(c.key)+'" value="'+esc(q.line)+'"'+(optimized?' readonly':'')+' aria-label="Parlay book '+direction(c).toUpperCase()+' line for '+esc(c.p.player)+'"></label>'+
-      '<label>American odds<input type="text" data-parlay-odds="'+esc(c.key)+'" value="'+esc(q.odds)+'" placeholder="-110 or +150" aria-label="Parlay American odds for '+esc(c.p.player)+'"></label></div>'+
+      (optimized?'<p class="statsline"><strong>Selected book '+direction(c).toUpperCase()+' '+esc(c.bookLine)+' '+esc(c.d.label)+'</strong> · '+percent(c.scenarioRate)+' simulated.</p><p class="statsline">'+esc(c.selectionReason)+'</p>':'<p class="statsline">'+(mainOnly?'Hard Rock main line: ':'Research target: ')+researchLabel(c)+' · '+percent(c.scenarioRate)+' simulated.'+(mainOnly?'':' Availability at your book is unconfirmed.')+'</p>')+
+      '<div class="grid"><label>Book '+direction(c).toUpperCase()+' line<input type="number" min="0" max="10000" step="0.5" inputmode="decimal" data-parlay-line="'+esc(c.key)+'" value="'+esc(q.line)+'"'+((optimized||mainOnly)?' readonly':'')+' aria-label="Parlay book '+direction(c).toUpperCase()+' line for '+esc(c.p.player)+'"></label>'+
+      '<label>American odds<input type="text" data-parlay-odds="'+esc(c.key)+'" '+(mainOnly?'readonly ':'')+'value="'+esc(q.odds)+'" placeholder="-110 or +150" aria-label="Parlay American odds for '+esc(c.p.player)+'"></label></div>'+
       (options.getLiveQuote?'<p class="statsline" data-parlay-live-price="'+esc(c.key)+'">'+esc(priceText(c))+'</p>':'')+
       '<p class="statsline" data-parlay-review="'+esc(c.key)+'">'+legReviewHTML(c,s)+'</p>'))+
       '<button type="button" class="smallbtn" data-parlay-replace="'+esc(c.key)+'">Replace leg</button></section>';
@@ -169,6 +191,7 @@
    lastReady=s.ready;
   }
   function generate(replaceKey=null,mixedResearch=false){
+   if(mainOnly){if(mixedResearch)return [];return generateMain(false,replaceKey);}
    if(optimized&&replaceKey)return optimize(replaceKey);
    refresh();const s=state();
    if(!s.ready||noSelection()){message=noSelection()?'Select at least one matchup.':s.reason;render();return []}
@@ -183,6 +206,7 @@
    render();primeDraftPrices();return draft;
   }
   function addOffer(candidateKey,values={}){
+   if(mainOnly)return false;
    refresh();const s=state(),c=researchPool(s).find(c=>c.key===candidateKey);
    const line=book.parseLine(values.line),check=book.evaluate({line:values.line,odds:values.odds});
    if(!s.ready||!c||!inScope(c)||!parlay.eligible(c,now())||line===null||['invalid-line','invalid-odds'].includes(check.status)){
@@ -197,7 +221,17 @@
    if(!offers.some(o=>o.id===id))return false;
    cancel();offers=offers.filter(o=>o.id!==id);draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();message='Book options changed. Compare again.';render();return true;
   }
+  async function generateMain(priceScreen=false,replaceKey=null){
+   if(!canUseLiveOdds()){cancel();draft=[];simulation=null;quotes.clear();message='Sign in to generate a draft at Hard Rock main lines.';render();return null;}
+   refresh();const s=state();if(!s.ready||noSelection()||!options.prepareLiveOdds){message='Current matchup data or private odds unavailable.';render();return null;}
+   if(replaceKey)excludedLegs.add(replaceKey);else excludedLegs.clear();
+   cancel();const begin=token,source=s.signature;draft=[];simulation=null;quotes.clear();combinedOdds='';message='Reading current Hard Rock main lines…';render();
+   try{await options.prepareLiveOdds(researchPool(s).filter(inScope));}catch(_){if(begin===token){message='Private main lines unavailable.';render()}return null;}
+   if(destroyed||!canUseLiveOdds()||begin!==token||state().signature!==source)return null;
+   return optimize(null,true,true,priceScreen,true);
+  }
   async function generatePriceScreened(){
+   if(mainOnly)return generateMain(true);
    if(options.enablePriceScreen!==true)return null;
    if(!canUseLiveOdds()){cancel();draft=[];simulation=null;combinedOdds="";message="Sign in to generate a price-screened draft.";render();return null;}
    refresh();const s=state();
@@ -208,16 +242,17 @@
    if(destroyed||!canUseLiveOdds()||begin!==token||state().signature!==source)return null;
    return optimize(null,true,false,true);
   }
-  function optimize(replaceKey=null,research=false,keepExclusions=false,priceScreen=false){
+  function optimize(replaceKey=null,research=false,keepExclusions=false,priceScreen=false,mainPrepared=false){
+   if(mainOnly&&!mainPrepared)return generateMain(priceScreen,replaceKey);
    if(priceScreen&&!canUseLiveOdds())return Promise.resolve(null);
    refresh();const s=state();
    if(noSelection()){message='Select at least one matchup.';render();return Promise.resolve(null)}
    if(!s.ready||!optimizer){message=s.reason||'Offered-line comparison is unavailable. Refresh and retry.';render();return Promise.resolve(null)}
    if(replaceKey){const old=draft.find(c=>c.key===replaceKey);if(old)excludedLegs.add(old.key)}else if(!keepExclusions)excludedLegs.clear();
    standardResearch=research&&options.uniqueResearch===true;
-   const basePool=(research&&!priceScreen?draftPool(s):researchPool(s)).filter(c=>!excludedLegs.has(c.key)&&inScope(c)&&(!research||parlay.eligible(c,now())));
+   const basePool=(research&&!priceScreen&&!mainOnly?draftPool(s):researchPool(s)).filter(c=>!excludedLegs.has(c.key)&&inScope(c)&&(!research||parlay.eligible(c,now())));
    const counts={matched:0,line:0,price:0,value:0};
-   const pool=priceScreen?basePool.map(c=>pricedCandidate(c,counts)).filter(Boolean):basePool;
+   const pool=mainOnly?basePool.map(c=>mainCandidate(c,s,counts,priceScreen)).filter(Boolean):priceScreen?basePool.map(c=>pricedCandidate(c,counts)).filter(Boolean):basePool;
    const byKey=new Map(pool.map(c=>[c.key,c]));
    const selected=research?[...pool].sort((a,b)=>(priceScreen?b.priceEv-a.priceEv:0)||b.scenarioRate-a.scenarioRate||b.researchScore-a.researchScore).slice(0,120)
     .map(c=>({id:c.key,candidateKey:c.key,line:bookLine(c),...(priceScreen?{odds:c.priceOdds}:{})})):offers.filter(o=>byKey.has(o.candidateKey));
@@ -231,7 +266,7 @@
     if(destroyed||running!==task||token!==runToken)return;
     const fresh=state();if(!fresh.ready||fresh.signature!==source){stop('The player or game sources changed. Recheck your book options.');return}
     if(!result||typeof result.available!=='boolean'||!Array.isArray(result.legs)||result.available&&(research?(result.legs.length<2||result.legs.length>count):result.legs.length!==count)||!result.available&&result.legs.length){stop('A complete option comparison is unavailable.');return}
-    const provisional=!priceScreen&&research&&options.provisional===true&&result.algorithm==='nfl-beam-provisional-v1';
+    const provisional=!mainOnly&&!priceScreen&&research&&options.provisional===true&&result.algorithm==='nfl-beam-provisional-v1';
     if((provisional||standardResearch)&&!uniquePlayers(result.legs)){stop('Automatic draft rejected: one prop per player is required. Choose fewer legs.');return;}
     const rates=parlay.combine(result.groups||[]);
     const shorter=result.shorter;
@@ -251,12 +286,14 @@
      const checked=offer?book.evaluate({settlement,line:offer.line,odds:offer.odds,side:direction(base)}):null;
      return !base||checked?.status!=='ready'||!Number.isFinite(c.scenarioRate)||Math.abs(checked.winRate-c.scenarioRate)>1e-10||checked.american!==c.bookOdds;
     })){stop('The selected options do not match the current exact book lines.');return}
+    if(mainOnly&&result.available&&result.legs.some(c=>!sameMain(byKey.get(c.key)||{}))){stop('Hard Rock main lines changed. No ticket saved.');return;}
     if(priceScreen&&result.available&&!result.legs.every(c=>{const base=byKey.get(c.key);const current=base&&liveReview(base);return !!current&&current.q.american_odds===base.priceOdds&&current.v?.estimatedEv>0})){stop('Fresh exact individual prices changed. Recheck the price-screened draft. No unpriced fallback.');return}
     if(research){
      running=null;
      draft=result.legs.map(c=>{const base=byKey.get(c.key);return provisional?{...base,line:c.bookLine+.5,scenarioRate:c.scenarioRate}:base;});
-     message=result.available?(priceScreen?'Price-screened research: positive estimated individual EV, not verified parlay value. ':provisional?'Provisional weighted generator (not performance-validated). ':'Original generator. '+(result.fallbackReason?result.fallbackReason+' ':''))+'Joint research hit frequency '+percent(rates.allWinRate)+' at the suggested lines. Uncalibrated.'+(draft.length<count?' Found '+draft.length+' compatible qualifying legs of '+count+' requested. No filler legs added.':'')+shorterNote:[result.fallbackReason,result.reason].filter(Boolean).join(' ');
-     render();if(!priceScreen)primeDraftPrices();resolve(result);return;
+     if(mainOnly){for(const c of draft)quotes.set(c.key,{line:String(c.mainLine),odds:String(c.mainOdds)});if(result.available&&rates.status==='ready')simulation={groups:result.groups,rates,fingerprint:fingerprint(fresh)};}
+     message=result.available?(priceScreen?'Price-screened research: positive estimated individual EV, not verified parlay value. ':provisional?'Provisional weighted generator (not performance-validated). ':'Original generator. '+(result.fallbackReason?result.fallbackReason+' ':''))+'Joint research hit frequency '+percent(rates.allWinRate)+(mainOnly?' at confirmed main lines. Uncalibrated.':' at the suggested lines. Uncalibrated.')+(draft.length<count?' Found '+draft.length+' compatible qualifying legs of '+count+' requested. No filler legs added.':'')+shorterNote:[result.fallbackReason,result.reason].filter(Boolean).join(' ');
+     render();if(!mainOnly&&!priceScreen)primeDraftPrices();resolve(result);return;
     }
     running=null;optimized=result.available===true;draft=result.legs.map(c=>({...byKey.get(c.key),offered:true,offerId:c.offerId,bookLine:c.bookLine,bookOdds:c.bookOdds,scenarioRate:c.scenarioRate,selectionReason:c.selectionReason}));offeredOutcomes=results;
     for(const c of draft)quotes.set(c.key,{line:String(c.bookLine),odds:String(c.bookOdds)});
@@ -282,7 +319,7 @@
     }
     if(!queue.length&&!task.active.size){
      const currentState=state();if(!currentState.ready||currentState.signature!==source){stop('The player or game sources changed. Recheck your book options.');return}
-     const config={count,mode,gameId:game,gameIds:[...selectedGames],now:now(),research,priceScreen,provisional:!priceScreen&&options.provisional===true&&!pool.some(c=>c.side==='under'),onePlayer:standardResearch};
+     const config={count,mode,gameId:game,gameIds:[...selectedGames],now:now(),research,priceScreen,provisional:!mainOnly&&!priceScreen&&options.provisional===true&&!pool.some(c=>c.side==='under'),onePlayer:standardResearch};
      if(typeof options.optimizerWorkerFactory==='function'){
       let worker;try{worker=options.optimizerWorkerFactory()}catch{stop('The option comparison worker could not start.');return}
       const job={worker,timer:null};task.active.add(job);job.timer=setTimer(()=>stop('Option search timed out. Review fewer alternatives and retry.'),45000);
@@ -302,6 +339,7 @@
    lastQuotes=quoteFingerprint(s);
   }
   function setQuote(key,values){
+   if(mainOnly)return false;
    const s=current(),c=draft.find(c=>c.key===key);if(!s||!c){refresh();return false}
    const old=quote(c,s),q={...old};
    if(optimized&&Object.hasOwn(values||{},'line')&&String(values.line)!==String(old.line)){message='Add the revised line as a book option above, then compare again to rerank the ticket.';updateResults();return false}
@@ -314,6 +352,7 @@
    updateResults();return true;
   }
   function simulate(){
+   if(mainOnly&&draft.some(c=>!sameMain(c))){refreshPrices();return Promise.resolve(null);}
    if(hasTD()){message=resultHTML(state());render();return null}
    const s=current();if(!s||draft.length<2){message='Generate a complete, current draft before simulating.';render();return Promise.resolve(null)}
    const checked=draft.map(c=>({c,r:review(c,s),q:quote(c,s)}));
@@ -354,6 +393,7 @@
    pump();return promise;
   }
   function addResearch(){
+   if(mainOnly)return add();
    const s=current();
    if(!s||draft.length<2||optimized){message='Explore current unpriced research targets first.';render();return false}
    if(standardResearch&&!uniquePlayers(draft)){message='Duplicate-player automatic draft; no picks saved.';render();return false;}
@@ -375,6 +415,7 @@
    message='Added all '+draft.length+' suggested research picks to Quick Slip. Existing picks kept. No sportsbook prices were assumed.';render();return true;
   }
   function add(){
+   if(mainOnly&&draft.some(c=>!sameMain(c))){refreshPrices();return false;}
    const s=current();if(!s||!simulation||simulation.fingerprint!==fingerprint(s)||draft.length<2){message='Simulate the complete current ticket before saving its book legs.';render();return false}
    const checked=draft.map(c=>({c,q:quote(c,s),r:review(c,s)}));
    if(checked.some(x=>x.r.status!=='ready')){message='Every saved leg needs its actual book line and price.';render();return false}
@@ -424,3 +465,4 @@
  }
  return {create};
 });
+

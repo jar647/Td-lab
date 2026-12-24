@@ -179,7 +179,7 @@
   return '';
  }
  function draftLineIssue(market,line,frequency){return lines.researchLineIssue(market,line,frequency)||(frequency>MAX_DRAFT_FREQUENCY?'Simulated hit frequency exceeds the 60% generator ceiling.':null);}
- function generate(candidates,{count=3,mode='cross_game',gameId,now=Date.now(),weights=WEIGHTS,priceAware=false}={}){
+ function generate(candidates,{count=3,mode='cross_game',gameId,now=Date.now(),weights=WEIGHTS,priceAware=false,mainOnly=false}={}){
   const requested=Number.isInteger(count)&&count>=2&&count<=10?count:0,selectedGame=id(gameId);
   const fail=reason=>empty(reason,{requested,mode,gameId:selectedGame});
   if(!requested)return fail('Choose two to ten legs.');
@@ -193,7 +193,7 @@
    if(priceAware&&(!finite(c?.priceEv)||c.priceEv<=0))continue;
    // An UNDER alternate may be easier than the intended draft band. Choose
    // a competitive strict line from the same draws, never change its rating.
-   if(!priceAware&&lines.underEvidence(c)){
+   if(!mainOnly&&!priceAware&&lines.underEvidence(c)){
     const exact=lines.evaluateSide(c.samples,c.line,c.side);
     if(exact.available&&exact.winFrequency>MAX_DRAFT_FREQUENCY){
      const target=lines.competitive(c);
@@ -289,3 +289,4 @@
  }
  return {generate,draftLineIssue,MAX_DRAFT_FREQUENCY,uniqueDraft,components,weightedScore,WEIGHTS,evaluate,evaluateResearch:(legs,options={})=>evaluate(legs,{...options,research:true}),evaluateLeg,MIN_SAMPLES,LIMITS:[...LIMITS]};
 });
+
