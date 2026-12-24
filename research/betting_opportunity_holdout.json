@@ -1,0 +1,52 @@
+{
+  "version": "betting-opportunity-holdout-v1",
+  "declared_at": "2026-12-23T14:30:00Z",
+  "status": "RETIRED_READ_TWICE_NOT_OUT_OF_SAMPLE",
+  "retired": true,
+  "retired_at": "2026-12-23T15:35:00Z",
+  "retired_reason": "The block [2026-12-17, 2026-12-22) was read twice. The first capped run returned 2 rows / 2 games. The expanded store read returned 215 rows / 35 games. It can not be used as an out-of-sample test. Keep numbers descriptive only.",
+  "validation_role": "descriptive_only_not_out_of_sample",
+  "read_history": [
+    {"run_id": 51362926408, "matched_rows_in_block": 2, "games_in_block": 2},
+    {"run_id": 51365908429, "matched_rows_in_block": 215, "games_in_block": 35}
+  ],
+  "replacement_validation": "research/betting_opportunity_forward_shadow.json",
+  "basis": "Date availability selected before viewing model outcomes. Not a historically untouched block: public repo outcomes were already published and inspected. Later read twice, so retired for validation.",
+  "training_before": "2026-12-17T00:00:00Z",
+  "holdout_start": "2026-12-17T00:00:00Z",
+  "holdout_end": "2026-12-22T00:00:00Z",
+  "sports": ["NBA", "NFL"],
+  "price_rule": "closing-price research only; no entry-price ROI claim",
+  "scope": {
+    "bookmaker": "Hard Rock Bet (Propline history only)",
+    "line_type": "main only",
+    "directions": ["over", "under"],
+    "markets": "NBA and NFL standard player props only; game markets excluded",
+    "provider": "PropLine historical closes"
+  },
+  "selection_rules": {
+    "primary": "top-ranked side per game for each model",
+    "secondary": "positive-EV sides"
+  },
+  "scoring": {
+    "weights": {
+      "price_adj_ev": 0.35,
+      "projection_reliability": 0.25,
+      "matchup_quality": 0.20,
+      "workload_role_certainty": 0.10,
+      "historical_calibration": 0.10
+    },
+    "ev_cap": 0.20,
+    "ev_component_zero_at": "EV <= 0",
+    "ev_component_full_at": "EV >= 20%",
+    "unapproved_components": "projection_reliability and historical_calibration stay 0 until an approved out-of-sample record exists"
+  },
+  "minimums": {
+    "training_games": 30,
+    "training_rows": 100,
+    "holdout_games": 10,
+    "holdout_rows": 50,
+    "forward_games": 10,
+    "forward_rows": 50
+  }
+}

@@ -1,0 +1,88 @@
+name: Betting opportunity shadow main-line capture (research)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry_run reports matches without writes; capture writes new two-sided main-line rows only'
+        type: choice
+        default: dry_run
+        options:
+          - dry_run
+          - capture
+
+permissions:
+  contents: read
+
+jobs:
+  shadow-capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test forward capture, grading and shadow-only main-line rules
+        run: python3 -m unittest -v tests.test_propline_forward_entries tests.test_propline_forward_grades tests.test_betting_opportunity_shadow
+
+      - name: Read current two-sided main-line targets (identities and lines only)
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 -m scripts.propline_forward_entries \
+            --shadow-mainline-targets "$RUNNER_TEMP/shadow_targets.json" \
+            | tee "$RUNNER_TEMP/shadow_targets_summary.txt"
+
+      - name: Generate shadow-only frozen forecasts on exact main lines
+        run: |
+          node scripts/shadow_mainline_forecasts.cjs \
+            "$RUNNER_TEMP/shadow_targets.json" "$RUNNER_TEMP/shadow_forecasts.json" \
+            | tee "$RUNNER_TEMP/shadow_forecast_summary.txt"
+
+      - name: Wait for a fresh snapshot and capture two-sided main-line entries
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+          CAPTURE_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'capture' }}
+        run: |
+          if [ "$CAPTURE_MODE" = "capture" ]; then
+            python3 -m scripts.propline_forward_entries \
+              --shadow-mainline-capture "$RUNNER_TEMP/shadow_forecasts.json" \
+              --wait-seconds 720 --poll-seconds 15 \
+              | tee "$RUNNER_TEMP/shadow_capture_summary.txt"
+          else
+            python3 -m scripts.propline_forward_entries \
+              --shadow-mainline-capture "$RUNNER_TEMP/shadow_forecasts.json" \
+              --dry-run --wait-seconds 720 --poll-seconds 15 \
+              | tee "$RUNNER_TEMP/shadow_capture_summary.txt"
+          fi
+
+      - name: Run read-only shadow scorer in report mode
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 -m scripts.betting_opportunity_shadow \
+            --mode report \
+            --out "$RUNNER_TEMP/betting_opportunity_shadow.json"
+
+      - name: Upload aggregate shadow capture and scorer artifacts only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: betting-opportunity-shadow-capture-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/shadow_targets_summary.txt
+            ${{ runner.temp }}/shadow_forecast_summary.txt
+            ${{ runner.temp }}/shadow_capture_summary.txt
+            ${{ runner.temp }}/betting_opportunity_shadow.json
+          retention-days: 30
+          if-no-files-found: warn

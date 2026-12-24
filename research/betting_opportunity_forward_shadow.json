@@ -1,0 +1,44 @@
+{
+  "version": "betting-opportunity-forward-shadow-v1",
+  "declared_at": "2026-12-23T15:35:00Z",
+  "start": "2026-12-24T00:00:00Z",
+  "settled_from": "2026-12-24T00:00:00Z",
+  "window_rule": "Include NBA and NFL standard player props with entry tipoff >= start and a verified settled grade resolved_at >= start. Main line only, over and under, Hard Rock Bet only.",
+  "sports": ["NBA", "NFL"],
+  "price_rule": "Forward entry-price shadow test. Recorded price is the actually observed pregame entry quote. CLV uses a later fresh same-line closing quote where matched.",
+  "source_tables": [
+    "prop_shop_odds_forward_entries",
+    "prop_shop_odds_forward_grades",
+    "prop_shop_odds_history_events"
+  ],
+  "write_rule": "Read-only scorer. Existing forward capture writes entry quotes and model B probability; existing grading writes verified grades. The shadow scorer writes no Supabase rows.",
+  "scope": {
+    "bookmaker": "Hard Rock Bet",
+    "line_type": "main only",
+    "directions": ["over", "under"],
+    "markets": "NBA and NFL standard player props only; game markets excluded",
+    "provider": "PropLine forward entries, grades and archived closes"
+  },
+  "selection_rules": {
+    "primary": "top-ranked side per game for each model",
+    "secondary": "all positive-EV sides"
+  },
+  "frozen_blend_weights": {
+    "NBA": {"weight": 0.95},
+    "NFL": {"weight": 1.0}
+  },
+  "frozen_blend_source": "Fit on closing-price training rows before 2026-12-17. Never refit on shadow rows.",
+  "minimums": {
+    "minimum_games": 10,
+    "minimum_rows": 50,
+    "preferred_games": 30,
+    "preferred_rows": 100,
+    "nfl_rows_target": 10,
+    "under_rows_target": 10
+  },
+  "retired_holdout": {
+    "block": ["2026-12-17T00:00:00Z", "2026-12-22T00:00:00Z"],
+    "why": "Read twice: first 2 rows, then 215 rows. Descriptive only, not out-of-sample."
+  },
+  "no_tuning": "Do not tune rules, weights or inputs on shadow rows. Do not promote a model from this research result."
+}

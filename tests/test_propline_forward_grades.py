@@ -75,4 +75,11 @@ class GradeTests(unittest.TestCase):
         g=report([e],[])["groups"][0]
         self.assertEqual(g["captured"],1);self.assertEqual(g["graded"],0)
         self.assertIsNone(g["matched_baseline"]["entry_price_roi"])
+    def test_shadow_generated_entry_grades_from_provider_only(self):
+        e=make_entry(eligible(),event(),[quote(side="Over",line_type="main")],BOARD,NOW)[0]
+        e["model_version"]="shadow-mainline-nfl-v1"
+        receipt,reason=grade_entry(e,None,fixture(),END+dt.timedelta(minutes=1))
+        self.assertEqual(reason,"verified")
+        self.assertEqual(receipt["grade"],"won")
+        self.assertEqual(grade_entry(e,None,fixture("void"),END+dt.timedelta(minutes=1))[1],"grade_disagreement_or_void")
 if __name__=="__main__":unittest.main()

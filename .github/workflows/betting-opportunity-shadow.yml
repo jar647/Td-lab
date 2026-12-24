@@ -1,0 +1,60 @@
+name: Betting opportunity forward shadow score (read-only)
+
+on:
+  push:
+    branches: [research/betting-opportunity-ranking]
+    paths:
+      - '.github/workflows/betting-opportunity-shadow.yml'
+      - 'research/betting_opportunity_forward_shadow.json'
+      - 'scripts/betting_opportunity_shadow.py'
+      - 'scripts/betting_opportunity_backtest.py'
+      - 'tests/test_betting_opportunity_shadow.py'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Use report for the weekly score, dry_run to check setup only'
+        type: choice
+        default: report
+        options:
+          - report
+          - dry_run
+  # Weekly rerun once this workflow is on the default branch. On the research
+  # branch, use workflow_dispatch or the push trigger above.
+  schedule:
+    - cron: '17 14 * * 2'
+
+permissions:
+  contents: read
+
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test leak-free A/B/C harness and forward shadow scoring
+        run: python3 -m unittest -v tests.test_betting_opportunity_backtest tests.test_betting_opportunity_shadow
+
+      - name: Run read-only forward shadow score
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+          SHADOW_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'report' }}
+        run: |
+          python3 -m scripts.betting_opportunity_shadow \
+            --mode "$SHADOW_MODE" \
+            --out "$RUNNER_TEMP/betting_opportunity_shadow.json"
+
+      - name: Upload aggregate shadow artifact only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: betting-opportunity-shadow-${{ github.run_id }}
+          path: ${{ runner.temp }}/betting_opportunity_shadow.json
+          retention-days: 30
+          if-no-files-found: error
