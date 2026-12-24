@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-24T01:59:37.087Z",
+  "generated_at": "2026-12-24T07:22:12.589Z",
   "mode": "GAME_ONLY_SHADOW_REVIEW",
   "runs": 100000,
   "coverage": {
     "NBA": {
-      "scheduled": 8,
-      "captured": 0,
-      "existing": 16,
+      "scheduled": 5,
+      "captured": 2,
+      "existing": 8,
       "held": 0
     },
     "NFL": {
@@ -4299,8 +4299,8 @@
         "minimum_prospective_days": 8,
         "limits": "Exact source mode and engine; only grades available before capture; retrospective replay capped at the most recent 120 graded fixtures by capture time; total unchanged; no probability adjustment or ATS eligibility. Market comparison required separately before production."
       },
-      "frozen": 32,
-      "unique_games": 32,
+      "frozen": 33,
+      "unique_games": 33,
       "graded": 13,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -4538,8 +4538,8 @@
         "minimum_prospective_days": 8,
         "limits": "Exact source mode and engine; only grades available before capture; retrospective replay capped at the most recent 120 graded fixtures by capture time; total unchanged; no probability adjustment or ATS eligibility. Market comparison required separately before production."
       },
-      "frozen": 32,
-      "unique_games": 32,
+      "frozen": 33,
+      "unique_games": 33,
       "graded": 13,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -57129,6 +57129,133 @@
         "paceChange": 1.0711547926742497,
         "shotTarget": 88.75000000000001,
         "baselineRegFGA": 87.79877453525806,
+        "rotationPreserved": true
+      },
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|ui-strength|0b4196de3d188a86b54f7d397b011c0c1ed2f3aeed39347bb34948c6c3801696|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401909101\",\"2026-12-26T03:30Z\"]",
+      "group": "NBA|ui-strength|0b4196de3d188a86b54f7d397b011c0c1ed2f3aeed39347bb34948c6c3801696|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "ui-strength",
+      "engine_version": "0b4196de3d188a86b54f7d397b011c0c1ed2f3aeed39347bb34948c6c3801696",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401909101",
+      "starts_at": "2026-12-26T03:30Z",
+      "captured_at": "2026-12-24T07:21:31.653Z",
+      "home_team": "Golden State Warriors",
+      "away_team": "Denver Nuggets",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 113.2,
+        "away": 115.3,
+        "margin": -2.1,
+        "total": 228.5,
+        "simulated_home": 113.2,
+        "simulated_away": 115.3,
+        "underlying_projection": {
+          "home": 113.2,
+          "away": 115.3,
+          "margin": -2.2,
+          "total": 228.5
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.44693,
+          "away": 0.55307,
+          "tie": 0
+        },
+        "pace": 100.80883403255218,
+        "margin_interval": {
+          "p10": -24,
+          "p25": -14,
+          "median": -3,
+          "p75": 9,
+          "p90": 20
+        },
+        "total_interval": {
+          "p10": 204,
+          "p25": 215,
+          "median": 228,
+          "p75": 241,
+          "p90": 254
+        }
+      },
+      "input_timestamps": {
+        "games": "2026-12-24T01:51:28.040501+00:00",
+        "injuries": "2026-12-24T01:52:27.578149+00:00",
+        "rosters": "2026-12-24T01:51:31.091132+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|candidate-shadow|0b4196de3d188a86b54f7d397b011c0c1ed2f3aeed39347bb34948c6c3801696|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401909101\",\"2026-12-26T03:30Z\"]",
+      "group": "NBA|candidate-shadow|0b4196de3d188a86b54f7d397b011c0c1ed2f3aeed39347bb34948c6c3801696|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "candidate-shadow",
+      "engine_version": "0b4196de3d188a86b54f7d397b011c0c1ed2f3aeed39347bb34948c6c3801696",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401909101",
+      "starts_at": "2026-12-26T03:30Z",
+      "captured_at": "2026-12-24T07:22:12.477Z",
+      "home_team": "Golden State Warriors",
+      "away_team": "Denver Nuggets",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 117.1,
+        "away": 119.7,
+        "margin": -2.6,
+        "total": 236.8,
+        "simulated_home": 117.1,
+        "simulated_away": 119.7,
+        "underlying_projection": {
+          "home": 117.1,
+          "away": 119.7,
+          "margin": -2.6,
+          "total": 236.8
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.43677,
+          "away": 0.56323,
+          "tie": 0
+        },
+        "pace": 104.41550424877073,
+        "margin_interval": {
+          "p10": -25,
+          "p25": -14,
+          "median": -3,
+          "p75": 9,
+          "p90": 20
+        },
+        "total_interval": {
+          "p10": 212,
+          "p25": 223,
+          "median": 237,
+          "p75": 250,
+          "p90": 262
+        }
+      },
+      "input_timestamps": {
+        "games": "2026-12-24T01:51:28.040501+00:00",
+        "injuries": "2026-12-24T01:52:27.578149+00:00",
+        "rosters": "2026-12-24T01:51:31.091132+00:00"
+      },
+      "candidate_diagnostics": {
+        "mode": "SHADOW_ONLY",
+        "priorGames": 228,
+        "paceChange": 3.6066702162185464,
+        "shotTarget": 87.4469696969697,
+        "baselineRegFGA": 84.42663896103896,
         "rotationPreserved": true
       },
       "strength_error": null,
