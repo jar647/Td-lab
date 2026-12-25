@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-25T01:49:18.078Z",
+  "generated_at": "2026-12-25T08:57:27.189Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -4484,6 +4484,156 @@
             "home": 0.55095,
             "away": 0.43922,
             "tie": 0.00983
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_16_WAS_MIN",
+      "home_team": "MIN",
+      "away_team": "WAS",
+      "starts_at": "2026-12-27T01:00:00+00:00",
+      "captured_at": "2026-12-25T08:57:27.189Z",
+      "source_generated_at": "2026-12-25T07:05:29.190328+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 22.3,
+            "away": 16.5
+          },
+          "units": [
+            {
+              "team": "MIN",
+              "affected": "MIN",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0035249",
+                  "name": "Josh Oliver",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.47,
+              "shift": -1.74,
+              "absent": 13,
+              "present": 18
+            }
+          ],
+          "home": 22.2,
+          "away": 16.2,
+          "margin": 6,
+          "total": 38.4,
+          "probabilities": {
+            "home": 0.6455,
+            "away": 0.32447,
+            "tie": 0.03003
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 23.2,
+            "away": 16.5
+          },
+          "units": [
+            {
+              "team": "MIN",
+              "affected": "MIN",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0035249",
+                  "name": "Josh Oliver",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.47,
+              "shift": -0.81,
+              "absent": 13,
+              "present": 18
+            }
+          ],
+          "home": 23.1,
+          "away": 16.2,
+          "margin": 6.9,
+          "total": 39.3,
+          "probabilities": {
+            "home": 0.67192,
+            "away": 0.29264,
+            "tie": 0.03544
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 23.5,
+            "away": 16.5
+          },
+          "units": [
+            {
+              "team": "MIN",
+              "affected": "MIN",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0035249",
+                  "name": "Josh Oliver",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.47,
+              "shift": -0.47,
+              "absent": 13,
+              "present": 18
+            }
+          ],
+          "home": 23.4,
+          "away": 16.2,
+          "margin": 7.2,
+          "total": 39.6,
+          "probabilities": {
+            "home": 0.68494,
+            "away": 0.28023,
+            "tie": 0.03483
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 24,
+            "away": 16.5
+          },
+          "units": [
+            {
+              "team": "MIN",
+              "affected": "MIN",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0035249",
+                  "name": "Josh Oliver",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.47,
+              "shift": 0,
+              "absent": 13,
+              "present": 18
+            }
+          ],
+          "home": 23.9,
+          "away": 16.2,
+          "margin": 7.7,
+          "total": 40.1,
+          "probabilities": {
+            "home": 0.70327,
+            "away": 0.26363,
+            "tie": 0.0331
           }
         }
       },
