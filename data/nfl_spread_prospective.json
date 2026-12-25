@@ -11,19 +11,19 @@
   ],
   "summary": {
     "NFL|nfl-drive-strength-prospective-v1": {
-      "frozen": 13,
-      "graded": 8,
+      "frozen": 22,
+      "graded": 9,
       "baseline": {
-        "margin_mae": 7.442012500000001,
-        "margin_bias": 2.8753124999999997,
-        "spread_brier": 0.1439794182142857,
+        "margin_mae": 7.131588888888889,
+        "margin_bias": 2.0393666666666665,
+        "spread_brier": 0.13739551698412697,
         "interval80_coverage": 1
       },
       "candidate": {
-        "margin_mae": 7.583506250000001,
-        "margin_bias": 3.4626562500000007,
-        "spread_brier": 0.15220212446428572,
-        "interval80_coverage": 0.875
+        "margin_mae": 6.993572222222223,
+        "margin_bias": 2.8252388888888893,
+        "spread_brier": 0.14478542174603173,
+        "interval80_coverage": 0.8888888888888888
       }
     }
   },
@@ -454,7 +454,11 @@
           9.374099999999999
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 13,
+        "away": 17,
+        "graded_at": "2026-12-25T21:39:40.232Z"
+      }
     },
     {
       "sport": "NFL",
@@ -631,9 +635,405 @@
         ]
       },
       "actual": null
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_16_TB_ATL",
+      "version": "nfl-drive-strength-prospective-v1",
+      "home": "ATL",
+      "away": "TB",
+      "start": "2026-12-27T18:00:00+00:00",
+      "captured_at": "2026-12-25T21:39:39.664557+00:00",
+      "draws": 10000,
+      "source_at": "2026-12-25T20:16:03.865522+00:00",
+      "baseline": {
+        "margin": -1.9439,
+        "probabilities": [
+          0.8467,
+          0.6805,
+          0.5537,
+          0.4122,
+          0.3367,
+          0.2174,
+          0.0917
+        ],
+        "interval80": [
+          -18,
+          14
+        ]
+      },
+      "candidate": {
+        "margin": -1.97195,
+        "probabilities": [
+          0.8467,
+          0.6805,
+          0.5537,
+          0.4122,
+          0.3367,
+          0.2174,
+          0.0917
+        ],
+        "interval80": [
+          -18.02805,
+          13.97195
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_16_CLE_BAL",
+      "version": "nfl-drive-strength-prospective-v1",
+      "home": "BAL",
+      "away": "CLE",
+      "start": "2026-12-27T18:00:00+00:00",
+      "captured_at": "2026-12-25T21:39:39.710945+00:00",
+      "draws": 10000,
+      "source_at": "2026-12-25T20:16:03.865522+00:00",
+      "baseline": {
+        "margin": -2.2297,
+        "probabilities": [
+          0.847,
+          0.6771,
+          0.5505,
+          0.4122,
+          0.3307,
+          0.2096,
+          0.0808
+        ],
+        "interval80": [
+          -18,
+          14
+        ]
+      },
+      "candidate": {
+        "margin": 0.0851499999999997,
+        "probabilities": [
+          0.8719,
+          0.7112,
+          0.5915,
+          0.4755,
+          0.3744,
+          0.2659,
+          0.1145
+        ],
+        "interval80": [
+          -15.68515,
+          16.31485
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_16_LAC_MIA",
+      "version": "nfl-drive-strength-prospective-v1",
+      "home": "MIA",
+      "away": "LAC",
+      "start": "2026-12-27T18:00:00+00:00",
+      "captured_at": "2026-12-25T21:39:39.803793+00:00",
+      "draws": 10000,
+      "source_at": "2026-12-25T20:16:03.865522+00:00",
+      "baseline": {
+        "margin": -2.1426,
+        "probabilities": [
+          0.8427,
+          0.6737,
+          0.5426,
+          0.409,
+          0.3282,
+          0.2171,
+          0.0868
+        ],
+        "interval80": [
+          -18,
+          14
+        ]
+      },
+      "candidate": {
+        "margin": -2.1213000000000006,
+        "probabilities": [
+          0.8427,
+          0.6737,
+          0.5426,
+          0.409,
+          0.3282,
+          0.2171,
+          0.0868
+        ],
+        "interval80": [
+          -17.9787,
+          14.0213
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_16_WAS_MIN",
+      "version": "nfl-drive-strength-prospective-v1",
+      "home": "MIN",
+      "away": "WAS",
+      "start": "2026-12-27T01:00:00+00:00",
+      "captured_at": "2026-12-25T21:39:39.850108+00:00",
+      "draws": 10000,
+      "source_at": "2026-12-25T20:16:03.865522+00:00",
+      "baseline": {
+        "margin": 7.753,
+        "probabilities": [
+          0.9745,
+          0.9169,
+          0.8362,
+          0.7225,
+          0.6345,
+          0.4892,
+          0.2652
+        ],
+        "interval80": [
+          -7,
+          23
+        ]
+      },
+      "candidate": {
+        "margin": 7.6265,
+        "probabilities": [
+          0.9745,
+          0.9169,
+          0.8362,
+          0.7225,
+          0.6345,
+          0.4892,
+          0.2652
+        ],
+        "interval80": [
+          -7.1265,
+          22.8735
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_16_ARI_NO",
+      "version": "nfl-drive-strength-prospective-v1",
+      "home": "NO",
+      "away": "ARI",
+      "start": "2026-12-27T18:00:00+00:00",
+      "captured_at": "2026-12-25T21:39:39.896369+00:00",
+      "draws": 10000,
+      "source_at": "2026-12-25T20:16:03.865522+00:00",
+      "baseline": {
+        "margin": 4.0226,
+        "probabilities": [
+          0.921,
+          0.8053,
+          0.7114,
+          0.597,
+          0.5234,
+          0.3955,
+          0.2169
+        ],
+        "interval80": [
+          -13,
+          21
+        ]
+      },
+      "candidate": {
+        "margin": 4.811300000000001,
+        "probabilities": [
+          0.9271,
+          0.8154,
+          0.7367,
+          0.6404,
+          0.5512,
+          0.4419,
+          0.2529
+        ],
+        "interval80": [
+          -12.2113,
+          21.788700000000002
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_16_NE_NYJ",
+      "version": "nfl-drive-strength-prospective-v1",
+      "home": "NYJ",
+      "away": "NE",
+      "start": "2026-12-27T18:00:00+00:00",
+      "captured_at": "2026-12-25T21:39:39.942260+00:00",
+      "draws": 10000,
+      "source_at": "2026-12-25T20:16:03.865522+00:00",
+      "baseline": {
+        "margin": -4.022,
+        "probabilities": [
+          0.7895,
+          0.6076,
+          0.4756,
+          0.3543,
+          0.275,
+          0.1837,
+          0.0749
+        ],
+        "interval80": [
+          -21,
+          13
+        ]
+      },
+      "candidate": {
+        "margin": -3.961,
+        "probabilities": [
+          0.7895,
+          0.6076,
+          0.4756,
+          0.3543,
+          0.275,
+          0.1837,
+          0.0749
+        ],
+        "interval80": [
+          -20.939,
+          13.061
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_16_CAR_PIT",
+      "version": "nfl-drive-strength-prospective-v1",
+      "home": "PIT",
+      "away": "CAR",
+      "start": "2026-12-27T18:00:00+00:00",
+      "captured_at": "2026-12-25T21:39:39.988137+00:00",
+      "draws": 10000,
+      "source_at": "2026-12-25T20:16:03.865522+00:00",
+      "baseline": {
+        "margin": -3.2165,
+        "probabilities": [
+          0.8072,
+          0.6362,
+          0.5101,
+          0.3868,
+          0.3112,
+          0.2076,
+          0.0876
+        ],
+        "interval80": [
+          -21,
+          14
+        ]
+      },
+      "candidate": {
+        "margin": -1.8082499999999986,
+        "probabilities": [
+          0.8195,
+          0.6521,
+          0.5486,
+          0.4321,
+          0.3465,
+          0.2445,
+          0.1089
+        ],
+        "interval80": [
+          -19.591749999999998,
+          15.40825
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_16_TEN_LV",
+      "version": "nfl-drive-strength-prospective-v1",
+      "home": "LV",
+      "away": "TEN",
+      "start": "2026-12-27T21:05:00+00:00",
+      "captured_at": "2026-12-25T21:39:40.034592+00:00",
+      "draws": 10000,
+      "source_at": "2026-12-25T20:16:03.865522+00:00",
+      "baseline": {
+        "margin": 4.4904,
+        "probabilities": [
+          0.9089,
+          0.8041,
+          0.7056,
+          0.6013,
+          0.5214,
+          0.4111,
+          0.2332
+        ],
+        "interval80": [
+          -14,
+          23
+        ]
+      },
+      "candidate": {
+        "margin": 3.3952,
+        "probabilities": [
+          0.8918,
+          0.7737,
+          0.6819,
+          0.5873,
+          0.4953,
+          0.3976,
+          0.2203
+        ],
+        "interval80": [
+          -15.0952,
+          21.9048
+        ]
+      },
+      "actual": null
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_16_SF_KC",
+      "version": "nfl-drive-strength-prospective-v1",
+      "home": "KC",
+      "away": "SF",
+      "start": "2026-12-27T21:25:00+00:00",
+      "captured_at": "2026-12-25T21:39:40.080764+00:00",
+      "draws": 10000,
+      "source_at": "2026-12-25T20:16:03.865522+00:00",
+      "baseline": {
+        "margin": -3.0812,
+        "probabilities": [
+          0.8033,
+          0.6326,
+          0.5097,
+          0.3875,
+          0.3189,
+          0.2165,
+          0.0993
+        ],
+        "interval80": [
+          -21,
+          14
+        ]
+      },
+      "candidate": {
+        "margin": -2.640599999999999,
+        "probabilities": [
+          0.8033,
+          0.6326,
+          0.5097,
+          0.3875,
+          0.3189,
+          0.2165,
+          0.0993
+        ],
+        "interval80": [
+          -20.5594,
+          14.4406
+        ]
+      },
+      "actual": null
     }
   ],
   "latest_failures": [],
-  "updated_at": "2026-12-24T21:37:48.307Z",
+  "updated_at": "2026-12-25T21:39:40.232Z",
   "limits": "First paired pregame freeze per model version. Synthetic fixed thresholds, not sportsbook lines; no profitability or live promotion implied."
 }
