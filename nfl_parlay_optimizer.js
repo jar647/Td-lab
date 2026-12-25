@@ -37,7 +37,7 @@
    const volume=c.market==='passYards'?'passAttempts':c.market==='rushYards'?'rushAttempts':c.market==='rushRecYards'?'rushRecOpportunities':'targets';
    const history=(c.p.last5GameStats||[]).map(r=>r?.[volume]).filter(finite),avg=mean(history),spread=avg>0?Math.sqrt(mean(history.map(v=>(v-avg)**2)))/avg:1;
    const stability=(1-clamp(spread))*.75+clamp(history.length/5)*.25;
-   out.push({c,offer,line,price,edge,win,nonLoss,rate,pushes,game:game(c),player:player(c),batch:sim.outcomeSetId,count:sim.count,stability,
+   out.push({c,offer,line,price,edge,gap:finite(c.valueGap)?c.valueGap:0,win,nonLoss,rate,pushes,game:game(c),player:player(c),batch:sim.outcomeSetId,count:sim.count,stability,
     fixtureKey:fixtureKey(c),volume,workload:avg,historyGames:history.length,quality:(c.researchScore-60)/40,identity});
   }
   return out;
@@ -67,13 +67,13 @@
   return {groups:result,correlations,jointFrequency:result.reduce((n,g)=>n*g.parlay.allWinRate,1),independentGames:result.length>1};
  }
  const pxVariance=p=>p*(1-p);
- function optimize(candidates,offers,simulations,{count=3,mode='across',gameId,gameIds,now=Date.now(),research=false,onePlayer=false,priceScreen=false}={}){
+ function optimize(candidates,offers,simulations,{count=3,mode='across',gameId,gameIds,now=Date.now(),research=false,onePlayer=false,priceScreen=false,rankByGap=false}={}){
   if(!Number.isInteger(count)||count<2||count>10||!['same','across','custom'].includes(mode)||mode==='same'&&!gameId)return empty('Choose two to ten legs and a supported ticket type.',count);
   const selectedGames=new Set(Array.isArray(gameIds)?gameIds.filter(x=>x!==null&&x!==undefined&&String(x).trim()).map(String):[]);
   if(mode==='custom'&&!selectedGames.size)return empty('Select at least one matchup for a custom ticket.',count);
   const pool=prepare(candidates,offers,simulations,now,research,priceScreen).filter(r=>(mode!=='same'||r.game===String(gameId))&&(mode!=='custom'||selectedGames.has(r.game)));
   const intrinsic=r=>(r.quality+r.stability)/2;
-  pool.sort((a,b)=>b.rate-a.rate||intrinsic(b)-intrinsic(a)||a.identity.localeCompare(b.identity));
+  pool.sort((a,b)=>(rankByGap?b.gap-a.gap:0)||b.rate-a.rate||intrinsic(b)-intrinsic(a)||a.identity.localeCompare(b.identity));
   const distinctPlayers=priceScreen||onePlayer&&research;
   if(pool.length<(research?2:count))return empty('Not enough distinct lines meet current score, history and 50–75% simulated hit requirements. No filler legs were added.',count);
   let beam=[{legs:[],last:-1,key:'',score:0}],best=null,shorter=null;
@@ -83,7 +83,7 @@
     const r=pool[index];if(prior.legs.some(p=>p.player===r.player&&(distinctPlayers||p.game!==r.game||p.c.market===r.c.market)||distinctPlayers&&personName(p.c)===personName(r.c)&&!!String(r.c.p?.player||'').trim()||mode==='across'&&p.game===r.game))continue;
     const legs=[...prior.legs,r],m=metrics(legs);if(!m||m.jointFrequency<=0)continue;
     const quality=mean(legs.map(intrinsic));
-    const score=priceScreen?.7*Math.pow(m.jointFrequency,1/legs.length)+.2*quality+.1*mean(legs.map(x=>clamp(x.edge))):m.jointFrequency;
+    const score=rankByGap?mean(legs.map(x=>x.gap)):priceScreen?.7*Math.pow(m.jointFrequency,1/legs.length)+.2*quality+.1*mean(legs.map(x=>clamp(x.edge))):m.jointFrequency;
     next.push({legs,last:index,score,quality,key:legs.map(r=>r.identity).sort().join('|')});
    }
    next.sort((a,b)=>b.score-a.score||b.quality-a.quality||a.key.localeCompare(b.key));beam=next.slice(0,48);if(!beam.length){if(research&&best?.legs.length>=2)break;return empty(distinctPlayers?'No complete distinct-player ticket found for '+count+' legs. Choose fewer legs; no filler was added.':'Available book lines cannot form a complete supported ticket with distinct player markets and compatible shared outcomes.',count);}best=beam[0];

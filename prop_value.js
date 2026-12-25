@@ -49,6 +49,20 @@
   return pass(conservativeEv>0?'VALIDATED_VALUE_REVIEW':'PASS_PRICE',
     {...extra,conservativeEv,validatedValue:conservativeEv>0});
  }
+ function decimalToAmerican(decimal){
+  if(!Number.isFinite(decimal)||decimal<=1)return null;
+  const raw=decimal>=2?Math.round((decimal-1)*100):Math.round(-100/(decimal-1));
+  if(!Number.isFinite(raw))return null;
+  return Math.abs(raw)<100?(raw>=0?100:-100):raw;
+ }
+ // Fair decimal price for the model's chance. Pushes reduce the amount at risk;
+ // this is the same convention as evaluate() and parlay().
+ function fairPrice({probability,pushProbability=0}={}){
+  if(!unit(probability)||!unit(pushProbability)||probability+pushProbability>1+1e-12)return null;
+  if(probability<=0)return {fairDecimal:null,fairAmerican:null};
+  const fairDecimal=(1-pushProbability)/probability;
+  return {fairDecimal,fairAmerican:decimalToAmerican(fairDecimal)};
+ }
  function bestOffer(lines,review,{minOdds=-100000}={}){
   let best=null;
   for(const line of lines){
@@ -67,5 +81,5 @@
   // full-loss treatment for non-winning paths until those terms are modeled.
   return {status:'PARLAY_RESEARCH_ONLY',fairDecimal,estimatedEv:jointProbability*quotedDecimal-1,recommendation:false};
  }
- return {evaluate,parlay,bestOffer};
+ return {evaluate,parlay,bestOffer,decimalToAmerican,fairPrice};
 });

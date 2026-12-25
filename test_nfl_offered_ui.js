@@ -75,7 +75,7 @@ function mount(optimizerWorkerFactory,options={}){
   const settlement=base.settlements.find(r=>r.id===c.p.player_id&&r.market===c.market);
   for(let line=40;line<=150;line+=.5){
    const exact=book.settleLine(settlement,line);
-   if(exact&&exact.winRate>=.55&&exact.winRate<=.7){quotes.set(c.key,{line_type:'main',line,american_odds:-110,display_selection:'Over '+line});break;}
+   if(exact&&exact.winRate>=.55&&exact.winRate<=.7){quotes.set(c.key,{line_type:'main',line,american_odds:-110,display_selection:'Over '+line,bookmaker:'hardrockbet',observed_at:new Date(now-60000).toISOString(),commence_time:fixture.kickoff_at,side:'Over'});break;}
   }
  }
  assert(quotes.size>=2);
@@ -85,10 +85,14 @@ function mount(optimizerWorkerFactory,options={}){
  const pending=view.controller.generate();await new Promise(r=>setImmediate(r));
  assert(view.jobs.length>0,view.host.innerHTML);view.finish(view.jobs.at(-1));
  const result=await pending;assert(result.available,result.reason);
- const draft=view.controller.getDraft();assert.equal(draft.length,2);assert(draft.every(c=>c.mainLine===quotes.get(c.key).line));
+ const draft=view.controller.getDraft();assert.equal(draft.length,2);assert(draft.every(c=>c.mainLine===quotes.get(c.key).line&&c.valueGap>0));
+ assert.match(view.host.innerHTML,/Hard Rock main line OVER [\d.]+ at -110: model [\d.]+% chance; price needs [\d.]+%/);assert.match(view.host.innerHTML,/fair price would pay \$[\d.]+/);
+ assert.match(view.host.innerHTML,/Total odds \+\d+/);assert.match(view.host.innerHTML,/stake pays \$[\d.]+/);assert.match(view.host.innerHTML,/Fair price for the model.s [\d.]+% chance would pay \$[\d.]+/);
  assert.equal(view.controller.setQuote(draft[0].key,{line:'50.5'}),false);
  assert(view.controller.add());assert(view.saved.slice(1).every(p=>draft.some(c=>c.p.player_id===p.playerId&&p.line===c.mainLine&&p.side==='over')));
  quotes.delete(draft[0].key);assert.equal(view.controller.add(),false);assert.equal(view.controller.getDraft().length,0);
+ for(const [key,q] of quotes)quotes.set(key,{...q,american_odds:-400});
+ assert.equal(await view.controller.generate(),null);assert.match(view.host.innerHTML,/No value legs/);assert.match(view.host.innerHTML,/model chance above the price chance/);assert.equal(view.controller.getDraft().length,0);
  quotes.clear();assert.equal(await view.controller.generate(),null);assert.equal(view.controller.getDraft().length,0);
- view.controller.destroy();console.log('NFL main-only generator: strict lines, exact joint outcomes, missing quote rejection PASS');
+ view.controller.destroy();console.log('NFL main-only generator: value filter, payout math, strict lines, exact joint outcomes, missing quote rejection PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -179,7 +179,7 @@
   return '';
  }
  function draftLineIssue(market,line,frequency){return lines.researchLineIssue(market,line,frequency)||(frequency>MAX_DRAFT_FREQUENCY?'Simulated hit frequency exceeds the 60% generator ceiling.':null);}
- function generate(candidates,{count=3,mode='cross_game',gameId,now=Date.now(),weights=WEIGHTS,priceAware=false,mainOnly=false}={}){
+ function generate(candidates,{count=3,mode='cross_game',gameId,now=Date.now(),weights=WEIGHTS,priceAware=false,mainOnly=false,rankByGap=false}={}){
   const requested=Number.isInteger(count)&&count>=2&&count<=10?count:0,selectedGame=id(gameId);
   const fail=reason=>empty(reason,{requested,mode,gameId:selectedGame});
   if(!requested)return fail('Choose two to ten legs.');
@@ -224,11 +224,20 @@
    if(!unique.has(p.key))unique.set(p.key,p);
   }
   const priceScore=p=>priceAware?.15*clamp(p.raw.priceEv):0;
+  const gapScore=p=>finite(p.raw.valueGap)?p.raw.valueGap:null;
   const individual=p=>weightedScore({simulation:p.probability,...p.components},weights)+priceScore(p);
-  const compare=(a,b)=>b.objective.score-a.objective.score||b.objective.meanMatchupScore-a.objective.meanMatchupScore||a.key.localeCompare(b.key);
-  const pool=[...unique.values()].sort((a,b)=>individual(b)-individual(a)||b.raw.score-a.raw.score||a.key.localeCompare(b.key));
+  const compare=(a,b)=>b.objective.score-a.objective.score||(rankByGap?b.objective.qualityScore-a.objective.qualityScore:0)||b.objective.meanMatchupScore-a.objective.meanMatchupScore||a.key.localeCompare(b.key);
+  const pool=[...unique.values()].sort((a,b)=>{
+   if(rankByGap){const d=(gapScore(b)??-Infinity)-(gapScore(a)??-Infinity);if(d)return d;}
+   return individual(b)-individual(a)||b.raw.score-a.raw.score||a.key.localeCompare(b.key);
+  });
   const cache=new Map();
-  const rankObjective=(combo,result)=>{const objective=utility(combo,result,weights);return {...objective,score:objective.score+mean(combo.map(priceScore))};};
+  const rankObjective=(combo,result)=>{
+   const objective=utility(combo,result,weights);
+   const qualityScore=objective.score+mean(combo.map(priceScore));
+   const gap=mean(combo.map(p=>gapScore(p)??0));
+   return {...objective,score:rankByGap?gap:qualityScore,qualityScore,gap:rankByGap?gap:null};
+  };
   const scored=combo=>{
    const result=metrics(combo,cache);
    return result&&result.jointFrequency>0?{combo,result,objective:rankObjective(combo,result),key:JSON.stringify(combo.map(p=>p.key))}:null;
@@ -289,4 +298,3 @@
  }
  return {generate,draftLineIssue,MAX_DRAFT_FREQUENCY,uniqueDraft,components,weightedScore,WEIGHTS,evaluate,evaluateResearch:(legs,options={})=>evaluate(legs,{...options,research:true}),evaluateLeg,MIN_SAMPLES,LIMITS:[...LIMITS]};
 });
-
