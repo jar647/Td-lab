@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),test=require('node:test');
-const {evaluate,parlay,bestOffer}=require('../prop_value');
+const {evaluate,parlay,bestOffer,decimalToAmerican,fairPrice}=require('../prop_value');
 const now=Date.parse('2026-12-17T15:00:00Z');
 const quote={bookmaker:'hardrockbet',observed_at:'2026-12-17T14:59:00Z',commence_time:'2026-12-17T20:00:00Z',signature:'game:p:points:over:23.5',american_odds:100};
 const forecast={signature:quote.signature,winProbability:.6,pushProbability:0,modelVersion:'model-v1'};
@@ -32,6 +32,13 @@ test('never assumes multiplied or invented parlay payouts',()=>{
  assert.equal(parlay({jointProbability:.2}).status,'COMBINED_PRICE_REQUIRED');
  const p=parlay({jointProbability:.2,quotedDecimal:6,actualBookQuote:true});
  assert.ok(Math.abs(p.estimatedEv-.2)<1e-12);assert.equal(p.recommendation,false);
+});
+test('fair price converts model chance to odds and payout terms',()=>{
+ assert.equal(decimalToAmerican(2),100);assert.equal(decimalToAmerican(1.5),-200);assert.equal(decimalToAmerican(2.5),150);
+ assert.equal(decimalToAmerican(1),null);assert.equal(decimalToAmerican(NaN),null);
+ const fair=fairPrice({probability:.55,pushProbability:0});assert.ok(Math.abs(fair.fairDecimal-1/.55)<1e-12);assert.equal(fair.fairAmerican,-122);
+ const pushed=fairPrice({probability:.5,pushProbability:.1});assert.ok(Math.abs(pushed.fairDecimal-1.8)<1e-12);
+ assert.deepEqual(fairPrice({probability:0}),{fairDecimal:null,fairAmerican:null});assert.equal(fairPrice({probability:.6,pushProbability:.5}),null);
 });
 test('offered alternate selection responds to actual prices and filters unusable quotes',()=>{
  const review=(price,line)=>{
