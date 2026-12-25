@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-24T21:32:09.276Z",
+  "generated_at": "2026-12-25T01:49:18.078Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -4120,6 +4120,370 @@
             "home": 0.30201,
             "away": 0.6775,
             "tie": 0.02049
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_16_BUF_DEN",
+      "home_team": "DEN",
+      "away_team": "BUF",
+      "starts_at": "2026-12-25T21:30:00+00:00",
+      "captured_at": "2026-12-25T01:49:16.994Z",
+      "source_generated_at": "2026-12-25T00:40:23.940357+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 24.4,
+            "away": 27.6
+          },
+          "units": [
+            {
+              "team": "BUF",
+              "affected": "BUF",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0040363",
+                  "name": "Keleki Latu",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.2,
+              "shift": 1.12,
+              "absent": 4,
+              "present": 18
+            },
+            {
+              "team": "BUF",
+              "affected": "DEN",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040132",
+                  "name": "Landon Jackson",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.1,
+              "shift": 0.39,
+              "absent": 12,
+              "present": 15
+            }
+          ],
+          "home": 24.4,
+          "away": 27.7,
+          "margin": -3.3,
+          "total": 52.1,
+          "probabilities": {
+            "home": 0.41467,
+            "away": 0.56273,
+            "tie": 0.0226
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 24.2,
+            "away": 26.9
+          },
+          "units": [
+            {
+              "team": "BUF",
+              "affected": "BUF",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0040363",
+                  "name": "Keleki Latu",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.2,
+              "shift": 0.37,
+              "absent": 4,
+              "present": 18
+            },
+            {
+              "team": "BUF",
+              "affected": "DEN",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040132",
+                  "name": "Landon Jackson",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.1,
+              "shift": 0.18,
+              "absent": 12,
+              "present": 15
+            }
+          ],
+          "home": 24.2,
+          "away": 26.9,
+          "margin": -2.7,
+          "total": 51.1,
+          "probabilities": {
+            "home": 0.43293,
+            "away": 0.54866,
+            "tie": 0.01841
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 24.1,
+            "away": 26.7
+          },
+          "units": [
+            {
+              "team": "BUF",
+              "affected": "BUF",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0040363",
+                  "name": "Keleki Latu",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.2,
+              "shift": 0.2,
+              "absent": 4,
+              "present": 18
+            },
+            {
+              "team": "BUF",
+              "affected": "DEN",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040132",
+                  "name": "Landon Jackson",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.1,
+              "shift": 0.1,
+              "absent": 12,
+              "present": 15
+            }
+          ],
+          "home": 24.2,
+          "away": 26.8,
+          "margin": -2.6,
+          "total": 51,
+          "probabilities": {
+            "home": 0.42995,
+            "away": 0.55159,
+            "tie": 0.01846
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 24,
+            "away": 26.5
+          },
+          "units": [
+            {
+              "team": "BUF",
+              "affected": "BUF",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0040363",
+                  "name": "Keleki Latu",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.2,
+              "shift": 0,
+              "absent": 4,
+              "present": 18
+            },
+            {
+              "team": "BUF",
+              "affected": "DEN",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040132",
+                  "name": "Landon Jackson",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.1,
+              "shift": 0,
+              "absent": 12,
+              "present": 15
+            }
+          ],
+          "home": 24,
+          "away": 26.6,
+          "margin": -2.6,
+          "total": 50.6,
+          "probabilities": {
+            "home": 0.41873,
+            "away": 0.55752,
+            "tie": 0.02375
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_16_LA_SEA",
+      "home_team": "SEA",
+      "away_team": "LA",
+      "starts_at": "2026-12-26T01:15:00+00:00",
+      "captured_at": "2026-12-25T01:49:18.078Z",
+      "source_generated_at": "2026-12-25T00:40:23.940357+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 21.2,
+            "away": 19
+          },
+          "units": [
+            {
+              "team": "LA",
+              "affected": "SEA",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0039774",
+                  "name": "Omar Speights",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.24,
+              "shift": -1.44,
+              "absent": 3,
+              "present": 28
+            }
+          ],
+          "home": 21.1,
+          "away": 18.9,
+          "margin": 2.2,
+          "total": 40,
+          "probabilities": {
+            "home": 0.52403,
+            "away": 0.45342,
+            "tie": 0.02255
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 22.2,
+            "away": 19
+          },
+          "units": [
+            {
+              "team": "LA",
+              "affected": "SEA",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0039774",
+                  "name": "Omar Speights",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.24,
+              "shift": -0.45,
+              "absent": 3,
+              "present": 28
+            }
+          ],
+          "home": 22.1,
+          "away": 18.9,
+          "margin": 3.2,
+          "total": 41,
+          "probabilities": {
+            "home": 0.54656,
+            "away": 0.44074,
+            "tie": 0.0127
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 22.4,
+            "away": 19
+          },
+          "units": [
+            {
+              "team": "LA",
+              "affected": "SEA",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0039774",
+                  "name": "Omar Speights",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.24,
+              "shift": -0.24,
+              "absent": 3,
+              "present": 28
+            }
+          ],
+          "home": 22.3,
+          "away": 18.9,
+          "margin": 3.4,
+          "total": 41.2,
+          "probabilities": {
+            "home": 0.54946,
+            "away": 0.43934,
+            "tie": 0.0112
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 22.6,
+            "away": 19
+          },
+          "units": [
+            {
+              "team": "LA",
+              "affected": "SEA",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0039774",
+                  "name": "Omar Speights",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.24,
+              "shift": 0,
+              "absent": 3,
+              "present": 28
+            }
+          ],
+          "home": 22.5,
+          "away": 18.9,
+          "margin": 3.6,
+          "total": 41.4,
+          "probabilities": {
+            "home": 0.55095,
+            "away": 0.43922,
+            "tie": 0.00983
           }
         }
       },
