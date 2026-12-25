@@ -65,6 +65,11 @@ assert.equal(mixed.legs.find(x=>x.side==='under').scenarioRate,.55);
 assert(mixed.legs.find(x=>x.side==='under').selectionReason.includes('UNDER 50'));
 assert.equal(api.optimize([b,{...u,rating:{side:'over',score:84}}],[offer(b),offer(u,50)],mixedSims,{count:2,mode:'same',gameId:'AB',now}).available,false);
 
+const gapPool=[{...candidate('low',81,'AB'),valueGap:.01},{...candidate('high',82,'AB'),valueGap:.09},{...candidate('mid',83,'AB'),valueGap:.05}];
+const gapSims=new Map([['AB',simulation([[gapPool[0],values(600)],[gapPool[1],values(600)],[gapPool[2],values(600)]])]]);
+const gapResult=api.optimize(gapPool,gapPool.map(p=>offer(p)),gapSims,{count:2,mode:'same',gameId:'AB',now,rankByGap:true});
+assert(gapResult.available,gapResult.reason);assert.deepEqual(gapResult.legs.map(x=>x.key),['AB|high|recYards','AB|mid|recYards'],'value gap ranks eligible legs');
+
 {
  const fs=require('node:fs'),path=require('node:path'),read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
  const page=read('index.html'),worker=read('nfl_parlay_optimizer_worker.js');
