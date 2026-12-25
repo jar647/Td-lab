@@ -1,6 +1,6 @@
 {
   "status": "RECONCILED",
-  "checked_at": "2026-12-25T07:05:19.222021+00:00",
+  "checked_at": "2026-12-25T14:42:41.560229+00:00",
   "season": 2026,
   "through_week": 15,
   "source_sha256": "85685abda2df19be0f7d99e1ea2551ccb58762198a073a575e06c2f526d5ce90",
@@ -21,6 +21,77 @@
     "audit": "Independent pandas aggregation of the same nflverse source. Reconciliation does not mean independent external verification or predictive calibration."
   },
   "teams": {
+    "NYJ": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_NYJ_TEN",
+        "2026_02_GB_NYJ",
+        "2026_03_NYJ_DET",
+        "2026_04_NYJ_CHI",
+        "2026_05_CLE_NYJ",
+        "2026_06_NYJ_NE",
+        "2026_07_MIA_NYJ",
+        "2026_08_LV_NYJ",
+        "2026_09_NYJ_KC",
+        "2026_10_BUF_NYJ",
+        "2026_11_NYJ_LAC",
+        "2026_12_NYJ_MIA",
+        "2026_14_DEN_NYJ",
+        "2026_15_NYJ_ARI"
+      ],
+      "recent_game_ids": [
+        "2026_11_NYJ_LAC",
+        "2026_12_NYJ_MIA",
+        "2026_14_DEN_NYJ",
+        "2026_15_NYJ_ARI"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 839,
+          "epa_per_play": 0.00283039611584921,
+          "success_rate": 0.4576877234803337,
+          "explosive_rate": 0.09535160905840286,
+          "pass_rate": 0.5458879618593564,
+          "pass_epa": 0.046290814593409224,
+          "rush_epa": -0.0494133615290917,
+          "turnovers_per_game": 0.9285714285714286
+        },
+        "defense": {
+          "games": 14,
+          "plays": 864,
+          "epa_per_play": 0.02664119697396221,
+          "success_rate": 0.4675925925925926,
+          "explosive_rate": 0.09259259259259259,
+          "pass_rate": 0.5439814814814815,
+          "pass_epa": 0.06389548934563391,
+          "rush_epa": -0.017799202555696926,
+          "sacks_per_game": 2.7857142857142856
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 246,
+          "epa_per_play": 0.025246593014992196,
+          "success_rate": 0.44308943089430897,
+          "explosive_rate": 0.08943089430894309,
+          "pass_rate": 0.45528455284552843,
+          "pass_epa": 0.15155002889638855,
+          "rush_epa": -0.08032045787095095,
+          "turnovers_per_game": 1.0
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 250,
+          "epa_per_play": -0.07409071354234308,
+          "success_rate": 0.424,
+          "explosive_rate": 0.08,
+          "pass_rate": 0.624,
+          "pass_epa": -0.04876066461276253,
+          "rush_epa": -0.11612781602122142,
+          "sacks_per_game": 4.0
+        }
+      }
+    },
     "NE": {
       "status": "RECONCILED",
       "completed_game_ids": [
@@ -89,574 +160,6 @@
           "pass_epa": -0.16536081272805012,
           "rush_epa": -0.04930160843340734,
           "sacks_per_game": 1.5
-        }
-      }
-    },
-    "MIA": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_MIA_LV",
-        "2026_02_MIA_SF",
-        "2026_03_KC_MIA",
-        "2026_04_MIA_MIN",
-        "2026_05_CIN_MIA",
-        "2026_07_MIA_NYJ",
-        "2026_08_NE_MIA",
-        "2026_09_DET_MIA",
-        "2026_10_MIA_IND",
-        "2026_11_MIA_BUF",
-        "2026_12_NYJ_MIA",
-        "2026_13_MIA_DEN",
-        "2026_14_CHI_MIA",
-        "2026_15_MIA_GB"
-      ],
-      "recent_game_ids": [
-        "2026_12_NYJ_MIA",
-        "2026_13_MIA_DEN",
-        "2026_14_CHI_MIA",
-        "2026_15_MIA_GB"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 792,
-          "epa_per_play": -0.09377482938623208,
-          "success_rate": 0.36237373737373735,
-          "explosive_rate": 0.0946969696969697,
-          "pass_rate": 0.5593434343434344,
-          "pass_epa": -0.13454661411997104,
-          "rush_epa": -0.04202153243194451,
-          "turnovers_per_game": 1.0
-        },
-        "defense": {
-          "games": 14,
-          "plays": 826,
-          "epa_per_play": 0.08525799618987341,
-          "success_rate": 0.4854721549636804,
-          "explosive_rate": 0.11016949152542373,
-          "pass_rate": 0.5084745762711864,
-          "pass_epa": 0.16918553427685934,
-          "rush_epa": -0.0015635949345947937,
-          "sacks_per_game": 1.5714285714285714
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 228,
-          "epa_per_play": -0.1296239440674482,
-          "success_rate": 0.3333333333333333,
-          "explosive_rate": 0.08333333333333333,
-          "pass_rate": 0.6052631578947368,
-          "pass_epa": -0.13988290428599917,
-          "rush_epa": -0.11389353839900339,
-          "turnovers_per_game": 0.5
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 242,
-          "epa_per_play": 0.12412318836087335,
-          "success_rate": 0.4834710743801653,
-          "explosive_rate": 0.12396694214876033,
-          "pass_rate": 0.47107438016528924,
-          "pass_epa": 0.2376201189683132,
-          "rush_epa": 0.023039984538622278,
-          "sacks_per_game": 1.5
-        }
-      }
-    },
-    "BAL": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_BAL_IND",
-        "2026_02_NO_BAL",
-        "2026_03_BAL_DAL",
-        "2026_04_TEN_BAL",
-        "2026_05_BAL_ATL",
-        "2026_06_BAL_CLE",
-        "2026_07_CIN_BAL",
-        "2026_08_BAL_BUF",
-        "2026_09_JAX_BAL",
-        "2026_10_LAC_BAL",
-        "2026_11_BAL_CAR",
-        "2026_12_BAL_HOU",
-        "2026_14_TB_BAL",
-        "2026_15_BAL_PIT"
-      ],
-      "recent_game_ids": [
-        "2026_11_BAL_CAR",
-        "2026_12_BAL_HOU",
-        "2026_14_TB_BAL",
-        "2026_15_BAL_PIT"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 827,
-          "epa_per_play": -0.010779201896806003,
-          "success_rate": 0.44014510278113667,
-          "explosive_rate": 0.10157194679564692,
-          "pass_rate": 0.5501813784764208,
-          "pass_epa": -0.007793658364213165,
-          "rush_epa": -0.01443087476597197,
-          "turnovers_per_game": 1.3571428571428572
-        },
-        "defense": {
-          "games": 14,
-          "plays": 899,
-          "epa_per_play": 0.019778493877911873,
-          "success_rate": 0.4471635150166852,
-          "explosive_rate": 0.07675194660734148,
-          "pass_rate": 0.5617352614015573,
-          "pass_epa": 0.05353413015231361,
-          "rush_epa": -0.023486979011867002,
-          "sacks_per_game": 2.642857142857143
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 234,
-          "epa_per_play": -0.030010761537478912,
-          "success_rate": 0.4017094017094017,
-          "explosive_rate": 0.12393162393162394,
-          "pass_rate": 0.5811965811965812,
-          "pass_epa": -0.03465738928069339,
-          "rush_epa": -0.023562380179548578,
-          "turnovers_per_game": 1.75
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 292,
-          "epa_per_play": 0.011684767233561426,
-          "success_rate": 0.4383561643835616,
-          "explosive_rate": 0.06164383561643835,
-          "pass_rate": 0.6095890410958904,
-          "pass_epa": 0.04014260066860092,
-          "rush_epa": -0.03274939374395635,
-          "sacks_per_game": 4.5
-        }
-      }
-    },
-    "ATL": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_ATL_PIT",
-        "2026_02_CAR_ATL",
-        "2026_03_ATL_GB",
-        "2026_04_ATL_NO",
-        "2026_05_BAL_ATL",
-        "2026_06_CHI_ATL",
-        "2026_07_SF_ATL",
-        "2026_08_ATL_TB",
-        "2026_09_CIN_ATL",
-        "2026_10_KC_ATL",
-        "2026_12_ATL_MIN",
-        "2026_13_DET_ATL",
-        "2026_14_ATL_CLE",
-        "2026_15_ATL_WAS"
-      ],
-      "recent_game_ids": [
-        "2026_12_ATL_MIN",
-        "2026_13_DET_ATL",
-        "2026_14_ATL_CLE",
-        "2026_15_ATL_WAS"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 840,
-          "epa_per_play": -0.06945010372822347,
-          "success_rate": 0.42142857142857143,
-          "explosive_rate": 0.09642857142857143,
-          "pass_rate": 0.5571428571428572,
-          "pass_epa": -0.1328670593457468,
-          "rush_epa": 0.010332517855112367,
-          "turnovers_per_game": 1.7857142857142858
-        },
-        "defense": {
-          "games": 14,
-          "plays": 871,
-          "epa_per_play": 0.03756652816222736,
-          "success_rate": 0.46039035591274396,
-          "explosive_rate": 0.10332950631458095,
-          "pass_rate": 0.5671641791044776,
-          "pass_epa": 0.09421349265386353,
-          "rush_epa": -0.036660528757847644,
-          "sacks_per_game": 1.9285714285714286
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 249,
-          "epa_per_play": -0.060841172801713035,
-          "success_rate": 0.40160642570281124,
-          "explosive_rate": 0.08433734939759036,
-          "pass_rate": 0.5943775100401606,
-          "pass_epa": -0.07095004698676335,
-          "rush_epa": -0.04602816904540172,
-          "turnovers_per_game": 2.0
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 235,
-          "epa_per_play": 0.03870898715771885,
-          "success_rate": 0.46808510638297873,
-          "explosive_rate": 0.10212765957446808,
-          "pass_rate": 0.5106382978723404,
-          "pass_epa": 0.15914310785412944,
-          "rush_epa": -0.086961399655927,
-          "sacks_per_game": 1.5
-        }
-      }
-    },
-    "PIT": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_ATL_PIT",
-        "2026_02_PIT_NE",
-        "2026_03_CIN_PIT",
-        "2026_04_PIT_CLE",
-        "2026_05_IND_PIT",
-        "2026_06_PIT_TB",
-        "2026_07_PIT_NO",
-        "2026_08_CLE_PIT",
-        "2026_10_PIT_CIN",
-        "2026_11_PIT_PHI",
-        "2026_12_DEN_PIT",
-        "2026_13_HOU_PIT",
-        "2026_14_PIT_JAX",
-        "2026_15_BAL_PIT"
-      ],
-      "recent_game_ids": [
-        "2026_12_DEN_PIT",
-        "2026_13_HOU_PIT",
-        "2026_14_PIT_JAX",
-        "2026_15_BAL_PIT"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 852,
-          "epa_per_play": -0.04717899990879221,
-          "success_rate": 0.39906103286384975,
-          "explosive_rate": 0.08568075117370892,
-          "pass_rate": 0.6056338028169014,
-          "pass_epa": -0.06997168334950093,
-          "rush_epa": -0.012175950339132399,
-          "turnovers_per_game": 0.8571428571428571
-        },
-        "defense": {
-          "games": 14,
-          "plays": 847,
-          "epa_per_play": -0.05517673226108466,
-          "success_rate": 0.4179456906729634,
-          "explosive_rate": 0.08264462809917356,
-          "pass_rate": 0.6186540731995277,
-          "pass_epa": -0.044997662097227074,
-          "rush_epa": -0.07169014639687837,
-          "sacks_per_game": 2.642857142857143
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 231,
-          "epa_per_play": -0.12544714814685565,
-          "success_rate": 0.35064935064935066,
-          "explosive_rate": 0.06493506493506493,
-          "pass_rate": 0.5238095238095238,
-          "pass_epa": -0.040567956355921884,
-          "rush_epa": -0.21881425911688274,
-          "turnovers_per_game": 1.0
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 250,
-          "epa_per_play": -0.1274949531948967,
-          "success_rate": 0.392,
-          "explosive_rate": 0.064,
-          "pass_rate": 0.604,
-          "pass_epa": -0.14591725919182733,
-          "rush_epa": -0.09939628445210354,
-          "sacks_per_game": 1.75
-        }
-      }
-    },
-    "PHI": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_WAS_PHI",
-        "2026_02_PHI_TEN",
-        "2026_03_PHI_CHI",
-        "2026_04_LA_PHI",
-        "2026_05_PHI_JAX",
-        "2026_06_CAR_PHI",
-        "2026_07_DAL_PHI",
-        "2026_08_PHI_WAS",
-        "2026_09_NYG_PHI",
-        "2026_11_PIT_PHI",
-        "2026_12_PHI_DAL",
-        "2026_13_PHI_ARI",
-        "2026_14_IND_PHI",
-        "2026_15_SEA_PHI"
-      ],
-      "recent_game_ids": [
-        "2026_12_PHI_DAL",
-        "2026_13_PHI_ARI",
-        "2026_14_IND_PHI",
-        "2026_15_SEA_PHI"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 802,
-          "epa_per_play": -0.08517050935008652,
-          "success_rate": 0.3778054862842893,
-          "explosive_rate": 0.07356608478802992,
-          "pass_rate": 0.6047381546134664,
-          "pass_epa": -0.10253040149799479,
-          "rush_epa": -0.05861042199445401,
-          "turnovers_per_game": 1.0714285714285714
-        },
-        "defense": {
-          "games": 14,
-          "plays": 928,
-          "epa_per_play": 0.08102140692763563,
-          "success_rate": 0.4525862068965517,
-          "explosive_rate": 0.0980603448275862,
-          "pass_rate": 0.5290948275862069,
-          "pass_epa": 0.10183086064987158,
-          "rush_epa": 0.05764053329464281,
-          "sacks_per_game": 2.2857142857142856
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 210,
-          "epa_per_play": -0.020810133212177843,
-          "success_rate": 0.4380952380952381,
-          "explosive_rate": 0.11904761904761904,
-          "pass_rate": 0.6142857142857143,
-          "pass_epa": -0.008298258168192407,
-          "rush_epa": -0.04073645272667317,
-          "turnovers_per_game": 1.5
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 269,
-          "epa_per_play": 0.13602902688132695,
-          "success_rate": 0.49814126394052044,
-          "explosive_rate": 0.10408921933085502,
-          "pass_rate": 0.46096654275092935,
-          "pass_epa": 0.19843109414027216,
-          "rush_epa": 0.0826645003978151,
-          "sacks_per_game": 2.75
-        }
-      }
-    },
-    "KC": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_DEN_KC",
-        "2026_02_IND_KC",
-        "2026_03_KC_MIA",
-        "2026_04_KC_LV",
-        "2026_06_LAC_KC",
-        "2026_07_KC_SEA",
-        "2026_08_KC_DEN",
-        "2026_09_NYJ_KC",
-        "2026_10_KC_ATL",
-        "2026_11_ARI_KC",
-        "2026_12_KC_BUF",
-        "2026_13_KC_LA",
-        "2026_14_KC_CIN",
-        "2026_15_NE_KC"
-      ],
-      "recent_game_ids": [
-        "2026_12_KC_BUF",
-        "2026_13_KC_LA",
-        "2026_14_KC_CIN",
-        "2026_15_NE_KC"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 857,
-          "epa_per_play": 0.100045848298074,
-          "success_rate": 0.4830805134189031,
-          "explosive_rate": 0.10385064177362893,
-          "pass_rate": 0.5705950991831972,
-          "pass_epa": 0.12304633249677553,
-          "rush_epa": 0.06948270489273421,
-          "turnovers_per_game": 0.7857142857142857
-        },
-        "defense": {
-          "games": 14,
-          "plays": 876,
-          "epa_per_play": -0.0728265066401165,
-          "success_rate": 0.410958904109589,
-          "explosive_rate": 0.07420091324200913,
-          "pass_rate": 0.5593607305936074,
-          "pass_epa": -0.09192230874471109,
-          "rush_epa": -0.04858572158506124,
-          "sacks_per_game": 2.2142857142857144
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 240,
-          "epa_per_play": -0.0019879396766571207,
-          "success_rate": 0.45416666666666666,
-          "explosive_rate": 0.07916666666666666,
-          "pass_rate": 0.575,
-          "pass_epa": -0.03088601100159544,
-          "rush_epa": 0.03710945093943585,
-          "turnovers_per_game": 1.25
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 253,
-          "epa_per_play": -0.05085641345305101,
-          "success_rate": 0.43873517786561267,
-          "explosive_rate": 0.05928853754940711,
-          "pass_rate": 0.4782608695652174,
-          "pass_epa": -0.09695640320996705,
-          "rush_epa": -0.008598089509211293,
-          "sacks_per_game": 2.75
-        }
-      }
-    },
-    "DAL": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_DAL_NYG",
-        "2026_02_WAS_DAL",
-        "2026_03_BAL_DAL",
-        "2026_04_DAL_HOU",
-        "2026_05_TB_DAL",
-        "2026_06_DAL_GB",
-        "2026_07_DAL_PHI",
-        "2026_08_ARI_DAL",
-        "2026_09_DAL_IND",
-        "2026_10_SF_DAL",
-        "2026_11_TEN_DAL",
-        "2026_12_PHI_DAL",
-        "2026_13_DAL_SEA",
-        "2026_15_DAL_LA"
-      ],
-      "recent_game_ids": [
-        "2026_11_TEN_DAL",
-        "2026_12_PHI_DAL",
-        "2026_13_DAL_SEA",
-        "2026_15_DAL_LA"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 901,
-          "epa_per_play": 0.11507645361179072,
-          "success_rate": 0.49500554938956715,
-          "explosive_rate": 0.0876803551609323,
-          "pass_rate": 0.586015538290788,
-          "pass_epa": 0.1471843456504302,
-          "rush_epa": 0.06962613994851552,
-          "turnovers_per_game": 1.0714285714285714
-        },
-        "defense": {
-          "games": 14,
-          "plays": 866,
-          "epa_per_play": 0.12436914297735342,
-          "success_rate": 0.4942263279445728,
-          "explosive_rate": 0.11085450346420324,
-          "pass_rate": 0.5277136258660509,
-          "pass_epa": 0.17780365393456876,
-          "rush_epa": 0.06466358916941349,
-          "sacks_per_game": 2.357142857142857
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 239,
-          "epa_per_play": 0.16432816300013106,
-          "success_rate": 0.5355648535564853,
-          "explosive_rate": 0.1087866108786611,
-          "pass_rate": 0.5104602510460251,
-          "pass_epa": 0.22957590959692153,
-          "rush_epa": 0.0962920511641615,
-          "turnovers_per_game": 1.25
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 236,
-          "epa_per_play": 0.1347749400287211,
-          "success_rate": 0.538135593220339,
-          "explosive_rate": 0.11864406779661017,
-          "pass_rate": 0.4872881355932203,
-          "pass_epa": 0.1969431585540683,
-          "rush_epa": 0.0756894430831431,
-          "sacks_per_game": 2.75
-        }
-      }
-    },
-    "ARI": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_ARI_LAC",
-        "2026_02_SEA_ARI",
-        "2026_03_ARI_SF",
-        "2026_04_ARI_NYG",
-        "2026_05_DET_ARI",
-        "2026_06_ARI_LA",
-        "2026_07_DEN_ARI",
-        "2026_08_ARI_DAL",
-        "2026_09_ARI_SEA",
-        "2026_10_LA_ARI",
-        "2026_11_ARI_KC",
-        "2026_12_WAS_ARI",
-        "2026_13_PHI_ARI",
-        "2026_15_NYJ_ARI"
-      ],
-      "recent_game_ids": [
-        "2026_11_ARI_KC",
-        "2026_12_WAS_ARI",
-        "2026_13_PHI_ARI",
-        "2026_15_NYJ_ARI"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 884,
-          "epa_per_play": -0.06166182682209125,
-          "success_rate": 0.4411764705882353,
-          "explosive_rate": 0.06447963800904978,
-          "pass_rate": 0.6029411764705882,
-          "pass_epa": -0.07236450518823628,
-          "rush_epa": -0.04540961152535251,
-          "turnovers_per_game": 1.5
-        },
-        "defense": {
-          "games": 14,
-          "plays": 852,
-          "epa_per_play": 0.09642185347818259,
-          "success_rate": 0.45774647887323944,
-          "explosive_rate": 0.09389671361502347,
-          "pass_rate": 0.5093896713615024,
-          "pass_epa": 0.20707354320115118,
-          "rush_epa": -0.018465307621741783,
-          "sacks_per_game": 1.8571428571428572
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 250,
-          "epa_per_play": -0.10292701379760937,
-          "success_rate": 0.472,
-          "explosive_rate": 0.08,
-          "pass_rate": 0.532,
-          "pass_epa": -0.11511010182117044,
-          "rush_epa": -0.08907786245458699,
-          "turnovers_per_game": 2.75
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 245,
-          "epa_per_play": 0.08894985805815597,
-          "success_rate": 0.46530612244897956,
-          "explosive_rate": 0.08571428571428572,
-          "pass_rate": 0.5183673469387755,
-          "pass_epa": 0.19429334617818056,
-          "rush_epa": -0.0244283028845823,
-          "sacks_per_game": 1.25
         }
       }
     },
@@ -731,287 +234,358 @@
         }
       }
     },
-    "HOU": {
+    "PIT": {
       "status": "RECONCILED",
       "completed_game_ids": [
-        "2026_01_BUF_HOU",
-        "2026_02_CIN_HOU",
-        "2026_03_HOU_IND",
-        "2026_04_DAL_HOU",
-        "2026_05_HOU_TEN",
-        "2026_06_HOU_JAX",
-        "2026_07_NYG_HOU",
-        "2026_09_HOU_LAC",
-        "2026_10_HOU_CLE",
-        "2026_11_IND_HOU",
-        "2026_12_BAL_HOU",
+        "2026_01_ATL_PIT",
+        "2026_02_PIT_NE",
+        "2026_03_CIN_PIT",
+        "2026_04_PIT_CLE",
+        "2026_05_IND_PIT",
+        "2026_06_PIT_TB",
+        "2026_07_PIT_NO",
+        "2026_08_CLE_PIT",
+        "2026_10_PIT_CIN",
+        "2026_11_PIT_PHI",
+        "2026_12_DEN_PIT",
         "2026_13_HOU_PIT",
-        "2026_14_HOU_WAS",
-        "2026_15_JAX_HOU"
+        "2026_14_PIT_JAX",
+        "2026_15_BAL_PIT"
       ],
       "recent_game_ids": [
-        "2026_12_BAL_HOU",
+        "2026_12_DEN_PIT",
         "2026_13_HOU_PIT",
-        "2026_14_HOU_WAS",
-        "2026_15_JAX_HOU"
+        "2026_14_PIT_JAX",
+        "2026_15_BAL_PIT"
       ],
       "counts": {
         "offense": {
           "games": 14,
-          "plays": 886,
-          "epa_per_play": 0.015585805562605139,
-          "success_rate": 0.4153498871331828,
-          "explosive_rate": 0.09142212189616253,
-          "pass_rate": 0.6230248306997742,
-          "pass_epa": 0.07463450000766295,
-          "rush_epa": -0.08200365352024494,
-          "turnovers_per_game": 0.7857142857142857
+          "plays": 852,
+          "epa_per_play": -0.04717899990879221,
+          "success_rate": 0.39906103286384975,
+          "explosive_rate": 0.08568075117370892,
+          "pass_rate": 0.6056338028169014,
+          "pass_epa": -0.06997168334950093,
+          "rush_epa": -0.012175950339132399,
+          "turnovers_per_game": 0.8571428571428571
         },
         "defense": {
           "games": 14,
-          "plays": 862,
-          "epa_per_play": -0.00755498243135378,
-          "success_rate": 0.4095127610208817,
-          "explosive_rate": 0.09280742459396751,
-          "pass_rate": 0.5580046403712297,
-          "pass_epa": -0.010842614284740811,
-          "rush_epa": -0.0034044550783901124,
-          "sacks_per_game": 2.7857142857142856
+          "plays": 847,
+          "epa_per_play": -0.05517673226108466,
+          "success_rate": 0.4179456906729634,
+          "explosive_rate": 0.08264462809917356,
+          "pass_rate": 0.6186540731995277,
+          "pass_epa": -0.044997662097227074,
+          "rush_epa": -0.07169014639687837,
+          "sacks_per_game": 2.642857142857143
         },
         "recent_offense": {
           "games": 4,
-          "plays": 270,
-          "epa_per_play": -0.06830468930124166,
-          "success_rate": 0.3888888888888889,
-          "explosive_rate": 0.06296296296296296,
-          "pass_rate": 0.6925925925925925,
-          "pass_epa": -0.028930436785084754,
-          "rush_epa": -0.15701535460872773,
-          "turnovers_per_game": 1.25
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 236,
-          "epa_per_play": 0.012518823753947004,
-          "success_rate": 0.4110169491525424,
-          "explosive_rate": 0.09745762711864407,
-          "pass_rate": 0.423728813559322,
-          "pass_epa": -0.030807378601478197,
-          "rush_epa": 0.04437632548587732,
-          "sacks_per_game": 1.0
-        }
-      }
-    },
-    "GB": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_GB_MIN",
-        "2026_02_GB_NYJ",
-        "2026_03_ATL_GB",
-        "2026_04_GB_TB",
-        "2026_05_CHI_GB",
-        "2026_06_DAL_GB",
-        "2026_07_GB_DET",
-        "2026_08_CAR_GB",
-        "2026_09_GB_NE",
-        "2026_10_MIN_GB",
-        "2026_12_GB_LA",
-        "2026_13_GB_NO",
-        "2026_14_BUF_GB",
-        "2026_15_MIA_GB"
-      ],
-      "recent_game_ids": [
-        "2026_12_GB_LA",
-        "2026_13_GB_NO",
-        "2026_14_BUF_GB",
-        "2026_15_MIA_GB"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 841,
-          "epa_per_play": 0.044253404137453024,
-          "success_rate": 0.43638525564803804,
-          "explosive_rate": 0.10225921521997622,
-          "pass_rate": 0.6278240190249703,
-          "pass_epa": 0.12170458058902064,
-          "rush_epa": -0.08639905965305081,
-          "turnovers_per_game": 1.2142857142857142
-        },
-        "defense": {
-          "games": 14,
-          "plays": 898,
-          "epa_per_play": -0.014962053632804999,
-          "success_rate": 0.4521158129175947,
-          "explosive_rate": 0.08240534521158129,
-          "pass_rate": 0.5489977728285078,
-          "pass_epa": -0.008793178444143564,
-          "rush_epa": -0.022471326393323717,
-          "sacks_per_game": 2.7142857142857144
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 232,
-          "epa_per_play": 0.12659009735270174,
-          "success_rate": 0.5043103448275862,
-          "explosive_rate": 0.11637931034482758,
-          "pass_rate": 0.5689655172413793,
-          "pass_epa": 0.16919989756155546,
-          "rush_epa": 0.0703451610770149,
+          "plays": 231,
+          "epa_per_play": -0.12544714814685565,
+          "success_rate": 0.35064935064935066,
+          "explosive_rate": 0.06493506493506493,
+          "pass_rate": 0.5238095238095238,
+          "pass_epa": -0.040567956355921884,
+          "rush_epa": -0.21881425911688274,
           "turnovers_per_game": 1.0
         },
         "recent_defense": {
           "games": 4,
-          "plays": 242,
-          "epa_per_play": 0.03318454607051077,
-          "success_rate": 0.45454545454545453,
-          "explosive_rate": 0.10330578512396695,
-          "pass_rate": 0.43388429752066116,
-          "pass_epa": 0.10628817815422502,
-          "rush_epa": -0.022843785088540312,
-          "sacks_per_game": 2.25
+          "plays": 250,
+          "epa_per_play": -0.1274949531948967,
+          "success_rate": 0.392,
+          "explosive_rate": 0.064,
+          "pass_rate": 0.604,
+          "pass_epa": -0.14591725919182733,
+          "rush_epa": -0.09939628445210354,
+          "sacks_per_game": 1.75
         }
       }
     },
-    "MIN": {
+    "DEN": {
       "status": "RECONCILED",
       "completed_game_ids": [
-        "2026_01_GB_MIN",
-        "2026_02_MIN_CHI",
-        "2026_03_MIN_TB",
-        "2026_04_MIA_MIN",
-        "2026_05_MIN_NO",
-        "2026_07_IND_MIN",
-        "2026_08_MIN_DET",
-        "2026_09_BUF_MIN",
-        "2026_10_MIN_GB",
-        "2026_11_MIN_SF",
-        "2026_12_ATL_MIN",
-        "2026_13_CAR_MIN",
-        "2026_14_MIN_NE",
-        "2026_15_DET_MIN"
+        "2026_01_DEN_KC",
+        "2026_02_JAX_DEN",
+        "2026_03_LA_DEN",
+        "2026_04_DEN_SF",
+        "2026_05_DEN_LAC",
+        "2026_06_SEA_DEN",
+        "2026_07_DEN_ARI",
+        "2026_08_KC_DEN",
+        "2026_09_DEN_CAR",
+        "2026_11_LV_DEN",
+        "2026_12_DEN_PIT",
+        "2026_13_MIA_DEN",
+        "2026_14_DEN_NYJ",
+        "2026_15_DEN_LV"
       ],
       "recent_game_ids": [
-        "2026_12_ATL_MIN",
-        "2026_13_CAR_MIN",
-        "2026_14_MIN_NE",
-        "2026_15_DET_MIN"
+        "2026_12_DEN_PIT",
+        "2026_13_MIA_DEN",
+        "2026_14_DEN_NYJ",
+        "2026_15_DEN_LV"
       ],
       "counts": {
         "offense": {
           "games": 14,
-          "plays": 833,
-          "epa_per_play": -0.06278282908733027,
-          "success_rate": 0.4249699879951981,
-          "explosive_rate": 0.09123649459783914,
-          "pass_rate": 0.5870348139255702,
-          "pass_epa": -0.0678210695884234,
-          "rush_epa": -0.05562091163083453,
-          "turnovers_per_game": 1.2857142857142858
+          "plays": 842,
+          "epa_per_play": 0.0081872256080395,
+          "success_rate": 0.4180522565320665,
+          "explosive_rate": 0.07719714964370546,
+          "pass_rate": 0.5866983372921615,
+          "pass_epa": 0.02954804316803697,
+          "rush_epa": -0.022135314261612082,
+          "turnovers_per_game": 0.9285714285714286
         },
         "defense": {
           "games": 14,
-          "plays": 816,
-          "epa_per_play": -0.0719974911648394,
-          "success_rate": 0.39828431372549017,
-          "explosive_rate": 0.08455882352941177,
-          "pass_rate": 0.5600490196078431,
-          "pass_epa": -0.1041563738063134,
-          "rush_epa": -0.031059860615664986,
-          "sacks_per_game": 3.4285714285714284
+          "plays": 897,
+          "epa_per_play": -0.014500210996704793,
+          "success_rate": 0.4035674470457079,
+          "explosive_rate": 0.09364548494983277,
+          "pass_rate": 0.5797101449275363,
+          "pass_epa": -0.031574379646492706,
+          "rush_epa": 0.00905036645127854,
+          "sacks_per_game": 3.0
         },
         "recent_offense": {
           "games": 4,
           "plays": 257,
-          "epa_per_play": -0.0005864742633804264,
-          "success_rate": 0.4708171206225681,
-          "explosive_rate": 0.10116731517509728,
-          "pass_rate": 0.6342412451361867,
-          "pass_epa": 0.012387045068875049,
-          "rush_epa": -0.023083108850163864,
-          "turnovers_per_game": 1.75
+          "epa_per_play": 0.008608036483802926,
+          "success_rate": 0.45136186770428016,
+          "explosive_rate": 0.08949416342412451,
+          "pass_rate": 0.6070038910505836,
+          "pass_epa": 0.044004020751818106,
+          "rush_epa": -0.0460629887222403,
+          "turnovers_per_game": 1.5
         },
         "recent_defense": {
           "games": 4,
-          "plays": 231,
-          "epa_per_play": -0.05993736923458576,
-          "success_rate": 0.41125541125541126,
-          "explosive_rate": 0.08225108225108226,
-          "pass_rate": 0.5627705627705628,
-          "pass_epa": -0.12780797308298325,
-          "rush_epa": 0.02742083373859913,
-          "sacks_per_game": 2.5
+          "plays": 223,
+          "epa_per_play": -0.06995062317133745,
+          "success_rate": 0.35874439461883406,
+          "explosive_rate": 0.09865470852017937,
+          "pass_rate": 0.5067264573991032,
+          "pass_epa": -0.07060584045658637,
+          "rush_epa": -0.06927753632376357,
+          "sacks_per_game": 2.75
         }
       }
     },
-    "DET": {
+    "LV": {
       "status": "RECONCILED",
       "completed_game_ids": [
-        "2026_01_NO_DET",
-        "2026_02_DET_BUF",
-        "2026_03_NYJ_DET",
-        "2026_04_DET_CAR",
-        "2026_05_DET_ARI",
-        "2026_07_GB_DET",
-        "2026_08_MIN_DET",
-        "2026_09_DET_MIA",
-        "2026_10_NE_DET",
-        "2026_11_TB_DET",
-        "2026_12_CHI_DET",
-        "2026_13_DET_ATL",
-        "2026_14_TEN_DET",
-        "2026_15_DET_MIN"
+        "2026_01_MIA_LV",
+        "2026_02_LV_LAC",
+        "2026_03_LV_NO",
+        "2026_04_KC_LV",
+        "2026_05_LV_NE",
+        "2026_06_BUF_LV",
+        "2026_07_LA_LV",
+        "2026_08_LV_NYJ",
+        "2026_09_LV_SF",
+        "2026_10_SEA_LV",
+        "2026_11_LV_DEN",
+        "2026_12_LV_CLE",
+        "2026_14_LAC_LV",
+        "2026_15_DEN_LV"
       ],
       "recent_game_ids": [
-        "2026_12_CHI_DET",
-        "2026_13_DET_ATL",
-        "2026_14_TEN_DET",
-        "2026_15_DET_MIN"
+        "2026_11_LV_DEN",
+        "2026_12_LV_CLE",
+        "2026_14_LAC_LV",
+        "2026_15_DEN_LV"
       ],
       "counts": {
         "offense": {
           "games": 14,
-          "plays": 885,
-          "epa_per_play": 0.1215729353601296,
-          "success_rate": 0.4971751412429379,
-          "explosive_rate": 0.11186440677966102,
-          "pass_rate": 0.5480225988700564,
-          "pass_epa": 0.1882320047703071,
-          "rush_epa": 0.04074881370028934,
-          "turnovers_per_game": 0.5714285714285714
+          "plays": 865,
+          "epa_per_play": -0.009398172182555588,
+          "success_rate": 0.4138728323699422,
+          "explosive_rate": 0.08670520231213873,
+          "pass_rate": 0.5988439306358382,
+          "pass_epa": 0.05980453944112332,
+          "rush_epa": -0.11270366100407049,
+          "turnovers_per_game": 0.9285714285714286
         },
         "defense": {
           "games": 14,
-          "plays": 908,
-          "epa_per_play": 0.03594990703841962,
-          "success_rate": 0.4658590308370044,
-          "explosive_rate": 0.08920704845814978,
-          "pass_rate": 0.6541850220264317,
-          "pass_epa": 0.05102135003364549,
-          "rush_epa": 0.0074389607353490105,
-          "sacks_per_game": 3.7142857142857144
+          "plays": 853,
+          "epa_per_play": 0.10614009586914298,
+          "success_rate": 0.5041031652989449,
+          "explosive_rate": 0.11488862837045721,
+          "pass_rate": 0.5474794841735052,
+          "pass_epa": 0.15822388280253422,
+          "rush_epa": 0.043126809605169646,
+          "sacks_per_game": 2.0714285714285716
         },
         "recent_offense": {
           "games": 4,
-          "plays": 247,
-          "epa_per_play": 0.0847172026937454,
-          "success_rate": 0.46153846153846156,
-          "explosive_rate": 0.11336032388663968,
-          "pass_rate": 0.5222672064777328,
-          "pass_epa": 0.13829161518763994,
-          "rush_epa": 0.026148565306352206,
-          "turnovers_per_game": 0.25
+          "plays": 257,
+          "epa_per_play": -0.02259195858361866,
+          "success_rate": 0.36964980544747084,
+          "explosive_rate": 0.11284046692607004,
+          "pass_rate": 0.5680933852140078,
+          "pass_epa": -0.009644279731348704,
+          "rush_epa": -0.03962223887579354,
+          "turnovers_per_game": 0.5
         },
         "recent_defense": {
           "games": 4,
-          "plays": 271,
-          "epa_per_play": 0.002102640976190327,
-          "success_rate": 0.4944649446494465,
-          "explosive_rate": 0.05904059040590406,
-          "pass_rate": 0.6789667896678967,
-          "pass_epa": -0.038642924587131644,
-          "rush_epa": 0.08827717044344605,
-          "sacks_per_game": 4.0
+          "plays": 243,
+          "epa_per_play": 0.12223155809028502,
+          "success_rate": 0.4897119341563786,
+          "explosive_rate": 0.102880658436214,
+          "pass_rate": 0.6090534979423868,
+          "pass_epa": 0.16266227197926825,
+          "rush_epa": 0.05924476171586917,
+          "sacks_per_game": 1.75
+        }
+      }
+    },
+    "TB": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_TB_CIN",
+        "2026_02_CLE_TB",
+        "2026_03_MIN_TB",
+        "2026_04_GB_TB",
+        "2026_05_TB_DAL",
+        "2026_06_PIT_TB",
+        "2026_07_TB_CAR",
+        "2026_08_ATL_TB",
+        "2026_09_TB_CHI",
+        "2026_11_TB_DET",
+        "2026_12_CAR_TB",
+        "2026_13_LAC_TB",
+        "2026_14_TB_BAL",
+        "2026_15_NO_TB"
+      ],
+      "recent_game_ids": [
+        "2026_12_CAR_TB",
+        "2026_13_LAC_TB",
+        "2026_14_TB_BAL",
+        "2026_15_NO_TB"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 889,
+          "epa_per_play": -0.04301186639278546,
+          "success_rate": 0.4296962879640045,
+          "explosive_rate": 0.08773903262092239,
+          "pass_rate": 0.5298087739032621,
+          "pass_epa": -0.12709545251519055,
+          "rush_epa": 0.051733035673369614,
+          "turnovers_per_game": 1.5714285714285714
+        },
+        "defense": {
+          "games": 14,
+          "plays": 799,
+          "epa_per_play": -0.04055609550643593,
+          "success_rate": 0.41802252816020025,
+          "explosive_rate": 0.0851063829787234,
+          "pass_rate": 0.60450563204005,
+          "pass_epa": -0.0826164802831869,
+          "rush_epa": 0.02373240400992707,
+          "sacks_per_game": 1.9285714285714286
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 269,
+          "epa_per_play": 0.010927257759153548,
+          "success_rate": 0.46096654275092935,
+          "explosive_rate": 0.07434944237918216,
+          "pass_rate": 0.6245353159851301,
+          "pass_epa": -0.05784167688936498,
+          "rush_epa": 0.12531518865965963,
+          "turnovers_per_game": 2.0
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 228,
+          "epa_per_play": 0.060058365259927096,
+          "success_rate": 0.3815789473684211,
+          "explosive_rate": 0.10964912280701754,
+          "pass_rate": 0.5745614035087719,
+          "pass_epa": 0.03929999131952954,
+          "rush_epa": 0.08809287027221653,
+          "sacks_per_game": 2.25
+        }
+      }
+    },
+    "BUF": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_BUF_HOU",
+        "2026_02_DET_BUF",
+        "2026_03_LAC_BUF",
+        "2026_04_NE_BUF",
+        "2026_05_BUF_LA",
+        "2026_06_BUF_LV",
+        "2026_08_BAL_BUF",
+        "2026_09_BUF_MIN",
+        "2026_10_BUF_NYJ",
+        "2026_11_MIA_BUF",
+        "2026_12_KC_BUF",
+        "2026_13_BUF_NE",
+        "2026_14_BUF_GB",
+        "2026_15_CHI_BUF"
+      ],
+      "recent_game_ids": [
+        "2026_12_KC_BUF",
+        "2026_13_BUF_NE",
+        "2026_14_BUF_GB",
+        "2026_15_CHI_BUF"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 876,
+          "epa_per_play": 0.1255629778285752,
+          "success_rate": 0.4885844748858447,
+          "explosive_rate": 0.12442922374429223,
+          "pass_rate": 0.5102739726027398,
+          "pass_epa": 0.14310972491207338,
+          "rush_epa": 0.10728000359472055,
+          "turnovers_per_game": 1.5
+        },
+        "defense": {
+          "games": 14,
+          "plays": 858,
+          "epa_per_play": 0.01952039228845054,
+          "success_rate": 0.4592074592074592,
+          "explosive_rate": 0.10256410256410256,
+          "pass_rate": 0.6235431235431236,
+          "pass_epa": 0.011306490615852068,
+          "rush_epa": 0.03312546162232109,
+          "sacks_per_game": 2.5
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 246,
+          "epa_per_play": 0.11449684028885718,
+          "success_rate": 0.508130081300813,
+          "explosive_rate": 0.1016260162601626,
+          "pass_rate": 0.483739837398374,
+          "pass_epa": 0.16885105280222587,
+          "rush_epa": 0.06356651517790539,
+          "turnovers_per_game": 1.5
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 231,
+          "epa_per_play": 0.1542727487660252,
+          "success_rate": 0.5108225108225108,
+          "explosive_rate": 0.12987012987012986,
+          "pass_rate": 0.5930735930735931,
+          "pass_epa": 0.17048421131155791,
+          "rush_epa": 0.13064540441774886,
+          "sacks_per_game": 3.0
         }
       }
     },
@@ -1086,216 +660,145 @@
         }
       }
     },
-    "SF": {
+    "DET": {
       "status": "RECONCILED",
       "completed_game_ids": [
-        "2026_01_SF_LA",
-        "2026_02_MIA_SF",
-        "2026_03_ARI_SF",
-        "2026_04_DEN_SF",
-        "2026_05_SF_SEA",
-        "2026_06_WAS_SF",
-        "2026_07_SF_ATL",
-        "2026_09_LV_SF",
-        "2026_10_SF_DAL",
-        "2026_11_MIN_SF",
-        "2026_12_SEA_SF",
-        "2026_13_SF_NYG",
-        "2026_14_LA_SF",
-        "2026_15_SF_LAC"
+        "2026_01_NO_DET",
+        "2026_02_DET_BUF",
+        "2026_03_NYJ_DET",
+        "2026_04_DET_CAR",
+        "2026_05_DET_ARI",
+        "2026_07_GB_DET",
+        "2026_08_MIN_DET",
+        "2026_09_DET_MIA",
+        "2026_10_NE_DET",
+        "2026_11_TB_DET",
+        "2026_12_CHI_DET",
+        "2026_13_DET_ATL",
+        "2026_14_TEN_DET",
+        "2026_15_DET_MIN"
       ],
       "recent_game_ids": [
-        "2026_12_SEA_SF",
-        "2026_13_SF_NYG",
-        "2026_14_LA_SF",
-        "2026_15_SF_LAC"
+        "2026_12_CHI_DET",
+        "2026_13_DET_ATL",
+        "2026_14_TEN_DET",
+        "2026_15_DET_MIN"
       ],
       "counts": {
         "offense": {
           "games": 14,
-          "plays": 832,
-          "epa_per_play": 0.18729261189694812,
-          "success_rate": 0.5216346153846154,
-          "explosive_rate": 0.125,
-          "pass_rate": 0.53125,
-          "pass_epa": 0.28256131749689617,
-          "rush_epa": 0.07932141221700703,
-          "turnovers_per_game": 0.8571428571428571
+          "plays": 885,
+          "epa_per_play": 0.1215729353601296,
+          "success_rate": 0.4971751412429379,
+          "explosive_rate": 0.11186440677966102,
+          "pass_rate": 0.5480225988700564,
+          "pass_epa": 0.1882320047703071,
+          "rush_epa": 0.04074881370028934,
+          "turnovers_per_game": 0.5714285714285714
         },
         "defense": {
           "games": 14,
-          "plays": 861,
-          "epa_per_play": -0.04048470068745537,
-          "success_rate": 0.4332171893147503,
-          "explosive_rate": 0.059233449477351915,
-          "pass_rate": 0.6353077816492451,
-          "pass_epa": -0.019954358283914862,
-          "rush_epa": -0.07624934175349565,
+          "plays": 908,
+          "epa_per_play": 0.03594990703841962,
+          "success_rate": 0.4658590308370044,
+          "explosive_rate": 0.08920704845814978,
+          "pass_rate": 0.6541850220264317,
+          "pass_epa": 0.05102135003364549,
+          "rush_epa": 0.0074389607353490105,
+          "sacks_per_game": 3.7142857142857144
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 247,
+          "epa_per_play": 0.0847172026937454,
+          "success_rate": 0.46153846153846156,
+          "explosive_rate": 0.11336032388663968,
+          "pass_rate": 0.5222672064777328,
+          "pass_epa": 0.13829161518763994,
+          "rush_epa": 0.026148565306352206,
+          "turnovers_per_game": 0.25
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 271,
+          "epa_per_play": 0.002102640976190327,
+          "success_rate": 0.4944649446494465,
+          "explosive_rate": 0.05904059040590406,
+          "pass_rate": 0.6789667896678967,
+          "pass_epa": -0.038642924587131644,
+          "rush_epa": 0.08827717044344605,
+          "sacks_per_game": 4.0
+        }
+      }
+    },
+    "IND": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_BAL_IND",
+        "2026_02_IND_KC",
+        "2026_03_HOU_IND",
+        "2026_04_IND_WAS",
+        "2026_05_IND_PIT",
+        "2026_06_TEN_IND",
+        "2026_07_IND_MIN",
+        "2026_08_IND_JAX",
+        "2026_09_DAL_IND",
+        "2026_10_MIA_IND",
+        "2026_11_IND_HOU",
+        "2026_12_NYG_IND",
+        "2026_14_IND_PHI",
+        "2026_15_IND_TEN"
+      ],
+      "recent_game_ids": [
+        "2026_11_IND_HOU",
+        "2026_12_NYG_IND",
+        "2026_14_IND_PHI",
+        "2026_15_IND_TEN"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 871,
+          "epa_per_play": -0.08307204040805016,
+          "success_rate": 0.40987370838117104,
+          "explosive_rate": 0.08495981630309989,
+          "pass_rate": 0.5442020665901263,
+          "pass_epa": -0.17173731912254,
+          "rush_epa": 0.022790282288847,
+          "turnovers_per_game": 1.6428571428571428
+        },
+        "defense": {
+          "games": 14,
+          "plays": 816,
+          "epa_per_play": 0.025944014741381874,
+          "success_rate": 0.43504901960784315,
+          "explosive_rate": 0.1090686274509804,
+          "pass_rate": 0.5441176470588235,
+          "pass_epa": 0.022610559873343844,
+          "rush_epa": 0.029922654422588534,
           "sacks_per_game": 2.5
         },
         "recent_offense": {
           "games": 4,
-          "plays": 252,
-          "epa_per_play": 0.13659728851233668,
-          "success_rate": 0.4880952380952381,
-          "explosive_rate": 0.11904761904761904,
-          "pass_rate": 0.5436507936507936,
-          "pass_epa": 0.2415446457385823,
-          "rush_epa": 0.011573045555852793,
-          "turnovers_per_game": 0.75
+          "plays": 243,
+          "epa_per_play": -0.04037477144803779,
+          "success_rate": 0.3662551440329218,
+          "explosive_rate": 0.0823045267489712,
+          "pass_rate": 0.5061728395061729,
+          "pass_epa": -0.10168920172662,
+          "rush_epa": 0.022472519587508896,
+          "turnovers_per_game": 1.0
         },
         "recent_defense": {
           "games": 4,
-          "plays": 238,
-          "epa_per_play": -0.07194135715096968,
-          "success_rate": 0.41596638655462187,
-          "explosive_rate": 0.07142857142857142,
-          "pass_rate": 0.6680672268907563,
-          "pass_epa": -0.06947643182473318,
-          "rush_epa": -0.07690240938985059,
-          "sacks_per_game": 4.5
-        }
-      }
-    },
-    "WAS": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_WAS_PHI",
-        "2026_02_WAS_DAL",
-        "2026_03_SEA_WAS",
-        "2026_04_IND_WAS",
-        "2026_05_NYG_WAS",
-        "2026_06_WAS_SF",
-        "2026_08_PHI_WAS",
-        "2026_09_LA_WAS",
-        "2026_10_WAS_NYG",
-        "2026_11_CIN_WAS",
-        "2026_12_WAS_ARI",
-        "2026_13_WAS_TEN",
-        "2026_14_HOU_WAS",
-        "2026_15_ATL_WAS"
-      ],
-      "recent_game_ids": [
-        "2026_12_WAS_ARI",
-        "2026_13_WAS_TEN",
-        "2026_14_HOU_WAS",
-        "2026_15_ATL_WAS"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 832,
-          "epa_per_play": 0.0008411743437022889,
-          "success_rate": 0.43028846153846156,
-          "explosive_rate": 0.09975961538461539,
-          "pass_rate": 0.5564903846153846,
-          "pass_epa": -0.02485331954691407,
-          "rush_epa": 0.03308114906282254,
-          "turnovers_per_game": 0.8571428571428571
-        },
-        "defense": {
-          "games": 14,
-          "plays": 918,
-          "epa_per_play": 0.018098571504425738,
-          "success_rate": 0.4531590413943355,
-          "explosive_rate": 0.07516339869281045,
-          "pass_rate": 0.5860566448801743,
-          "pass_epa": 0.03934687549041858,
-          "rush_epa": -0.011984553612585188,
-          "sacks_per_game": 1.8571428571428572
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 214,
-          "epa_per_play": 0.014510920305246446,
-          "success_rate": 0.42990654205607476,
-          "explosive_rate": 0.11214953271028037,
-          "pass_rate": 0.5046728971962616,
-          "pass_epa": -0.056593557668945305,
-          "rush_epa": 0.0869569922034795,
-          "turnovers_per_game": 1.25
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 283,
-          "epa_per_play": -0.01951608951164423,
-          "success_rate": 0.4169611307420495,
-          "explosive_rate": 0.05653710247349823,
-          "pass_rate": 0.5159010600706714,
-          "pass_epa": 0.028211532256749057,
-          "rush_epa": -0.07037910249109987,
-          "sacks_per_game": 1.25
-        }
-      }
-    },
-    "LAC": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_ARI_LAC",
-        "2026_02_LV_LAC",
-        "2026_03_LAC_BUF",
-        "2026_04_LAC_SEA",
-        "2026_05_DEN_LAC",
-        "2026_06_LAC_KC",
-        "2026_08_LAC_LA",
-        "2026_09_HOU_LAC",
-        "2026_10_LAC_BAL",
-        "2026_11_NYJ_LAC",
-        "2026_12_NE_LAC",
-        "2026_13_LAC_TB",
-        "2026_14_LAC_LV",
-        "2026_15_SF_LAC"
-      ],
-      "recent_game_ids": [
-        "2026_12_NE_LAC",
-        "2026_13_LAC_TB",
-        "2026_14_LAC_LV",
-        "2026_15_SF_LAC"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 847,
-          "epa_per_play": -0.11769165184478832,
-          "success_rate": 0.39315230224321135,
-          "explosive_rate": 0.08736717827626919,
-          "pass_rate": 0.5489964580873672,
-          "pass_epa": -0.14607278706906748,
-          "rush_epa": -0.08314393488329667,
-          "turnovers_per_game": 1.8571428571428572
-        },
-        "defense": {
-          "games": 14,
-          "plays": 863,
-          "epa_per_play": 0.051849808100068936,
-          "success_rate": 0.44380069524913096,
-          "explosive_rate": 0.09617612977983778,
-          "pass_rate": 0.5318655851680185,
-          "pass_epa": 0.09577995474777794,
-          "rush_epa": 0.001939072181013427,
-          "sacks_per_game": 1.9285714285714286
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 239,
-          "epa_per_play": -0.07357953354098412,
-          "success_rate": 0.39748953974895396,
-          "explosive_rate": 0.09205020920502092,
-          "pass_rate": 0.606694560669456,
-          "pass_epa": -0.06943465533731696,
-          "rush_epa": -0.07997322864238564,
-          "turnovers_per_game": 2.0
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 266,
-          "epa_per_play": 0.06720863870131222,
-          "success_rate": 0.42857142857142855,
-          "explosive_rate": 0.10526315789473684,
-          "pass_rate": 0.5300751879699248,
-          "pass_epa": 0.11723348293474174,
-          "rush_epa": 0.010780614406003714,
-          "sacks_per_game": 2.75
+          "plays": 230,
+          "epa_per_play": -0.023999054097916413,
+          "success_rate": 0.45652173913043476,
+          "explosive_rate": 0.10869565217391304,
+          "pass_rate": 0.5434782608695652,
+          "pass_epa": 0.0019574546229758666,
+          "rush_epa": -0.05489965971802622,
+          "sacks_per_game": 3.25
         }
       }
     },
@@ -1370,74 +873,1210 @@
         }
       }
     },
-    "BUF": {
+    "WAS": {
       "status": "RECONCILED",
       "completed_game_ids": [
-        "2026_01_BUF_HOU",
-        "2026_02_DET_BUF",
-        "2026_03_LAC_BUF",
-        "2026_04_NE_BUF",
-        "2026_05_BUF_LA",
-        "2026_06_BUF_LV",
+        "2026_01_WAS_PHI",
+        "2026_02_WAS_DAL",
+        "2026_03_SEA_WAS",
+        "2026_04_IND_WAS",
+        "2026_05_NYG_WAS",
+        "2026_06_WAS_SF",
+        "2026_08_PHI_WAS",
+        "2026_09_LA_WAS",
+        "2026_10_WAS_NYG",
+        "2026_11_CIN_WAS",
+        "2026_12_WAS_ARI",
+        "2026_13_WAS_TEN",
+        "2026_14_HOU_WAS",
+        "2026_15_ATL_WAS"
+      ],
+      "recent_game_ids": [
+        "2026_12_WAS_ARI",
+        "2026_13_WAS_TEN",
+        "2026_14_HOU_WAS",
+        "2026_15_ATL_WAS"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 832,
+          "epa_per_play": 0.0008411743437022889,
+          "success_rate": 0.43028846153846156,
+          "explosive_rate": 0.09975961538461539,
+          "pass_rate": 0.5564903846153846,
+          "pass_epa": -0.02485331954691407,
+          "rush_epa": 0.03308114906282254,
+          "turnovers_per_game": 0.8571428571428571
+        },
+        "defense": {
+          "games": 14,
+          "plays": 918,
+          "epa_per_play": 0.018098571504425738,
+          "success_rate": 0.4531590413943355,
+          "explosive_rate": 0.07516339869281045,
+          "pass_rate": 0.5860566448801743,
+          "pass_epa": 0.03934687549041858,
+          "rush_epa": -0.011984553612585188,
+          "sacks_per_game": 1.8571428571428572
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 214,
+          "epa_per_play": 0.014510920305246446,
+          "success_rate": 0.42990654205607476,
+          "explosive_rate": 0.11214953271028037,
+          "pass_rate": 0.5046728971962616,
+          "pass_epa": -0.056593557668945305,
+          "rush_epa": 0.0869569922034795,
+          "turnovers_per_game": 1.25
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 283,
+          "epa_per_play": -0.01951608951164423,
+          "success_rate": 0.4169611307420495,
+          "explosive_rate": 0.05653710247349823,
+          "pass_rate": 0.5159010600706714,
+          "pass_epa": 0.028211532256749057,
+          "rush_epa": -0.07037910249109987,
+          "sacks_per_game": 1.25
+        }
+      }
+    },
+    "NYG": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_DAL_NYG",
+        "2026_02_NYG_LA",
+        "2026_03_TEN_NYG",
+        "2026_04_ARI_NYG",
+        "2026_05_NYG_WAS",
+        "2026_06_NO_NYG",
+        "2026_07_NYG_HOU",
+        "2026_09_NYG_PHI",
+        "2026_10_WAS_NYG",
+        "2026_11_JAX_NYG",
+        "2026_12_NYG_IND",
+        "2026_13_SF_NYG",
+        "2026_14_NYG_SEA",
+        "2026_15_CLE_NYG"
+      ],
+      "recent_game_ids": [
+        "2026_12_NYG_IND",
+        "2026_13_SF_NYG",
+        "2026_14_NYG_SEA",
+        "2026_15_CLE_NYG"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 864,
+          "epa_per_play": 0.01417965363656522,
+          "success_rate": 0.4212962962962963,
+          "explosive_rate": 0.09259259259259259,
+          "pass_rate": 0.5625,
+          "pass_epa": 0.035498542989889005,
+          "rush_epa": -0.013230346960565317,
+          "turnovers_per_game": 1.2857142857142858
+        },
+        "defense": {
+          "games": 14,
+          "plays": 836,
+          "epa_per_play": 0.022147568716757247,
+          "success_rate": 0.44019138755980863,
+          "explosive_rate": 0.09210526315789473,
+          "pass_rate": 0.5550239234449761,
+          "pass_epa": 0.037811751710314236,
+          "rush_epa": 0.002609447993610903,
+          "sacks_per_game": 1.9285714285714286
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 220,
+          "epa_per_play": 0.0595298238216243,
+          "success_rate": 0.4318181818181818,
+          "explosive_rate": 0.1,
+          "pass_rate": 0.5272727272727272,
+          "pass_epa": 0.062056688746766765,
+          "rush_epa": 0.056711397558965364,
+          "turnovers_per_game": 1.25
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 228,
+          "epa_per_play": 0.11883448846095858,
+          "success_rate": 0.4692982456140351,
+          "explosive_rate": 0.09210526315789473,
+          "pass_rate": 0.4824561403508772,
+          "pass_epa": 0.27591867688883204,
+          "rush_epa": -0.02759992448027938,
+          "sacks_per_game": 1.75
+        }
+      }
+    },
+    "CAR": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_CHI_CAR",
+        "2026_02_CAR_ATL",
+        "2026_03_CAR_CLE",
+        "2026_04_DET_CAR",
+        "2026_06_CAR_PHI",
+        "2026_07_TB_CAR",
+        "2026_08_CAR_GB",
+        "2026_09_DEN_CAR",
+        "2026_10_CAR_NO",
+        "2026_11_BAL_CAR",
+        "2026_12_CAR_TB",
+        "2026_13_CAR_MIN",
+        "2026_14_NO_CAR",
+        "2026_15_CIN_CAR"
+      ],
+      "recent_game_ids": [
+        "2026_12_CAR_TB",
+        "2026_13_CAR_MIN",
+        "2026_14_NO_CAR",
+        "2026_15_CIN_CAR"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 905,
+          "epa_per_play": 0.10099836971547163,
+          "success_rate": 0.4486187845303867,
+          "explosive_rate": 0.10497237569060773,
+          "pass_rate": 0.6011049723756906,
+          "pass_epa": 0.10550585557258908,
+          "rush_epa": 0.09420592565377654,
+          "turnovers_per_game": 0.7857142857142857
+        },
+        "defense": {
+          "games": 14,
+          "plays": 899,
+          "epa_per_play": 0.04132186920338584,
+          "success_rate": 0.4460511679644049,
+          "explosive_rate": 0.09343715239154617,
+          "pass_rate": 0.6051167964404894,
+          "pass_epa": 0.04484151211043576,
+          "rush_epa": 0.03592838824159665,
+          "sacks_per_game": 2.0714285714285716
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 249,
+          "epa_per_play": 0.2771450307572163,
+          "success_rate": 0.4899598393574297,
+          "explosive_rate": 0.12449799196787148,
+          "pass_rate": 0.5582329317269076,
+          "pass_epa": 0.31274594806783895,
+          "rush_epa": 0.23215841706470222,
+          "turnovers_per_game": 0.0
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 259,
+          "epa_per_play": 0.10710778980178194,
+          "success_rate": 0.4826254826254826,
+          "explosive_rate": 0.12355212355212356,
+          "pass_rate": 0.6756756756756757,
+          "pass_epa": 0.08130327005187536,
+          "rush_epa": 0.16086720594742066,
+          "sacks_per_game": 3.0
+        }
+      }
+    },
+    "NO": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_NO_DET",
+        "2026_02_NO_BAL",
+        "2026_03_LV_NO",
+        "2026_04_ATL_NO",
+        "2026_05_MIN_NO",
+        "2026_06_NO_NYG",
+        "2026_07_PIT_NO",
+        "2026_09_CLE_NO",
+        "2026_10_CAR_NO",
+        "2026_11_NO_CHI",
+        "2026_12_NO_CIN",
+        "2026_13_GB_NO",
+        "2026_14_NO_CAR",
+        "2026_15_NO_TB"
+      ],
+      "recent_game_ids": [
+        "2026_12_NO_CIN",
+        "2026_13_GB_NO",
+        "2026_14_NO_CAR",
+        "2026_15_NO_TB"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 919,
+          "epa_per_play": -0.031539288029789676,
+          "success_rate": 0.41458106637649617,
+          "explosive_rate": 0.07725788900979326,
+          "pass_rate": 0.6115342763873776,
+          "pass_epa": -0.013075216725226832,
+          "rush_epa": -0.06060597731036202,
+          "turnovers_per_game": 1.6428571428571428
+        },
+        "defense": {
+          "games": 14,
+          "plays": 875,
+          "epa_per_play": 0.04316345689793864,
+          "success_rate": 0.456,
+          "explosive_rate": 0.10514285714285715,
+          "pass_rate": 0.5268571428571428,
+          "pass_epa": 0.03931458421002438,
+          "rush_epa": 0.04744927890066444,
+          "sacks_per_game": 2.642857142857143
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 259,
+          "epa_per_play": -0.00910204331288954,
+          "success_rate": 0.3938223938223938,
+          "explosive_rate": 0.10810810810810811,
+          "pass_rate": 0.5714285714285714,
+          "pass_epa": -0.00524925191987907,
+          "rush_epa": -0.014239098503570188,
+          "turnovers_per_game": 1.5
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 246,
+          "epa_per_play": 0.07113468984701035,
+          "success_rate": 0.44715447154471544,
+          "explosive_rate": 0.10975609756097561,
+          "pass_rate": 0.491869918699187,
+          "pass_epa": 0.032891819170110054,
+          "rush_epa": 0.10815378866224985,
+          "sacks_per_game": 2.25
+        }
+      }
+    },
+    "DAL": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_DAL_NYG",
+        "2026_02_WAS_DAL",
+        "2026_03_BAL_DAL",
+        "2026_04_DAL_HOU",
+        "2026_05_TB_DAL",
+        "2026_06_DAL_GB",
+        "2026_07_DAL_PHI",
+        "2026_08_ARI_DAL",
+        "2026_09_DAL_IND",
+        "2026_10_SF_DAL",
+        "2026_11_TEN_DAL",
+        "2026_12_PHI_DAL",
+        "2026_13_DAL_SEA",
+        "2026_15_DAL_LA"
+      ],
+      "recent_game_ids": [
+        "2026_11_TEN_DAL",
+        "2026_12_PHI_DAL",
+        "2026_13_DAL_SEA",
+        "2026_15_DAL_LA"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 901,
+          "epa_per_play": 0.11507645361179072,
+          "success_rate": 0.49500554938956715,
+          "explosive_rate": 0.0876803551609323,
+          "pass_rate": 0.586015538290788,
+          "pass_epa": 0.1471843456504302,
+          "rush_epa": 0.06962613994851552,
+          "turnovers_per_game": 1.0714285714285714
+        },
+        "defense": {
+          "games": 14,
+          "plays": 866,
+          "epa_per_play": 0.12436914297735342,
+          "success_rate": 0.4942263279445728,
+          "explosive_rate": 0.11085450346420324,
+          "pass_rate": 0.5277136258660509,
+          "pass_epa": 0.17780365393456876,
+          "rush_epa": 0.06466358916941349,
+          "sacks_per_game": 2.357142857142857
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 239,
+          "epa_per_play": 0.16432816300013106,
+          "success_rate": 0.5355648535564853,
+          "explosive_rate": 0.1087866108786611,
+          "pass_rate": 0.5104602510460251,
+          "pass_epa": 0.22957590959692153,
+          "rush_epa": 0.0962920511641615,
+          "turnovers_per_game": 1.25
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 236,
+          "epa_per_play": 0.1347749400287211,
+          "success_rate": 0.538135593220339,
+          "explosive_rate": 0.11864406779661017,
+          "pass_rate": 0.4872881355932203,
+          "pass_epa": 0.1969431585540683,
+          "rush_epa": 0.0756894430831431,
+          "sacks_per_game": 2.75
+        }
+      }
+    },
+    "BAL": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_BAL_IND",
+        "2026_02_NO_BAL",
+        "2026_03_BAL_DAL",
+        "2026_04_TEN_BAL",
+        "2026_05_BAL_ATL",
+        "2026_06_BAL_CLE",
+        "2026_07_CIN_BAL",
         "2026_08_BAL_BUF",
+        "2026_09_JAX_BAL",
+        "2026_10_LAC_BAL",
+        "2026_11_BAL_CAR",
+        "2026_12_BAL_HOU",
+        "2026_14_TB_BAL",
+        "2026_15_BAL_PIT"
+      ],
+      "recent_game_ids": [
+        "2026_11_BAL_CAR",
+        "2026_12_BAL_HOU",
+        "2026_14_TB_BAL",
+        "2026_15_BAL_PIT"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 827,
+          "epa_per_play": -0.010779201896806003,
+          "success_rate": 0.44014510278113667,
+          "explosive_rate": 0.10157194679564692,
+          "pass_rate": 0.5501813784764208,
+          "pass_epa": -0.007793658364213165,
+          "rush_epa": -0.01443087476597197,
+          "turnovers_per_game": 1.3571428571428572
+        },
+        "defense": {
+          "games": 14,
+          "plays": 899,
+          "epa_per_play": 0.019778493877911873,
+          "success_rate": 0.4471635150166852,
+          "explosive_rate": 0.07675194660734148,
+          "pass_rate": 0.5617352614015573,
+          "pass_epa": 0.05353413015231361,
+          "rush_epa": -0.023486979011867002,
+          "sacks_per_game": 2.642857142857143
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 234,
+          "epa_per_play": -0.030010761537478912,
+          "success_rate": 0.4017094017094017,
+          "explosive_rate": 0.12393162393162394,
+          "pass_rate": 0.5811965811965812,
+          "pass_epa": -0.03465738928069339,
+          "rush_epa": -0.023562380179548578,
+          "turnovers_per_game": 1.75
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 292,
+          "epa_per_play": 0.011684767233561426,
+          "success_rate": 0.4383561643835616,
+          "explosive_rate": 0.06164383561643835,
+          "pass_rate": 0.6095890410958904,
+          "pass_epa": 0.04014260066860092,
+          "rush_epa": -0.03274939374395635,
+          "sacks_per_game": 4.5
+        }
+      }
+    },
+    "MIN": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_GB_MIN",
+        "2026_02_MIN_CHI",
+        "2026_03_MIN_TB",
+        "2026_04_MIA_MIN",
+        "2026_05_MIN_NO",
+        "2026_07_IND_MIN",
+        "2026_08_MIN_DET",
         "2026_09_BUF_MIN",
-        "2026_10_BUF_NYJ",
-        "2026_11_MIA_BUF",
-        "2026_12_KC_BUF",
-        "2026_13_BUF_NE",
-        "2026_14_BUF_GB",
+        "2026_10_MIN_GB",
+        "2026_11_MIN_SF",
+        "2026_12_ATL_MIN",
+        "2026_13_CAR_MIN",
+        "2026_14_MIN_NE",
+        "2026_15_DET_MIN"
+      ],
+      "recent_game_ids": [
+        "2026_12_ATL_MIN",
+        "2026_13_CAR_MIN",
+        "2026_14_MIN_NE",
+        "2026_15_DET_MIN"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 833,
+          "epa_per_play": -0.06278282908733027,
+          "success_rate": 0.4249699879951981,
+          "explosive_rate": 0.09123649459783914,
+          "pass_rate": 0.5870348139255702,
+          "pass_epa": -0.0678210695884234,
+          "rush_epa": -0.05562091163083453,
+          "turnovers_per_game": 1.2857142857142858
+        },
+        "defense": {
+          "games": 14,
+          "plays": 816,
+          "epa_per_play": -0.0719974911648394,
+          "success_rate": 0.39828431372549017,
+          "explosive_rate": 0.08455882352941177,
+          "pass_rate": 0.5600490196078431,
+          "pass_epa": -0.1041563738063134,
+          "rush_epa": -0.031059860615664986,
+          "sacks_per_game": 3.4285714285714284
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 257,
+          "epa_per_play": -0.0005864742633804264,
+          "success_rate": 0.4708171206225681,
+          "explosive_rate": 0.10116731517509728,
+          "pass_rate": 0.6342412451361867,
+          "pass_epa": 0.012387045068875049,
+          "rush_epa": -0.023083108850163864,
+          "turnovers_per_game": 1.75
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 231,
+          "epa_per_play": -0.05993736923458576,
+          "success_rate": 0.41125541125541126,
+          "explosive_rate": 0.08225108225108226,
+          "pass_rate": 0.5627705627705628,
+          "pass_epa": -0.12780797308298325,
+          "rush_epa": 0.02742083373859913,
+          "sacks_per_game": 2.5
+        }
+      }
+    },
+    "CHI": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_CHI_CAR",
+        "2026_02_MIN_CHI",
+        "2026_03_PHI_CHI",
+        "2026_04_NYJ_CHI",
+        "2026_05_CHI_GB",
+        "2026_06_CHI_ATL",
+        "2026_07_NE_CHI",
+        "2026_08_CHI_SEA",
+        "2026_09_TB_CHI",
+        "2026_11_NO_CHI",
+        "2026_12_CHI_DET",
+        "2026_13_JAX_CHI",
+        "2026_14_CHI_MIA",
         "2026_15_CHI_BUF"
       ],
       "recent_game_ids": [
-        "2026_12_KC_BUF",
-        "2026_13_BUF_NE",
-        "2026_14_BUF_GB",
+        "2026_12_CHI_DET",
+        "2026_13_JAX_CHI",
+        "2026_14_CHI_MIA",
         "2026_15_CHI_BUF"
       ],
       "counts": {
         "offense": {
           "games": 14,
-          "plays": 876,
-          "epa_per_play": 0.1255629778285752,
-          "success_rate": 0.4885844748858447,
-          "explosive_rate": 0.12442922374429223,
-          "pass_rate": 0.5102739726027398,
-          "pass_epa": 0.14310972491207338,
-          "rush_epa": 0.10728000359472055,
+          "plays": 931,
+          "epa_per_play": 0.053042276098105724,
+          "success_rate": 0.4564983888292159,
+          "explosive_rate": 0.09881847475832438,
+          "pass_rate": 0.5435016111707841,
+          "pass_epa": 0.0668180743467404,
+          "rush_epa": 0.03664097277149598,
           "turnovers_per_game": 1.5
         },
         "defense": {
           "games": 14,
-          "plays": 858,
-          "epa_per_play": 0.01952039228845054,
-          "success_rate": 0.4592074592074592,
-          "explosive_rate": 0.10256410256410256,
-          "pass_rate": 0.6235431235431236,
-          "pass_epa": 0.011306490615852068,
-          "rush_epa": 0.03312546162232109,
-          "sacks_per_game": 2.5
+          "plays": 810,
+          "epa_per_play": -0.020894440452713478,
+          "success_rate": 0.4148148148148148,
+          "explosive_rate": 0.09876543209876543,
+          "pass_rate": 0.6037037037037037,
+          "pass_epa": -0.051897708617851535,
+          "rush_epa": 0.026334837219412738,
+          "sacks_per_game": 2.857142857142857
         },
         "recent_offense": {
           "games": 4,
-          "plays": 246,
-          "epa_per_play": 0.11449684028885718,
-          "success_rate": 0.508130081300813,
-          "explosive_rate": 0.1016260162601626,
-          "pass_rate": 0.483739837398374,
-          "pass_epa": 0.16885105280222587,
-          "rush_epa": 0.06356651517790539,
+          "plays": 251,
+          "epa_per_play": 0.12587756543036505,
+          "success_rate": 0.44621513944223107,
+          "explosive_rate": 0.10756972111553785,
+          "pass_rate": 0.5976095617529881,
+          "pass_epa": 0.12575064309290926,
+          "rush_epa": 0.126066063951339,
+          "turnovers_per_game": 0.5
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 267,
+          "epa_per_play": 0.019676335974697496,
+          "success_rate": 0.4157303370786517,
+          "explosive_rate": 0.11235955056179775,
+          "pass_rate": 0.5692883895131086,
+          "pass_epa": -0.03925138833110566,
+          "rush_epa": 0.09756341505715038,
+          "sacks_per_game": 2.0
+        }
+      }
+    },
+    "GB": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_GB_MIN",
+        "2026_02_GB_NYJ",
+        "2026_03_ATL_GB",
+        "2026_04_GB_TB",
+        "2026_05_CHI_GB",
+        "2026_06_DAL_GB",
+        "2026_07_GB_DET",
+        "2026_08_CAR_GB",
+        "2026_09_GB_NE",
+        "2026_10_MIN_GB",
+        "2026_12_GB_LA",
+        "2026_13_GB_NO",
+        "2026_14_BUF_GB",
+        "2026_15_MIA_GB"
+      ],
+      "recent_game_ids": [
+        "2026_12_GB_LA",
+        "2026_13_GB_NO",
+        "2026_14_BUF_GB",
+        "2026_15_MIA_GB"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 841,
+          "epa_per_play": 0.044253404137453024,
+          "success_rate": 0.43638525564803804,
+          "explosive_rate": 0.10225921521997622,
+          "pass_rate": 0.6278240190249703,
+          "pass_epa": 0.12170458058902064,
+          "rush_epa": -0.08639905965305081,
+          "turnovers_per_game": 1.2142857142857142
+        },
+        "defense": {
+          "games": 14,
+          "plays": 898,
+          "epa_per_play": -0.014962053632804999,
+          "success_rate": 0.4521158129175947,
+          "explosive_rate": 0.08240534521158129,
+          "pass_rate": 0.5489977728285078,
+          "pass_epa": -0.008793178444143564,
+          "rush_epa": -0.022471326393323717,
+          "sacks_per_game": 2.7142857142857144
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 232,
+          "epa_per_play": 0.12659009735270174,
+          "success_rate": 0.5043103448275862,
+          "explosive_rate": 0.11637931034482758,
+          "pass_rate": 0.5689655172413793,
+          "pass_epa": 0.16919989756155546,
+          "rush_epa": 0.0703451610770149,
+          "turnovers_per_game": 1.0
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 242,
+          "epa_per_play": 0.03318454607051077,
+          "success_rate": 0.45454545454545453,
+          "explosive_rate": 0.10330578512396695,
+          "pass_rate": 0.43388429752066116,
+          "pass_epa": 0.10628817815422502,
+          "rush_epa": -0.022843785088540312,
+          "sacks_per_game": 2.25
+        }
+      }
+    },
+    "LAC": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_ARI_LAC",
+        "2026_02_LV_LAC",
+        "2026_03_LAC_BUF",
+        "2026_04_LAC_SEA",
+        "2026_05_DEN_LAC",
+        "2026_06_LAC_KC",
+        "2026_08_LAC_LA",
+        "2026_09_HOU_LAC",
+        "2026_10_LAC_BAL",
+        "2026_11_NYJ_LAC",
+        "2026_12_NE_LAC",
+        "2026_13_LAC_TB",
+        "2026_14_LAC_LV",
+        "2026_15_SF_LAC"
+      ],
+      "recent_game_ids": [
+        "2026_12_NE_LAC",
+        "2026_13_LAC_TB",
+        "2026_14_LAC_LV",
+        "2026_15_SF_LAC"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 847,
+          "epa_per_play": -0.11769165184478832,
+          "success_rate": 0.39315230224321135,
+          "explosive_rate": 0.08736717827626919,
+          "pass_rate": 0.5489964580873672,
+          "pass_epa": -0.14607278706906748,
+          "rush_epa": -0.08314393488329667,
+          "turnovers_per_game": 1.8571428571428572
+        },
+        "defense": {
+          "games": 14,
+          "plays": 863,
+          "epa_per_play": 0.051849808100068936,
+          "success_rate": 0.44380069524913096,
+          "explosive_rate": 0.09617612977983778,
+          "pass_rate": 0.5318655851680185,
+          "pass_epa": 0.09577995474777794,
+          "rush_epa": 0.001939072181013427,
+          "sacks_per_game": 1.9285714285714286
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 239,
+          "epa_per_play": -0.07357953354098412,
+          "success_rate": 0.39748953974895396,
+          "explosive_rate": 0.09205020920502092,
+          "pass_rate": 0.606694560669456,
+          "pass_epa": -0.06943465533731696,
+          "rush_epa": -0.07997322864238564,
+          "turnovers_per_game": 2.0
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 266,
+          "epa_per_play": 0.06720863870131222,
+          "success_rate": 0.42857142857142855,
+          "explosive_rate": 0.10526315789473684,
+          "pass_rate": 0.5300751879699248,
+          "pass_epa": 0.11723348293474174,
+          "rush_epa": 0.010780614406003714,
+          "sacks_per_game": 2.75
+        }
+      }
+    },
+    "HOU": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_BUF_HOU",
+        "2026_02_CIN_HOU",
+        "2026_03_HOU_IND",
+        "2026_04_DAL_HOU",
+        "2026_05_HOU_TEN",
+        "2026_06_HOU_JAX",
+        "2026_07_NYG_HOU",
+        "2026_09_HOU_LAC",
+        "2026_10_HOU_CLE",
+        "2026_11_IND_HOU",
+        "2026_12_BAL_HOU",
+        "2026_13_HOU_PIT",
+        "2026_14_HOU_WAS",
+        "2026_15_JAX_HOU"
+      ],
+      "recent_game_ids": [
+        "2026_12_BAL_HOU",
+        "2026_13_HOU_PIT",
+        "2026_14_HOU_WAS",
+        "2026_15_JAX_HOU"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 886,
+          "epa_per_play": 0.015585805562605139,
+          "success_rate": 0.4153498871331828,
+          "explosive_rate": 0.09142212189616253,
+          "pass_rate": 0.6230248306997742,
+          "pass_epa": 0.07463450000766295,
+          "rush_epa": -0.08200365352024494,
+          "turnovers_per_game": 0.7857142857142857
+        },
+        "defense": {
+          "games": 14,
+          "plays": 862,
+          "epa_per_play": -0.00755498243135378,
+          "success_rate": 0.4095127610208817,
+          "explosive_rate": 0.09280742459396751,
+          "pass_rate": 0.5580046403712297,
+          "pass_epa": -0.010842614284740811,
+          "rush_epa": -0.0034044550783901124,
+          "sacks_per_game": 2.7857142857142856
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 270,
+          "epa_per_play": -0.06830468930124166,
+          "success_rate": 0.3888888888888889,
+          "explosive_rate": 0.06296296296296296,
+          "pass_rate": 0.6925925925925925,
+          "pass_epa": -0.028930436785084754,
+          "rush_epa": -0.15701535460872773,
+          "turnovers_per_game": 1.25
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 236,
+          "epa_per_play": 0.012518823753947004,
+          "success_rate": 0.4110169491525424,
+          "explosive_rate": 0.09745762711864407,
+          "pass_rate": 0.423728813559322,
+          "pass_epa": -0.030807378601478197,
+          "rush_epa": 0.04437632548587732,
+          "sacks_per_game": 1.0
+        }
+      }
+    },
+    "PHI": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_WAS_PHI",
+        "2026_02_PHI_TEN",
+        "2026_03_PHI_CHI",
+        "2026_04_LA_PHI",
+        "2026_05_PHI_JAX",
+        "2026_06_CAR_PHI",
+        "2026_07_DAL_PHI",
+        "2026_08_PHI_WAS",
+        "2026_09_NYG_PHI",
+        "2026_11_PIT_PHI",
+        "2026_12_PHI_DAL",
+        "2026_13_PHI_ARI",
+        "2026_14_IND_PHI",
+        "2026_15_SEA_PHI"
+      ],
+      "recent_game_ids": [
+        "2026_12_PHI_DAL",
+        "2026_13_PHI_ARI",
+        "2026_14_IND_PHI",
+        "2026_15_SEA_PHI"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 802,
+          "epa_per_play": -0.08517050935008652,
+          "success_rate": 0.3778054862842893,
+          "explosive_rate": 0.07356608478802992,
+          "pass_rate": 0.6047381546134664,
+          "pass_epa": -0.10253040149799479,
+          "rush_epa": -0.05861042199445401,
+          "turnovers_per_game": 1.0714285714285714
+        },
+        "defense": {
+          "games": 14,
+          "plays": 928,
+          "epa_per_play": 0.08102140692763563,
+          "success_rate": 0.4525862068965517,
+          "explosive_rate": 0.0980603448275862,
+          "pass_rate": 0.5290948275862069,
+          "pass_epa": 0.10183086064987158,
+          "rush_epa": 0.05764053329464281,
+          "sacks_per_game": 2.2857142857142856
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 210,
+          "epa_per_play": -0.020810133212177843,
+          "success_rate": 0.4380952380952381,
+          "explosive_rate": 0.11904761904761904,
+          "pass_rate": 0.6142857142857143,
+          "pass_epa": -0.008298258168192407,
+          "rush_epa": -0.04073645272667317,
           "turnovers_per_game": 1.5
         },
         "recent_defense": {
           "games": 4,
-          "plays": 231,
-          "epa_per_play": 0.1542727487660252,
-          "success_rate": 0.5108225108225108,
-          "explosive_rate": 0.12987012987012986,
-          "pass_rate": 0.5930735930735931,
-          "pass_epa": 0.17048421131155791,
-          "rush_epa": 0.13064540441774886,
-          "sacks_per_game": 3.0
+          "plays": 269,
+          "epa_per_play": 0.13602902688132695,
+          "success_rate": 0.49814126394052044,
+          "explosive_rate": 0.10408921933085502,
+          "pass_rate": 0.46096654275092935,
+          "pass_epa": 0.19843109414027216,
+          "rush_epa": 0.0826645003978151,
+          "sacks_per_game": 2.75
+        }
+      }
+    },
+    "SEA": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_NE_SEA",
+        "2026_02_SEA_ARI",
+        "2026_03_SEA_WAS",
+        "2026_04_LAC_SEA",
+        "2026_05_SF_SEA",
+        "2026_06_SEA_DEN",
+        "2026_07_KC_SEA",
+        "2026_08_CHI_SEA",
+        "2026_09_ARI_SEA",
+        "2026_10_SEA_LV",
+        "2026_12_SEA_SF",
+        "2026_13_DAL_SEA",
+        "2026_14_NYG_SEA",
+        "2026_15_SEA_PHI"
+      ],
+      "recent_game_ids": [
+        "2026_12_SEA_SF",
+        "2026_13_DAL_SEA",
+        "2026_14_NYG_SEA",
+        "2026_15_SEA_PHI"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 836,
+          "epa_per_play": 0.026435185132165962,
+          "success_rate": 0.45095693779904306,
+          "explosive_rate": 0.08851674641148326,
+          "pass_rate": 0.5143540669856459,
+          "pass_epa": 0.10019283374113747,
+          "rush_epa": -0.05168252152265607,
+          "turnovers_per_game": 1.2857142857142858
+        },
+        "defense": {
+          "games": 14,
+          "plays": 821,
+          "epa_per_play": -0.07369232552876132,
+          "success_rate": 0.39585870889159563,
+          "explosive_rate": 0.06577344701583435,
+          "pass_rate": 0.5688185140073082,
+          "pass_epa": -0.0870689159067293,
+          "rush_epa": -0.05604580658381485,
+          "sacks_per_game": 2.857142857142857
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 225,
+          "epa_per_play": 0.13390188179581286,
+          "success_rate": 0.4888888888888889,
+          "explosive_rate": 0.08444444444444445,
+          "pass_rate": 0.4577777777777778,
+          "pass_epa": 0.25430506204124326,
+          "rush_epa": 0.03225001650663807,
+          "turnovers_per_game": 0.5
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 236,
+          "epa_per_play": -0.06230620307464043,
+          "success_rate": 0.4279661016949153,
+          "explosive_rate": 0.09322033898305085,
+          "pass_rate": 0.5635593220338984,
+          "pass_epa": -0.052254963239221706,
+          "rush_epa": -0.07528498849319075,
+          "sacks_per_game": 3.25
+        }
+      }
+    },
+    "ARI": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_ARI_LAC",
+        "2026_02_SEA_ARI",
+        "2026_03_ARI_SF",
+        "2026_04_ARI_NYG",
+        "2026_05_DET_ARI",
+        "2026_06_ARI_LA",
+        "2026_07_DEN_ARI",
+        "2026_08_ARI_DAL",
+        "2026_09_ARI_SEA",
+        "2026_10_LA_ARI",
+        "2026_11_ARI_KC",
+        "2026_12_WAS_ARI",
+        "2026_13_PHI_ARI",
+        "2026_15_NYJ_ARI"
+      ],
+      "recent_game_ids": [
+        "2026_11_ARI_KC",
+        "2026_12_WAS_ARI",
+        "2026_13_PHI_ARI",
+        "2026_15_NYJ_ARI"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 884,
+          "epa_per_play": -0.06166182682209125,
+          "success_rate": 0.4411764705882353,
+          "explosive_rate": 0.06447963800904978,
+          "pass_rate": 0.6029411764705882,
+          "pass_epa": -0.07236450518823628,
+          "rush_epa": -0.04540961152535251,
+          "turnovers_per_game": 1.5
+        },
+        "defense": {
+          "games": 14,
+          "plays": 852,
+          "epa_per_play": 0.09642185347818259,
+          "success_rate": 0.45774647887323944,
+          "explosive_rate": 0.09389671361502347,
+          "pass_rate": 0.5093896713615024,
+          "pass_epa": 0.20707354320115118,
+          "rush_epa": -0.018465307621741783,
+          "sacks_per_game": 1.8571428571428572
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 250,
+          "epa_per_play": -0.10292701379760937,
+          "success_rate": 0.472,
+          "explosive_rate": 0.08,
+          "pass_rate": 0.532,
+          "pass_epa": -0.11511010182117044,
+          "rush_epa": -0.08907786245458699,
+          "turnovers_per_game": 2.75
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 245,
+          "epa_per_play": 0.08894985805815597,
+          "success_rate": 0.46530612244897956,
+          "explosive_rate": 0.08571428571428572,
+          "pass_rate": 0.5183673469387755,
+          "pass_epa": 0.19429334617818056,
+          "rush_epa": -0.0244283028845823,
+          "sacks_per_game": 1.25
+        }
+      }
+    },
+    "KC": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_DEN_KC",
+        "2026_02_IND_KC",
+        "2026_03_KC_MIA",
+        "2026_04_KC_LV",
+        "2026_06_LAC_KC",
+        "2026_07_KC_SEA",
+        "2026_08_KC_DEN",
+        "2026_09_NYJ_KC",
+        "2026_10_KC_ATL",
+        "2026_11_ARI_KC",
+        "2026_12_KC_BUF",
+        "2026_13_KC_LA",
+        "2026_14_KC_CIN",
+        "2026_15_NE_KC"
+      ],
+      "recent_game_ids": [
+        "2026_12_KC_BUF",
+        "2026_13_KC_LA",
+        "2026_14_KC_CIN",
+        "2026_15_NE_KC"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 857,
+          "epa_per_play": 0.100045848298074,
+          "success_rate": 0.4830805134189031,
+          "explosive_rate": 0.10385064177362893,
+          "pass_rate": 0.5705950991831972,
+          "pass_epa": 0.12304633249677553,
+          "rush_epa": 0.06948270489273421,
+          "turnovers_per_game": 0.7857142857142857
+        },
+        "defense": {
+          "games": 14,
+          "plays": 876,
+          "epa_per_play": -0.0728265066401165,
+          "success_rate": 0.410958904109589,
+          "explosive_rate": 0.07420091324200913,
+          "pass_rate": 0.5593607305936074,
+          "pass_epa": -0.09192230874471109,
+          "rush_epa": -0.04858572158506124,
+          "sacks_per_game": 2.2142857142857144
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 240,
+          "epa_per_play": -0.0019879396766571207,
+          "success_rate": 0.45416666666666666,
+          "explosive_rate": 0.07916666666666666,
+          "pass_rate": 0.575,
+          "pass_epa": -0.03088601100159544,
+          "rush_epa": 0.03710945093943585,
+          "turnovers_per_game": 1.25
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 253,
+          "epa_per_play": -0.05085641345305101,
+          "success_rate": 0.43873517786561267,
+          "explosive_rate": 0.05928853754940711,
+          "pass_rate": 0.4782608695652174,
+          "pass_epa": -0.09695640320996705,
+          "rush_epa": -0.008598089509211293,
+          "sacks_per_game": 2.75
+        }
+      }
+    },
+    "SF": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_SF_LA",
+        "2026_02_MIA_SF",
+        "2026_03_ARI_SF",
+        "2026_04_DEN_SF",
+        "2026_05_SF_SEA",
+        "2026_06_WAS_SF",
+        "2026_07_SF_ATL",
+        "2026_09_LV_SF",
+        "2026_10_SF_DAL",
+        "2026_11_MIN_SF",
+        "2026_12_SEA_SF",
+        "2026_13_SF_NYG",
+        "2026_14_LA_SF",
+        "2026_15_SF_LAC"
+      ],
+      "recent_game_ids": [
+        "2026_12_SEA_SF",
+        "2026_13_SF_NYG",
+        "2026_14_LA_SF",
+        "2026_15_SF_LAC"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 832,
+          "epa_per_play": 0.18729261189694812,
+          "success_rate": 0.5216346153846154,
+          "explosive_rate": 0.125,
+          "pass_rate": 0.53125,
+          "pass_epa": 0.28256131749689617,
+          "rush_epa": 0.07932141221700703,
+          "turnovers_per_game": 0.8571428571428571
+        },
+        "defense": {
+          "games": 14,
+          "plays": 861,
+          "epa_per_play": -0.04048470068745537,
+          "success_rate": 0.4332171893147503,
+          "explosive_rate": 0.059233449477351915,
+          "pass_rate": 0.6353077816492451,
+          "pass_epa": -0.019954358283914862,
+          "rush_epa": -0.07624934175349565,
+          "sacks_per_game": 2.5
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 252,
+          "epa_per_play": 0.13659728851233668,
+          "success_rate": 0.4880952380952381,
+          "explosive_rate": 0.11904761904761904,
+          "pass_rate": 0.5436507936507936,
+          "pass_epa": 0.2415446457385823,
+          "rush_epa": 0.011573045555852793,
+          "turnovers_per_game": 0.75
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 238,
+          "epa_per_play": -0.07194135715096968,
+          "success_rate": 0.41596638655462187,
+          "explosive_rate": 0.07142857142857142,
+          "pass_rate": 0.6680672268907563,
+          "pass_epa": -0.06947643182473318,
+          "rush_epa": -0.07690240938985059,
+          "sacks_per_game": 4.5
+        }
+      }
+    },
+    "ATL": {
+      "status": "RECONCILED",
+      "completed_game_ids": [
+        "2026_01_ATL_PIT",
+        "2026_02_CAR_ATL",
+        "2026_03_ATL_GB",
+        "2026_04_ATL_NO",
+        "2026_05_BAL_ATL",
+        "2026_06_CHI_ATL",
+        "2026_07_SF_ATL",
+        "2026_08_ATL_TB",
+        "2026_09_CIN_ATL",
+        "2026_10_KC_ATL",
+        "2026_12_ATL_MIN",
+        "2026_13_DET_ATL",
+        "2026_14_ATL_CLE",
+        "2026_15_ATL_WAS"
+      ],
+      "recent_game_ids": [
+        "2026_12_ATL_MIN",
+        "2026_13_DET_ATL",
+        "2026_14_ATL_CLE",
+        "2026_15_ATL_WAS"
+      ],
+      "counts": {
+        "offense": {
+          "games": 14,
+          "plays": 840,
+          "epa_per_play": -0.06945010372822347,
+          "success_rate": 0.42142857142857143,
+          "explosive_rate": 0.09642857142857143,
+          "pass_rate": 0.5571428571428572,
+          "pass_epa": -0.1328670593457468,
+          "rush_epa": 0.010332517855112367,
+          "turnovers_per_game": 1.7857142857142858
+        },
+        "defense": {
+          "games": 14,
+          "plays": 871,
+          "epa_per_play": 0.03756652816222736,
+          "success_rate": 0.46039035591274396,
+          "explosive_rate": 0.10332950631458095,
+          "pass_rate": 0.5671641791044776,
+          "pass_epa": 0.09421349265386353,
+          "rush_epa": -0.036660528757847644,
+          "sacks_per_game": 1.9285714285714286
+        },
+        "recent_offense": {
+          "games": 4,
+          "plays": 249,
+          "epa_per_play": -0.060841172801713035,
+          "success_rate": 0.40160642570281124,
+          "explosive_rate": 0.08433734939759036,
+          "pass_rate": 0.5943775100401606,
+          "pass_epa": -0.07095004698676335,
+          "rush_epa": -0.04602816904540172,
+          "turnovers_per_game": 2.0
+        },
+        "recent_defense": {
+          "games": 4,
+          "plays": 235,
+          "epa_per_play": 0.03870898715771885,
+          "success_rate": 0.46808510638297873,
+          "explosive_rate": 0.10212765957446808,
+          "pass_rate": 0.5106382978723404,
+          "pass_epa": 0.15914310785412944,
+          "rush_epa": -0.086961399655927,
+          "sacks_per_game": 1.5
         }
       }
     },
@@ -1583,713 +2222,74 @@
         }
       }
     },
-    "TB": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_TB_CIN",
-        "2026_02_CLE_TB",
-        "2026_03_MIN_TB",
-        "2026_04_GB_TB",
-        "2026_05_TB_DAL",
-        "2026_06_PIT_TB",
-        "2026_07_TB_CAR",
-        "2026_08_ATL_TB",
-        "2026_09_TB_CHI",
-        "2026_11_TB_DET",
-        "2026_12_CAR_TB",
-        "2026_13_LAC_TB",
-        "2026_14_TB_BAL",
-        "2026_15_NO_TB"
-      ],
-      "recent_game_ids": [
-        "2026_12_CAR_TB",
-        "2026_13_LAC_TB",
-        "2026_14_TB_BAL",
-        "2026_15_NO_TB"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 889,
-          "epa_per_play": -0.04301186639278546,
-          "success_rate": 0.4296962879640045,
-          "explosive_rate": 0.08773903262092239,
-          "pass_rate": 0.5298087739032621,
-          "pass_epa": -0.12709545251519055,
-          "rush_epa": 0.051733035673369614,
-          "turnovers_per_game": 1.5714285714285714
-        },
-        "defense": {
-          "games": 14,
-          "plays": 799,
-          "epa_per_play": -0.04055609550643593,
-          "success_rate": 0.41802252816020025,
-          "explosive_rate": 0.0851063829787234,
-          "pass_rate": 0.60450563204005,
-          "pass_epa": -0.0826164802831869,
-          "rush_epa": 0.02373240400992707,
-          "sacks_per_game": 1.9285714285714286
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 269,
-          "epa_per_play": 0.010927257759153548,
-          "success_rate": 0.46096654275092935,
-          "explosive_rate": 0.07434944237918216,
-          "pass_rate": 0.6245353159851301,
-          "pass_epa": -0.05784167688936498,
-          "rush_epa": 0.12531518865965963,
-          "turnovers_per_game": 2.0
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 228,
-          "epa_per_play": 0.060058365259927096,
-          "success_rate": 0.3815789473684211,
-          "explosive_rate": 0.10964912280701754,
-          "pass_rate": 0.5745614035087719,
-          "pass_epa": 0.03929999131952954,
-          "rush_epa": 0.08809287027221653,
-          "sacks_per_game": 2.25
-        }
-      }
-    },
-    "IND": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_BAL_IND",
-        "2026_02_IND_KC",
-        "2026_03_HOU_IND",
-        "2026_04_IND_WAS",
-        "2026_05_IND_PIT",
-        "2026_06_TEN_IND",
-        "2026_07_IND_MIN",
-        "2026_08_IND_JAX",
-        "2026_09_DAL_IND",
-        "2026_10_MIA_IND",
-        "2026_11_IND_HOU",
-        "2026_12_NYG_IND",
-        "2026_14_IND_PHI",
-        "2026_15_IND_TEN"
-      ],
-      "recent_game_ids": [
-        "2026_11_IND_HOU",
-        "2026_12_NYG_IND",
-        "2026_14_IND_PHI",
-        "2026_15_IND_TEN"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 871,
-          "epa_per_play": -0.08307204040805016,
-          "success_rate": 0.40987370838117104,
-          "explosive_rate": 0.08495981630309989,
-          "pass_rate": 0.5442020665901263,
-          "pass_epa": -0.17173731912254,
-          "rush_epa": 0.022790282288847,
-          "turnovers_per_game": 1.6428571428571428
-        },
-        "defense": {
-          "games": 14,
-          "plays": 816,
-          "epa_per_play": 0.025944014741381874,
-          "success_rate": 0.43504901960784315,
-          "explosive_rate": 0.1090686274509804,
-          "pass_rate": 0.5441176470588235,
-          "pass_epa": 0.022610559873343844,
-          "rush_epa": 0.029922654422588534,
-          "sacks_per_game": 2.5
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 243,
-          "epa_per_play": -0.04037477144803779,
-          "success_rate": 0.3662551440329218,
-          "explosive_rate": 0.0823045267489712,
-          "pass_rate": 0.5061728395061729,
-          "pass_epa": -0.10168920172662,
-          "rush_epa": 0.022472519587508896,
-          "turnovers_per_game": 1.0
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 230,
-          "epa_per_play": -0.023999054097916413,
-          "success_rate": 0.45652173913043476,
-          "explosive_rate": 0.10869565217391304,
-          "pass_rate": 0.5434782608695652,
-          "pass_epa": 0.0019574546229758666,
-          "rush_epa": -0.05489965971802622,
-          "sacks_per_game": 3.25
-        }
-      }
-    },
-    "CHI": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_CHI_CAR",
-        "2026_02_MIN_CHI",
-        "2026_03_PHI_CHI",
-        "2026_04_NYJ_CHI",
-        "2026_05_CHI_GB",
-        "2026_06_CHI_ATL",
-        "2026_07_NE_CHI",
-        "2026_08_CHI_SEA",
-        "2026_09_TB_CHI",
-        "2026_11_NO_CHI",
-        "2026_12_CHI_DET",
-        "2026_13_JAX_CHI",
-        "2026_14_CHI_MIA",
-        "2026_15_CHI_BUF"
-      ],
-      "recent_game_ids": [
-        "2026_12_CHI_DET",
-        "2026_13_JAX_CHI",
-        "2026_14_CHI_MIA",
-        "2026_15_CHI_BUF"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 931,
-          "epa_per_play": 0.053042276098105724,
-          "success_rate": 0.4564983888292159,
-          "explosive_rate": 0.09881847475832438,
-          "pass_rate": 0.5435016111707841,
-          "pass_epa": 0.0668180743467404,
-          "rush_epa": 0.03664097277149598,
-          "turnovers_per_game": 1.5
-        },
-        "defense": {
-          "games": 14,
-          "plays": 810,
-          "epa_per_play": -0.020894440452713478,
-          "success_rate": 0.4148148148148148,
-          "explosive_rate": 0.09876543209876543,
-          "pass_rate": 0.6037037037037037,
-          "pass_epa": -0.051897708617851535,
-          "rush_epa": 0.026334837219412738,
-          "sacks_per_game": 2.857142857142857
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 251,
-          "epa_per_play": 0.12587756543036505,
-          "success_rate": 0.44621513944223107,
-          "explosive_rate": 0.10756972111553785,
-          "pass_rate": 0.5976095617529881,
-          "pass_epa": 0.12575064309290926,
-          "rush_epa": 0.126066063951339,
-          "turnovers_per_game": 0.5
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 267,
-          "epa_per_play": 0.019676335974697496,
-          "success_rate": 0.4157303370786517,
-          "explosive_rate": 0.11235955056179775,
-          "pass_rate": 0.5692883895131086,
-          "pass_epa": -0.03925138833110566,
-          "rush_epa": 0.09756341505715038,
-          "sacks_per_game": 2.0
-        }
-      }
-    },
-    "NYJ": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_NYJ_TEN",
-        "2026_02_GB_NYJ",
-        "2026_03_NYJ_DET",
-        "2026_04_NYJ_CHI",
-        "2026_05_CLE_NYJ",
-        "2026_06_NYJ_NE",
-        "2026_07_MIA_NYJ",
-        "2026_08_LV_NYJ",
-        "2026_09_NYJ_KC",
-        "2026_10_BUF_NYJ",
-        "2026_11_NYJ_LAC",
-        "2026_12_NYJ_MIA",
-        "2026_14_DEN_NYJ",
-        "2026_15_NYJ_ARI"
-      ],
-      "recent_game_ids": [
-        "2026_11_NYJ_LAC",
-        "2026_12_NYJ_MIA",
-        "2026_14_DEN_NYJ",
-        "2026_15_NYJ_ARI"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 839,
-          "epa_per_play": 0.00283039611584921,
-          "success_rate": 0.4576877234803337,
-          "explosive_rate": 0.09535160905840286,
-          "pass_rate": 0.5458879618593564,
-          "pass_epa": 0.046290814593409224,
-          "rush_epa": -0.0494133615290917,
-          "turnovers_per_game": 0.9285714285714286
-        },
-        "defense": {
-          "games": 14,
-          "plays": 864,
-          "epa_per_play": 0.02664119697396221,
-          "success_rate": 0.4675925925925926,
-          "explosive_rate": 0.09259259259259259,
-          "pass_rate": 0.5439814814814815,
-          "pass_epa": 0.06389548934563391,
-          "rush_epa": -0.017799202555696926,
-          "sacks_per_game": 2.7857142857142856
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 246,
-          "epa_per_play": 0.025246593014992196,
-          "success_rate": 0.44308943089430897,
-          "explosive_rate": 0.08943089430894309,
-          "pass_rate": 0.45528455284552843,
-          "pass_epa": 0.15155002889638855,
-          "rush_epa": -0.08032045787095095,
-          "turnovers_per_game": 1.0
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 250,
-          "epa_per_play": -0.07409071354234308,
-          "success_rate": 0.424,
-          "explosive_rate": 0.08,
-          "pass_rate": 0.624,
-          "pass_epa": -0.04876066461276253,
-          "rush_epa": -0.11612781602122142,
-          "sacks_per_game": 4.0
-        }
-      }
-    },
-    "LV": {
+    "MIA": {
       "status": "RECONCILED",
       "completed_game_ids": [
         "2026_01_MIA_LV",
-        "2026_02_LV_LAC",
-        "2026_03_LV_NO",
-        "2026_04_KC_LV",
-        "2026_05_LV_NE",
-        "2026_06_BUF_LV",
-        "2026_07_LA_LV",
-        "2026_08_LV_NYJ",
-        "2026_09_LV_SF",
-        "2026_10_SEA_LV",
-        "2026_11_LV_DEN",
-        "2026_12_LV_CLE",
-        "2026_14_LAC_LV",
-        "2026_15_DEN_LV"
+        "2026_02_MIA_SF",
+        "2026_03_KC_MIA",
+        "2026_04_MIA_MIN",
+        "2026_05_CIN_MIA",
+        "2026_07_MIA_NYJ",
+        "2026_08_NE_MIA",
+        "2026_09_DET_MIA",
+        "2026_10_MIA_IND",
+        "2026_11_MIA_BUF",
+        "2026_12_NYJ_MIA",
+        "2026_13_MIA_DEN",
+        "2026_14_CHI_MIA",
+        "2026_15_MIA_GB"
       ],
       "recent_game_ids": [
-        "2026_11_LV_DEN",
-        "2026_12_LV_CLE",
-        "2026_14_LAC_LV",
-        "2026_15_DEN_LV"
+        "2026_12_NYJ_MIA",
+        "2026_13_MIA_DEN",
+        "2026_14_CHI_MIA",
+        "2026_15_MIA_GB"
       ],
       "counts": {
         "offense": {
           "games": 14,
-          "plays": 865,
-          "epa_per_play": -0.009398172182555588,
-          "success_rate": 0.4138728323699422,
-          "explosive_rate": 0.08670520231213873,
-          "pass_rate": 0.5988439306358382,
-          "pass_epa": 0.05980453944112332,
-          "rush_epa": -0.11270366100407049,
-          "turnovers_per_game": 0.9285714285714286
+          "plays": 792,
+          "epa_per_play": -0.09377482938623208,
+          "success_rate": 0.36237373737373735,
+          "explosive_rate": 0.0946969696969697,
+          "pass_rate": 0.5593434343434344,
+          "pass_epa": -0.13454661411997104,
+          "rush_epa": -0.04202153243194451,
+          "turnovers_per_game": 1.0
         },
         "defense": {
           "games": 14,
-          "plays": 853,
-          "epa_per_play": 0.10614009586914298,
-          "success_rate": 0.5041031652989449,
-          "explosive_rate": 0.11488862837045721,
-          "pass_rate": 0.5474794841735052,
-          "pass_epa": 0.15822388280253422,
-          "rush_epa": 0.043126809605169646,
-          "sacks_per_game": 2.0714285714285716
+          "plays": 826,
+          "epa_per_play": 0.08525799618987341,
+          "success_rate": 0.4854721549636804,
+          "explosive_rate": 0.11016949152542373,
+          "pass_rate": 0.5084745762711864,
+          "pass_epa": 0.16918553427685934,
+          "rush_epa": -0.0015635949345947937,
+          "sacks_per_game": 1.5714285714285714
         },
         "recent_offense": {
-          "games": 4,
-          "plays": 257,
-          "epa_per_play": -0.02259195858361866,
-          "success_rate": 0.36964980544747084,
-          "explosive_rate": 0.11284046692607004,
-          "pass_rate": 0.5680933852140078,
-          "pass_epa": -0.009644279731348704,
-          "rush_epa": -0.03962223887579354,
-          "turnovers_per_game": 0.5
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 243,
-          "epa_per_play": 0.12223155809028502,
-          "success_rate": 0.4897119341563786,
-          "explosive_rate": 0.102880658436214,
-          "pass_rate": 0.6090534979423868,
-          "pass_epa": 0.16266227197926825,
-          "rush_epa": 0.05924476171586917,
-          "sacks_per_game": 1.75
-        }
-      }
-    },
-    "CAR": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_CHI_CAR",
-        "2026_02_CAR_ATL",
-        "2026_03_CAR_CLE",
-        "2026_04_DET_CAR",
-        "2026_06_CAR_PHI",
-        "2026_07_TB_CAR",
-        "2026_08_CAR_GB",
-        "2026_09_DEN_CAR",
-        "2026_10_CAR_NO",
-        "2026_11_BAL_CAR",
-        "2026_12_CAR_TB",
-        "2026_13_CAR_MIN",
-        "2026_14_NO_CAR",
-        "2026_15_CIN_CAR"
-      ],
-      "recent_game_ids": [
-        "2026_12_CAR_TB",
-        "2026_13_CAR_MIN",
-        "2026_14_NO_CAR",
-        "2026_15_CIN_CAR"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 905,
-          "epa_per_play": 0.10099836971547163,
-          "success_rate": 0.4486187845303867,
-          "explosive_rate": 0.10497237569060773,
-          "pass_rate": 0.6011049723756906,
-          "pass_epa": 0.10550585557258908,
-          "rush_epa": 0.09420592565377654,
-          "turnovers_per_game": 0.7857142857142857
-        },
-        "defense": {
-          "games": 14,
-          "plays": 899,
-          "epa_per_play": 0.04132186920338584,
-          "success_rate": 0.4460511679644049,
-          "explosive_rate": 0.09343715239154617,
-          "pass_rate": 0.6051167964404894,
-          "pass_epa": 0.04484151211043576,
-          "rush_epa": 0.03592838824159665,
-          "sacks_per_game": 2.0714285714285716
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 249,
-          "epa_per_play": 0.2771450307572163,
-          "success_rate": 0.4899598393574297,
-          "explosive_rate": 0.12449799196787148,
-          "pass_rate": 0.5582329317269076,
-          "pass_epa": 0.31274594806783895,
-          "rush_epa": 0.23215841706470222,
-          "turnovers_per_game": 0.0
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 259,
-          "epa_per_play": 0.10710778980178194,
-          "success_rate": 0.4826254826254826,
-          "explosive_rate": 0.12355212355212356,
-          "pass_rate": 0.6756756756756757,
-          "pass_epa": 0.08130327005187536,
-          "rush_epa": 0.16086720594742066,
-          "sacks_per_game": 3.0
-        }
-      }
-    },
-    "SEA": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_NE_SEA",
-        "2026_02_SEA_ARI",
-        "2026_03_SEA_WAS",
-        "2026_04_LAC_SEA",
-        "2026_05_SF_SEA",
-        "2026_06_SEA_DEN",
-        "2026_07_KC_SEA",
-        "2026_08_CHI_SEA",
-        "2026_09_ARI_SEA",
-        "2026_10_SEA_LV",
-        "2026_12_SEA_SF",
-        "2026_13_DAL_SEA",
-        "2026_14_NYG_SEA",
-        "2026_15_SEA_PHI"
-      ],
-      "recent_game_ids": [
-        "2026_12_SEA_SF",
-        "2026_13_DAL_SEA",
-        "2026_14_NYG_SEA",
-        "2026_15_SEA_PHI"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 836,
-          "epa_per_play": 0.026435185132165962,
-          "success_rate": 0.45095693779904306,
-          "explosive_rate": 0.08851674641148326,
-          "pass_rate": 0.5143540669856459,
-          "pass_epa": 0.10019283374113747,
-          "rush_epa": -0.05168252152265607,
-          "turnovers_per_game": 1.2857142857142858
-        },
-        "defense": {
-          "games": 14,
-          "plays": 821,
-          "epa_per_play": -0.07369232552876132,
-          "success_rate": 0.39585870889159563,
-          "explosive_rate": 0.06577344701583435,
-          "pass_rate": 0.5688185140073082,
-          "pass_epa": -0.0870689159067293,
-          "rush_epa": -0.05604580658381485,
-          "sacks_per_game": 2.857142857142857
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 225,
-          "epa_per_play": 0.13390188179581286,
-          "success_rate": 0.4888888888888889,
-          "explosive_rate": 0.08444444444444445,
-          "pass_rate": 0.4577777777777778,
-          "pass_epa": 0.25430506204124326,
-          "rush_epa": 0.03225001650663807,
-          "turnovers_per_game": 0.5
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 236,
-          "epa_per_play": -0.06230620307464043,
-          "success_rate": 0.4279661016949153,
-          "explosive_rate": 0.09322033898305085,
-          "pass_rate": 0.5635593220338984,
-          "pass_epa": -0.052254963239221706,
-          "rush_epa": -0.07528498849319075,
-          "sacks_per_game": 3.25
-        }
-      }
-    },
-    "NYG": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_DAL_NYG",
-        "2026_02_NYG_LA",
-        "2026_03_TEN_NYG",
-        "2026_04_ARI_NYG",
-        "2026_05_NYG_WAS",
-        "2026_06_NO_NYG",
-        "2026_07_NYG_HOU",
-        "2026_09_NYG_PHI",
-        "2026_10_WAS_NYG",
-        "2026_11_JAX_NYG",
-        "2026_12_NYG_IND",
-        "2026_13_SF_NYG",
-        "2026_14_NYG_SEA",
-        "2026_15_CLE_NYG"
-      ],
-      "recent_game_ids": [
-        "2026_12_NYG_IND",
-        "2026_13_SF_NYG",
-        "2026_14_NYG_SEA",
-        "2026_15_CLE_NYG"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 864,
-          "epa_per_play": 0.01417965363656522,
-          "success_rate": 0.4212962962962963,
-          "explosive_rate": 0.09259259259259259,
-          "pass_rate": 0.5625,
-          "pass_epa": 0.035498542989889005,
-          "rush_epa": -0.013230346960565317,
-          "turnovers_per_game": 1.2857142857142858
-        },
-        "defense": {
-          "games": 14,
-          "plays": 836,
-          "epa_per_play": 0.022147568716757247,
-          "success_rate": 0.44019138755980863,
-          "explosive_rate": 0.09210526315789473,
-          "pass_rate": 0.5550239234449761,
-          "pass_epa": 0.037811751710314236,
-          "rush_epa": 0.002609447993610903,
-          "sacks_per_game": 1.9285714285714286
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 220,
-          "epa_per_play": 0.0595298238216243,
-          "success_rate": 0.4318181818181818,
-          "explosive_rate": 0.1,
-          "pass_rate": 0.5272727272727272,
-          "pass_epa": 0.062056688746766765,
-          "rush_epa": 0.056711397558965364,
-          "turnovers_per_game": 1.25
-        },
-        "recent_defense": {
           "games": 4,
           "plays": 228,
-          "epa_per_play": 0.11883448846095858,
-          "success_rate": 0.4692982456140351,
-          "explosive_rate": 0.09210526315789473,
-          "pass_rate": 0.4824561403508772,
-          "pass_epa": 0.27591867688883204,
-          "rush_epa": -0.02759992448027938,
-          "sacks_per_game": 1.75
-        }
-      }
-    },
-    "NO": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_NO_DET",
-        "2026_02_NO_BAL",
-        "2026_03_LV_NO",
-        "2026_04_ATL_NO",
-        "2026_05_MIN_NO",
-        "2026_06_NO_NYG",
-        "2026_07_PIT_NO",
-        "2026_09_CLE_NO",
-        "2026_10_CAR_NO",
-        "2026_11_NO_CHI",
-        "2026_12_NO_CIN",
-        "2026_13_GB_NO",
-        "2026_14_NO_CAR",
-        "2026_15_NO_TB"
-      ],
-      "recent_game_ids": [
-        "2026_12_NO_CIN",
-        "2026_13_GB_NO",
-        "2026_14_NO_CAR",
-        "2026_15_NO_TB"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 919,
-          "epa_per_play": -0.031539288029789676,
-          "success_rate": 0.41458106637649617,
-          "explosive_rate": 0.07725788900979326,
-          "pass_rate": 0.6115342763873776,
-          "pass_epa": -0.013075216725226832,
-          "rush_epa": -0.06060597731036202,
-          "turnovers_per_game": 1.6428571428571428
-        },
-        "defense": {
-          "games": 14,
-          "plays": 875,
-          "epa_per_play": 0.04316345689793864,
-          "success_rate": 0.456,
-          "explosive_rate": 0.10514285714285715,
-          "pass_rate": 0.5268571428571428,
-          "pass_epa": 0.03931458421002438,
-          "rush_epa": 0.04744927890066444,
-          "sacks_per_game": 2.642857142857143
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 259,
-          "epa_per_play": -0.00910204331288954,
-          "success_rate": 0.3938223938223938,
-          "explosive_rate": 0.10810810810810811,
-          "pass_rate": 0.5714285714285714,
-          "pass_epa": -0.00524925191987907,
-          "rush_epa": -0.014239098503570188,
-          "turnovers_per_game": 1.5
+          "epa_per_play": -0.1296239440674482,
+          "success_rate": 0.3333333333333333,
+          "explosive_rate": 0.08333333333333333,
+          "pass_rate": 0.6052631578947368,
+          "pass_epa": -0.13988290428599917,
+          "rush_epa": -0.11389353839900339,
+          "turnovers_per_game": 0.5
         },
         "recent_defense": {
           "games": 4,
-          "plays": 246,
-          "epa_per_play": 0.07113468984701035,
-          "success_rate": 0.44715447154471544,
-          "explosive_rate": 0.10975609756097561,
-          "pass_rate": 0.491869918699187,
-          "pass_epa": 0.032891819170110054,
-          "rush_epa": 0.10815378866224985,
-          "sacks_per_game": 2.25
-        }
-      }
-    },
-    "DEN": {
-      "status": "RECONCILED",
-      "completed_game_ids": [
-        "2026_01_DEN_KC",
-        "2026_02_JAX_DEN",
-        "2026_03_LA_DEN",
-        "2026_04_DEN_SF",
-        "2026_05_DEN_LAC",
-        "2026_06_SEA_DEN",
-        "2026_07_DEN_ARI",
-        "2026_08_KC_DEN",
-        "2026_09_DEN_CAR",
-        "2026_11_LV_DEN",
-        "2026_12_DEN_PIT",
-        "2026_13_MIA_DEN",
-        "2026_14_DEN_NYJ",
-        "2026_15_DEN_LV"
-      ],
-      "recent_game_ids": [
-        "2026_12_DEN_PIT",
-        "2026_13_MIA_DEN",
-        "2026_14_DEN_NYJ",
-        "2026_15_DEN_LV"
-      ],
-      "counts": {
-        "offense": {
-          "games": 14,
-          "plays": 842,
-          "epa_per_play": 0.0081872256080395,
-          "success_rate": 0.4180522565320665,
-          "explosive_rate": 0.07719714964370546,
-          "pass_rate": 0.5866983372921615,
-          "pass_epa": 0.02954804316803697,
-          "rush_epa": -0.022135314261612082,
-          "turnovers_per_game": 0.9285714285714286
-        },
-        "defense": {
-          "games": 14,
-          "plays": 897,
-          "epa_per_play": -0.014500210996704793,
-          "success_rate": 0.4035674470457079,
-          "explosive_rate": 0.09364548494983277,
-          "pass_rate": 0.5797101449275363,
-          "pass_epa": -0.031574379646492706,
-          "rush_epa": 0.00905036645127854,
-          "sacks_per_game": 3.0
-        },
-        "recent_offense": {
-          "games": 4,
-          "plays": 257,
-          "epa_per_play": 0.008608036483802926,
-          "success_rate": 0.45136186770428016,
-          "explosive_rate": 0.08949416342412451,
-          "pass_rate": 0.6070038910505836,
-          "pass_epa": 0.044004020751818106,
-          "rush_epa": -0.0460629887222403,
-          "turnovers_per_game": 1.5
-        },
-        "recent_defense": {
-          "games": 4,
-          "plays": 223,
-          "epa_per_play": -0.06995062317133745,
-          "success_rate": 0.35874439461883406,
-          "explosive_rate": 0.09865470852017937,
-          "pass_rate": 0.5067264573991032,
-          "pass_epa": -0.07060584045658637,
-          "rush_epa": -0.06927753632376357,
-          "sacks_per_game": 2.75
+          "plays": 242,
+          "epa_per_play": 0.12412318836087335,
+          "success_rate": 0.4834710743801653,
+          "explosive_rate": 0.12396694214876033,
+          "pass_rate": 0.47107438016528924,
+          "pass_epa": 0.2376201189683132,
+          "rush_epa": 0.023039984538622278,
+          "sacks_per_game": 1.5
         }
       }
     }
