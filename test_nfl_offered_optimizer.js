@@ -78,7 +78,7 @@ assert(gapResult.available,gapResult.reason);assert.deepEqual(gapResult.legs.map
   assert(version&&worker.includes(name+'.js?v='+version),name+' worker and page must load identical versions');
  }
  assert(page.includes('nfl_game_worker.js?v=two-sided-props-v1'));
- assert(page.includes('nfl_parlay_optimizer_worker.js?v=propline-decision-v1'));
+ assert(page.includes('nfl_parlay_optimizer_worker.js?v=20261225-value-v1'));
 }
 
 const low=candidate('below',69);
