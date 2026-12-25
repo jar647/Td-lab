@@ -27,6 +27,17 @@
  const poolSignature=payload=>JSON.stringify([payload.signature??null,payload.candidates.map(c=>[String(c.key||''),fingerprint(c)]).sort((a,b)=>a[0].localeCompare(b[0]))]);
  const provisionalWeights=Object.freeze({simulation:.50,matchup:.20,stability:.15,consistency:.05,reliability:.10});
  const complete=result=>result?.available===true&&result.status!=='PASS'&&Number.isFinite(result.jointFrequency);
+ const americanText=american=>american===null||american===undefined?'unavailable':american>0?'+'+american:String(american);
+ const validStake=raw=>{const text=String(raw??'').trim(),n=Number(text);return text!==''&&Number.isFinite(n)&&n>0&&n<=100000?n:null;};
+ function priceMath(win,push,price){
+  if(!Number.isFinite(win)||win<=0||!price)return null;
+  const fair=value.fairPrice?.({probability:win,pushProbability:push||0});
+  if(!fair||!Number.isFinite(fair.fairDecimal))return null;
+  const need=price.implied*(1-(push||0)),gap=win-need;
+  return {win,push:push||0,price,fair,need,gap};
+ }
+ const gapText=gap=>gap>=0?'Model is '+(100*gap).toFixed(1)+' points above the price chance.':'Model is '+Math.abs(100*gap).toFixed(1)+' points below the price chance.';
+ const payoutGapText=(payout,fairPayout)=>{const d=payout-fairPayout;return Math.abs(d)<.005?'The price is level with fair.':d>0?'The price pays $'+d.toFixed(2)+' more than fair.':'The price is $'+(-d).toFixed(2)+' short of fair.';};
 
  function create(options){
   const host=options.root,now=options.now||Date.now;
@@ -38,15 +49,25 @@
   const mainOnly=typeof options.getMainQuote==='function';
   function currentMain(c){const q=options.getMainQuote?.(c);return q?.line_type==='main'&&numberLine(q.line)!==null&&typeof q.line==='number'&&Number.isSafeInteger(q.american_odds)&&Math.abs(q.american_odds)>=100?q:null;}
   function sameMain(c){const q=currentMain(c);return !!q&&q.line===c.line&&q.american_odds===c.mainOdds;}
+  function mainValue(candidate,exact,q){
+   if(typeof value?.evaluate!=='function')return null;
+   const signature=[gameId(candidate),playerId(candidate),candidate.market,candidate.side,candidate.line].join('|');
+   return value.evaluate({matchupScore:score(candidate),minScore:80,
+    forecast:{signature,winProbability:exact.winFrequency,pushProbability:exact.pushFrequency||0},
+    quote:{...q,signature},now:now()});
+  }
   function mainCandidate(c,counts,priceScreen){
    const q=currentMain(c);if(!q)return null;
    counts.matched++;
    const candidate={...c,line:q.line,mainOdds:q.american_odds};
    const exact=parlay.evaluateLeg(candidate,{now:now()});
    if(!exact?.available||parlay.draftLineIssue(c.market,q.line,exact.winFrequency)){counts.line++;return null;}
+   const val=mainValue(candidate,exact,q);
+   if(!val||!Number.isFinite(val.estimatedEv)||val.estimatedEv<=0||!(val.probabilityEdge>0)){counts.value++;return null;}
+   candidate.valueGap=val.probabilityEdge;candidate.valueEv=val.estimatedEv;
    if(priceScreen){
-    const result=priceReview(candidate,q.line);if(result.status!=='qualified'){counts[result.status]++;return null;}
-    candidate.priceEv=result.v.estimatedEv;
+    if(q.american_odds<-200){counts.juice++;return null;}
+    candidate.priceEv=val.estimatedEv;
    }
    return candidate;
   }
@@ -115,6 +136,17 @@
    if(allEntered&&Number(rates.pushFrequency)>0)html+='<p class="muted">No losing leg with at least one push: '+percent(rates.pushFrequency)+'. The book’s reduced-ticket and void rules determine settlement.</p>';
    if(!allEntered)return html+'<p>Enter each exact OVER or UNDER line your book offers before reviewing its full-ticket payout. Default alternate lines are unverified book offerings.</p>';
    html+='<p class="muted">These exact lines are evaluated for the selected players. Editing a line does not rerank the board.</p>';
+   if(mainOnly){
+    const amount=validStake(stake)??10;
+    const legs=draft.map(c=>{const q=quote(c),line=numberLine(q.line),p=pricing.quote(q.odds),exact=line!==null?parlay.evaluateLeg({...c,line},{now:now()}):null;return exact?.available?priceMath(exact.winFrequency,exact.pushFrequency||0,p):null;});
+    if(legs.every(Boolean)){
+     const totalDecimal=legs.reduce((d,m)=>d*m.price.decimal,1),totalAmerican=value.decimalToAmerican(totalDecimal);
+     const payout=amount*totalDecimal;
+     const fair=Number.isFinite(rates.jointFrequency)?value.fairPrice({probability:rates.jointFrequency,pushProbability:rates.pushFrequency||0}):null;
+     const fairPayout=fair?.fairDecimal?amount*fair.fairDecimal:null;
+     html+='<p><strong>Total odds '+esc(americanText(totalAmerican))+' ('+totalDecimal.toFixed(2)+'x). $'+amount.toFixed(2)+' stake pays $'+payout.toFixed(2)+'. Fair price for the model\'s '+percent(rates.jointFrequency)+' chance would pay '+(fairPayout===null?'unavailable':'$'+fairPayout.toFixed(2))+'.</strong>'+(fairPayout===null?'':' '+payoutGapText(payout,fairPayout))+'</p><p class="muted">Total odds multiply the confirmed Hard Rock main-line prices. The book\'s combined price may differ.</p>';
+    }
+   }
    const raw=String(combinedOdds).trim(),price=raw?pricing.quote(raw):null;
    if(raw&&!price)return html+'<p>Enter valid combined American odds, such as +500.</p>';
    if(!price)return html+'<p>Enter the book’s actual combined price to review the payout. Individual odds are not multiplied.</p>';
@@ -125,6 +157,13 @@
    return html;
   }
   function legReviewHTML(c){
+   if(mainOnly){
+    const q=quote(c),line=numberLine(q.line),price=pricing.quote(q.odds),exact=line!==null?parlay.evaluateLeg({...c,line},{now:now()}):null;
+    const math=exact?.available?priceMath(exact.winFrequency,exact.pushFrequency||0,price):null;
+    if(!math)return 'Hard Rock main-line price unavailable.';
+    const amount=validStake(stake)??10;
+    return 'Hard Rock main line '+esc(String(c.side||'over').toUpperCase())+' '+esc(q.line)+' at '+esc(americanText(price.american))+': model '+percent(math.win)+' chance; price needs '+percent(math.need)+'. '+gapText(math.gap)+' $'+amount.toFixed(2)+' pays $'+(amount*price.decimal).toFixed(2)+'; fair price would pay $'+(amount*math.fair.fairDecimal).toFixed(2)+'.';
+   }
    const q=quote(c),entered=String(q.line).trim()!=='';
    if(!entered)return 'Book offering unverified. Enter the actual strict '+String(c.side||'over').toUpperCase()+' line (10+ corresponds to OVER 9.5).';
    if(numberLine(q.line)===null)return 'Enter a valid whole or half-point '+String(c.side||'over').toUpperCase()+' line of at least 0.5.';
@@ -208,7 +247,7 @@
     const payload=await load();if(destroyed||id!==operation)return [];
     applyPool(payload);if(payload.ready===false){pending=false;selection=null;message=payload.reason||'Fresh game, injury and roster sources are required before generating an NBA draft.';render();return []}
     const fixtures=games();if(!fixtures.some(g=>g.id===game))game=fixtures[0]?.id||'';
-    const settings={count,mode,gameId:mode==='sgp'?game:undefined,now:now(),mainOnly};
+    const settings={count,mode,gameId:mode==='sgp'?game:undefined,now:now(),mainOnly,rankByGap:mainOnly};
     let searchPool=pool;
     if(priceScreen||mainOnly){
      if(!options.prepareLiveOdds||!options.getLiveQuote){pending=false;clearDraft('Private odds are unavailable.');render();return []}
@@ -216,9 +255,11 @@
      if(destroyed||id!==operation)return [];
      const counts={matched:0,line:0,juice:0,value:0};
      searchPool=pool.filter(c=>mode!=='sgp'||gameId(c)===game).map(c=>mainOnly?mainCandidate(c,counts,priceScreen):pricedCandidate(c,counts)).filter(Boolean);
+     if(mainOnly)searchPool.sort((a,b)=>(b.valueGap??-Infinity)-(a.valueGap??-Infinity)||score(b)-score(a)||String(a.key).localeCompare(String(b.key)));
      if(new Set(searchPool.map(playerId)).size<2){
       pending=false;
-      clearDraft((priceScreen?'No price-screened ticket. ':'No main-line ticket. ')+counts.matched+' fresh exact quotes matched. '+counts.line+' failed the line or simulation rules, '+counts.juice+' exceeded the price cap, and '+counts.value+' lacked positive model-estimated value. Two different players must qualify.');
+      const legacy='No price-screened ticket. '+counts.matched+' fresh exact quotes matched. '+counts.line+' failed the line or simulation rules, '+counts.juice+' exceeded the price cap, and '+counts.value+' lacked positive model-estimated value. Two different players must qualify.';
+      clearDraft(mainOnly?'No value legs. '+counts.matched+' fresh Hard Rock main-line quotes matched. '+counts.line+' failed the line or simulation rules, '+counts.juice+' exceeded the price cap, and '+counts.value+' lacked positive model value. At least two different players must have a model chance above the price chance.':legacy);
       render();return [];
      }
      settings.priceAware=priceScreen;
@@ -322,4 +363,3 @@
  }
  return {create};
 });
-
