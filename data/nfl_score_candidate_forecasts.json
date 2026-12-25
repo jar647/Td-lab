@@ -3815,6 +3815,12 @@
           }
         },
         "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      },
+      "actual": {
+        "home": 13.0,
+        "away": 17.0,
+        "home_team": "PHI",
+        "away_team": "HOU"
       }
     },
     "2026_16_GB_CHI|opponent-score-ridge-v1": {
@@ -4300,15 +4306,15 @@
   },
   "summary": {
     "frozen": 119,
-    "graded": 103,
+    "graded": 104,
     "models": {
       "baseline": {
-        "margin_mae": 10.0117,
-        "total_mae": 10.6951
+        "margin_mae": 9.9298,
+        "total_mae": 10.726
       },
       "candidate": {
-        "margin_mae": 9.4398,
-        "total_mae": 10.8573
+        "margin_mae": 9.35,
+        "total_mae": 10.8615
       }
     }
   },
