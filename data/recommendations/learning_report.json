@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-26T01:04:24.862Z",
+  "generatedAt": "2026-12-26T01:55:17.256Z",
   "mode": "SHADOW_ONLY",
   "automaticPromotion": false,
   "source": "Frozen public recommendation ledger; active issued NBA/NFL picks only",
@@ -8,21 +8,21 @@
     {
       "sport": "NBA",
       "tracked": 3434,
-      "settled": 3319,
-      "wins": 2176,
-      "probabilitySample": 320,
-      "missingOrUnsupportedProbability": 2999,
-      "meanEstimate": 0.6599500000000003,
-      "observedWinRate": 0.640625,
-      "brier": 0.22126827499999996,
-      "games": 215,
+      "settled": 3333,
+      "wins": 2189,
+      "probabilitySample": 324,
+      "missingOrUnsupportedProbability": 3009,
+      "meanEstimate": 0.6596203703703707,
+      "observedWinRate": 0.6419753086419753,
+      "brier": 0.22090822530864188,
+      "games": 217,
       "days": 41,
       "bins": [
         {
           "band": 5,
-          "n": 163,
-          "meanEstimate": 0.5735030674846622,
-          "observedWinRate": 0.5828220858895705
+          "n": 166,
+          "meanEstimate": 0.5733975903614453,
+          "observedWinRate": 0.5843373493975904
         },
         {
           "band": 6,
@@ -38,9 +38,9 @@
         },
         {
           "band": 8,
-          "n": 44,
-          "meanEstimate": 0.8456136363636361,
-          "observedWinRate": 0.8409090909090909
+          "n": 45,
+          "meanEstimate": 0.8452666666666663,
+          "observedWinRate": 0.8444444444444444
         },
         {
           "band": 9,
@@ -22970,16 +22970,22 @@
     {
       "key": "[\"NBA\",\"Game-first recommendations\",\"nba-game-first-8b40a99f4dd2\",\"Rebounds + Assists\",\"over\"]",
       "tracked": 18,
-      "settled": 16,
-      "wins": 7,
-      "probabilitySample": 16,
+      "settled": 18,
+      "wins": 9,
+      "probabilitySample": 18,
       "missingOrUnsupportedProbability": 0,
-      "meanEstimate": 0.7214374999999998,
-      "observedWinRate": 0.4375,
-      "brier": 0.29436293750000003,
-      "games": 13,
-      "days": 5,
+      "meanEstimate": 0.7179444444444444,
+      "observedWinRate": 0.5,
+      "brier": 0.2745115,
+      "games": 14,
+      "days": 6,
       "bins": [
+        {
+          "band": 5,
+          "n": 1,
+          "meanEstimate": 0.55,
+          "observedWinRate": 1
+        },
         {
           "band": 6,
           "n": 8,
@@ -22994,9 +23000,9 @@
         },
         {
           "band": 8,
-          "n": 3,
-          "meanEstimate": 0.8353333333333334,
-          "observedWinRate": 0.6666666666666666
+          "n": 4,
+          "meanEstimate": 0.8340000000000001,
+          "observedWinRate": 0.75
         },
         {
           "band": 9,
@@ -23008,13 +23014,13 @@
       "scoreBands": [
         {
           "band": "[\"Matchup score /100\",80]",
-          "n": 5,
-          "hitRate": 0.4
+          "n": 6,
+          "hitRate": 0.5
         },
         {
           "band": "[\"Matchup score /100\",90]",
-          "n": 4,
-          "hitRate": 0.5
+          "n": 5,
+          "hitRate": 0.6
         },
         {
           "band": "[\"Matchup score /100\",85]",
@@ -23041,16 +23047,22 @@
     {
       "key": "[\"NBA\",\"Game-first recommendations\",\"nba-game-first-8b40a99f4dd2\",\"Points + Assists\",\"over\"]",
       "tracked": 9,
-      "settled": 7,
-      "wins": 6,
-      "probabilitySample": 7,
+      "settled": 8,
+      "wins": 7,
+      "probabilitySample": 8,
       "missingOrUnsupportedProbability": 0,
-      "meanEstimate": 0.763,
-      "observedWinRate": 0.8571428571428571,
-      "brier": 0.10829671428571429,
-      "games": 7,
-      "days": 5,
+      "meanEstimate": 0.738125,
+      "observedWinRate": 0.875,
+      "brier": 0.118521625,
+      "games": 8,
+      "days": 6,
       "bins": [
+        {
+          "band": 5,
+          "n": 1,
+          "meanEstimate": 0.564,
+          "observedWinRate": 1
+        },
         {
           "band": 6,
           "n": 2,
@@ -23078,7 +23090,7 @@
         },
         {
           "band": "[\"Matchup score /100\",90]",
-          "n": 1,
+          "n": 2,
           "hitRate": 1
         },
         {
@@ -23290,31 +23302,31 @@
     {
       "key": "[\"NBA\",\"Best Props\",\"nba-matchup-75546748684c\",\"ra\",\"at_least\"]",
       "tracked": 29,
-      "settled": 26,
-      "wins": 15,
+      "settled": 29,
+      "wins": 18,
       "probabilitySample": 0,
-      "missingOrUnsupportedProbability": 26,
+      "missingOrUnsupportedProbability": 29,
       "meanEstimate": null,
       "observedWinRate": null,
       "brier": null,
-      "games": 19,
+      "games": 20,
       "days": 6,
       "bins": [],
       "scoreBands": [
         {
           "band": "[\"Matchup score /100\",90]",
-          "n": 6,
-          "hitRate": 0.3333333333333333
+          "n": 7,
+          "hitRate": 0.42857142857142855
         },
         {
           "band": "[\"Matchup score /100\",85]",
-          "n": 10,
-          "hitRate": 0.6
+          "n": 11,
+          "hitRate": 0.6363636363636364
         },
         {
           "band": "[\"Matchup score /100\",80]",
-          "n": 8,
-          "hitRate": 0.625
+          "n": 9,
+          "hitRate": 0.6666666666666666
         },
         {
           "band": "[\"Matchup score /100\",95]",
@@ -23336,14 +23348,14 @@
     {
       "key": "[\"NBA\",\"Best Props\",\"nba-matchup-75546748684c\",\"rebounds\",\"at_least\"]",
       "tracked": 17,
-      "settled": 16,
-      "wins": 10,
+      "settled": 17,
+      "wins": 11,
       "probabilitySample": 0,
-      "missingOrUnsupportedProbability": 16,
+      "missingOrUnsupportedProbability": 17,
       "meanEstimate": null,
       "observedWinRate": null,
       "brier": null,
-      "games": 12,
+      "games": 13,
       "days": 6,
       "bins": [],
       "scoreBands": [
@@ -23364,8 +23376,8 @@
         },
         {
           "band": "[\"Matchup score /100\",85]",
-          "n": 6,
-          "hitRate": 0.5
+          "n": 7,
+          "hitRate": 0.5714285714285714
         }
       ],
       "shadow": {
@@ -23382,21 +23394,21 @@
     {
       "key": "[\"NBA\",\"Best Props\",\"nba-matchup-75546748684c\",\"pra\",\"at_least\"]",
       "tracked": 26,
-      "settled": 22,
-      "wins": 17,
+      "settled": 23,
+      "wins": 18,
       "probabilitySample": 0,
-      "missingOrUnsupportedProbability": 22,
+      "missingOrUnsupportedProbability": 23,
       "meanEstimate": null,
       "observedWinRate": null,
       "brier": null,
-      "games": 16,
-      "days": 6,
+      "games": 17,
+      "days": 7,
       "bins": [],
       "scoreBands": [
         {
           "band": "[\"Matchup score /100\",85]",
-          "n": 8,
-          "hitRate": 0.75
+          "n": 9,
+          "hitRate": 0.7777777777777778
         },
         {
           "band": "[\"Matchup score /100\",95]",
@@ -23428,15 +23440,15 @@
     {
       "key": "[\"NBA\",\"Best Props\",\"nba-matchup-75546748684c\",\"pa\",\"at_least\"]",
       "tracked": 24,
-      "settled": 20,
-      "wins": 16,
+      "settled": 21,
+      "wins": 17,
       "probabilitySample": 0,
-      "missingOrUnsupportedProbability": 20,
+      "missingOrUnsupportedProbability": 21,
       "meanEstimate": null,
       "observedWinRate": null,
       "brier": null,
-      "games": 15,
-      "days": 6,
+      "games": 16,
+      "days": 7,
       "bins": [],
       "scoreBands": [
         {
@@ -23446,8 +23458,8 @@
         },
         {
           "band": "[\"Matchup score /100\",90]",
-          "n": 4,
-          "hitRate": 0.75
+          "n": 5,
+          "hitRate": 0.8
         },
         {
           "band": "[\"Matchup score /100\",95]",
@@ -23474,15 +23486,15 @@
     {
       "key": "[\"NBA\",\"Best Props\",\"nba-matchup-75546748684c\",\"points\",\"at_least\"]",
       "tracked": 27,
-      "settled": 23,
-      "wins": 16,
+      "settled": 24,
+      "wins": 17,
       "probabilitySample": 0,
-      "missingOrUnsupportedProbability": 23,
+      "missingOrUnsupportedProbability": 24,
       "meanEstimate": null,
       "observedWinRate": null,
       "brier": null,
-      "games": 17,
-      "days": 5,
+      "games": 18,
+      "days": 6,
       "bins": [],
       "scoreBands": [
         {
@@ -23492,8 +23504,8 @@
         },
         {
           "band": "[\"Matchup score /100\",90]",
-          "n": 5,
-          "hitRate": 0.8
+          "n": 6,
+          "hitRate": 0.8333333333333334
         },
         {
           "band": "[\"Matchup score /100\",95]",
@@ -23581,14 +23593,14 @@
     {
       "key": "[\"NBA\",\"Best Props\",\"nba-matchup-75546748684c\",\"assists\",\"at_least\"]",
       "tracked": 17,
-      "settled": 13,
-      "wins": 6,
+      "settled": 15,
+      "wins": 8,
       "probabilitySample": 0,
-      "missingOrUnsupportedProbability": 13,
+      "missingOrUnsupportedProbability": 15,
       "meanEstimate": null,
       "observedWinRate": null,
       "brier": null,
-      "games": 11,
+      "games": 12,
       "days": 5,
       "bins": [],
       "scoreBands": [
@@ -23609,8 +23621,8 @@
         },
         {
           "band": "[\"Matchup score /100\",85]",
-          "n": 4,
-          "hitRate": 0.75
+          "n": 6,
+          "hitRate": 0.8333333333333334
         }
       ],
       "shadow": {
@@ -23627,15 +23639,15 @@
     {
       "key": "[\"NBA\",\"Best Props\",\"nba-matchup-75546748684c\",\"pr\",\"at_least\"]",
       "tracked": 22,
-      "settled": 18,
-      "wins": 17,
+      "settled": 19,
+      "wins": 18,
       "probabilitySample": 0,
-      "missingOrUnsupportedProbability": 18,
+      "missingOrUnsupportedProbability": 19,
       "meanEstimate": null,
       "observedWinRate": null,
       "brier": null,
-      "games": 13,
-      "days": 4,
+      "games": 14,
+      "days": 5,
       "bins": [],
       "scoreBands": [
         {
@@ -23650,8 +23662,8 @@
         },
         {
           "band": "[\"Matchup score /100\",80]",
-          "n": 8,
-          "hitRate": 0.875
+          "n": 9,
+          "hitRate": 0.8888888888888888
         },
         {
           "band": "[\"Matchup score /100\",85]",
@@ -24113,24 +24125,29 @@
     {
       "key": "[\"NBA\",\"Competitive NBA Props\",\"nba-competitive-alt-v1-d07af4b1c949\",\"Rebounds + Assists\",\"over\"]",
       "tracked": 2,
-      "settled": 1,
+      "settled": 2,
       "wins": 0,
-      "probabilitySample": 1,
+      "probabilitySample": 2,
       "missingOrUnsupportedProbability": 0,
-      "meanEstimate": 0.574,
+      "meanEstimate": 0.5814999999999999,
       "observedWinRate": 0,
-      "brier": 0.32947599999999994,
-      "games": 1,
+      "brier": 0.33819849999999996,
+      "games": 2,
       "days": 1,
       "bins": [
         {
           "band": 5,
-          "n": 1,
-          "meanEstimate": 0.574,
+          "n": 2,
+          "meanEstimate": 0.5814999999999999,
           "observedWinRate": 0
         }
       ],
       "scoreBands": [
+        {
+          "band": "[\"Matchup score /100\",85]",
+          "n": 1,
+          "hitRate": 0
+        },
         {
           "band": "[\"Matchup score /100\",80]",
           "n": 1,
@@ -25329,21 +25346,27 @@
       "sport": "NBA",
       "day": "2026-12-25",
       "tracked": 27,
-      "settled": 5,
-      "wins": 3,
-      "probabilitySample": 1,
-      "missingOrUnsupportedProbability": 4,
-      "meanEstimate": 0.574,
-      "observedWinRate": 0,
-      "brier": 0.32947599999999994,
-      "games": 1,
+      "settled": 19,
+      "wins": 16,
+      "probabilitySample": 5,
+      "missingOrUnsupportedProbability": 14,
+      "meanEstimate": 0.6214,
+      "observedWinRate": 0.6,
+      "brier": 0.2195786,
+      "games": 3,
       "days": 1,
       "bins": [
         {
           "band": 5,
+          "n": 4,
+          "meanEstimate": 0.5692499999999999,
+          "observedWinRate": 0.5
+        },
+        {
+          "band": 8,
           "n": 1,
-          "meanEstimate": 0.574,
-          "observedWinRate": 0
+          "meanEstimate": 0.83,
+          "observedWinRate": 1
         }
       ]
     },
