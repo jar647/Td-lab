@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-26T20:02:32.903Z",
+  "generatedAt": "2026-12-26T21:46:48.478Z",
   "mode": "SHADOW_ONLY",
   "automaticPromotion": false,
   "releaseThresholds": {
@@ -6251,10 +6251,10 @@
     },
     {
       "key": "[\"NFL\",\"nfl-ticket-fae45a92bc33\",\"beam-f256c5609213\",\"same\",2,[100000]]",
-      "controlSlots": 21,
+      "controlSlots": 22,
       "distinctGames": 13,
-      "challengerSlots": 13,
-      "matched": 13,
+      "challengerSlots": 14,
+      "matched": 14,
       "unmatched": 0,
       "settledPairs": 13,
       "days": 6,
@@ -6290,10 +6290,10 @@
     },
     {
       "key": "[\"NFL\",\"nfl-ticket-fae45a92bc33\",\"beam-f256c5609213\",\"same\",3,[100000]]",
-      "controlSlots": 18,
+      "controlSlots": 19,
       "distinctGames": 8,
-      "challengerSlots": 8,
-      "matched": 8,
+      "challengerSlots": 9,
+      "matched": 9,
       "unmatched": 0,
       "settledPairs": 8,
       "days": 4,
@@ -6329,7 +6329,7 @@
     },
     {
       "key": "[\"NFL\",\"nfl-ticket-fae45a92bc33\",\"beam-f256c5609213\",\"same\",4,[100000]]",
-      "controlSlots": 12,
+      "controlSlots": 13,
       "distinctGames": 2,
       "challengerSlots": 2,
       "matched": 2,
@@ -6368,7 +6368,7 @@
     },
     {
       "key": "[\"NFL\",\"nfl-ticket-fae45a92bc33\",\"beam-f256c5609213\",\"across\",2,[100000,100000]]",
-      "controlSlots": 3,
+      "controlSlots": 4,
       "distinctGames": 9,
       "challengerSlots": 3,
       "matched": 3,
@@ -6399,7 +6399,8 @@
           "Fewer than 200 settled matched pairs",
           "Fewer than 30 distinct games",
           "Fewer than 30 settled slate dates",
-          "Fewer than 50 changed settled tickets"
+          "Fewer than 50 changed settled tickets",
+          "Insufficient matched complete-slot coverage"
         ],
         "promotionAllowed": false
       }
@@ -7797,6 +7798,158 @@
       "changedTickets": 1,
       "winDelta": 0,
       "brierImprovement": 0.00013090095303557904,
+      "slateWinDelta95": null,
+      "slateBrierGain95": null,
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
+    },
+    {
+      "key": "[\"NBA\",\"nba-ticket-dbddc6b3eb90\",\"a\",\"same\",2,[100000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
+      "challengerSlots": 1,
+      "matched": 1,
+      "unmatched": 0,
+      "settledPairs": 0,
+      "days": 0,
+      "control": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "challenger": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "changedTickets": 0,
+      "winDelta": null,
+      "brierImprovement": null,
+      "slateWinDelta95": null,
+      "slateBrierGain95": null,
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
+    },
+    {
+      "key": "[\"NBA\",\"nba-ticket-dbddc6b3eb90\",\"b\",\"same\",2,[100000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
+      "challengerSlots": 1,
+      "matched": 1,
+      "unmatched": 0,
+      "settledPairs": 0,
+      "days": 0,
+      "control": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "challenger": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "changedTickets": 0,
+      "winDelta": null,
+      "brierImprovement": null,
+      "slateWinDelta95": null,
+      "slateBrierGain95": null,
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
+    },
+    {
+      "key": "[\"NBA\",\"nba-ticket-dbddc6b3eb90\",\"a\",\"across\",2,[100000,100000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
+      "challengerSlots": 1,
+      "matched": 1,
+      "unmatched": 0,
+      "settledPairs": 0,
+      "days": 0,
+      "control": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "challenger": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "changedTickets": 0,
+      "winDelta": null,
+      "brierImprovement": null,
+      "slateWinDelta95": null,
+      "slateBrierGain95": null,
+      "status": "RESEARCH_ONLY",
+      "releaseGate": {
+        "status": "COLLECTING_EVIDENCE",
+        "reasons": [
+          "Fewer than 200 settled matched pairs",
+          "Fewer than 30 distinct games",
+          "Fewer than 30 settled slate dates",
+          "Fewer than 50 changed settled tickets"
+        ],
+        "promotionAllowed": false
+      }
+    },
+    {
+      "key": "[\"NBA\",\"nba-ticket-dbddc6b3eb90\",\"b\",\"across\",2,[100000,100000]]",
+      "controlSlots": 1,
+      "distinctGames": 0,
+      "challengerSlots": 1,
+      "matched": 1,
+      "unmatched": 0,
+      "settledPairs": 0,
+      "days": 0,
+      "control": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "challenger": {
+        "allWin": null,
+        "meanForecast": null,
+        "brier": null,
+        "logLoss": null
+      },
+      "changedTickets": 0,
+      "winDelta": null,
+      "brierImprovement": null,
       "slateWinDelta95": null,
       "slateBrierGain95": null,
       "status": "RESEARCH_ONLY",
