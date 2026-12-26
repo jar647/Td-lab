@@ -1,16 +1,16 @@
 {
   "method": "Earliest archived pre-tip simulator forecast per game; only final ESPN box scores; no backfilled forecasts",
-  "captured_forecasts": 250,
+  "captured_forecasts": 252,
   "awaiting_final_games": 35,
   "unusable_final_boxes": 0,
   "archive_snapshots": 240,
-  "candidate_locks": 1607,
-  "graded_games": 215,
-  "score_mae": 9.457441860465117,
-  "margin_mae": 11.031162790697675,
-  "total_mae": 15.413488372093024,
-  "brier": 0.23328888874418605,
-  "winner_accuracy": 0.5906976744186047,
+  "candidate_locks": 1627,
+  "graded_games": 217,
+  "score_mae": 9.407603686635944,
+  "margin_mae": 11.004147465437788,
+  "total_mae": 15.314746543778803,
+  "brier": 0.23360399806451612,
+  "winner_accuracy": 0.5898617511520737,
   "validated_for_betting": false,
   "rows": [
     {
@@ -3451,6 +3451,38 @@
       "total_error": 14.199999999999989,
       "brier": 0.48483369000000004,
       "correct_winner": false,
+      "model": "nba-possession-audit-v11-rebound-possession"
+    },
+    {
+      "game_id": "401909100",
+      "tipoff": "2026-12-26T01:00Z",
+      "captured_at": "2026-12-24T01:54:05.400131+00:00",
+      "predicted_home": 112.8,
+      "predicted_away": 111.4,
+      "actual_home": 107.0,
+      "actual_away": 114.0,
+      "home_probability": 0.5367,
+      "score_mae": 4.199999999999996,
+      "margin_error": 8.399999999999991,
+      "total_error": 3.1999999999999886,
+      "brier": 0.28804688999999994,
+      "correct_winner": false,
+      "model": "nba-possession-audit-v11-rebound-possession"
+    },
+    {
+      "game_id": "401909101",
+      "tipoff": "2026-12-26T03:30Z",
+      "captured_at": "2026-12-24T08:46:39.774072+00:00",
+      "predicted_home": 115,
+      "predicted_away": 115.2,
+      "actual_home": 108.0,
+      "actual_away": 116.0,
+      "home_probability": 0.4969,
+      "score_mae": 3.8999999999999986,
+      "margin_error": 7.799999999999997,
+      "total_error": 6.199999999999989,
+      "brier": 0.24690961,
+      "correct_winner": true,
       "model": "nba-possession-audit-v11-rebound-possession"
     }
   ]
