@@ -21,6 +21,9 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #355648;border-ra
 label{display:block;font-size:11px;color:#9fb8aa;letter-spacing:1px;margin:12px 0 5px}
 button{cursor:pointer}
 button.primary{width:100%;background:#00d985;border:0;border-radius:11px;padding:13px;font-size:15px;font-weight:850;color:#052319;margin-top:12px}
+button:disabled,button[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(.35)}
+button.primary:disabled,button.primary[disabled]{background:#35584a;color:#a9c7b7;opacity:1;filter:none}
+[hidden]{display:none!important}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .stat{flex:1;background:#142a20;padding:12px;border-radius:10px;text-align:center}
 .stat strong{display:block;color:#28ef9d;font-size:22px}

@@ -116,7 +116,7 @@
   }
   function liveText(row,alt,fixture){
    const q=options.getMainQuote?alt.quote:options.getLiveQuote?.(row,alt,fixture);
-   if(!q)return 'Hard Rock: no fresh quote for this exact selection.';
+   if(!q)return options.getMainQuote?'No Hard Rock main-line price for this pick right now. This pick cannot be added yet.':'Hard Rock: no fresh quote for this exact selection.';
    const price=q.american_odds>0?'+'+q.american_odds:String(q.american_odds);
    const v=options.reviewLiveQuote?.(row,alt,fixture,q);
    const be=Number.isFinite(v?.breakEven)?' · '+(100*v.breakEven).toFixed(1)+'% break-even':'';
@@ -148,6 +148,8 @@
     (row.reasons||[]).find(s=>/Opponent|opponent/.test(s));
    const recent=finite(alt.hits)&&finite(alt.sample)&&alt.sample>0?'Recent clears '+alt.hits+'/'+alt.sample:'Recent sample unavailable';
    const held=!isTD&&/OUT|DOUBTFUL|QUESTIONABLE|DNP/.test(String(p.injuryReportStatus)+' '+String(p.injuryPracticeStatus)+' '+String(p.availability));
+   const mainUnavailable=options.getMainQuote&&(!alt.quote||(!isTD&&!finite(alt.scenarioRate)));
+   const addNote=options.getMainQuote&&alt.quote&&!isTD&&!finite(alt.scenarioRate)?'This Hard Rock main line has no current simulation result, so it cannot be added yet.':'';
    const questionable=String(p.availability).toUpperCase()==='QUESTIONABLE'||String(p.injuryReportStatus).toUpperCase()==='QUESTIONABLE';
    const alternatives=!options.getMainQuote&&!isTD&&(row.alternatives||[]).length>1?'<label class="nfl-top-line-label">Alternate line<select data-top-line="'+esc(row.key)+'" aria-label="Alternate line for '+esc(p.player)+'">'+
     row.alternatives.map(a=>'<option value="'+a.line+'"'+(Number(a.line)===Number(alt.line)?' selected':'')+'>'+label(row,a.line)+' '+esc(row.d.label)+' · '+(simulationPercent(a.scenarioRate)===null?'Simulation unavailable':simulationPercent(a.scenarioRate)+' simulated')+'</option>').join('')+'</select></label>':'';
@@ -165,7 +167,8 @@
     (questionable?'<p class="notice">QUESTIONABLE · verify the official active list</p>':'')+'<p class="nfl-top-selection">'+esc(line)+'</p>'+
     '<div class="bar"><div style="width:'+row.researchScore+'%"></div></div><p class="statsline">'+esc(opposing||'Opponent evidence requires review.')+'</p><p class="statsline opponent-defense-rank"><strong>'+esc(evidence?.defensiveRankLabel||'Defensive rank unavailable')+'</strong></p>'+
     (usage?'<p class="statsline">'+esc(usage)+'</p>':'')+'<p class="statsline">'+esc(recent)+'</p>'+alternatives+simulated+(options.getLiveQuote?'<p class="statsline" data-nfl-live-price="'+esc(row.key)+'">'+esc(liveText(row,alt,fixture))+'</p>':'')+researchHTML+(options.getMainQuote?'':bookSection(row))+
-    '<button type="button" class="primary nfl-top-add" data-top-add="'+esc(row.key)+'"'+((held||(options.getMainQuote&&(!alt.quote||(!isTD&&!finite(alt.scenarioRate)))))?' disabled':'')+'>＋ Add '+(isTD?'to':options.getMainQuote?'to':label(row,alt.line)+' to')+' Quick Slip</button>'+
+    '<button type="button" class="primary nfl-top-add" data-top-add="'+esc(row.key)+'"'+((held||mainUnavailable)?' disabled':'')+'>＋ Add '+(isTD?'to':options.getMainQuote?'to':label(row,alt.line)+' to')+' Quick Slip</button>'+
+    '<p class="statsline auto-add-note" data-top-add-note="'+esc(row.key)+'" role="status" style="color:#ffd08a;font-weight:700"'+(addNote?'':' hidden')+'>'+esc(addNote)+'</p>'+
     '<details class="nfl-top-evidence"><summary>Why this play?</summary>'+breakdown+
     selectionReasons(row,alt).map(s=>'<p>'+esc(s)+'</p>').join('')+'<p>'+esc(row.roleLabel||'Game-day starting status requires confirmation.')+'</p>'+
     (row.risks||[]).map(s=>'<p class="notice">'+esc(s)+'</p>').join('')+link+'</details></article>';
@@ -293,7 +296,7 @@
    if(status)status.textContent='Added '+row.p.player+' to Quick Slip.';
    return true;
   }
-  const click=e=>{const button=e.target.closest?.('[data-top-add]');if(button&&add(button.dataset.topAdd))button.textContent='Added ✓'};
+  const click=e=>{const button=e.target.closest?.('[data-top-add]');if(!button||button.disabled)return;if(add(button.dataset.topAdd)){button.textContent='Added ✓';return;}button.textContent='Not added';const message='This pick could not be added. Its Hard Rock main-line price is missing, stale or changed. Refresh top plays and try again.';const note=button.parentElement?.querySelector?.('[data-top-add-note]');if(note){note.hidden=false;note.textContent=message}else if(status)status.textContent=message};
   const change=e=>{if(e.target.dataset.topLine)setLine(e.target.dataset.topLine,e.target.value)};
   const input=e=>{if(e.target.dataset.bookLine)setBookQuote(e.target.dataset.bookLine,{line:e.target.value});if(e.target.dataset.bookOdds)setBookQuote(e.target.dataset.bookOdds,{odds:e.target.value})};
   host.addEventListener('click',click);host.addEventListener('change',change);host.addEventListener('input',input);
