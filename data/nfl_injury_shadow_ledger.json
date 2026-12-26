@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-26T19:43:03.672Z",
+  "generated_at": "2026-12-26T23:39:25.529Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -5156,6 +5156,176 @@
             "home": 0.54061,
             "away": 0.42192,
             "tie": 0.03747
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_16_NYG_DET",
+      "home_team": "DET",
+      "away_team": "NYG",
+      "starts_at": "2026-12-29T01:15:00+00:00",
+      "captured_at": "2026-12-26T23:39:25.528Z",
+      "source_generated_at": "2026-12-26T21:40:05.981642+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 28.7,
+            "away": 22
+          },
+          "units": [
+            {
+              "team": "NYG",
+              "affected": "DET",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0036937",
+                  "name": "Paulson Adebo",
+                  "status": "OUT"
+                },
+                {
+                  "id": "00-0039000",
+                  "name": "Deonte Banks",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.04,
+              "shift": -0.24,
+              "absent": 3,
+              "present": 17
+            }
+          ],
+          "home": 28.8,
+          "away": 22.1,
+          "margin": 6.7,
+          "total": 50.9,
+          "probabilities": {
+            "home": 0.68113,
+            "away": 0.28882,
+            "tie": 0.03005
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 28.8,
+            "away": 22
+          },
+          "units": [
+            {
+              "team": "NYG",
+              "affected": "DET",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0036937",
+                  "name": "Paulson Adebo",
+                  "status": "OUT"
+                },
+                {
+                  "id": "00-0039000",
+                  "name": "Deonte Banks",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.04,
+              "shift": -0.08,
+              "absent": 3,
+              "present": 17
+            }
+          ],
+          "home": 28.9,
+          "away": 22.1,
+          "margin": 6.8,
+          "total": 51,
+          "probabilities": {
+            "home": 0.68449,
+            "away": 0.28587,
+            "tie": 0.02964
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 28.9,
+            "away": 22
+          },
+          "units": [
+            {
+              "team": "NYG",
+              "affected": "DET",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0036937",
+                  "name": "Paulson Adebo",
+                  "status": "OUT"
+                },
+                {
+                  "id": "00-0039000",
+                  "name": "Deonte Banks",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.04,
+              "shift": -0.04,
+              "absent": 3,
+              "present": 17
+            }
+          ],
+          "home": 29,
+          "away": 22.1,
+          "margin": 6.9,
+          "total": 51.1,
+          "probabilities": {
+            "home": 0.68729,
+            "away": 0.28316,
+            "tie": 0.02955
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 28.9,
+            "away": 22
+          },
+          "units": [
+            {
+              "team": "NYG",
+              "affected": "DET",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0036937",
+                  "name": "Paulson Adebo",
+                  "status": "OUT"
+                },
+                {
+                  "id": "00-0039000",
+                  "name": "Deonte Banks",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.04,
+              "shift": 0,
+              "absent": 3,
+              "present": 17
+            }
+          ],
+          "home": 29,
+          "away": 22.1,
+          "margin": 6.9,
+          "total": 51.1,
+          "probabilities": {
+            "home": 0.68729,
+            "away": 0.28316,
+            "tie": 0.02955
           }
         }
       },
