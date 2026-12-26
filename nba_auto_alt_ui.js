@@ -69,8 +69,35 @@
   const ladder=policy.ladder({market:c.market,samples:c.samples,sampleKind:'simulation_outcomes',side:c.side}),thresholds=ladder.filter(r=>r.frequency>=.12&&r.frequency<=.97||r.line===c.line).map(r=>r.line);if(!thresholds.includes(c.line))thresholds.push(c.line);if(competitive&&!thresholds.includes(competitive.line))thresholds.push(competitive.line);if(safer&&!thresholds.includes(safer.line))thresholds.push(safer.line);
   return {...cards.nba(c,[...new Set([...thresholds,...offeredLines.filter(line=>finite(line)&&line>=.5&&line<=400&&Number.isInteger(line*2))])],{now,sourceUpdatedAt:times.injuries,startsAt:c.game?.date,maxAgeMs:12*3600000,stale}),competitive,safer};
  }
- function create({getCandidates,quickSlip,now=Date.now,document,bookComparison=null,opportunityEvidence,runOpportunity,getLiveQuote,getLiveLines,reviewLiveQuote,getMainQuote}){
+ function create({getCandidates,quickSlip,now=Date.now,document,bookComparison=null,opportunityEvidence,runOpportunity,getLiveQuote,getLiveLines,reviewLiveQuote,getMainQuote,getMainQuoteState}){
   const rows=new Map(),chosen=new Map(),selectedExact=new Map(),manualLines=new Set();let sourceKey='';
+  function quoteState(c){
+   if(getMainQuoteState)return getMainQuoteState(c)||{status:'missing'};
+   return getMainQuote?.(c)?{status:'fresh'}:{status:'missing'};
+  }
+  function ageText(state){
+   const minutes=state?.ageMinutes;
+   if(!Number.isFinite(minutes))return null;
+   return minutes>=1?minutes+' minute'+(minutes===1?'':'s'):'less than 1 minute';
+  }
+  function mainPriceText(state){
+   if(state?.status==='signed_out')return 'Sign in to see saved Hard Rock prices.';
+   if(state?.status==='stale'){
+    const age=ageText(state);
+    return age?'Saved Hard Rock price is '+age+' old.':'Saved Hard Rock price is out of date.';
+   }
+   if(state?.status==='ambiguous')return 'No single matching Hard Rock main line.';
+   return 'No matching Hard Rock main line.';
+  }
+  function mainNote(state){
+   if(state?.status==='signed_out')return 'Hard Rock prices need a signed-in session. Sign in to check the price and add this pick.';
+   if(state?.status==='stale'){
+    const age=ageText(state);
+    return (age?'The saved Hard Rock price is '+age+' old, so it is out of date.':'The saved Hard Rock price is out of date.')+' This pick cannot be added yet.';
+   }
+   if(state?.status==='ambiguous')return 'More than one Hard Rock main line matched this pick, so it cannot be added yet. Refresh top plays and try again.';
+   return 'No matching Hard Rock main line for this pick right now. This pick cannot be added yet.';
+  }
   function liveText(c,line,exact){
    const q=getLiveQuote?.(c,line);
    if(!q)return 'Hard Rock: no fresh quote for this exact selection.';
@@ -84,6 +111,11 @@
    for(const node of document?.querySelectorAll?.('[data-auto-live-price]')||[]){
     const c=rows.get(node.dataset.autoLivePrice),line=chosen.get(node.dataset.autoLivePrice);
     if(!c)continue;
+    if(getMainQuote){
+     const state=quoteState(c);
+     node.textContent=state.status==='fresh'&&line!=null?liveText(c,line,selectedExact.get(c.key)):mainPriceText(state);
+     continue;
+    }
     const exact=selectedExact.get(c.key);
     node.textContent=liveText(c,line,exact);
    }
@@ -94,19 +126,19 @@
    const data=cards.nba(c,[q.line],{now:clock,sourceUpdatedAt:times.injuries,startsAt:c.game?.date,maxAgeMs:12*3600000,stale:!valid('games',12)||!valid('rosters',72)||!valid('injuries',12)});
    return data.status==='research-only'?{data,exact:data.lines[0]}:null;
   }
-  function mainUnavailableText(q){return q?'The Hard Rock main line is not usable right now. This pick cannot be added yet.':'No Hard Rock main-line price for this pick right now. This pick cannot be added yet.';}
   function renderMain(candidates,filters){
    rows.clear();chosen.clear();selectedExact.clear();
    return shortlist(candidates,{...filters,mainOnly:true}).map(c=>{
     rows.set(c.key,c);
-    const q=getMainQuote(c),line=q?.line??null,e=mainEvidence(c,q);
+    const state=quoteState(c),q=getMainQuote(c),line=q?.line??null,e=mainEvidence(c,q);
     chosen.set(c.key,line);
     if(e)selectedExact.set(c.key,e.exact);
+    const available=state.status==='fresh'&&!!e;
     return '<article class="player auto-nba-prop nba-nfl-style-card" data-auto-key="'+esc(c.key)+'">'+
      lead(c,line,{badge:'MATCHUP RESEARCH',frequency:e?.exact.probability})+
-     '<p class="statsline" data-auto-live-price="'+esc(c.key)+'">'+esc(q?liveText(c,line,e?.exact):'Hard Rock main line unavailable')+'</p>'+
-     '<p class="statsline auto-add-note" data-auto-add-note="'+esc(c.key)+'" role="status" style="color:#ffd08a;font-weight:700"'+(e?' hidden':'')+'>'+esc(e?'':mainUnavailableText(q))+'</p>'+
-     '<button class="primary" data-auto-add="'+esc(c.key)+'"'+(!e?' disabled':'')+'>Add to Quick Slip</button>'+
+     '<p class="statsline" data-auto-live-price="'+esc(c.key)+'">'+esc(state.status==='fresh'&&q?liveText(c,line,e?.exact):mainPriceText(state))+'</p>'+
+     (state.status==='fresh'?'':'<p class="notice" data-auto-main-note>'+esc(mainNote(state))+'</p>')+
+     '<button class="primary" data-auto-add="'+esc(c.key)+'"'+(!available?' disabled':'')+'>Add to Quick Slip</button>'+
      '<details><summary>Why this matchup?</summary><p>'+esc(c.reason)+'</p></details></article>';
    }).join('');
   }
@@ -147,7 +179,7 @@
    const data=researchWithOffers(fresh),exact=data.lines.find(r=>r.line===line);if(data.status!=='research-only'||!exact)return false;
    quickSlip.add({sport:'NBA',game:fresh.game.away+' @ '+fresh.game.home,gameId:fresh.gameId,playerId:String(fresh.playerId),player:fresh.name,team:fresh.team,opponent:fresh.opponent,position:fresh.position,market:fresh.market,line,side:fresh.side,recommendation:fresh.side.toUpperCase()+' '+line+' '+label(fresh.market),researchMethod:'unpriced-side-alt-v2',researchScore:fresh.score,matchupConfidence:fresh.score,scenarioRate:exact.probability,probabilityCalibrated:false,sourceUpdatedAt:data.sourceUpdatedAt,startsAt:fresh.game.date,sourceSignature:sourceKey,sportsbookAvailable:null,sampleSize:data.sampleSize,notes:'Unpriced side-aware research. Shared model draws; not a calibrated probability or verified betting edge.'});return true;
   }
-  document?.addEventListener('click',async e=>{const b=e.target.closest?.('[data-auto-add]');if(!b||b.disabled)return;const note=b.closest?.('.auto-nba-prop')?.querySelector?.('[data-auto-add-note]');b.disabled=true;try{if(await add(b.dataset.autoAdd)){b.textContent='Added ✓';if(note){note.hidden=true;note.textContent='';}}else{b.disabled=false;if(note){b.textContent='Not added';note.hidden=false;note.textContent='This pick could not be added. Its Hard Rock main-line price is missing, stale or changed. Refresh top plays and try again.';}else b.textContent='Unavailable after fresh source check. Refresh research.';}}catch{b.disabled=false;if(note){b.textContent='Not added';note.hidden=false;note.textContent='The Hard Rock price check failed, so this pick was not added. Refresh top plays and try again.';}else b.textContent='Source check failed. Refresh research.';}});
+  document?.addEventListener('click',async e=>{const b=e.target.closest?.('[data-auto-add]');if(b){b.disabled=true;try{b.textContent=await add(b.dataset.autoAdd)?'Added ✓':'Unavailable after fresh source check. Refresh research.'}catch{b.textContent='Source check failed. Refresh research.'}finally{b.disabled=false}}});
   document?.addEventListener('click',async event=>{
    const button=event.target.closest?.('[data-nba-expanded]');
    if(!button||!runOpportunity)return;

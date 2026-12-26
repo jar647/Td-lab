@@ -154,9 +154,23 @@
   if(!matches.length||new Set(matches.map(q=>JSON.stringify([q.line,q.american_odds]))).size!==1)return null;
   return matches.sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0];
  }
+ function mainState(matches,now){
+  if(!matches.length)return {status:'missing'};
+  const fresh=matches.filter(q=>isFresh(q,now)&&Math.abs(q.american_odds)<=100000);
+  if(fresh.length){
+   if(new Set(fresh.map(q=>JSON.stringify([q.line,q.american_odds]))).size!==1)return {status:'ambiguous'};
+   return {status:'fresh',quote:fresh.sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0]};
+  }
+  const observed=matches.map(q=>Date.parse(q.observed_at)).filter(Number.isFinite);
+  return observed.length?{status:'stale',ageMinutes:Math.max(0,Math.floor((now-Math.max(...observed))/60000))}:{status:'stale',ageMinutes:null};
+ }
  function mainNBAQuote(candidate,quotes,now=Date.now()){
   const market=({'Steals + Blocks':'stocks','PRA':'pra'})[candidate.market]||candidate.market;
   return uniqueMain((quotes||[]).filter(q=>q.game_id===String(candidate.gameId)&&q.player_id===String(candidate.playerId)&&q.market===market&&q.side===candidate.side&&Number.isFinite(q.line)&&q.line>=.5&&q.line<=400&&Number.isInteger(q.line*2)),now);
+ }
+ function mainNBAQuoteState(candidate,quotes,now=Date.now()){
+  const market=({'Steals + Blocks':'stocks','PRA':'pra'})[candidate.market]||candidate.market;
+  return mainState((quotes||[]).filter(q=>q.bookmaker==='hardrockbet'&&q.line_type==='main'&&q.game_id===String(candidate.gameId)&&q.player_id===String(candidate.playerId)&&q.market===market&&q.side===candidate.side&&Number.isFinite(q.line)&&q.line>=.5&&q.line<=400&&Number.isInteger(q.line*2)),now);
  }
  function mainNFLQuote(row,quotes,now=Date.now()){
   const market=({passYards:'pass_yds',rushYards:'rush_yds',recYards:'rec_yds'})[row?.market]||row?.market;
@@ -164,6 +178,13 @@
   const td=market==='anytime_td';
   const q=uniqueMain((quotes||[]).filter(q=>q.market===market&&strictNameKey(q.player_name)===strictNameKey(row.p.player)&&(td?q.side==='Yes':String(q.side).toLowerCase()===(row.side==='under'?'under':'over')&&Number.isFinite(q.line)&&q.line>=0&&q.line<=10000&&Number.isInteger(q.line*2))),now);
   return q?{...q,display_selection:td?'Anytime TD':q.side+' '+q.line}:null;
+ }
+ function mainNFLQuoteState(row,quotes,now=Date.now()){
+  const market=({passYards:'pass_yds',rushYards:'rush_yds',recYards:'rec_yds'})[row?.market]||row?.market;
+  if(!row?.p?.player||!['pass_yds','rush_yds','rec_yds','receptions','anytime_td'].includes(market))return {status:'missing'};
+  const td=market==='anytime_td';
+  const state=mainState((quotes||[]).filter(q=>q.bookmaker==='hardrockbet'&&q.line_type==='main'&&q.market===market&&strictNameKey(q.player_name)===strictNameKey(row.p.player)&&(td?q.side==='Yes':String(q.side).toLowerCase()===(row.side==='under'?'under':'over')&&Number.isFinite(q.line)&&q.line>=0&&q.line<=10000&&Number.isInteger(q.line*2))),now);
+  return state.status==='fresh'?{...state,quote:{...state.quote,display_selection:td?'Anytime TD':state.quote.side+' '+state.quote.line}}:state;
  }
  function exactNBAQuote(candidate,line,quotes,now=Date.now()){
   const market=({'Steals + Blocks':'stocks','PRA':'pra'})[candidate.market]||candidate.market;
@@ -274,6 +295,6 @@
   root.setInterval?.(()=>{if(!auth()?.signedIn?.()){if(eventRows.length||boardRows.length)clear();return}if(details.open){render();load()}},60000);
   root.addEventListener('pagehide',()=>client.clear());
  }
- return {createClient,matchEvent,nbaBridge,mainNBAQuote,mainNFLQuote,exactNBAQuote,exactNFLQuote,isFresh,gameMarket,loadGameMarket,gameMarketNote,nbaExplorerStatus,gameSessionEpoch,mount};
+ return {createClient,matchEvent,nbaBridge,mainNBAQuote,mainNBAQuoteState,mainNFLQuote,mainNFLQuoteState,exactNBAQuote,exactNFLQuote,isFresh,gameMarket,loadGameMarket,gameMarketNote,nbaExplorerStatus,gameSessionEpoch,mount};
 });
 
