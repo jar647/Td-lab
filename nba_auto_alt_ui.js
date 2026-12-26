@@ -94,6 +94,7 @@
    const data=cards.nba(c,[q.line],{now:clock,sourceUpdatedAt:times.injuries,startsAt:c.game?.date,maxAgeMs:12*3600000,stale:!valid('games',12)||!valid('rosters',72)||!valid('injuries',12)});
    return data.status==='research-only'?{data,exact:data.lines[0]}:null;
   }
+  function mainUnavailableText(q){return q?'The Hard Rock main line is not usable right now. This pick cannot be added yet.':'No Hard Rock main-line price for this pick right now. This pick cannot be added yet.';}
   function renderMain(candidates,filters){
    rows.clear();chosen.clear();selectedExact.clear();
    return shortlist(candidates,{...filters,mainOnly:true}).map(c=>{
@@ -104,6 +105,7 @@
     return '<article class="player auto-nba-prop nba-nfl-style-card" data-auto-key="'+esc(c.key)+'">'+
      lead(c,line,{badge:'MATCHUP RESEARCH',frequency:e?.exact.probability})+
      '<p class="statsline" data-auto-live-price="'+esc(c.key)+'">'+esc(q?liveText(c,line,e?.exact):'Hard Rock main line unavailable')+'</p>'+
+     '<p class="statsline auto-add-note" data-auto-add-note="'+esc(c.key)+'" role="status" style="color:#ffd08a;font-weight:700"'+(e?' hidden':'')+'>'+esc(e?'':mainUnavailableText(q))+'</p>'+
      '<button class="primary" data-auto-add="'+esc(c.key)+'"'+(!e?' disabled':'')+'>Add to Quick Slip</button>'+
      '<details><summary>Why this matchup?</summary><p>'+esc(c.reason)+'</p></details></article>';
    }).join('');
@@ -145,7 +147,7 @@
    const data=researchWithOffers(fresh),exact=data.lines.find(r=>r.line===line);if(data.status!=='research-only'||!exact)return false;
    quickSlip.add({sport:'NBA',game:fresh.game.away+' @ '+fresh.game.home,gameId:fresh.gameId,playerId:String(fresh.playerId),player:fresh.name,team:fresh.team,opponent:fresh.opponent,position:fresh.position,market:fresh.market,line,side:fresh.side,recommendation:fresh.side.toUpperCase()+' '+line+' '+label(fresh.market),researchMethod:'unpriced-side-alt-v2',researchScore:fresh.score,matchupConfidence:fresh.score,scenarioRate:exact.probability,probabilityCalibrated:false,sourceUpdatedAt:data.sourceUpdatedAt,startsAt:fresh.game.date,sourceSignature:sourceKey,sportsbookAvailable:null,sampleSize:data.sampleSize,notes:'Unpriced side-aware research. Shared model draws; not a calibrated probability or verified betting edge.'});return true;
   }
-  document?.addEventListener('click',async e=>{const b=e.target.closest?.('[data-auto-add]');if(b){b.disabled=true;try{b.textContent=await add(b.dataset.autoAdd)?'Added ✓':'Unavailable after fresh source check. Refresh research.'}catch{b.textContent='Source check failed. Refresh research.'}finally{b.disabled=false}}});
+  document?.addEventListener('click',async e=>{const b=e.target.closest?.('[data-auto-add]');if(!b||b.disabled)return;const note=b.closest?.('.auto-nba-prop')?.querySelector?.('[data-auto-add-note]');b.disabled=true;try{if(await add(b.dataset.autoAdd)){b.textContent='Added ✓';if(note){note.hidden=true;note.textContent='';}}else{b.disabled=false;if(note){b.textContent='Not added';note.hidden=false;note.textContent='This pick could not be added. Its Hard Rock main-line price is missing, stale or changed. Refresh top plays and try again.';}else b.textContent='Unavailable after fresh source check. Refresh research.';}}catch{b.disabled=false;if(note){b.textContent='Not added';note.hidden=false;note.textContent='The Hard Rock price check failed, so this pick was not added. Refresh top plays and try again.';}else b.textContent='Source check failed. Refresh research.';}});
   document?.addEventListener('click',async event=>{
    const button=event.target.closest?.('[data-nba-expanded]');
    if(!button||!runOpportunity)return;
