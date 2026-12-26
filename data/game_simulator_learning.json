@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-26T07:21:05.577Z",
+  "generated_at": "2026-12-26T08:43:11.481Z",
   "mode": "GAME_ONLY_SHADOW_REVIEW",
   "runs": 100000,
   "coverage": {
@@ -4308,7 +4308,7 @@
       },
       "frozen": 52,
       "unique_games": 52,
-      "graded": 31,
+      "graded": 33,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
         "games": 0,
@@ -4360,27 +4360,27 @@
       },
       "errors": {
         "home": {
-          "bias": -0.12258064516129023,
-          "mae": 10.290322580645162,
-          "rmse": 13.294917777469609
+          "bias": 0.2151515151515154,
+          "mae": 9.996969696969696,
+          "rmse": 12.955553389815643
         },
         "away": {
-          "bias": -2.0483870967741926,
-          "mae": 11.558064516129033,
-          "rmse": 14.357430356843555
+          "bias": -2.0242424242424235,
+          "mae": 10.957575757575757,
+          "rmse": 13.9234487194238
         },
         "margin": {
-          "bias": 1.925806451612903,
-          "mae": 15.241935483870966,
-          "rmse": 19.373635227687235
+          "bias": 2.2393939393939397,
+          "mae": 14.748484848484846,
+          "rmse": 18.860870187836618
         },
         "total": {
-          "bias": -2.1709677419354843,
-          "mae": 16.674193548387095,
-          "rmse": 19.75964443979437
+          "bias": -1.8090909090909095,
+          "mae": 15.893939393939394,
+          "rmse": 19.175118031322555
         }
       },
-      "brier_three_outcome_mean": 0.1536970813784946,
+      "brier_three_outcome_mean": 0.1541473033111111,
       "calibration": [
         {
           "low": 0,
@@ -4413,16 +4413,16 @@
         {
           "low": 0.4,
           "high": 0.5,
-          "games": 8,
-          "predicted": 0.43519625,
-          "observed": 0.125
+          "games": 9,
+          "predicted": 0.4365,
+          "observed": 0.1111111111111111
         },
         {
           "low": 0.5,
           "high": 0.6,
-          "games": 10,
-          "predicted": 0.5429169999999999,
-          "observed": 0.6
+          "games": 11,
+          "predicted": 0.5419763636363636,
+          "observed": 0.5454545454545454
         },
         {
           "low": 0.6,
@@ -4455,9 +4455,9 @@
       ],
       "team_stats": {},
       "pace": {
-        "games": 31,
-        "bias": 0.3033106203682159,
-        "mae": 2.8368297778398923
+        "games": 33,
+        "bias": 0.3448787070926015,
+        "mae": 2.7895052858331395
       },
       "shadow": {
         "games": 0,
@@ -4547,7 +4547,7 @@
       },
       "frozen": 52,
       "unique_games": 52,
-      "graded": 31,
+      "graded": 33,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
         "games": 0,
@@ -4599,27 +4599,27 @@
       },
       "errors": {
         "home": {
-          "bias": 2.138709677419355,
-          "mae": 10.629032258064516,
-          "rmse": 13.514233834333053
+          "bias": 2.487878787878788,
+          "mae": 10.463636363636363,
+          "rmse": 13.24520496426743
         },
         "away": {
-          "bias": 0.04516129032258129,
-          "mae": 11.838709677419356,
-          "rmse": 14.067211934598244
+          "bias": 0.11515151515151592,
+          "mae": 11.272727272727275,
+          "rmse": 13.651351359458666
         },
         "margin": {
-          "bias": 2.0935483870967753,
-          "mae": 15.28064516129032,
-          "rmse": 19.426777329741412
+          "bias": 2.372727272727274,
+          "mae": 14.760606060606058,
+          "rmse": 18.90370334088006
         },
         "total": {
-          "bias": 2.1838709677419352,
-          "mae": 16.97096774193549,
-          "rmse": 19.586787844476085
+          "bias": 2.603030303030303,
+          "mae": 16.4939393939394,
+          "rmse": 19.137390025019005
         }
       },
-      "brier_three_outcome_mean": 0.15227533765376342,
+      "brier_three_outcome_mean": 0.15251047706464643,
       "calibration": [
         {
           "low": 0,
@@ -4652,16 +4652,16 @@
         {
           "low": 0.4,
           "high": 0.5,
-          "games": 8,
-          "predicted": 0.43792375,
-          "observed": 0.125
+          "games": 9,
+          "predicted": 0.43779555555555555,
+          "observed": 0.1111111111111111
         },
         {
           "low": 0.5,
           "high": 0.6,
-          "games": 9,
-          "predicted": 0.5382444444444445,
-          "observed": 0.6666666666666666
+          "games": 10,
+          "predicted": 0.5371170000000001,
+          "observed": 0.6
         },
         {
           "low": 0.6,
@@ -4694,9 +4694,9 @@
       ],
       "team_stats": {},
       "pace": {
-        "games": 31,
-        "bias": 2.25248984212811,
-        "mae": 3.3371874549396368
+        "games": 33,
+        "bias": 2.317678127803193,
+        "mae": 3.336636491353415
       },
       "shadow": {
         "games": 0,
@@ -59258,7 +59258,56 @@
       },
       "candidate_diagnostics": null,
       "strength_error": null,
-      "grade": null,
+      "grade": {
+        "graded_at": "2026-12-26T08:39:08.704Z",
+        "actual": {
+          "home": 107,
+          "away": 114,
+          "pace": 100.08,
+          "team_box": {
+            "home": {
+              "pts": 107,
+              "fgm": 39,
+              "fga": 88,
+              "tpm": 15,
+              "tpa": 34,
+              "ftm": 14,
+              "fta": 18,
+              "orb": 14,
+              "drb": 30,
+              "ast": 27,
+              "to": 18,
+              "minutes": 240
+            },
+            "away": {
+              "pts": 114,
+              "fgm": 42,
+              "fga": 89,
+              "tpm": 11,
+              "tpa": 34,
+              "ftm": 19,
+              "fta": 21,
+              "orb": 12,
+              "drb": 30,
+              "ast": 26,
+              "to": 14,
+              "minutes": 240
+            }
+          },
+          "source": "existing NBA final box-score feed"
+        },
+        "errors": {
+          "home": 5.700000000000003,
+          "away": -2.5999999999999943,
+          "margin": 8.3,
+          "total": 3.0999999999999943
+        },
+        "shadow_errors": null,
+        "margin_residual_error": null,
+        "team_errors": {},
+        "brier": 0.18908720326666664,
+        "pace_error": -1.0667916084078968
+      },
       "shadow": null,
       "margin_residual_shadow": null
     },
@@ -59325,7 +59374,56 @@
         "rotationPreserved": true
       },
       "strength_error": null,
-      "grade": null,
+      "grade": {
+        "graded_at": "2026-12-26T08:39:08.704Z",
+        "actual": {
+          "home": 107,
+          "away": 114,
+          "pace": 100.08,
+          "team_box": {
+            "home": {
+              "pts": 107,
+              "fgm": 39,
+              "fga": 88,
+              "tpm": 15,
+              "tpa": 34,
+              "ftm": 14,
+              "fta": 18,
+              "orb": 14,
+              "drb": 30,
+              "ast": 27,
+              "to": 18,
+              "minutes": 240
+            },
+            "away": {
+              "pts": 114,
+              "fgm": 42,
+              "fga": 89,
+              "tpm": 11,
+              "tpa": 34,
+              "ftm": 19,
+              "fta": 21,
+              "orb": 12,
+              "drb": 30,
+              "ast": 26,
+              "to": 14,
+              "minutes": 240
+            }
+          },
+          "source": "existing NBA final box-score feed"
+        },
+        "errors": {
+          "home": 6.700000000000003,
+          "away": -1.2999999999999972,
+          "margin": 8,
+          "total": 5.400000000000006
+        },
+        "shadow_errors": null,
+        "margin_residual_error": null,
+        "team_errors": {},
+        "brier": 0.18513158726666668,
+        "pace_error": 0.00436318426635296
+      },
       "shadow": null,
       "margin_residual_shadow": null
     },
@@ -59385,7 +59483,56 @@
       },
       "candidate_diagnostics": null,
       "strength_error": null,
-      "grade": null,
+      "grade": {
+        "graded_at": "2026-12-26T08:39:08.704Z",
+        "actual": {
+          "home": 108,
+          "away": 116,
+          "pace": 97.76367432150313,
+          "team_box": {
+            "home": {
+              "pts": 108,
+              "fgm": 39,
+              "fga": 87,
+              "tpm": 12,
+              "tpa": 41,
+              "ftm": 18,
+              "fta": 24,
+              "orb": 16,
+              "drb": 27,
+              "ast": 28,
+              "to": 18,
+              "minutes": 239
+            },
+            "away": {
+              "pts": 116,
+              "fgm": 44,
+              "fga": 90,
+              "tpm": 10,
+              "tpa": 35,
+              "ftm": 18,
+              "fta": 24,
+              "orb": 19,
+              "drb": 26,
+              "ast": 29,
+              "to": 14,
+              "minutes": 240
+            }
+          },
+          "source": "existing NBA final box-score feed"
+        },
+        "errors": {
+          "home": 5.200000000000003,
+          "away": -0.7000000000000028,
+          "margin": 5.9,
+          "total": 4.5
+        },
+        "shadow_errors": null,
+        "margin_residual_error": null,
+        "team_errors": {},
+        "brier": 0.13316428326666668,
+        "pace_error": 3.0451597110490525
+      },
       "shadow": null,
       "margin_residual_shadow": null
     },
@@ -59452,7 +59599,56 @@
         "rotationPreserved": true
       },
       "strength_error": null,
-      "grade": null,
+      "grade": {
+        "graded_at": "2026-12-26T08:39:08.704Z",
+        "actual": {
+          "home": 108,
+          "away": 116,
+          "pace": 97.76367432150313,
+          "team_box": {
+            "home": {
+              "pts": 108,
+              "fgm": 39,
+              "fga": 87,
+              "tpm": 12,
+              "tpa": 41,
+              "ftm": 18,
+              "fta": 24,
+              "orb": 16,
+              "drb": 27,
+              "ast": 28,
+              "to": 18,
+              "minutes": 239
+            },
+            "away": {
+              "pts": 116,
+              "fgm": 44,
+              "fga": 90,
+              "tpm": 10,
+              "tpa": 35,
+              "ftm": 18,
+              "fta": 24,
+              "orb": 19,
+              "drb": 26,
+              "ast": 29,
+              "to": 14,
+              "minutes": 240
+            }
+          },
+          "source": "existing NBA final box-score feed"
+        },
+        "errors": {
+          "home": 9.099999999999994,
+          "away": 3.700000000000003,
+          "margin": 5.4,
+          "total": 12.800000000000011
+        },
+        "shadow_errors": null,
+        "margin_residual_error": null,
+        "team_errors": {},
+        "brier": 0.1271786886,
+        "pace_error": 6.651829927267599
+      },
       "shadow": null,
       "margin_residual_shadow": null
     },
