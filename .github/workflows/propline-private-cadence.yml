@@ -1,0 +1,48 @@
+name: PropLine private odds cadence
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/propline-private-cadence.yml'
+      - '.github/workflows/propline-private-tick.yml'
+      - 'scripts/propline_store.py'
+  workflow_dispatch:
+  workflow_run:
+    # Restart the loop whenever a shared data job finishes, so a delayed
+    # GitHub cron cannot leave the private board without a refresh trigger.
+    workflows: ['NBA data refresh', 'NBA pregame availability and lineups', 'TD LAB verified NFL feed', 'Daily recommendation capture and results', 'Game simulator learning (100k)']
+    types: [completed]
+    branches: [main]
+  schedule:
+    # GitHub may delay cron. A tick job lasts about five minutes, so one
+    # queued cadence run keeps the loop continuous while this job is active.
+    - cron: '6 * * * *'
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: propline-private-cadence
+  cancel-in-progress: false
+jobs:
+  cadence:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Dispatch private odds ticks while scheduled
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          end=$((SECONDS + 350 * 60))
+          while [ "$SECONDS" -lt "$end" ]; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/workflows/propline-private-tick.yml/dispatches" -f ref=main >/dev/null; then
+              echo "Dispatched private odds tick at $(date -u +%FT%TZ)"
+            else
+              echo "Private odds tick dispatch failed at $(date -u +%FT%TZ)"
+            fi
+            sleep 300
+          done
