@@ -1,14 +1,14 @@
 {
   "status": "PROSPECTIVE_RESEARCH_NOT_CALIBRATED",
-  "updated_at": "2026-12-26T00:10:18.694Z",
+  "updated_at": "2026-12-26T06:05:42.595Z",
   "method": "First baseline and supported lineup-scenario forecasts per game/model frozen before verified scheduled kickoff. Existing predictions are never replaced. Results graded next calendar day from schedule finals; no historical backfill.",
   "summary": {
     "frozen": 252,
-    "graded": 223,
-    "non_tie_winner_games": 221,
-    "margin_mae": 9.84304932735426,
-    "total_mae": 11.218834080717487,
-    "brier": 0.21185791994430167,
+    "graded": 229,
+    "non_tie_winner_games": 227,
+    "margin_mae": 9.661572052401747,
+    "total_mae": 11.117467248908298,
+    "brier": 0.2113853266969444,
     "calibration": [
       {
         "range": [
@@ -33,18 +33,18 @@
           0.4,
           0.6
         ],
-        "games": 114,
-        "mean_forecast": 0.5081290739311287,
-        "actual_home_win_rate": 0.5
+        "games": 119,
+        "mean_forecast": 0.5086772580559651,
+        "actual_home_win_rate": 0.5042016806722689
       },
       {
         "range": [
           0.6,
           0.8
         ],
-        "games": 63,
-        "mean_forecast": 0.6689816175634496,
-        "actual_home_win_rate": 0.8095238095238095
+        "games": 64,
+        "mean_forecast": 0.6680502889927227,
+        "actual_home_win_rate": 0.8125
       },
       {
         "range": [
@@ -136,17 +136,17 @@
       },
       "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30": {
         "frozen": 16,
-        "graded": 1,
-        "margin_mae": 1.5,
-        "total_mae": 13.899999999999999,
-        "brier": 0.14792296238106073
+        "graded": 4,
+        "margin_mae": 2.875,
+        "total_mae": 8.274999999999999,
+        "brier": 0.19380020642608567
       },
       "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury": {
         "frozen": 15,
-        "graded": 1,
-        "margin_mae": 0.10000000000000009,
-        "total_mae": 11.299999999999997,
-        "brier": 0.12842514209754924
+        "graded": 4,
+        "margin_mae": 1.9000000000000004,
+        "total_mae": 9.049999999999999,
+        "brier": 0.16625403282249582
       }
     },
     "scope": "Aggregate research scorecard; compare per-signature groups when model code changes."
@@ -28225,7 +28225,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-12-26T06:05:42.595Z",
+        "home": 21,
+        "away": 19,
+        "margin_error": 1.5,
+        "total_error": 5.5,
+        "brier": 0.18357220214260161,
+        "home_won": true
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_16_BUF_DEN",
@@ -28259,7 +28267,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-12-26T06:05:42.595Z",
+        "home": 20,
+        "away": 24,
+        "margin_error": 4.3,
+        "total_error": 4.299999999999997,
+        "brier": 0.2301094503573705,
+        "home_won": false
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_16_LA_SEA",
@@ -28293,7 +28309,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-12-26T06:05:42.595Z",
+        "home": 20,
+        "away": 13,
+        "margin_error": -4.2,
+        "total_error": 9.399999999999999,
+        "brier": 0.21359621082330982,
+        "home_won": true
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_16_TB_ATL",
@@ -29039,7 +29063,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-12-26T06:05:42.595Z",
+        "home": 21,
+        "away": 19,
+        "margin_error": 2.4000000000000004,
+        "total_error": 9.799999999999997,
+        "brier": 0.15258664919243403,
+        "home_won": true
+      }
     },
     {
       "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_BUF_DEN",
@@ -29204,7 +29236,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-12-26T06:05:42.595Z",
+        "home": 20,
+        "away": 24,
+        "margin_error": 1.7000000000000002,
+        "total_error": 6.5,
+        "brier": 0.19936225000000002,
+        "home_won": false
+      }
     },
     {
       "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_LA_SEA",
@@ -29369,7 +29409,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-12-26T06:05:42.595Z",
+        "home": 20,
+        "away": 13,
+        "margin_error": -3.4,
+        "total_error": 8.600000000000001,
+        "brier": 0.18464208999999998,
+        "home_won": true
+      }
     },
     {
       "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_TB_ATL",
