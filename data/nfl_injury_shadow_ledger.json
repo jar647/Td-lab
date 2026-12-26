@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-25T21:36:45.001Z",
+  "generated_at": "2026-12-26T01:45:36.349Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -4634,6 +4634,456 @@
             "home": 0.70327,
             "away": 0.26363,
             "tie": 0.0331
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_16_LAC_MIA",
+      "home_team": "MIA",
+      "away_team": "LAC",
+      "starts_at": "2026-12-27T18:00:00+00:00",
+      "captured_at": "2026-12-26T01:45:34.276Z",
+      "source_generated_at": "2026-12-26T00:10:18.102757+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 20.6,
+            "away": 21.1
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "MIA",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.14,
+              "shift": 0.69,
+              "absent": 6,
+              "present": 25
+            }
+          ],
+          "home": 20.5,
+          "away": 21,
+          "margin": -0.5,
+          "total": 41.5,
+          "probabilities": {
+            "home": 0.46521,
+            "away": 0.49315,
+            "tie": 0.04164
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 20.1,
+            "away": 21.1
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "MIA",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.14,
+              "shift": 0.25,
+              "absent": 6,
+              "present": 25
+            }
+          ],
+          "home": 20.1,
+          "away": 21,
+          "margin": -0.9,
+          "total": 41.1,
+          "probabilities": {
+            "home": 0.45757,
+            "away": 0.50211,
+            "tie": 0.04032
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 20,
+            "away": 21.1
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "MIA",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.14,
+              "shift": 0.14,
+              "absent": 6,
+              "present": 25
+            }
+          ],
+          "home": 20,
+          "away": 21,
+          "margin": -1,
+          "total": 41,
+          "probabilities": {
+            "home": 0.45294,
+            "away": 0.50693,
+            "tie": 0.04013
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 19.9,
+            "away": 21.1
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "MIA",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.14,
+              "shift": 0,
+              "absent": 6,
+              "present": 25
+            }
+          ],
+          "home": 19.9,
+          "away": 21,
+          "margin": -1.1,
+          "total": 40.9,
+          "probabilities": {
+            "home": 0.44632,
+            "away": 0.51537,
+            "tie": 0.03831
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_16_NE_NYJ",
+      "home_team": "NYJ",
+      "away_team": "NE",
+      "starts_at": "2026-12-27T18:00:00+00:00",
+      "captured_at": "2026-12-26T01:45:35.325Z",
+      "source_generated_at": "2026-12-26T00:10:18.102757+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 19.8,
+            "away": 26.2
+          },
+          "units": [
+            {
+              "team": "NE",
+              "affected": "NE",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0036187",
+                  "name": "Reggie Gilliam",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.48,
+              "shift": 2.54,
+              "absent": 5,
+              "present": 9
+            }
+          ],
+          "home": 19.8,
+          "away": 26.2,
+          "margin": -6.4,
+          "total": 46,
+          "probabilities": {
+            "home": 0.30906,
+            "away": 0.67331,
+            "tie": 0.01763
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 19.8,
+            "away": 24.6
+          },
+          "units": [
+            {
+              "team": "NE",
+              "affected": "NE",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0036187",
+                  "name": "Reggie Gilliam",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.48,
+              "shift": 0.89,
+              "absent": 5,
+              "present": 9
+            }
+          ],
+          "home": 19.8,
+          "away": 24.5,
+          "margin": -4.7,
+          "total": 44.3,
+          "probabilities": {
+            "home": 0.34823,
+            "away": 0.62113,
+            "tie": 0.03064
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 19.8,
+            "away": 24.2
+          },
+          "units": [
+            {
+              "team": "NE",
+              "affected": "NE",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0036187",
+                  "name": "Reggie Gilliam",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.48,
+              "shift": 0.48,
+              "absent": 5,
+              "present": 9
+            }
+          ],
+          "home": 19.8,
+          "away": 24.2,
+          "margin": -4.4,
+          "total": 44,
+          "probabilities": {
+            "home": 0.35287,
+            "away": 0.61378,
+            "tie": 0.03335
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 19.8,
+            "away": 23.7
+          },
+          "units": [
+            {
+              "team": "NE",
+              "affected": "NE",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0036187",
+                  "name": "Reggie Gilliam",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.48,
+              "shift": 0,
+              "absent": 5,
+              "present": 9
+            }
+          ],
+          "home": 19.8,
+          "away": 23.6,
+          "margin": -3.8,
+          "total": 43.4,
+          "probabilities": {
+            "home": 0.36994,
+            "away": 0.59351,
+            "tie": 0.03655
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_16_TEN_LV",
+      "home_team": "LV",
+      "away_team": "TEN",
+      "starts_at": "2026-12-27T21:05:00+00:00",
+      "captured_at": "2026-12-26T01:45:36.349Z",
+      "source_generated_at": "2026-12-26T00:10:18.102757+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 24.7,
+            "away": 23.5
+          },
+          "units": [
+            {
+              "team": "LV",
+              "affected": "LV",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039066",
+                  "name": "Michael Mayer",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.2,
+              "shift": -1.14,
+              "absent": 4,
+              "present": 27
+            }
+          ],
+          "home": 25,
+          "away": 23.6,
+          "margin": 1.4,
+          "total": 48.6,
+          "probabilities": {
+            "home": 0.50238,
+            "away": 0.46379,
+            "tie": 0.03383
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 25.4,
+            "away": 23.5
+          },
+          "units": [
+            {
+              "team": "LV",
+              "affected": "LV",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039066",
+                  "name": "Michael Mayer",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.2,
+              "shift": -0.38,
+              "absent": 4,
+              "present": 27
+            }
+          ],
+          "home": 25.7,
+          "away": 23.6,
+          "margin": 2.1,
+          "total": 49.3,
+          "probabilities": {
+            "home": 0.51723,
+            "away": 0.44744,
+            "tie": 0.03533
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 25.6,
+            "away": 23.5
+          },
+          "units": [
+            {
+              "team": "LV",
+              "affected": "LV",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039066",
+                  "name": "Michael Mayer",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.2,
+              "shift": -0.2,
+              "absent": 4,
+              "present": 27
+            }
+          ],
+          "home": 25.8,
+          "away": 23.6,
+          "margin": 2.2,
+          "total": 49.4,
+          "probabilities": {
+            "home": 0.52647,
+            "away": 0.43592,
+            "tie": 0.03761
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 25.8,
+            "away": 23.5
+          },
+          "units": [
+            {
+              "team": "LV",
+              "affected": "LV",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039066",
+                  "name": "Michael Mayer",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.2,
+              "shift": 0,
+              "absent": 4,
+              "present": 27
+            }
+          ],
+          "home": 26.1,
+          "away": 23.6,
+          "margin": 2.5,
+          "total": 49.7,
+          "probabilities": {
+            "home": 0.54061,
+            "away": 0.42192,
+            "tie": 0.03747
           }
         }
       },
