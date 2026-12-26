@@ -1,0 +1,30 @@
+name: PropLine private odds tick
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: propline-private-cadence-tick
+  cancel-in-progress: false
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Refresh private boards within adaptive pace and reserve
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          # The store enforces one pull per sport per five minutes, the shared
+          # quota reserve and provider cooldown. Checking every minute only
+          # keeps the saved quote age on the intended cadence.
+          end=$((SECONDS + 300))
+          while [ "$SECONDS" -lt "$end" ]; do
+            python3 -m scripts.propline_store || echo "Private odds refresh reported an error; retrying on next tick"
+            sleep 60
+          done
