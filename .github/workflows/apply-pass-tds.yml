@@ -1,0 +1,34 @@
+name: apply-pass-tds
+on:
+  push:
+    branches: [feat/nfl-pass-tds]
+    paths:
+      - '.github/workflows/apply-pass-tds.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/nfl-pass-tds
+          fetch-depth: 0
+      - name: Apply pending patch
+        run: |
+          python3 - <<'PY'
+          import gzip, glob, subprocess, sys
+          parts=sorted(glob.glob('pass_tds_part_*'))
+          if len(parts)!=6:
+              print('Expected 6 patch parts, got', len(parts)); sys.exit(1)
+          data=b''.join(open(p,'rb').read() for p in parts)
+          patch=gzip.decompress(data)
+          open('/tmp/ptd.patch','wb').write(patch)
+          subprocess.run(['git','apply','--index','/tmp/ptd.patch'],check=True)
+          PY
+          git config user.name "Freebuff"
+          git config user.email "noreply@freebuff.com"
+          git rm -q pass_tds_part_*
+          git add -A
+          git commit -m "Apply NFL passing touchdowns changes"
+          git push origin HEAD:feat/nfl-pass-tds
