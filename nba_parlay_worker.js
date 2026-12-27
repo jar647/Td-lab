@@ -5,8 +5,8 @@ importScripts('./nba_game_context.js?v=leakline-until-tipoff-v1',
  './nba_prop_evidence.js?v=leakline-until-tipoff-v1',
  './nba_prop_lines.js?v=two-sided-props-v1',
  './nba_matchup_discovery.js?v=matchup-first-over-v3',
- './nba_game_first.js?v=two-sided-props-v2',
- './nba_parlay.js?v=20261227-exact-profit-v1');
+ './nba_game_first.js?v=cross-market-game-outcomes-v1',
+ './nba_parlay.js?v=20261227-cross-market-v1');
 self.onmessage=function(event){
  const {requestId,feed,rosters,injuries,context,games,now}=event.data||{};
  try{
@@ -21,7 +21,7 @@ self.onmessage=function(event){
    if(games.length!==1||games[0]?.status!=='STATUS_SCHEDULED'||!Number.isFinite(Date.parse(games[0]?.date))||Date.parse(games[0].date)<=now)throw Error('Select one upcoming NBA matchup.');
    const game=games[0],count=100000;
    const result=CookNBAGameFirst.analyze(game,feed,injuries,rosters,context,now,{
-    count,recommendationRowsOnly:true,onProgress:(completed,total)=>{if(completed%5000===0)self.postMessage({type:'draw-progress',requestId,completed,total});}
+    count,recommendationRowsOnly:true,includeGameOutcomes:false,onProgress:(completed,total)=>{if(completed%5000===0)self.postMessage({type:'draw-progress',requestId,completed,total});}
    });
    if(result.reason||!Array.isArray(result.rows)||!result.rows.length)throw Error(result.reason||'No supported game outcome rows.');
    if(result.rows.some(r=>r.samples?.length!==count||r.distribution?.sampleCount!==count))throw Error('Incomplete deep simulation outcome set.');
@@ -31,7 +31,7 @@ self.onmessage=function(event){
    self.postMessage({type:'game-analysis',requestId,result:{...result,rows,runCount:count,mode:'deep-props',analyzedRows:result.rows.length}});
    return;
   }
-  const candidates=[],held=[],diagnostics={gamesAnalyzed:0,modelRows:0,eligibleRows:0,ratedRows:0,qualifiedRows:0,modelUnavailableGames:0};
+  const candidates=[],held=[],gameOutcomes={},diagnostics={gamesAnalyzed:0,modelRows:0,eligibleRows:0,ratedRows:0,qualifiedRows:0,modelUnavailableGames:0};
   const stages={simulated:{},eligible:{},rated:{}};
   const bands={};
   const recordBands=source=>{for(const [market,counts] of Object.entries(source||{})){if(!bands[market])bands[market]={under60:0,from60to69:0,from70to79:0,atLeast80:0};for(const key of Object.keys(bands[market]))bands[market][key]+=counts[key]||0;}};
@@ -39,6 +39,7 @@ self.onmessage=function(event){
   games.forEach((game,index)=>{
    if(game.status!=='STATUS_SCHEDULED'||Date.parse(game.date)<=now)return;
    const result=CookNBAGameFirst.analyze(game,feed,injuries,rosters,context,now,{count:CookNBAGameFirst.BOARD_RUNS,recommendationRowsOnly:true});
+   if(result.gameOutcomes)gameOutcomes[String(game.id)]=result.gameOutcomes;
    diagnostics.gamesAnalyzed++;
    const sourceRows=result.rows||[];
    recordBands(result.scoreBands);
@@ -60,6 +61,6 @@ self.onmessage=function(event){
   });
   diagnostics.marketStages=stages;
   diagnostics.scoreBands=bands;
-  self.postMessage({type:'result',requestId,candidates,held,diagnostics});
+  self.postMessage({type:'result',requestId,candidates,held,gameOutcomes,diagnostics});
  }catch(error){self.postMessage({type:'error',requestId,error:error.message||'NBA analysis unavailable.'});}
 };

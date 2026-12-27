@@ -149,6 +149,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
  try{
   const model=possessions.build(game,feed,injuries,rosters,now,{context,propRecentRates:true,propLongRunRates:true,propRecentWorkloadWithAbsences:true});
   const simulation=possessions.draws(model,options.count||1000,6472026,{collectPlayerOutcomes:true,playerWorkloadVariation:true,onProgress:options.onProgress});
+  const outcomeSetId=[simulation.model,game.id,now,options.count||1000,6472026,JSON.stringify(model.inputTimes),context?.generated_at||''].join('|');
   const positional=matchups.analyze(game,feed,rosters,injuries,now,{model,simulation,context,reuseHistory:true,includeResearchCandidates:true,includeUnderResearch:options.includeUnderResearch!==false});
   const ratings=new Map((positional.researchCandidates||positional.candidates).map(r=>[r.playerId+'|'+r.market+'|'+(r.side||'over'),r]));
   const rows=[],playerReviews=new Map();
@@ -224,13 +225,14 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
      })):[];
      const selectedLineEvidence=direct?.selectedLineEvidence||(roleEvidence?propLines?.select?.({market:canonical(market),samples:roleEvidence.selectionSamples?.[canonical(market)],sampleKind:roleEvidence.sampleKind,side}):null);
      rows.push({side,matchupRating,matchupEvidence,weakness:limiting?.weakness,roleEvidence,selectedLineEvidence,linePolicy:selectedLineEvidence?.policy,
-      inputTimes:{...model.inputTimes},outcomeSetId:[simulation.model,game.id,now,options.count||1000,6472026,JSON.stringify(model.inputTimes),context?.generated_at||''].join('|'),
+      inputTimes:{...model.inputTimes},outcomeSetId,
       availabilitySensitivity:model.uncertain?.length?{type:'equal_weight_in_out',players:model.uncertain.slice(),probabilityValidated:false}:null,
       position:supported?limiting.position:null,key:[game.id,player.id,market,...(side==='under'?['under']:[])].join('|'),gameId:String(game.id),game,playerId:player.id,name:player.name,team,opponent,market,forecast,median:distribution.median,distribution,volumeEvidence,efficiencyEvidence,teammateSplit:player.teammateSplit??null,baseline,observedMax,reviewRequired:reviewReasons.length>0,reviewReasons,minutes:projected.minutes,matchupGames:def.games,matchupBoost:boost,samples:values,reason:reason+' '+(model.context?.tracking==='fresh'&&Object.keys(player.defenderExposure||{}).length?'Fresh defender tracking incorporated; historical exposure '+Number(player.matchupSample||0).toFixed(0)+' possessions, not a confirmed assignment.':'Individual defender tracking unavailable or stale; that adjustment is omitted.'),eligible:supported});
     }
    }
   }
-  return {rows,scoreBands:positional.scoreBands||{},underWeaknesses:(positional.weaknesses||[]).filter(w=>w.side==='under'),players:simulation.players.map(p=>({...p,reviewReasons:playerReviews.get(p.id)||[]})),reviewedMarkets:rows.filter(r=>r.reviewRequired).length,model: simulation.model,generatedAt:new Date(now).toISOString(),inputTimes:model.inputTimes,context:model.context,warnings:model.warnings,pace:model.pace,blowoutRate:simulation.blowoutRate,reason:null};
+  return {rows,scoreBands:positional.scoreBands||{},underWeaknesses:(positional.weaknesses||[]).filter(w=>w.side==='under'),players:simulation.players.map(p=>({...p,reviewReasons:playerReviews.get(p.id)||[]})),reviewedMarkets:rows.filter(r=>r.reviewRequired).length,model: simulation.model,generatedAt:new Date(now).toISOString(),inputTimes:model.inputTimes,context:model.context,warnings:model.warnings,pace:model.pace,blowoutRate:simulation.blowoutRate,reason:null,
+   ...(options.includeGameOutcomes===false?{}:{gameOutcomes:{gameId:String(game.id),outcomeSetId,home:simulation.home,away:simulation.away,homeTeam:game.home,awayTeam:game.away,date:game.date,status:game.status,inputTimes:{...model.inputTimes}}})};
  }catch(e){return {rows:[],reason:e.message,warnings:[]};}
 }
 // Optional usage sensitivity. Same team possessions and rotation budget;

@@ -8,6 +8,9 @@ on:
       - 'nba_auto_alt_ui.js'
       - 'test_nba_book_compare.js'
       - 'nba_parlay*.js'
+      - 'cross_market_best_slip*.js'
+      - 'test_nba_best_slip*.js'
+      - 'nba_game_first.js'
       - 'nba_prop*.js'
       - 'nba_selection_ui.js'
       - 'test_nba_75_policy.js'
@@ -49,6 +52,10 @@ jobs:
           node test_nba_selection_ui.js
           node test_nba_parlay_ui.js
           node test_nba_selection_capture.js
+          node --check cross_market_best_slip.js
+          node --check cross_market_best_slip_ui.js
+          node test_nba_best_slip.js
+          node test_nba_best_slip_ui.js
           node test_nba_75_policy.js
           node tests/test_nba_parlay.js
           node tests/test_nba_prop_lines.js
@@ -62,4 +69,3 @@ jobs:
           node test_nba_simulator.js
           node test_nba_possessions.js
           node test_nba_rotation_fallback.js
-
