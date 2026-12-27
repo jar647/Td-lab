@@ -112,7 +112,32 @@ def forward_audit(store, now):
     }
 
 
-def game_forward_audit(store, now):
+def scheduled_ledger_map(ledger):
+    """Frozen scheduled game forecasts live in the committed CI ledger."""
+    out = {}
+    for r in (ledger or {}).get("records", []):
+        mode = r.get("mode")
+        if mode not in ("ui-strength", "ui-fallback", "ui-unanchored", "matchup", "matchup-lineup", "candidate-shadow"):
+            continue
+        if (r.get("forecast") or {}).get("basis") != "simulated-score-v1":
+            continue
+        key = str(r.get("key") or "")
+        if not key:
+            continue
+        cohort = "scheduled_candidate" if mode == "candidate-shadow" else "scheduled_primary"
+        out[(r.get("sport"), cohort, key)] = r
+    return out
+
+
+def scheduled_graded(row):
+    if not row:
+        return False
+    grade = row.get("grade") or {}
+    actual = grade.get("actual") or {}
+    return actual.get("home") is not None and actual.get("away") is not None
+
+
+def game_forward_audit(store, now, ledger=None):
     entries = safe_pages(store, GAME_FORWARD,
                          "entry_key,sport,cohort,model_version,market,game_id,forecast_ref,tipoff,forecast_at",
                          "entry_key.asc")
@@ -122,6 +147,9 @@ def game_forward_audit(store, now):
     grades = safe_pages(store, GAME_GRADES, "forecast_id,graded_at,actual_home,actual_away", "forecast_id.asc")
     if isinstance(forecasts, dict) or isinstance(grades, dict):
         return {"entries": len(entries), "forecasts": forecasts, "grades": grades}
+    if ledger is None:
+        ledger = json.loads((ROOT / "data/game_simulator_learning.json").read_text())
+    sched = scheduled_ledger_map(ledger)
     fmap = {str(r["id"]): r for r in forecasts}
     gmap = {str(r["forecast_id"]): r for r in grades}
     groups = collections.defaultdict(list)
@@ -129,13 +157,24 @@ def game_forward_audit(store, now):
         groups[(e["sport"], e["model_version"], e["cohort"], e["market"])].append(e)
     out = []
     for (sport, version, cohort, market), group in sorted(groups.items()):
-        refs = [str(e["forecast_ref"]) for e in group]
-        graded = [r for r in refs if r in gmap and gmap[r].get("actual_home") is not None]
+        if cohort == "interactive":
+            refs = [str(e["forecast_ref"]) for e in group]
+            matched = sum(r in fmap for r in refs)
+            graded = sum(r in gmap and gmap[r].get("actual_home") is not None for r in refs)
+            pending = sum(1 for e in group if stamp(e.get("tipoff")) and stamp(e["tipoff"]) < now
+                          and not (str(e["forecast_ref"]) in gmap and gmap[str(e["forecast_ref"])].get("actual_home") is not None))
+        else:
+            refs = [str(e["forecast_ref"]) for e in group]
+            rows = [sched.get((sport, cohort, r)) for r in refs]
+            matched = sum(row is not None for row in rows)
+            graded = sum(scheduled_graded(row) for row in rows)
+            pending = sum(1 for e, row in zip(group, rows)
+                          if stamp(e.get("tipoff")) and stamp(e["tipoff"]) < now and not scheduled_graded(row))
         out.append({
             "sport": sport, "model": version, "cohort": cohort, "market": market,
             "entries": len(group), "unique_games": len({str(e["game_id"]) for e in group}),
-            "matched_forecast": sum(r in fmap for r in refs), "graded": len(graded),
-            "pending_past_tipoff": sum(1 for e in group if stamp(e.get("tipoff")) and stamp(e["tipoff"]) < now and str(e["forecast_ref"]) not in gmap),
+            "matched_forecast": matched, "graded": graded,
+            "pending_past_tipoff": pending,
         })
     return {"entries": len(entries), "groups": out}
 
