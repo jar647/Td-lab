@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-27T20:55:08.670Z",
+  "generated_at": "2026-12-27T21:07:55.765Z",
   "mode": "GAME_ONLY_SHADOW_REVIEW",
   "runs": 100000,
   "coverage": {
     "NBA": {
       "scheduled": 15,
       "captured": 0,
-      "existing": 30,
-      "held": 0
+      "existing": 28,
+      "held": 2
     },
     "NFL": {
       "scheduled": 4,
@@ -17,7 +17,20 @@
       "held": 0
     }
   },
-  "failures": [],
+  "failures": [
+    {
+      "sport": "NBA",
+      "game_id": "401910196",
+      "mode": "ui-strength",
+      "reason": "Washington Wizards: current roster missing"
+    },
+    {
+      "sport": "NBA",
+      "game_id": "401910196",
+      "mode": "candidate-shadow",
+      "reason": "Washington Wizards: current roster missing"
+    }
+  ],
   "groups": [
     {
       "group": "NBA|ui-strength|8f27bc9a0a6c59466c66e3e6e1f8858ef583a88f84e85bc9cab2010fe62b8ba9|nba-possession-audit-v11-rebound-possession|100000",
