@@ -168,4 +168,22 @@ class PriorityTests(unittest.TestCase):
         rows=[bad,self.fixture(1),self.fixture(29)]
         self.assertEqual([r["id"] for r in choose_events(rows,{"1"},NOW,6,target,"football_nfl")],["29"])
 
+    def test_frozen_forward_entry_event_is_prioritized_without_fixture(self):
+        rows=[self.fixture(1),self.fixture(4),self.fixture(29)]
+        self.assertEqual([r["id"] for r in choose_events(rows,set(),NOW,2,{},"football_nfl")],["29","1"])
+        self.assertEqual([r["id"] for r in choose_events(rows,set(),NOW,2,{},"football_nfl",{"4"})],["29","4"])
+
+    def test_read_forward_ids_maps_table_sports_and_paginates(self):
+        from scripts.propline_history import read_forward_ids
+        class Store:
+            def __init__(self):self.paths=[]
+            def _request(self,path):
+                self.paths.append(path)
+                if "offset=0" in path:
+                    return [{"sport":"NBA","provider_event_id":"11"},{"sport":"NFL","provider_event_id":"22"},{"sport":"UFC","provider_event_id":"33"}]
+                return []
+        store=Store();out=read_forward_ids(store)
+        self.assertEqual(out,{"basketball_nba":{"11"},"football_nfl":{"22"}})
+        self.assertIn("limit=500",store.paths[0])
+
 if __name__=="__main__":unittest.main()

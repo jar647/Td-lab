@@ -1,0 +1,39 @@
+name: Historical calibration research (read-only)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/historical-calibration-research.yml'
+      - 'scripts/historical_walk_forward.py'
+      - 'scripts/calibration_capacity_audit.py'
+      - 'scripts/propline_history.py'
+      - 'tests/test_historical_walk_forward.py'
+      - 'tests/test_calibration_capacity_audit.py'
+      - 'tests/test_propline_history.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run focused tests
+        run: python3 -m unittest -v tests.test_historical_walk_forward tests.test_calibration_capacity_audit tests.test_propline_history tests.test_propline_price_benchmark
+      - name: Build aggregate historical research report
+        run: |
+          python3 -m scripts.historical_walk_forward > "$RUNNER_TEMP/historical_walk_forward.txt"
+          grep -o '^HISTORICAL_WALK_FORWARD:.*' "$RUNNER_TEMP/historical_walk_forward.txt" | cut -c25- > "$RUNNER_TEMP/historical-calibration-research.json"
+      - name: Upload aggregate research only
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-calibration-research-${{ github.run_id }}
+          path: ${{ runner.temp }}/historical-calibration-research.json
+          retention-days: 30
+          if-no-files-found: error
