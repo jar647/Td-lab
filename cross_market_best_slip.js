@@ -215,19 +215,7 @@
    pushFrequency:nonLossFrequency-jointFrequency,lossFrequency:1-nonLossFrequency,
    independentGames:summaries.length>1,sameGameGroups:summaries.filter(group=>group.legs>1).length};
  }
- function generate(input={}){
-  const requested=input.count,stake=Number(input.stake);
-  if(input.sport&&input.sport!=='NBA')return fail('Cross-market slips are not available for '+input.sport+' yet. The NFL player simulator does not produce final team scores aligned with player outcomes.',{requested:Number.isInteger(requested)?requested:0,stake:finite(stake)?stake:null});
-  if(!Number.isInteger(requested)||requested<2||requested>10)return fail('Choose two to ten legs.',{requested:Number.isInteger(requested)?requested:0,stake:finite(stake)?stake:null});
-  if(!finite(stake)||stake<=0||stake>100000)return fail('Enter a stake greater than $0 and no more than $100,000.',{requested,stake:null});
-  const prepared=preparePool(input);
-  if(prepared.error)return fail(prepared.error,{requested,stake,exclusions:prepared.exclusions});
-  if(!prepared.pool.length)return fail('No qualified player props or fresh Hard Rock main full-game markets are available in the selected games.',{requested,stake,exclusions:prepared.exclusions});
-  const byGame=new Map();
-  for(const leg of prepared.pool){if(!byGame.has(leg.gameId))byGame.set(leg.gameId,[]);byGame.get(leg.gameId).push(leg);}
-  const groups=[...byGame.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
-  const best=parlay.exactSearch(groups,'any',requested,{remaining:parlay.MAX_SUBSET_BUDGET});
-  if(!best||!best.group.length)return fail('No compatible qualified legs can form a supported slip from the selected games. No filler legs were added.',{requested,stake,exclusions:prepared.exclusions});
+ function finalizeSlip(prepared,requested,stake,best){
   const metrics=ticketMetrics(best.group);
   if(metrics.error)return fail(metrics.error,{requested,stake,exclusions:prepared.exclusions});
   const ordered=best.group;
@@ -245,7 +233,7 @@
   const objective=complete?{expectedProfit:expectedProfitPerUnit,expectedProfitOnStake:expectedProfit,jointWinProbability:metrics.jointFrequency,
    jointFrequency:metrics.jointFrequency,score:expectedProfitPerUnit,actualPrices:true,priceSource:'hardrock',
    definition:'Model expected profit on a 1-unit stake equals the joint all-win probability times the product of actual Hard Rock decimal prices minus 1. Selection is the exact maximum for the qualified pool; ties go to the higher joint all-win probability. Pushes and void legs are not credited.'}:null;
-  const result={available:complete,status:complete?'READY':'PASS',sport:'NBA',requested,legs,shortfall,reason,
+  return {available:complete,status:complete?'READY':'PASS',sport:'NBA',requested,legs,shortfall,reason,
    exclusions:prepared.exclusions,jointFrequency:complete?metrics.jointFrequency:null,jointWinProbability:complete?metrics.jointFrequency:null,
    nonLossFrequency:complete?metrics.nonLossFrequency:null,pushFrequency:complete?metrics.pushFrequency:null,lossFrequency:complete?metrics.lossFrequency:null,
    totalDecimal:complete?totalDecimal:null,americanOdds:complete?americanOdds:null,stake,payout:complete?payout:null,
@@ -253,7 +241,55 @@
    gameGroups:complete?metrics.gameGroups:[],independentGames:complete?metrics.independentGames:false,sameGameGroups:complete?metrics.sameGameGroups:0,
    caseCount:complete&&metrics.gameGroups.length?Math.min(...metrics.gameGroups.map(group=>group.count)):null,
    calibrated:false,play:false,researchOnly:true,limits:[...LIMITS]};
-  return result;
  }
- return {generate,preparePool,freshPropQuote,freshGameSnapshot,LIMITS};
+ function generate(input={}){
+  const requested=input.count,stake=Number(input.stake);
+  if(input.sport&&input.sport!=='NBA')return fail('Cross-market slips are not available for '+input.sport+' yet. The NFL player simulator does not produce final team scores aligned with player outcomes.',{requested:Number.isInteger(requested)?requested:0,stake:finite(stake)?stake:null});
+  if(!Number.isInteger(requested)||requested<2||requested>10)return fail('Choose two to ten legs.',{requested:Number.isInteger(requested)?requested:0,stake:finite(stake)?stake:null});
+  if(!finite(stake)||stake<=0||stake>100000)return fail('Enter a stake greater than $0 and no more than $100,000.',{requested,stake:null});
+  const prepared=preparePool(input);
+  if(prepared.error)return fail(prepared.error,{requested,stake,exclusions:prepared.exclusions});
+  if(!prepared.pool.length)return fail('No qualified player props or fresh Hard Rock main full-game markets are available in the selected games.',{requested,stake,exclusions:prepared.exclusions});
+  const byGame=new Map();
+  for(const leg of prepared.pool){if(!byGame.has(leg.gameId))byGame.set(leg.gameId,[]);byGame.get(leg.gameId).push(leg);}
+  const groups=[...byGame.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  const best=parlay.exactSearch(groups,'any',requested,{remaining:parlay.MAX_SUBSET_BUDGET});
+  if(!best||!best.group.length)return fail('No compatible qualified legs can form a supported slip from the selected games. No filler legs were added.',{requested,stake,exclusions:prepared.exclusions});
+  return finalizeSlip(prepared,requested,stake,best);
+ }
+ function generateToday(input={}){
+  const stake=Number(input.stake);
+  const prepared=preparePool(input);
+  const unavailable=(reason,exclusions=prepared.exclusions||[])=>({available:false,status:'PASS',sport:'NBA',slips:[],stake:finite(stake)?stake:null,reason,
+   exclusions,calibrated:false,play:false,researchOnly:true,limits:[...LIMITS]});
+  if(input.sport&&input.sport!=='NBA')return unavailable('Cross-market slips are not available for '+input.sport+' yet. The NFL player simulator does not produce final team scores aligned with player outcomes.');
+  if(!finite(stake)||stake<=0||stake>100000)return unavailable('Enter a stake greater than $0 and no more than $100,000.');
+  if(prepared.error)return unavailable(prepared.error);
+  if(!prepared.pool.length)return unavailable('No qualified player props or fresh Hard Rock main full-game markets are available in the selected games.');
+  const byGame=new Map();
+  for(const leg of prepared.pool){if(!byGame.has(leg.gameId))byGame.set(leg.gameId,[]);byGame.get(leg.gameId).push(leg);}
+  const groups=[...byGame.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  const requestedCounts=Array.isArray(input.counts)?input.counts:[2,3,4];
+  const counts=[...new Set(requestedCounts.filter(n=>Number.isInteger(n)&&n>=2&&n<=10))].sort((a,b)=>a-b);
+  const slips=[],signatures=new Set();
+  for(const count of counts){
+   const best=parlay.exactSearch(groups,'any',count,{remaining:parlay.MAX_SUBSET_BUDGET});
+   if(!best||best.group.length!==count)continue;
+   const slip=finalizeSlip(prepared,count,stake,best);
+   if(!slip.available)continue;
+   const signature=slip.legs.map(leg=>leg.key).sort().join('|');
+   if(signatures.has(signature))continue;
+   signatures.add(signature);
+   slip.label=count===2?'Short slip':count===3?'Medium slip':count===4?'Long slip':count+' legs';
+   slips.push(slip);
+  }
+  if(!slips.length)return unavailable('No compatible qualified legs can form a supported slip from the selected games. No filler legs were added.');
+  let topIndex=0;
+  for(let i=1;i<slips.length;i++)if(slips[i].expectedProfitPerUnit>slips[topIndex].expectedProfitPerUnit)topIndex=i;
+  slips.forEach((slip,index)=>{slip.highestExpectedProfit=index===topIndex;});
+  return {available:true,status:'READY',sport:'NBA',stake,slips,topExpectedProfitIndex:topIndex,
+   exclusions:prepared.exclusions,reason:'Best slips today: one exact best slip at each requested leg count from the same qualified pool, using fresh Hard Rock main lines. Different leg counts are shown so the slips are not copies.',
+   calibrated:false,play:false,researchOnly:true,limits:[...LIMITS]};
+ }
+ return {generate,generateToday,preparePool,freshPropQuote,freshGameSnapshot,LIMITS};
 });

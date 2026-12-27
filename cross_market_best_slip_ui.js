@@ -211,6 +211,28 @@
   function setCount(value){const n=Number(value);if(!Number.isInteger(n)||n<2||n>10)return false;count=n;render();return true;}
   function setStake(value){stake=typeof value==='string'||typeof value==='number'?String(value):'';return true;}
   function toggleGame(value,checked){const id=String(value||'');if(checked)selectedGames.add(id);else selectedGames.delete(id);return true;}
+  function applyPreset(preset={}){
+   const ids=Array.isArray(preset.gameIds)?preset.gameIds.map(value=>String(value||'').trim()).filter(Boolean):[];
+   sport=preset.sport==='NFL'?'NFL':'NBA';
+   if(preset.gameMode==='all'||preset.gameMode==='chosen')gameMode=preset.gameMode;
+   if(ids.length){gameMode='chosen';selectedGames=new Set(ids);}
+   const n=Number(preset.count);if(Number.isInteger(n)&&n>=2&&n<=10)count=n;
+   if(preset.stake!==undefined&&preset.stake!==null&&String(preset.stake).trim()!=='')stake=String(preset.stake);
+   result='';message='';
+   render();
+   return getState();
+  }
+  async function openPreset(preset={}){
+   applyPreset(preset);
+   if(sport!=='NBA'){
+    result=bestSlip.generate({sport,count,stake:validStake(stake)??0,now:now()});message=result.reason;render();return result;
+   }
+   const ids=Array.isArray(preset.gameIds)?preset.gameIds.map(value=>String(value||'').trim()).filter(Boolean):[];
+   if(!games.length||ids.some(id=>!games.some(game=>game.id===id)))await loadGames();
+   if(selectedIds().length)return generate();
+   render();return null;
+  }
+  function getState(){return {sport,gameMode,selectedGames:[...selectedGames],count,stake,games,pending,loadingGames,message,result};}
   function click(event){
    const button=event.target?.closest?.('button');if(!button)return;
    const d=button.dataset||{};
@@ -230,8 +252,7 @@
    if(Object.hasOwn(d,'slipStake'))setStake(target.value);
   }
   host.addEventListener?.('click',click);host.addEventListener?.('change',change);host.addEventListener?.('input',input);render();
-  return {generate,loadGames,add,setSport,setGameMode,setCount,setStake,toggleGame,
-   getState:()=>({sport,gameMode,selectedGames:[...selectedGames],count,stake,games,pending,loadingGames,message,result}),
+  return {generate,loadGames,add,setSport,setGameMode,setCount,setStake,toggleGame,applyPreset,openPreset,getState,
    destroy(){destroyed=true;operation++;host.removeEventListener?.('click',click);host.removeEventListener?.('change',change);host.removeEventListener?.('input',input)}};
  }
  return {create};
