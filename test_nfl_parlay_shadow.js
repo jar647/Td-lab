@@ -17,8 +17,10 @@ console.log('NFL shadow combination search tests passed');
 
 {
  const adapter=require('./nfl_parlay_provisional');const cs=[a,b,c].map(x=>({...x,key:x.p.player_id})),offers=cs.map(x=>({id:x.key,candidateKey:x.key,line:x.line-.5}));
- const selected=adapter.select(cs,offers,sims,{...opts,research:true,provisional:true});assert.equal(selected.algorithm,'nfl-beam-provisional-v1');assert.equal(selected.jointFrequency,.6);assert.equal(selected.groups[0].parlay.allWinCount,600);assert.equal(new Set(selected.legs.map(l=>l.p.player_id)).size,2);
- assert.equal(adapter.select(cs,offers,sims,{...opts,research:true,provisional:false}).algorithm,'baseline');assert.equal(adapter.select(cs,offers,sims,{...opts,research:false,provisional:true}).algorithm,'baseline');assert.equal(adapter.select(cs,offers.slice(1),sims,{...opts,research:true,provisional:true}).algorithm,'baseline');
+ const selected=adapter.select(cs,offers,sims,{...opts,research:true,provisional:true});assert.equal(selected.algorithm,'nfl-exact-profit-v1');assert.equal(selected.jointFrequency,.6);assert.equal(selected.groups[0].parlay.allWinCount,600);assert.equal(new Set(selected.legs.map(l=>l.p.player_id)).size,2);
+ for(const provisional of [false,true])assert.equal(adapter.select(cs,offers,sims,{...opts,research:true,provisional}).algorithm,'nfl-exact-profit-v1');
+ assert.equal(adapter.select(cs,offers,sims,{...opts,research:false,provisional:true}).algorithm,'nfl-exact-profit-v1');
+ const missingOffer=adapter.select(cs,offers.slice(1),sims,{...opts,research:true,provisional:true});assert.equal(missingOffer.algorithm,'nfl-exact-profit-v1');assert(!missingOffer.legs.some(l=>l.key==='a'),'offers without a quote are not invented');
 }
 
 {
@@ -28,9 +30,9 @@ console.log('NFL shadow combination search tests passed');
  const longSims=new Map([['g',simLong]]),offers=cs.map(c=>({id:c.key,candidateKey:c.key,line:c.line-.5}));
  for(const count of [6,7,8,9,10]){
   const result=adapter.select(cs,offers,longSims,{...opts,count,research:true,provisional:true});
-  assert.equal(result.algorithm,'nfl-beam-provisional-v1');assert.equal(result.legs.length,count);assert.equal(new Set(result.legs.map(c=>c.p.player_id)).size,count);assert.equal(result.groups[0].parlay.allWinCount,600);assert.equal(result.groups[0].parlay.legs,count);assert.equal(result.jointFrequency,.6);
+  assert.equal(result.algorithm,'nfl-exact-profit-v1');assert.equal(result.legs.length,count);assert.equal(new Set(result.legs.map(c=>c.p.player_id)).size,count);assert.equal(result.groups[0].parlay.allWinCount,600);assert.equal(result.groups[0].parlay.legs,count);assert.equal(result.jointFrequency,.6);
  }
- const limited=adapter.select(cs.slice(0,7),offers.slice(0,7),longSims,{...opts,count:10,research:true,provisional:true});assert.equal(limited.algorithm,'baseline');assert.match(limited.fallbackReason,/7 compatible distinct-player legs of 10/);
+ const limited=adapter.select(cs.slice(0,7),offers.slice(0,7),longSims,{...opts,count:10,research:true,provisional:true});assert.equal(limited.algorithm,'nfl-exact-profit-v1');assert.equal(limited.shortfall,3);assert.match(limited.reason,/7 compatible qualifying legs of 10/);
  assert.equal(search(cs,longSims,{...opts,count:11}).requested,0);
 }
 
@@ -41,11 +43,12 @@ console.log('NFL shadow combination search tests passed');
  const allRows=original.map(c=>({id:c.p.player_id,market:c.market,values:Array.from({length:1000},(_,i)=>i<600?c.line:0),outcomeSetId:'duplicates'}));
  const batches=new Map([['g',{count:1000,outcomeSetId:'duplicates',playerOutcomes:allRows}]]),offers=original.map(c=>({id:c.key,candidateKey:c.key,line:c.line-.5}));
  const config={...opts,count:4,research:true};
- assert.equal(optimizer.optimize(original,offers,batches,config).legs.length,4,'legacy baseline can repeat a player across markets');
+ assert.equal(optimizer.optimize(original,offers,batches,config).legs.length,2,'one prop per player is enforced across all tickets');
  for(const provisional of [true,false]){const result=adapter.select(original,offers,batches,{...config,provisional});assert.equal(result.available,true);assert.equal(result.legs.length,2);assert.equal(result.shortfall,2);assert.equal(new Set(result.legs.map(c=>c.p.player_id)).size,2);assert.match(result.reason,/compatible qualifying legs/);}
  const expanded=[...original,...['d','e'].map(id=>({...create(id,80),key:id}))];
  const expandedBatches=new Map([['g',{count:1000,outcomeSetId:'duplicates',playerOutcomes:[...allRows,...expanded.slice(4).map(c=>({id:c.p.player_id,market:c.market,values:arr(i=>i<600),outcomeSetId:'duplicates'}))]}]]);
  const expandedOffers=expanded.map(c=>({id:c.key,candidateKey:c.key,line:c.line-.5}));
  const fallback=adapter.select(expanded,expandedOffers,expandedBatches,{...config,provisional:false});assert.equal(fallback.available,true);assert.equal(new Set(fallback.legs.map(c=>c.p.player_id)).size,4);
- const manuallyPriced=optimizer.optimize(original,offers.map(o=>({...o,odds:-110})),batches,{...config,research:false,onePlayer:true});assert.equal(manuallyPriced.legs.length,4,'manual book comparison unchanged');
+ const manuallyPriced=optimizer.optimize(original,offers.map(o=>({...o,odds:-110})),batches,{...config,research:false,onePlayer:true});assert.equal(manuallyPriced.available,false,'manual count-four comparison cannot repeat a player across markets');
+ const manualTwo=optimizer.optimize(original,offers.map(o=>({...o,odds:-110})),batches,{...config,count:2,research:false,onePlayer:true});assert.equal(manualTwo.available,true);assert.equal(manualTwo.legs.length,2);assert.equal(new Set(manualTwo.legs.map(c=>c.p.player_id)).size,2,'manual book comparison also uses one prop per player');
 }

@@ -10,10 +10,10 @@
  const fingerprint=rows=>JSON.stringify(rows.map(c=>[c.key,c.researchScore,c.score,gameId(c),c.fixture?.kickoff_at,c.p.availability,c.p.injuryReportStatus,c.p.injuryPracticeStatus]));
  function create(options){
   const host=options.root,now=options.now||Date.now,odds=new Map(),ptd=options.mode==='PTD';
-  let count=5,signature=null,lastReady=null,draft=[],draftFingerprint='',message='',combinedOdds='',stake='10',destroyed=false;
+  let count=5,signature=null,lastReady=null,draft=[],draftFingerprint='',message='',combinedOdds='',stake='10',destroyed=false,selectionResult=null;
   const state=()=>options.getState();
   const ready=s=>s.tdReady===undefined?s.ready===true:s.tdReady===true;
-  const selection=s=>ready(s)?(ptd?parlay.generatePassTds(s.candidates,{now:now(),count}):parlay.generateAnytime(s.candidates,{now:now(),count})):{legs:[],requested:count,shortfall:count,reason:s.reason||(ptd?'Current passing-TD rankings are unavailable.':'Current TD rankings are unavailable.')};
+  const selection=s=>ready(s)?(ptd?parlay.generatePassTds(s.candidates,{now:now(),count}):parlay.generateAnytime(s.candidates,{now:now(),count})):{legs:[],requested:count,shortfall:count,reason:s.reason||(ptd?'Current passing-TD rankings are unavailable.':'Current TD rankings are unavailable.'),objective:null,estimate:false};
   function current(){
    const s=state();if(!ready(s)||s.signature!==signature||!draft.length)return null;
    const rows=selection(s).legs;
@@ -35,7 +35,12 @@
    const legLabel=ptd?'Passing TD legs':'Anytime TD legs',pill=ptd?'PASSING TD LEGS':'ANYTIME TD LEGS';
    const buttonLabel=ptd?'Generate best '+count+' passing TD plays':'Generate best '+count+' anytime TD scorers';
    const statusDefault=ptd?'Loading current passing-TD rankings…':'Loading current TD rankings…',statusDesc=ptd?'Uses the same score order as the Passing TDs board.':'Uses the same score order as the Anytime TD board.';
+   const result=selectionResult||(draft.length?selection(s):null),objective=result?.objective||null,estimated=result?.estimate===true;
+   const objectiveNote=objective&&finite(objective.expectedProfit)&&finite(objective.jointWinProbability)
+    ?'<p class="statsline"><strong>Model expected profit on $1: '+(objective.expectedProfit>=0?'+$':'-$')+Math.abs(objective.expectedProfit).toFixed(2)+' ('+(objective.expectedProfit>=0?'+':'')+(100*objective.expectedProfit).toFixed(1)+'% of stake). Joint '+(estimated?'estimated ':'')+'all-win chance '+(100*objective.jointWinProbability).toFixed(1)+'%.</strong> Uncalibrated research only. Pushes and void legs are not credited.'+(estimated?' Joint chance is an estimate from model single-leg probabilities; no simulated TD outcomes exist.':'')+'</p>'
+    :'<p class="muted">Model expected profit and joint win chance are unavailable because no TD single-leg probability or simulation outcome exists; no probability was invented. Uncalibrated research only. Pushes and void legs are not credited.</p>';
    host.innerHTML='<p class="muted">'+intro+'</p>'+
+    objectiveNote+
     '<label>'+legLabel+'<select data-td-parlay-count>'+Array.from({length:9},(_,i)=>i+2).map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+' players</option>').join('')+'</select></label>'+
     '<p class="pill">'+count+' '+pill+'</p><button type="button" class="primary" data-td-parlay-generate'+(!ready(s)?' disabled':'')+'>'+buttonLabel+'</button>'+
     '<p class="statsline" data-td-parlay-status role="status">'+esc(message||(!ready(s)?s.reason||statusDefault:statusDesc))+'</p>'+
@@ -60,15 +65,15 @@
   function refresh(){
    const s=state(),changed=s.signature!==signature;
    const invalid=draft.length&&(!ready(s)||fingerprint(selection(s).legs)!==draftFingerprint);
-   if(changed||invalid){const hadDraft=draft.length;draft=[];draftFingerprint='';odds.clear();combinedOdds='';signature=s.signature;message=hadDraft?(ptd?'The passing-TD board changed. Generate a fresh draft.':'The TD board changed. Generate a fresh draft.'):'';render()}
+   if(changed||invalid){const hadDraft=draft.length;draft=[];draftFingerprint='';selectionResult=null;odds.clear();combinedOdds='';signature=s.signature;message=hadDraft?(ptd?'The passing-TD board changed. Generate a fresh draft.':'The TD board changed. Generate a fresh draft.'):'';render()}
    else if(lastReady!==ready(s))render();
    lastReady=ready(s);
   }
   function generate(){
    refresh();const s=state(),result=selection(s);
    if(!ready(s)){message=result.reason;render();return []}
-   draft=result.legs;draftFingerprint=fingerprint(draft);combinedOdds='';
-   message=result.shortfall?result.reason:'Draft ready. Check active status and your book’s prices.';render();return draft;
+   draft=result.legs;draftFingerprint=fingerprint(draft);selectionResult=result;combinedOdds='';
+   message=result.shortfall?result.reason:'Draft ready. Check active status and your book’s prices. Model expected profit and joint win chance are uncalibrated research only; pushes and void legs are not credited.';render();return draft;
   }
   function update(){
    if(!current()){refresh();return}
@@ -93,7 +98,7 @@
     player:c.p.player,playerId:String(c.p.player_id),team:c.p.team,opponent:c.p.opp,market:c.d.label,marketKey:ptd?'passTDs':'anytime_td',
     side:ptd?'at_least':'winner',line:null,recommendationLine:null,recommendation:ptd?'Passing touchdowns projection':'Anytime rushing / receiving TD',researchScore:c.researchScore,scenarioRate:null,
     ...(price?{americanOdds:price.american}:{}),...(combined?{parlayCombinedOdds:combined.american}:{}),parlayType:ptd?(count===5?'pass_td_top5':'pass_td'):(count===5?'anytime_td_top5':'anytime_td'),parlaySize:count,
-    notes:(ptd?'Passing-TD projection ranking. Game-day status and book acceptance require confirmation. No passing-TD simulation probability is supplied.':'Anytime TD matchup ranking. Game-day status and book acceptance require confirmation. No simulated TD probability is supplied.')});
+    notes:(ptd?'Passing-TD projection ranking. Game-day status and book acceptance require confirmation. No passing-TD simulation probability is supplied. Uncalibrated research only; pushes and void legs are not credited.':'Anytime TD matchup ranking. Game-day status and book acceptance require confirmation. No simulated TD probability is supplied. Uncalibrated research only; pushes and void legs are not credited.')});
    message='Added '+count+(ptd?' passing TD':' anytime TD')+' legs to Quick Slip. Existing selections were retained.';render();return true;
   }
   function input(event){
@@ -105,7 +110,7 @@
   function setCount(value){
    const next=Number(value);
    if(!Number.isInteger(next)||next<2||next>10||next===count||destroyed)return false;
-   count=next;draft=[];draftFingerprint='';odds.clear();combinedOdds='';message='Generate a draft for '+count+' players.';render();return true;
+   count=next;draft=[];draftFingerprint='';selectionResult=null;odds.clear();combinedOdds='';message='Generate a draft for '+count+' players.';render();return true;
   }
   function finite(value){return typeof value==='number'&&Number.isFinite(value)}
   function change(event){if(Object.hasOwn(event.target.dataset,'tdParlayCount'))setCount(event.target.value)}
