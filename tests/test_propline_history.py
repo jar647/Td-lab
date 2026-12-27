@@ -1,6 +1,8 @@
 import datetime as dt
 import unittest
-from scripts.propline_history import closing_rows, grade_rows, choose_events
+import urllib.error
+from scripts.propline_history import HistoryAPI, collect, closing_rows, grade_rows, choose_events
+from scripts.propline_provider import ProviderUnavailable
 from scripts.propline_store import UTC
 
 NOW=dt.datetime(2026,12,17,15,tzinfo=UTC)
@@ -8,6 +10,19 @@ SPORT="basketball_nba"
 KICK=NOW-dt.timedelta(days=1)
 def payload(outcome):
     return {"status":"final","bookmakers":[{"key":"hardrock","markets":[{"key":"player_points","line_type":"main","outcomes":[outcome]}]}]}
+def closing_payload():
+    return payload({"price":-115,"point":23.5,"name":"Over","description":"Test Player",
+                   "closing_at":(KICK-dt.timedelta(minutes=1)).isoformat(),
+                   "closing_last_seen_at":(KICK-dt.timedelta(minutes=1)).isoformat()})
+def results_payload():
+    return payload({"resolution":"won","actual_value":26,"point":23.5,"name":"Over","description":"Test Player",
+                   "resolved_at":(KICK+dt.timedelta(hours=3)).isoformat()})
+class Response:
+    def __init__(self,data):
+        self.headers={"Content-Type":"application/json"};self.data=data
+    def __enter__(self):return self
+    def __exit__(self,*args):return False
+    def read(self,limit):return self.data
 class Tests(unittest.TestCase):
     def test_closing_before_kickoff_and_no_hindsight_open(self):
         q={"price":-115,"point":23.5,"name":"Over","description":"Test Player",
@@ -28,6 +43,91 @@ class Tests(unittest.TestCase):
     def test_choose_recent_and_expiring_unseen_games(self):
         events=[{"id":str(i),"commence_time":(NOW-dt.timedelta(days=i)).isoformat(),"status":"final"} for i in [1,2,5,29,31]]
         self.assertEqual([e["id"] for e in choose_events(events,{"1"},NOW,2)],["29","2"])
+    def test_history_api_retries_transient_errors_with_backoff_and_cap(self):
+        attempts=[];delays=[]
+        def opener(req,timeout):
+            attempts.append(req.full_url)
+            if len(attempts)<3:
+                raise urllib.error.HTTPError(req.full_url,504,"Gateway Timeout",{},None)
+            return Response(b'{"ok": true}')
+        api=HistoryAPI("secret",5,opener=opener,retries=2,backoff=(1,2),sleep=delays.append)
+        self.assertEqual(api.get("/sports/basketball_nba/scores",days_from=30),{"ok":True})
+        self.assertEqual((api.calls,len(attempts),delays),(3,3,[1,2]))
+    def test_history_api_does_not_retry_client_errors(self):
+        attempts=[]
+        def opener(req,timeout):
+            attempts.append(req.full_url)
+            raise urllib.error.HTTPError(req.full_url,400,"Bad Request",{},None)
+        api=HistoryAPI("secret",5,opener=opener,retries=2,sleep=lambda _:None)
+        with self.assertRaises(ProviderUnavailable) as error:
+            api.get("/sports/basketball_nba/scores",days_from=30)
+        self.assertEqual(str(error.exception),"History provider HTTP 400")
+        self.assertEqual(api.calls,1)
+    def test_history_api_call_cap_blocks_retry_after_budget(self):
+        attempts=[]
+        def opener(req,timeout):
+            attempts.append(req.full_url)
+            raise urllib.error.HTTPError(req.full_url,504,"Gateway Timeout",{},None)
+        api=HistoryAPI("secret",2,opener=opener,retries=3,sleep=lambda _:None)
+        with self.assertRaises(ProviderUnavailable) as error:
+            api.get("/sports/basketball_nba/scores",days_from=30)
+        self.assertIn("budget",str(error.exception))
+        self.assertEqual((api.calls,len(attempts)),(2,2))
+    def test_collect_saves_grades_with_empty_closing_when_closing_missing(self):
+        kick=NOW-dt.timedelta(days=1)
+        scores=[{"id":"1","commence_time":kick.isoformat(),"status":"final","home_team":"Home","away_team":"Away"}]
+        class Store:
+            def __init__(self):self.writes=[]
+            def _request(self,path,data=None,upsert=False):
+                if data is not None:self.writes.append(data);return None
+                return []
+        class API:
+            def get(self,path,**params):
+                if path.endswith("/scores"):return scores if "basketball_nba" in path else []
+                if path.endswith("/odds/closing"):
+                    # Payload has no valid closing timestamp, so closing_rows is empty.
+                    return payload({"price":-115,"point":23.5,"name":"Over","description":"Test Player"})
+                return results_payload()
+        store=Store();report=collect(store,API(),per_sport=1,now=NOW)
+        self.assertEqual(report[0]["events_saved"],1)
+        self.assertEqual(report[0]["events_skipped"],0)
+        self.assertEqual(report[0]["closing_quotes"],0)
+        self.assertEqual(report[0]["graded_outcomes"],1)
+        self.assertEqual(len(store.writes),1)
+        self.assertEqual(store.writes[0]["closing"],[])
+        self.assertEqual(store.writes[0]["closing_quote_count"],0)
+        self.assertEqual(len(store.writes[0]["grades"]),1)
+    def test_collect_isolates_event_and_sport_failures(self):
+        kick=NOW-dt.timedelta(days=1)
+        def scores(n):
+            return [{"id":str(i),"commence_time":kick.isoformat(),"status":"final",
+                     "home_team":"Home","away_team":"Away"} for i in range(1,n+1)]
+        class Store:
+            def __init__(self):self.writes=[]
+            def _request(self,path,data=None,upsert=False):
+                if data is not None:self.writes.append(data);return None
+                return []
+        class API:
+            def get(self,path,**params):
+                if path.endswith("/scores"):
+                    if "football_nfl" in path:raise ProviderUnavailable("History provider HTTP 504")
+                    return scores(2)
+                if "/events/1/odds/closing" in path:raise ProviderUnavailable("History provider HTTP 504")
+                if "/events/1/results" in path:return results_payload()
+                if "/events/2/odds/closing" in path:return closing_payload()
+                if "/events/2/results" in path:raise ProviderUnavailable("History provider unavailable")
+                raise AssertionError(path)
+        store=Store();report=collect(store,API(),per_sport=2,now=NOW)
+        nba=report[0];nfl=report[1]
+        self.assertEqual(nba["events_saved"],1)
+        self.assertEqual(nba["events_failed"],2)
+        self.assertEqual(nba["events_skipped"],1)
+        self.assertEqual(nba["errors"],{"History provider HTTP 504":1,"History provider unavailable":1})
+        self.assertEqual(len(store.writes),1)
+        self.assertEqual(store.writes[0]["provider_event_id"],"1")
+        self.assertEqual(store.writes[0]["closing"],[])
+        self.assertIn("sport_error",nfl)
+        self.assertEqual(nfl["sport_error"],"History provider HTTP 504")
 
 class PriorityTests(unittest.TestCase):
     def fixture(self,i,home="Los Angeles Rams",away="Dallas Cowboys",days=None):
