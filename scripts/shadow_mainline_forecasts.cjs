@@ -40,6 +40,8 @@ function generateNba(targets, capturedAt, nowMs, counts) {
   for (const [gameId, gameTargets] of byGame) {
     const game = games.get(gameId);
     if (!game) { counts.nba_missing_game += gameTargets.length; continue; }
+    const startsAt = Date.parse(game.date);
+    if (!Number.isFinite(startsAt) || startsAt <= nowMs + 30000) { counts.nba_started_skipped += gameTargets.length; continue; }
     let analysis;
     try { analysis = gf.analyze(game, feed, injuries, rosters, context, nowMs); }
     catch (error) { counts.nba_analysis_error += gameTargets.length; counts.nba_error = error.message; continue; }
@@ -105,6 +107,8 @@ function generateNfl(targets, capturedAt, nowMs, counts) {
   for (const [gameId, gameTargets] of byGame) {
     const game = gameMap.get(gameId);
     if (!game) { counts.nfl_missing_game += gameTargets.length; continue; }
+    const startsAt = Date.parse(game.kickoff_at);
+    if (!Number.isFinite(startsAt) || startsAt <= nowMs + 30000) { counts.nfl_started_skipped += gameTargets.length; continue; }
     const pool = records.filter(p => [game.home, game.away].includes(p.team) && [game.home, game.away].includes(p.opp));
     if (!pool.length) { counts.nfl_empty_pool += gameTargets.length; continue; }
     let sim, displayed;
@@ -169,9 +173,9 @@ function main() {
   const targets = input.targets || [];
   const counts = {
     targets: targets.length, generated_nba: 0, generated_nfl: 0,
-    nba_targets: 0, nba_missing_game: 0, nba_analysis_error: 0, nba_analysis_withheld: 0, nba_no_mainline_candidate: 0,
+    nba_targets: 0, nba_missing_game: 0, nba_started_skipped: 0, nba_analysis_error: 0, nba_analysis_withheld: 0, nba_no_mainline_candidate: 0,
     nba_no_model_row: 0, nba_no_samples: 0, nba_side_mismatch: 0, nba_candidate_error: 0, nba_candidate_null: 0, nba_line_mismatch: 0,
-    nfl_missing_game: 0, nfl_empty_pool: 0, nfl_simulation_error: 0,
+    nfl_missing_game: 0, nfl_started_skipped: 0, nfl_empty_pool: 0, nfl_simulation_error: 0,
     nfl_no_mainline_candidate: 0, nfl_missing_settlement: 0, nfl_invalid_count: 0,
   };
   const nba = generateNba(targets.filter(t => t.sport === 'NBA'), capturedAt, nowMs, counts);

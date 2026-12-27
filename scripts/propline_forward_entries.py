@@ -16,6 +16,7 @@ from scripts.propline_price_benchmark import (
 )
 from scripts.propline_provider import MARKETS, stamp, valid_price
 from scripts.propline_store import PrivateStore, StoreUnavailable, UTC
+from scripts.shadow_capture_schedule import EASTERN
 
 AGE=dt.timedelta(minutes=15)
 BUFFER=dt.timedelta(seconds=30)
@@ -111,6 +112,17 @@ def read_pages(store,table,params,limit=100):
     raise StoreUnavailable("Forward evidence pagination limit")
 
 
+def shadow_natural_key(row):
+    """Natural shadow identity: same event, market, player and line once."""
+    if not str(row.get("model_version") or "").startswith("shadow-mainline-"):
+        return None
+    line=row.get("line")
+    parts=[str(row.get(k) or "").strip() for k in ("sport","provider_event_id","provider_market","player_id")]
+    if not number(line) or not all(parts):
+        return None
+    return (*parts,float(line),str(row["model_version"]))
+
+
 def current_events(store,now):
     manifests=store._request("prop_shop_odds_board_manifest?select=sport,fetched_at,quote_count,chunk_count")
     if not isinstance(manifests,list):raise StoreUnavailable("Private board metadata unavailable")
@@ -202,7 +214,9 @@ def capture_shadow_mainline(store,rows,nba_games,now=None,dry_run=False,max_entr
     report=collections.Counter(eligible_candidates=len(candidates))
     if not candidates:
         return dict(report)
-    keys={r["entry_key"] for r in read_pages(store,TABLE,{"select":"entry_key","tipoff":"gt."+now.isoformat(),"order":"entry_key.asc"},limit=500)}
+    existing=list(read_pages(store,TABLE,{"select":"entry_key,provider_event_id,provider_market,player_id,line,model_version,sport","tipoff":"gt."+now.isoformat(),"order":"entry_key.asc"},limit=500))
+    keys={r["entry_key"] for r in existing}
+    identities={shadow_natural_key(r) for r in existing}
     events=current_events(store,now)
     grouped=collections.defaultdict(list);by_event={}
     for r in candidates:
@@ -217,6 +231,7 @@ def capture_shadow_mainline(store,rows,nba_games,now=None,dry_run=False,max_entr
         e=matches[0];key=e["sport"],str(e["provider_event_id"])
         grouped[key].append(r);by_event[key]=e
     pending=[]
+    seen_identities=set()
     for key,group in grouped.items():
         event=by_event[key];quotes=read_quotes(store,event)
         t=clock()
@@ -231,6 +246,12 @@ def capture_shadow_mainline(store,rows,nba_games,now=None,dry_run=False,max_entr
             if not entry.get("opposite_american_odds") or not entry.get("opposite_observed_at"):
                 report["missing_main_opposite"]+=1
                 continue
+            identity=shadow_natural_key(entry)
+            if identity and (identity in identities or identity in seen_identities):
+                report["previously_frozen_shadow_identity"]+=1
+                continue
+            if identity:
+                seen_identities.add(identity)
             report["matched_mainline_two_sided"]+=1
             pending.append(entry)
     if max_entries is not None and max_entries>=0 and len(pending)>max_entries:
@@ -285,13 +306,20 @@ def shadow_fixture(event,nba_games,nfl_games):
     return matches
 
 
-def shadow_mainline_targets(store,nba_games,now=None):
+def shadow_mainline_targets(store,nba_games,now=None,sports=None):
     """Read current two-sided main lines for supported standard player props.
 
     Output contains identities and lines only, never prices. Markets without a
-    single fresh two-sided main line are skipped.
+    single fresh two-sided main line are skipped. Only future Eastern-date games
+    and the requested sports are eligible.
     """
     now=now or dt.datetime.now(UTC)
+    allowed=None
+    if sports:
+        allowed={str(s).strip().upper() for s in sports if str(s).strip()}
+        if allowed-{"NBA","NFL"}:
+            raise SystemExit("Unsupported sports: "+",".join(sorted(allowed-{"NBA","NFL"})))
+    today_eastern=now.astimezone(EASTERN).date()
     nfl_games=load_shadow_games()
     events=current_events(store,now)
     counts=collections.Counter(board_events=len(events))
@@ -300,6 +328,17 @@ def shadow_mainline_targets(store,nba_games,now=None):
         sport=BOARD_SPORT.get(event.get("sport"))
         if not sport:
             counts["unsupported_sport"]+=1
+            continue
+        if allowed is not None and sport not in allowed:
+            counts["sport_not_scheduled"]+=1
+            continue
+        start=stamp(event.get("commence_time"))
+        if not start or start<=now+BUFFER:
+            counts["event_started_or_missing_start"]+=1
+            continue
+        eastern_start=start.astimezone(EASTERN)
+        if eastern_start.date()<today_eastern:
+            counts["eastern_game_date_past"]+=1
             continue
         matches=shadow_fixture(event,nba_games,nfl_games)
         if len(matches)!=1:
@@ -348,6 +387,7 @@ def shadow_mainline_targets(store,nba_games,now=None):
             market=q.get("market") or MARKETS[SPORT[sport]].get(provider_market)
             targets.append({"sport":sport,"gameId":game_id,"provider_event_id":str(event["provider_event_id"]),
                 "home":event.get("home"),"away":event.get("away"),"commence_time":event.get("commence_time"),
+                "easternDate":eastern_start.date().isoformat(),"easternStart":eastern_start.isoformat(),
                 "playerName":q.get("player_name"),"market":market,"line":line})
             counts["main_line_targets"]+=1
     return targets,dict(counts)
@@ -368,7 +408,9 @@ def capture_shadow_generated(store,forecasts,nba_games,now=None,dry_run=False,ma
     report["eligible_generated_forecasts"]=len(candidates)
     if not candidates:
         return dict(report)
-    keys={r["entry_key"] for r in read_pages(store,TABLE,{"select":"entry_key","tipoff":"gt."+start.isoformat(),"order":"entry_key.asc"},limit=500)}
+    existing=list(read_pages(store,TABLE,{"select":"entry_key,provider_event_id,provider_market,player_id,line,model_version,sport","tipoff":"gt."+start.isoformat(),"order":"entry_key.asc"},limit=500))
+    keys={r["entry_key"] for r in existing}
+    identities={shadow_natural_key(r) for r in existing}
     fresh_candidates=[]
     for r in candidates:
         if entry_key(r) in keys:
@@ -393,6 +435,7 @@ def capture_shadow_generated(store,forecasts,nba_games,now=None,dry_run=False,ma
             e=matches[0];key=e["sport"],str(e["provider_event_id"])
             grouped[key].append(r);by_event[key]=e
         pending=[]
+        seen_identities=set()
         for key,group in grouped.items():
             event=by_event[key];quotes=read_quotes(store,event)
             tt=clock()
@@ -407,6 +450,12 @@ def capture_shadow_generated(store,forecasts,nba_games,now=None,dry_run=False,ma
                 if not entry.get("opposite_american_odds") or not entry.get("opposite_observed_at"):
                     poll["missing_main_opposite"]+=1
                     continue
+                identity=shadow_natural_key(entry)
+                if identity and (identity in identities or identity in seen_identities):
+                    poll["previously_frozen_shadow_identity"]+=1
+                    continue
+                if identity:
+                    seen_identities.add(identity)
                 poll["matched_mainline_two_sided"]+=1
                 pending.append(entry)
         last_counts=poll
@@ -452,11 +501,13 @@ def main(argv=None):
     parser.add_argument("--shadow-mainline-capture",default="",help="Capture generated shadow forecasts JSON after a fresh snapshot")
     parser.add_argument("--wait-seconds",type=int,default=0,help="Wait for a fresh board snapshot after generated forecasts")
     parser.add_argument("--poll-seconds",type=int,default=15,help="Polling interval while waiting for a fresh snapshot")
+    parser.add_argument("--sports",default="",help="Comma-separated sports filter for shadow targets (NBA,NFL)")
     args=parser.parse_args(argv)
     store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY",""))
     rows,nba_games=load_forecasts()
     if args.shadow_mainline_targets:
-        targets,counts=shadow_mainline_targets(store,nba_games)
+        sports=[s.strip().upper() for s in args.sports.split(",") if s.strip()]
+        targets,counts=shadow_mainline_targets(store,nba_games,sports=sports or None)
         captured_at=dt.datetime.now(UTC).isoformat()
         Path(args.shadow_mainline_targets).write_text(json.dumps({"capturedAt":captured_at,"targets":targets},separators=(",",":")))
         print("SHADOW_TARGETS_SUMMARY:",json.dumps({"status":"SHADOW_TARGETS_ONLY","capturedAt":captured_at,"targets":len(targets),"counts":counts},separators=(",",":")))
