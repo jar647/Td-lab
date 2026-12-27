@@ -73,13 +73,28 @@ jobs:
             --sports "${{ needs.schedule-gate.outputs.sports }}" \
             | tee "$RUNNER_TEMP/shadow_targets_summary.txt"
 
+      - name: Check for fresh main-line targets
+        id: fresh_targets
+        run: |
+          python3 - <<'PY'
+          import json, os
+          path = os.path.join(os.environ["RUNNER_TEMP"], "shadow_targets.json")
+          data = json.load(open(path))
+          has_targets = bool(data.get("targets"))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("has_targets=%s\n" % ("true" if has_targets else "false"))
+          print("SHADOW_FRESH_TARGETS:", "yes" if has_targets else "no")
+          PY
+
       - name: Generate shadow-only frozen forecasts on exact main lines
+        if: steps.fresh_targets.outputs.has_targets == 'true'
         run: |
           node scripts/shadow_mainline_forecasts.cjs \
             "$RUNNER_TEMP/shadow_targets.json" "$RUNNER_TEMP/shadow_forecasts.json" \
             | tee "$RUNNER_TEMP/shadow_forecast_summary.txt"
 
       - name: Wait for a fresh snapshot and capture two-sided main-line entries
+        if: steps.fresh_targets.outputs.has_targets == 'true'
         env:
           SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
