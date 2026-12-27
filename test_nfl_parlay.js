@@ -12,7 +12,7 @@ const pool=[candidate('a','AB','recYards',99),candidate('b','AB','recYards',98),
 const untouched=JSON.stringify(pool);
 let result=api.generate(pool,{now});assert.equal(result.requested,3);assert.equal(result.shortfall,0);assert.deepEqual(result.legs.map(c=>c.p.player_id),['a','d','e'],'full pool supplies different games beyond the first three candidates');assert.equal(result.legs[0],pool[0],'draft keeps original candidate objects');assert.equal(JSON.stringify(pool),untouched,'generation never mutates source candidates');
 result=api.generate([...pool].reverse(),{now,count:4});assert.deepEqual(result.legs.map(c=>c.p.player_id),['a','d','e','f']);assert.equal(new Set(result.legs.map(c=>c.fixture.game_id)).size,4);
-result=api.generate(pool,{now,count:4,mode:'same',gameId:'AB'});assert.equal(result.shortfall,0);assert.deepEqual(result.legs.map(c=>c.key),pool.slice(0,4).map(c=>c.key));
+result=api.generate(pool,{now,count:4,mode:'same',gameId:'AB'});assert.equal(result.shortfall,1);assert.deepEqual(result.legs.map(c=>c.key),[pool[0],pool[1],pool[3]].map(c=>c.key),'one prop per player is enforced in same-game drafts');
 const sameMarket={...pool[0],key:'alternate',line:50};assert.equal(api.generate([pool[0],sameMarket],{now,count:2,mode:'same',gameId:'AB'}).legs.length,1);
 for(const count of [0,1,11,2.5,'3',NaN,Infinity,null])assert.deepEqual(api.generate(pool,{now,count}).legs,[],'invalid count '+count);
 for(const options of [{mode:'same'},{mode:'same',gameId:'unknown'},{mode:'other'},{now:NaN}])assert.deepEqual(api.generate(pool,{now,...options}).legs,[]);
@@ -55,3 +55,14 @@ console.log('NFL parlay helper: full-pool distinct drafts, history/injury/PASS s
 const tenPool=Array.from({length:10},(_,i)=>candidate("ten"+i,"A"+i));
 assert.equal(api.generate(tenPool,{now,count:10}).legs.length,10);
 assert.equal(api.combine(Array.from({length:10},(_,i)=>group("g"+i,1))).status,"ready");
+
+function tdCand(player,game,score,prob,odds){const c=candidate(player,game,'recYards',score,score);return {...c,key:game+'|'+player+'|anytime_td',market:'anytime_td',category:'TD',side:'winner',line:null,scenarioRate:prob,score,researchScore:score,mainOdds:odds,p:{...c.p,pos:'WR',seasonGamesPlayed:5,games:5,playerAppearancesVerified:true}};}
+const tdOne=tdCand('td1','AB',90,.5,'+200'),tdTwo=tdCand('td2','CD',85,.6,'+100');
+const tdPriced=api.generateAnytime([tdOne,tdTwo],{now,count:2});
+assert.equal(tdPriced.legs.length,2);assert.equal(tdPriced.estimate,true);assert.equal(tdPriced.objective.actualPrices,true);assert(Math.abs(tdPriced.objective.expectedProfit-.8)<1e-12);assert(Math.abs(tdPriced.objective.jointWinProbability-.3)<1e-12);assert.match(tdPriced.reason,/estimated from model single-leg probabilities/);assert.match(tdPriced.reason,/no simulated TD outcomes/);assert.match(tdPriced.reason,/Pushes and void legs are not credited/);
+const tdUnpriced=api.generateAnytime([tdCand('td3','EF',80,.4),tdCand('td4','GH',80,.5)],{now,count:2});
+assert.equal(tdUnpriced.estimate,true);assert.equal(tdUnpriced.objective.actualPrices,false);assert(Math.abs(tdUnpriced.objective.jointWinProbability-.2)<1e-12);assert.match(tdUnpriced.reason,/estimated from model single-leg probabilities/);
+const tdNoProb=tdCand('td5','IJ',80,null);delete tdNoProb.scenarioRate;const tdNoProbDraft=api.generateAnytime([tdNoProb],{now,count:2});
+assert.equal(tdNoProbDraft.objective,null);assert.equal(tdNoProbDraft.jointFrequency,null);assert.equal(tdNoProbDraft.estimate,false);assert.match(tdNoProbDraft.reason,/touchdown probabilities/);assert(!/simulated/.test(tdNoProbDraft.reason));
+const mixedTd=tdCand('td6','KL',85,.5),mixedYard=candidate('yard','MN','recYards',80,100);const mixedProb=api.generate([mixedTd,mixedYard],{now,count:2});
+assert.equal(mixedProb.legs.length,2);assert.equal(mixedProb.estimate,true);assert.equal(mixedProb.objective.estimate,true);assert(Math.abs(mixedProb.objective.jointWinProbability-.5*.55)<1e-12);assert.match(mixedProb.reason,/exact expected-profit/);

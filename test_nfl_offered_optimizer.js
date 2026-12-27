@@ -32,8 +32,8 @@ const catches={...b,key:'AB|B|receptions',market:'receptions',line:3,d:{key:'rec
 const samePlayer=api.optimize([b,catches],[offer(b),offer(catches,2.5)],
  new Map([['AB',simulation([[b,values(600)],[catches,values(600,200).map(v=>v===80?4:1)]])]]),
  {count:2,mode:'same',gameId:'AB',now});
-assert(samePlayer.available,samePlayer.reason);
-assert.equal(samePlayer.jointFrequency,.4);
+assert.equal(samePlayer.available,false,'one prop per player is enforced across all tickets');
+assert.equal(samePlayer.legs.length,0);
 const acrossC=candidate('E',80,'CD'),across=new Map([...paired,['CD',simulation([[acrossC,values(600)]],'CD')]]);
 const cross=api.optimize([b,acrossC],[offer(b),offer(acrossC)],across,{count:2,mode:'across',now});assert(cross.available);assert(Math.abs(cross.jointFrequency-.6*.6)<1e-12);assert(cross.independentGames);
 assert.equal(api.optimize([b,c],[offer(b),offer(c)],paired,{count:2,mode:'across',now}).available,false,'distinct-games mode cannot fill from a single game');
@@ -78,7 +78,7 @@ assert(gapResult.available,gapResult.reason);assert.deepEqual(gapResult.legs.map
   assert(version&&worker.includes(name+'.js?v='+version),name+' worker and page must load identical versions');
  }
  assert(page.includes('nfl_game_worker.js?v=two-sided-props-v1'));
- assert(page.includes('nfl_parlay_optimizer_worker.js?v=20261225-value-v1'));
+ assert(page.includes('nfl_parlay_optimizer_worker.js?v=20261227-nfl-exact-profit-v1'));
 }
 
 const low=candidate('below',69);
@@ -93,3 +93,25 @@ assert.equal(partial.shortfall,8);
 assert.deepEqual(partial.legs.map(l=>l.p.player_id).sort(),['approved','keep']);
 assert.match(partial.reason,/2 compatible qualifying legs of 10/);
 assert.equal(api.optimize(restricted,restricted.map(c=>offer(c)),restrictedSim,{count:3,mode:'same',gameId:'AB',now}).available,false);
+
+// Exact expected-profit maximum: highest-rated prop loses to lower-rated props at better real prices.
+{
+ const high={...candidate('HIGH',99,'AB'),scenarioRate:.6},j={...candidate('J',95,'CD'),scenarioRate:.65},k={...candidate('K',94,'EF'),scenarioRate:.65},l={...candidate('L',90,'GH'),scenarioRate:.6};
+ const evPool=[high,j,k,l],evSims=new Map([['AB',simulation([[high,values(600)]],'AB')],['CD',simulation([[j,values(650)]],'CD')],['EF',simulation([[k,values(650)]],'EF')],['GH',simulation([[l,values(600)]],'GH')]]);
+ const evOffers=[offer(high,49.5,'-120'),offer(j,49.5,'+150'),offer(k,49.5,'+140'),offer(l,49.5,'+200')];
+ const best=api.optimize(evPool,evOffers,evSims,{count:3,mode:'across',now});
+ assert(best.available,best.reason);assert.deepEqual(new Set(best.legs.map(x=>x.p.player_id)),new Set(['J','K','L']),'exact search excludes the highest-rated prop when its price lowers expected profit');
+ const expected=1.625*1.56*1.8-1,joint=.65*.65*.6;assert(Math.abs(best.objective.expectedProfit-expected)<1e-12);assert(Math.abs(best.objective.jointWinProbability-joint)<1e-12);assert.equal(best.objective.actualPrices,true);
+ const excluded=best.exclusions.find(x=>x.key===high.key);assert(excluded);assert.match(excluded.reason,/lowers the ticket's model expected profit/);assert.match(excluded.reason,/\+[\d.]+% vs \+[\d.]+%/);
+}
+
+// Equal expected profit is tie-broken by the higher joint all-win probability.
+{
+ const mk=(id,odds)=>candidate(id,80,'AB');
+ const A=mk('A'),B=mk('B'),C=mk('C'),D=mk('D');
+ const vA=values(600),vB=values(600),vC=Array.from({length:1000},(_,i)=>i<200||i>=600?80:20),vD=Array.from({length:1000},(_,i)=>i>=200&&i<1000?80:20);
+ const sim=new Map([['AB',simulation([[A,vA],[B,vB],[C,vC],[D,vD]])]]);
+ const offers=[offer(A,49.5,'+100'),offer(B,49.5,'+100'),offer(C,49.5,'+150'),offer(D,49.5,'+140')];
+ const tie=api.optimize([A,B,C,D],offers,sim,{count:2,mode:'same',gameId:'AB',now});
+ assert(tie.available,tie.reason);assert.deepEqual(new Set(tie.legs.map(x=>x.p.player_id)),new Set(['A','B']));assert(Math.abs(tie.objective.expectedProfit-1.4)<1e-12);assert(Math.abs(tie.objective.jointWinProbability-.6)<1e-12,'higher joint chance wins an equal expected-profit tie');
+}
