@@ -10,8 +10,9 @@ on:
       - 'tests/test_propline_history.py'
   workflow_dispatch:
   schedule:
-    # Backfill recent and expiring history during the off-hours.
-    - cron: '37 6,9 * * *'
+    # Six daily attempts spread every four hours. The 06:37 slot follows the
+    # overnight US games; later slots retry a delayed or failed same-day run.
+    - cron: '37 2,6,10,14,18,22 * * *'
 permissions:
   contents: read
 concurrency:

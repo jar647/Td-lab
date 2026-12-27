@@ -1,8 +1,9 @@
 import unittest
 import datetime as dt
+import json
 from tests.test_propline_forward_entries import eligible,event,quote,BOARD,NOW,START
 from scripts.propline_forward_entries import make_entry
-from scripts.propline_forward_grades import grade_entry,report,price_clv,clv_summary,collect_clv
+from scripts.propline_forward_grades import grade_entry,report,price_clv,clv_summary,collect_clv,ungraded_breakdown
 END=START+dt.timedelta(hours=3)
 def fixture(grade="won"):
     return {**event(),"grades":[{"market":"player_reception_yds","player":"Player One Jr","side":"Over","line":49.5,"line_type":"alternate","grade":grade,"resolved_at":END.isoformat()}]}
@@ -66,10 +67,41 @@ class GradeTests(unittest.TestCase):
     def test_no_grade_if_disagreement_or_after_now(self):
         row=eligible();row["outcome"]={"status":"loss"}
         entry=make_entry(row,event(),[quote()],BOARD,NOW)[0]
-        self.assertEqual(grade_entry(entry,row,fixture(),END+dt.timedelta(minutes=1))[1],"grade_disagreement_or_void")
+        self.assertEqual(grade_entry(entry,row,fixture(),END+dt.timedelta(minutes=1))[1],"provider_grade_disagrees_with_forecast")
         self.assertIsNone(grade_entry(entry,row,fixture(),START+dt.timedelta(minutes=1))[0])
         self.assertIsNone(grade_entry(entry,None,fixture(),END+dt.timedelta(minutes=1))[0])
-        self.assertIsNone(grade_entry(entry,row,fixture("void"),END+dt.timedelta(minutes=1))[0])
+        self.assertEqual(grade_entry(entry,row,fixture("void"),END+dt.timedelta(minutes=1))[1],"provider_void")
+    def test_ungraded_reasons_are_split(self):
+        row=eligible();row["outcome"]={"status":"win"}
+        entry=make_entry(row,event(),[quote()],BOARD,NOW)[0]
+        missing=fixture();missing["grades"][0]["player"]="Different Player"
+        self.assertEqual(grade_entry(entry,row,missing,END+dt.timedelta(minutes=1))[1],"no_matching_grade_outcome")
+        multiple=fixture();multiple["grades"].append({**multiple["grades"][0],"grade":"lost"})
+        self.assertEqual(grade_entry(entry,row,multiple,END+dt.timedelta(minutes=1))[1],"multiple_different_grades")
+        bad_time=fixture();bad_time["grades"][0]["resolved_at"]=None
+        self.assertEqual(grade_entry(entry,row,bad_time,END+dt.timedelta(minutes=1))[1],"bad_or_missing_resolved_at")
+        early=fixture();early["grades"][0]["resolved_at"]=(START-dt.timedelta(minutes=1)).isoformat()
+        self.assertEqual(grade_entry(entry,row,early,END+dt.timedelta(minutes=1))[1],"bad_or_missing_resolved_at")
+        row["outcome"]={"status":"loss"}
+        self.assertEqual(grade_entry(entry,row,fixture(),END+dt.timedelta(minutes=1))[1],"provider_grade_disagrees_with_forecast")
+        self.assertEqual(grade_entry(entry,row,fixture("void"),END+dt.timedelta(minutes=1))[1],"provider_void")
+    def test_ungraded_breakdown_is_aggregate_and_private(self):
+        rows=[
+            ({"sport":"NBA","model_version":"m1","market":"points","player_name":"Secret Name","american_odds":-150},"no_matching_grade_outcome"),
+            ({"sport":"NBA","model_version":"m1","market":"points"},"provider_void"),
+            ({"sport":"NFL","model_version":"m2","market":"rec_yds"},"bad_or_missing_resolved_at"),
+            ({"sport":"NFL","model_version":"m2","market":"rec_yds"},"multiple_different_grades"),
+        ]
+        breakdown=ungraded_breakdown(rows)
+        self.assertEqual(breakdown["total"],4)
+        self.assertEqual(breakdown["by_reason"],{"bad_or_missing_resolved_at":1,"multiple_different_grades":1,
+                                                "no_matching_grade_outcome":1,"provider_void":1})
+        self.assertEqual(breakdown["by_reason_group"],{"grade_disagreement_or_void":1,"missing_or_ambiguous_grade":3})
+        self.assertEqual(breakdown["by_sport_model"]["NBA"]["m1"],{"no_matching_grade_outcome":1,"provider_void":1})
+        self.assertEqual(breakdown["by_market"]["rec_yds"],{"bad_or_missing_resolved_at":1,"multiple_different_grades":1})
+        text=json.dumps(breakdown)
+        self.assertNotIn("Secret Name",text)
+        self.assertNotIn("-150",text)
     def test_ungraded_not_counted_as_loss(self):
         e=make_entry(eligible(),event(),[quote()],BOARD,NOW)[0]
         g=report([e],[])["groups"][0]
@@ -81,5 +113,5 @@ class GradeTests(unittest.TestCase):
         receipt,reason=grade_entry(e,None,fixture(),END+dt.timedelta(minutes=1))
         self.assertEqual(reason,"verified")
         self.assertEqual(receipt["grade"],"won")
-        self.assertEqual(grade_entry(e,None,fixture("void"),END+dt.timedelta(minutes=1))[1],"grade_disagreement_or_void")
+        self.assertEqual(grade_entry(e,None,fixture("void"),END+dt.timedelta(minutes=1))[1],"provider_void")
 if __name__=="__main__":unittest.main()
