@@ -10,14 +10,45 @@ on:
         options:
           - dry_run
           - capture
+  schedule:
+    # GitHub cron is UTC. The gate converts to US Eastern and only runs the
+    # configured NBA and NFL Eastern-date slots; see scripts/shadow_capture_schedule.py.
+    - cron: '7 * * * *'
 
 permissions:
   contents: read
 
+concurrency:
+  group: betting-opportunity-shadow-capture
+  cancel-in-progress: false
+
 jobs:
-  shadow-capture:
+  schedule-gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+      sports: ${{ steps.gate.outputs.sports }}
+      slot: ${{ steps.gate.outputs.slot }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Decide US Eastern capture slot
+        id: gate
+        run: |
+          python3 -m scripts.shadow_capture_schedule \
+            --event-name "${{ github.event_name }}" \
+            --github-output "$GITHUB_OUTPUT" \
+            | tee "$RUNNER_TEMP/shadow_schedule_gate.txt"
+
+  shadow-capture:
+    needs: schedule-gate
+    if: needs.schedule-gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -30,7 +61,7 @@ jobs:
           node-version: '22'
 
       - name: Test forward capture, grading and shadow-only main-line rules
-        run: python3 -m unittest -v tests.test_propline_forward_entries tests.test_propline_forward_grades tests.test_betting_opportunity_shadow
+        run: python3 -m unittest -v tests.test_propline_forward_entries tests.test_propline_forward_grades tests.test_betting_opportunity_shadow tests.test_shadow_capture_schedule
 
       - name: Read current two-sided main-line targets (identities and lines only)
         env:
@@ -39,6 +70,7 @@ jobs:
         run: |
           python3 -m scripts.propline_forward_entries \
             --shadow-mainline-targets "$RUNNER_TEMP/shadow_targets.json" \
+            --sports "${{ needs.schedule-gate.outputs.sports }}" \
             | tee "$RUNNER_TEMP/shadow_targets_summary.txt"
 
       - name: Generate shadow-only frozen forecasts on exact main lines
@@ -66,6 +98,7 @@ jobs:
           fi
 
       - name: Run read-only shadow scorer in report mode
+        if: always()
         env:
           SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
