@@ -86,6 +86,28 @@
   const legs=top.select({candidates:pool},'TD',requested),shortfall=requested-legs.length;
   return {legs,requested,shortfall,reason:(shortfall?'Only '+legs.length+' qualifying anytime-TD plays; no filler legs added. ':'')+'Scores are research rankings, not touchdown probabilities.'};
  }
+ function eligiblePassTds(c,now){
+  const p=c?.p,g=c?.fixture;
+  if(!p||!g||c.market!=='passTDs'||c.category!=='PTD'||c.side!=='at_least'||!id(p.player_id)||
+   !finite(c.researchScore)||c.researchScore<60||c.researchScore>100||!finite(c.score)||!finite(c.projection)||c.projection<0||p.playerAppearancesVerified!==true||
+   p.pos!=='QB'||p.qbRole==='BACKUP'||board.isReserveQuarterback(p)||!['ROSTER_ACTIVE','QUESTIONABLE'].includes(String(p.availability).toUpperCase())||
+   blockedTD.test(String(p.availability).toUpperCase())||blockedTD.test(String(p.injuryReportStatus||'').toUpperCase()))return false;
+  const sample=p.seasonGamesPlayed??p.games;
+  if(!['number','string'].includes(typeof sample)||typeof sample==='string'&&!sample.trim()||!Number.isFinite(Number(sample))||Number(sample)<2)return false;
+  const kickoff=time(g.kickoff_at),key=fixtureId(g);
+  return !!key&&typeof g.home==='string'&&!!g.home.trim()&&typeof g.away==='string'&&!!g.away.trim()&&g.home!==g.away&&
+   ((p.team===g.home&&p.opp===g.away)||(p.team===g.away&&p.opp===g.home))&&Number.isFinite(kickoff)&&kickoff>now&&kickoff-now<=7*86400000;
+ }
+ function generatePassTds(candidates,{now=Date.now(),count=5}={}){
+  const requested=Number.isInteger(count)&&count>=2&&count<=10?count:5;
+  const empty=reason=>({legs:[],requested,shortfall:requested,reason});
+  if(!finite(now)||!Array.isArray(candidates)||typeof top?.select!=='function'||typeof board?.isReserveQuarterback!=='function')return empty('Current passing-TD research rankings are unavailable. Projections are not probabilities.');
+  const signatures=new Map(),ambiguous=new Set();
+  for(const c of candidates){const key=fixtureId(c?.fixture);if(!key)continue;const signature=JSON.stringify([c.fixture.home,c.fixture.away,c.fixture.kickoff_at]);if(signatures.has(key)&&signatures.get(key)!==signature)ambiguous.add(key);else signatures.set(key,signature)}
+  const pool=candidates.filter(c=>!ambiguous.has(fixtureId(c?.fixture))&&eligiblePassTds(c,now));
+  const legs=top.select({candidates:pool},'PTD',requested),shortfall=requested-legs.length;
+  return {legs,requested,shortfall,reason:(shortfall?'Only '+legs.length+' qualifying passing-TD plays; no filler legs added. ':'')+'Scores are passing-TD research projections, not probabilities. No passing-TD simulation frequency is available.'};
+ }
  function validGroup(group){
   const p=group?.parlay;if(!id(group?.gameId)||!p||!Number.isSafeInteger(p.count)||p.count<1000||!Number.isInteger(p.legs)||p.legs<1||p.legs>10)return false;
   const fields=['allWin','nonLoss','pushOnly','loss'];
@@ -109,5 +131,5 @@
   return {status:'ready',allWinRate,pushOnlyRate,lossRate,groups:[...groups],independentGames:groups.length>1,price,
    modelDifference:price&&!hasPushPath?allWinRate-price.implied:null,play:false,verifiedValue:false};
  }
- return {generate,generateAnytime,combine,eligible,draftCandidate,MIN_RESEARCH_SCORE,MIN_DRAFT_FREQUENCY,MAX_DRAFT_FREQUENCY};
+ return {generate,generateAnytime,generatePassTds,combine,eligible,draftCandidate,MIN_RESEARCH_SCORE,MIN_DRAFT_FREQUENCY,MAX_DRAFT_FREQUENCY};
 });

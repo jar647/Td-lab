@@ -36,10 +36,10 @@ function hostNode(){
  querySelectorAll(selector){return selector==='[data-td-parlay-odds]'?[...oddsNodes.values()]:[]}};
  return {host,oddsNodes,combined,stake,result,writes:()=>writes};
 }
-function mount(overrides={}){
+function mount(overrides={},opts={}){
  let clock=now;const nodes=hostNode(),existing={sport:'NBA',player:'Existing saved play',line:8},picks=[existing];
  const state={ready:true,tdReady:true,signature:'source-1',feedGeneratedAt:stamp,fixturesGeneratedAt:stamp,candidates:candidates(),...overrides};
- const controller=ui.create({root:nodes.host,getState:()=>state,now:()=>clock,quickSlip:{add(pick){picks.push(pick)}}});
+ const controller=ui.create({root:nodes.host,getState:()=>state,now:()=>clock,quickSlip:{add(pick){picks.push(pick)}},...opts});
  const input=(name,value)=>{const node=name==='tdParlayCombined'?nodes.combined:name==='tdParlayStake'?nodes.stake:{dataset:{[name]:''}};node.value=String(value);nodes.host.listeners.input({target:node})};
  const odds=(key,value)=>{const node=nodes.oddsNodes.get(key);assert(node,'generated TD odds control exists');node.value=String(value);nodes.host.listeners.input({target:node})};
  return {...nodes,controller,state,picks,existing,input,odds,setTime(value){clock=value}};
@@ -132,6 +132,18 @@ for(const change of ['source','kickoff','ranking','score','removed']){
 }
 const malicious=mount({candidates:[...candidates().slice(0,4),candidate('unsafe',100,'CD',{player:'Unsafe <img src=x onerror=alert(1)>'})]});malicious.controller.generate();assert(malicious.host.innerHTML.includes('&lt;img'));assert(!malicious.host.innerHTML.includes('<img'));malicious.controller.destroy();
 
+// Passing TD builder uses projections and no simulated percentage.
+const ptdCandidates=[candidate('a',99,'AB'),candidate('b',98,'AB')].map(c=>({...c,key:c.key.replace('anytime_td','passTDs'),market:'passTDs',category:'PTD',side:'at_least',
+ d:{key:'passTDs',label:'passing touchdowns'},projection:2.4,
+ p:{...c.p,pos:'QB',playerPassTDs:2,recent3PassTDs:2,defPassTDsAllowed:1.5,defPassAttemptsAllowed:40,playerPassAttempts:35,playerPassYards:280,defPassYardsAllowed:230,
+  last5GameStats:[{passTDs:2,passYards:280}],seasonGameStats:[{passTDs:2,passYards:280}]}}));
+const ptdView=mount({candidates:ptdCandidates},{mode:'PTD'});
+ptdView.host.listeners.change({target:{dataset:{tdParlayCount:''},value:'2'}});
+const ptdDraft=ptdView.controller.generate();
+assert.equal(ptdDraft.length,2);assert.match(ptdView.host.innerHTML,/2 PASSING TD LEGS/);assert.match(ptdView.host.innerHTML,/Projection: 2\.40 passing touchdowns/);
+assert.match(ptdView.host.innerHTML,/no passing-TD settlement outcomes/);noTDProbability(ptdView);
+assert.equal(ptdView.controller.add(),true);assert.equal(ptdView.picks[1].marketKey,'passTDs');assert.equal(ptdView.picks[1].side,'at_least');assert.equal(ptdView.picks[1].parlayType,'pass_td');assert.equal(ptdView.picks[1].scenarioRate,null);
+ptdView.controller.destroy();
 const browser={PropShopNFLParlay:require('./nfl_parlay.js'),CookItUpPricing:require('./market_odds.js')};
 vm.runInNewContext(fs.readFileSync('nfl_anytime_parlay_ui.js','utf8'),browser);assert.equal(typeof browser.PropShopNFLAnytimeParlayUI.create,'function');
 console.log('NFL anytime TD UI: 2–10 board selections, pending-yardage independence, honest book payout, exact saved legs, input persistence and source/ranking/kickoff guards PASS');

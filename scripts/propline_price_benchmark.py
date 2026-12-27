@@ -51,7 +51,7 @@ def fixture(row, nba_games):
 
 def candidate_identity(row):
     sport = row.get("sport")
-    market = {"passYards":"pass_yds","rushYards":"rush_yds","recYards":"rec_yds","Steals + Blocks":"stocks"}.get(row.get("market"),row.get("market"))
+    market = {"passYards":"pass_yds","passTDs":"pass_tds","rushYards":"rush_yds","recYards":"rec_yds","Steals + Blocks":"stocks"}.get(row.get("market"),row.get("market"))
     if sport not in SPORT or market not in MARKETS[SPORT[sport]].values() or market in ("anytime_td","first_td"):
         return None
     line, side = row.get("line"), row.get("side")

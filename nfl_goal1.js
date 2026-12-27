@@ -4,8 +4,8 @@
 */
 (function(root){
 'use strict';
-const MIN_ALT={rushYards:40,rushRecYards:50,recYards:30,receptions:3,passYards:200};
-const LABEL={rushYards:'rushing yards',rushRecYards:'rushing + receiving yards',recYards:'receiving yards',receptions:'receptions',passYards:'passing yards'};
+const MIN_ALT={rushYards:40,rushRecYards:50,recYards:30,receptions:3,passYards:200,passTDs:1};
+const LABEL={rushYards:'rushing yards',rushRecYards:'rushing + receiving yards',recYards:'receiving yards',receptions:'receptions',passYards:'passing yards',passTDs:'passing touchdowns'};
 const MIN_SCORE=60;
 // The same bounded matchup rating used by the main NFL prop board. The
 // analyst's line-selection utility remains a separate, unbounded raw rank.

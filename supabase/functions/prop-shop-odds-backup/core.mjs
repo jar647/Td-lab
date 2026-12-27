@@ -1,10 +1,10 @@
 // Private backup scheduler: exact Hard Rock normalization, no model changes.
 export const MARKETS = {
   basketball_nba: {player_points:"points",player_rebounds:"rebounds",player_assists:"assists",player_points_rebounds_assists:"pra",player_threes:"threes",player_steals:"steals",player_blocks:"blocks",player_blocks_steals:"stocks"},
-  football_nfl: {player_pass_yds:"pass_yds",player_rush_yds:"rush_yds",player_reception_yds:"rec_yds",player_receptions:"receptions",player_anytime_td:"anytime_td",player_1st_td:"first_td"}
+  football_nfl: {player_pass_yds:"pass_yds",player_pass_tds:"pass_tds",player_rush_yds:"rush_yds",player_reception_yds:"rec_yds",player_receptions:"receptions",player_anytime_td:"anytime_td",player_1st_td:"first_td"}
 };
 export const GAME = ["h2h","spreads","totals"];
-const milestone = /^(\d+)\+\s*(?:points|rebounds|assists|threes|steals|blocks|receptions|receiving yards|rushing yards|passing yards)$/i;
+const milestone = /^(\d+)\+\s*(?:points|rebounds|assists|threes|steals|blocks|receptions|receiving yards|rushing yards|passing yards|passing touchdowns)$/i;
 const list = x => Array.isArray(x) ? x : [];
 const obj = x => x && typeof x === "object" && !Array.isArray(x);
 const num = x => typeof x === "number" && Number.isFinite(x);

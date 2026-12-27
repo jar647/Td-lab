@@ -5,7 +5,7 @@
  if(node)module.exports=api;root.PropShopNFLTopPlays=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(goal,board,td,weather,book){
 'use strict';
-const categories=['ALL','PASS','RUSH','RUSHREC','REC','CATCH','TD'];
+const categories=['ALL','PASS','PTD','RUSH','RUSHREC','REC','CATCH','TD'];
 const defs=[
  {key:'rushYards',season:'playerRushYards',recent:'recent3RushYards',volume:'playerCarries',volumeLabel:'carries/game',def:'defRushYardsAllowed',ratio:'RUSH',label:'rushing yards',positions:['RB','QB'],steps:[25,40,50,60,70,80,100]},
  {key:'rushRecYards',season:'playerRushRecYards',recent:'recent3RushRecYards',volume:'playerRushRecOpportunities',volumeLabel:'carries + targets/game',def:'defRushRecYardsAllowed',ratio:'RUSHREC',label:'rushing + receiving yards',positions:['RB'],steps:[50,60,70,80,90,100,110,125,150]},
@@ -190,6 +190,18 @@ function alternatives(candidate,lookup){
    if(weatherEffects)reasons.push('Kickoff weather changes ordering using the player’s rushing and receiving red-zone roles. Matchup score stays separate.');
    candidates.push({p,...(weatherEffects?{weatherRank}:{}),d:{key:'anytime_td',label:'anytime rushing/receiving TD',ratio:'TD'},line:null,score:row.score,researchScore:row.score,reasons,risks,hits,sample:observed.length,scenarioRate:null,key,market:'anytime_td',category:'TD',side:'winner',rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives:[]});
   }
+  for(const row of board.rows(records,'PTD',{game:gameKey(verified),ratingFor:(p,c)=>goal.matchupRating(p,c,{fixture:verified,now}),excluded:p=>excluded(options,p,'PTD','','passTDs')}).filter(r=>r.recommendable)){
+   const p=row.record,key=[fixtureId(verified),p.team,identity(p),'passTDs'].join('|');if(excluded(options,p,'PTD',key,'passTDs'))continue;
+   const projection=goal.propProjection(p,'PTD');
+   const observed=(Array.isArray(p.last5GameStats)?p.last5GameStats:[]).filter(g=>g&&n(g.passTDs)!==null&&Number.isInteger(n(g.passTDs))&&n(g.passTDs)>=0).map(g=>n(g.passTDs));
+   const hits=observed.length?observed.filter(v=>v>0).length:null;
+   const reasons=[row.rating.label+' · matchup score '+row.score+'/100.','Player passing-TD average / usage '+p.playerPassTDs+' per game; opponent vs '+p.pos+' '+row.rating.opponentScore+'/100.','Opponent allows '+p.defPassTDsAllowed+' passing touchdowns and '+p.defPassAttemptsAllowed+' pass attempts per game to '+p.pos+'.','Passing-TD projection: '+(projection===null?'unavailable':projection.toFixed(2))+' touchdowns. This is a point projection, not a simulated probability.'];
+   if(observed.length)reasons.push('Passed for a touchdown in '+hits+' of '+observed.length+' known recent appearances.');
+   else reasons.push('Recent passing-TD outcomes are unavailable; no historical hit rate is inferred.');
+   const risks=['Game-day active and starting status remain unconfirmed.','No passing-TD game simulation is available; no hit probability is shown.'];
+   if(String(p.availability).toUpperCase()==='QUESTIONABLE'||String(p.injuryReportStatus).toUpperCase()==='QUESTIONABLE')risks.push('QUESTIONABLE: verify the official active list.');
+   candidates.push({p,d:{key:'passTDs',label:'passing touchdowns',ratio:'PTD'},line:null,score:row.score,researchScore:row.score,reasons,risks,hits,sample:observed.length,scenarioRate:null,key,market:'passTDs',category:'PTD',side:'at_least',rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives:[],projection});
+  }
  }catch{return empty('Player eligibility or exclusion evidence is unavailable.');}
  candidates.sort(order);
  const result={ready:true,status:simulationAvailable?'ok':'partial',reason:null,candidates,parlayCandidates,topThree:[],bestSingle:null,visible:[],fixture:verified};
@@ -198,7 +210,7 @@ function alternatives(candidate,lookup){
   }
   result.topThree=select(result);result.bestSingle=result.topThree[0]||null;
  const visible=new Map();for(const category of categories)for(const c of select(result,category))visible.set(c.key,c);result.visible=[...visible.values()].sort(order);
- if(!simulationAvailable)result.reason=candidates.length?'Simulated yardage and reception lines are unavailable; independently supported anytime-TD plays remain.':'Simulations are unavailable and no supported anytime-TD play meets the 60/100 minimum.';
+ if(!simulationAvailable)result.reason=candidates.length?'Simulated yardage and reception lines are unavailable; independently supported anytime-TD and passing-TD research plays remain.':'Simulations are unavailable and no supported anytime-TD or passing-TD play meets the 60/100 minimum.';
  else if(!candidates.length){result.status='pass';result.reason='No supported OVER, UNDER or anytime-TD play meets the score, usage and availability requirements.';}
  return result;
 }

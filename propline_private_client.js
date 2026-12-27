@@ -14,7 +14,7 @@
  let gameAuthEpoch=0;
  const gameSessionEpoch=()=>gameAuthEpoch;
  root.addEventListener?.('prop-shop-auth-change',()=>{gameAuthEpoch++;});
- const LABELS={h2h:'Moneyline',spreads:'Spread',totals:'Game total',points:'Points',rebounds:'Rebounds',assists:'Assists',pra:'PTS + REB + AST',threes:'3-pointers',steals:'Steals',blocks:'Blocks',stocks:'Steals + Blocks',pass_yds:'Passing yards',rush_yds:'Rushing yards',rec_yds:'Receiving yards',receptions:'Receptions',anytime_td:'Anytime TD',first_td:'First TD'};
+ const LABELS={h2h:'Moneyline',spreads:'Spread',totals:'Game total',points:'Points',rebounds:'Rebounds',assists:'Assists',pra:'PTS + REB + AST',threes:'3-pointers',steals:'Steals',blocks:'Blocks',stocks:'Steals + Blocks',pass_yds:'Passing yards',pass_tds:'Passing TDs',rush_yds:'Rushing yards',rec_yds:'Receiving yards',receptions:'Receptions',anytime_td:'Anytime TD',first_td:'First TD'};
  const isFresh=(q,now)=>q&&Number.isFinite(Date.parse(q.observed_at))&&Date.parse(q.observed_at)<=now&&now-Date.parse(q.observed_at)<=900000&&Date.parse(q.commence_time)>now&&Number.isSafeInteger(q.american_odds)&&Math.abs(q.american_odds)>=100;
  const nameKey=v=>String(v||'').split(',').reverse().map(s=>s.trim()).join(' ').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\b(jr|sr|ii|iii|iv)\b/g,'').replace(/\s+/g,' ').trim();
  const normalizeTeam=v=>String(v||'').toLowerCase().replace('los angeles','la').replace(/[^a-z0-9]/g,'');
@@ -173,15 +173,15 @@
   return mainState((quotes||[]).filter(q=>q.bookmaker==='hardrockbet'&&q.line_type==='main'&&q.game_id===String(candidate.gameId)&&q.player_id===String(candidate.playerId)&&q.market===market&&q.side===candidate.side&&Number.isFinite(q.line)&&q.line>=.5&&q.line<=400&&Number.isInteger(q.line*2)),now);
  }
  function mainNFLQuote(row,quotes,now=Date.now()){
-  const market=({passYards:'pass_yds',rushYards:'rush_yds',recYards:'rec_yds'})[row?.market]||row?.market;
-  if(!row?.p?.player||!['pass_yds','rush_yds','rec_yds','receptions','anytime_td'].includes(market))return null;
+  const market=({passYards:'pass_yds',passTDs:'pass_tds',rushYards:'rush_yds',recYards:'rec_yds'})[row?.market]||row?.market;
+  if(!row?.p?.player||!['pass_yds','pass_tds','rush_yds','rec_yds','receptions','anytime_td'].includes(market))return null;
   const td=market==='anytime_td';
   const q=uniqueMain((quotes||[]).filter(q=>q.market===market&&strictNameKey(q.player_name)===strictNameKey(row.p.player)&&(td?q.side==='Yes':String(q.side).toLowerCase()===(row.side==='under'?'under':'over')&&Number.isFinite(q.line)&&q.line>=0&&q.line<=10000&&Number.isInteger(q.line*2))),now);
   return q?{...q,display_selection:td?'Anytime TD':q.side+' '+q.line}:null;
  }
  function mainNFLQuoteState(row,quotes,now=Date.now()){
-  const market=({passYards:'pass_yds',rushYards:'rush_yds',recYards:'rec_yds'})[row?.market]||row?.market;
-  if(!row?.p?.player||!['pass_yds','rush_yds','rec_yds','receptions','anytime_td'].includes(market))return {status:'missing'};
+  const market=({passYards:'pass_yds',passTDs:'pass_tds',rushYards:'rush_yds',recYards:'rec_yds'})[row?.market]||row?.market;
+  if(!row?.p?.player||!['pass_yds','pass_tds','rush_yds','rec_yds','receptions','anytime_td'].includes(market))return {status:'missing'};
   const td=market==='anytime_td';
   const state=mainState((quotes||[]).filter(q=>q.bookmaker==='hardrockbet'&&q.line_type==='main'&&q.market===market&&strictNameKey(q.player_name)===strictNameKey(row.p.player)&&(td?q.side==='Yes':String(q.side).toLowerCase()===(row.side==='under'?'under':'over')&&Number.isFinite(q.line)&&q.line>=0&&q.line<=10000&&Number.isInteger(q.line*2))),now);
   return state.status==='fresh'?{...state,quote:{...state.quote,display_selection:td?'Anytime TD':state.quote.side+' '+state.quote.line}}:state;
@@ -198,8 +198,8 @@
   return chosen.sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0];
  }
  function exactNFLQuote(row,alt,quotes,now=Date.now()){
-  const market=({passYards:'pass_yds',rushYards:'rush_yds',recYards:'rec_yds'})[row?.market]||row?.market;
-  if(!row?.p?.player||!['pass_yds','rush_yds','rec_yds','receptions','anytime_td'].includes(market))return null;
+  const market=({passYards:'pass_yds',passTDs:'pass_tds',rushYards:'rush_yds',recYards:'rec_yds'})[row?.market]||row?.market;
+  if(!row?.p?.player||!['pass_yds','pass_tds','rush_yds','rec_yds','receptions','anytime_td'].includes(market))return null;
   const td=market==='anytime_td',under=row.side==='under';
   const threshold=td?null:under?alt?.line:Number.isSafeInteger(alt?.line)?alt.line-.5:null;
   if(!td&&!Number.isFinite(threshold))return null;

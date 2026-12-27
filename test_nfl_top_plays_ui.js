@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ui=require('./nfl_top_plays_ui.js'),top=require('./nfl_top_plays.js');
 const html=fs.readFileSync('index.html','utf8');
-assert(html.includes('src="./nfl_top_plays_ui.js?v=20261226-freshness-labels-v1"'));
+assert(html.includes('src="./nfl_top_plays_ui.js?v=20261227-passing-tds-v1"'));
 for(const [rate,text]of [[0,'0.0%'],[.12345,'12.3%'],[1,'100.0%']])assert.equal(ui.simulationPercent(rate),text);
 for(const rate of [null,undefined,'0.8','',NaN,Infinity,-.1,1.01,false])assert.equal(ui.simulationPercent(rate),null,'missing or malformed rates are never displayed as zero');
 assert.match(html,/<button class="chip active" onclick="setMainCategory\('ALL',this\)">TOP PLAYS/);
@@ -11,7 +11,7 @@ assert.doesNotMatch(html,/<(?:div|section)[^>]*id="(?:propRankings|simpleRanking
 const navNodes=new Map(),navElement=id=>{if(!navNodes.has(id))navNodes.set(id,{value:'CAR|NO',hidden:false,scrollIntoView(){}});return navNodes.get(id)};
 const navState={document:{getElementById:navElement,querySelectorAll:()=>[]},nflTopPlaysCategory:'ALL',propCategory:'PASS',renderNFLTopPlays(){assert.equal(navElement('gameFilter').value,'ALL')},renderSelectedGamePick(){},loadBacktestLab(){}};
 vm.createContext(navState);const navStart=html.indexOf('function setMainCategory('),navEnd=html.indexOf('\nfunction setPropCategory(',navStart);vm.runInContext(html.slice(navStart,navEnd),navState);
-for(const category of ['ALL','PASS','RUSH','RUSHREC','REC','CATCH','TD']){navElement('gameFilter').value='CAR|NO';navState.setMainCategory(category,null);assert.equal(navElement('gameFilter').value,'ALL',category+' opens the complete board');assert.equal(navState.nflTopPlaysCategory,category)}
+for(const category of ['ALL','PASS','PTD','RUSH','RUSHREC','REC','CATCH','TD']){navElement('gameFilter').value='CAR|NO';navState.setMainCategory(category,null);assert.equal(navElement('gameFilter').value,'ALL',category+' opens the complete board');assert.equal(navState.nflTopPlaysCategory,category)}
 for(const category of ['GAME','BACKTEST']){navElement('gameFilter').value='CAR|NO';navState.setMainCategory(category,null);assert.equal(navElement('gameFilter').value,'CAR|NO','other navigation behavior is preserved')}
 const now=Date.parse('2026-11-13T14:00:00Z'),stamp=new Date(now).toISOString();
 const fixtures=[{game_id:'AB',home:'A',away:'B',kickoff_at:new Date(now+3600000).toISOString()},
@@ -117,6 +117,30 @@ function mount(priceOptions={}){
  assert.doesNotMatch(priced.host.innerHTML,/rushing yards -115/,'signed-out price does not appear');
  assert.equal(top.select(priced.controller.getResult(),'RUSH')[0].researchScore,pRow.researchScore);
  priced.controller.destroy();
+ // Passing TDs show an existing point projection, Hard Rock main line and truthful quote states without a simulated percentage.
+ let passState={status:'fresh'},passQuote={line:1.5,line_type:'main',american_odds:-120,display_selection:'over 1.5',side:'over',bookmaker:'hardrockbet'};
+ const passQb=player('pass-qb','A','QB',{player:'Pass Qb',pos:'QB',playerPassAttempts:40,recent3PassAttempts:40,
+  playerPassTDs:2,recent3PassTDs:2,defPassTDsAllowed:1.5,defPassAttemptsAllowed:40,
+  last5GameStats:[2,1,3,2,1].map(passTDs=>({passTDs,passYards:250}))});
+ const passing=mount({getMainQuote:()=>passState.status==='fresh'?passQuote:null,
+  getMainQuoteState:()=>passState.status==='fresh'?{status:'fresh',quote:passQuote}:passState,getLiveQuote:()=>null});
+ passing.state.records=[passQb];passing.state.fixtures=[{...fixtures[0],game_id:'AB'}];
+ const passWork=passing.controller.setCategory('PTD');
+ assert.match(passing.heading.textContent,/Best passing TD plays/);
+ assert.match(passing.host.innerHTML,/Projection: 2\.00 passing touchdowns\. No passing-TD simulation frequency is available\./);
+ assert.doesNotMatch(passing.host.innerHTML,/simulated hit frequency|% simulated|data-scenario-rate/,'passing-TD cards never show an invented simulation percentage');
+ assert.match(passing.host.innerHTML,/OVER 1\.5 passing touchdowns/);assert.match(passing.host.innerHTML,/Hard Rock: over 1\.5 -120/);
+ const passRow=top.select(passing.controller.getResult(),'PTD')[0];assert(passRow);
+ assert(passing.controller.add(passRow.key),'fresh Hard Rock main quote makes the passing-TD card actionable');
+ assert.equal(passing.picks[0].marketKey,'passTDs');assert.equal(passing.picks[0].line,1.5);assert.equal(passing.picks[0].side,'over');
+ assert.equal(passing.picks[0].scenarioRate,null);assert.equal(passing.picks[0].researchMethod,'passing-td-projection');
+ passState={status:'stale',ageMinutes:18};await passing.controller.refresh();
+ assert.match(passing.host.innerHTML,/Saved Hard Rock price is 18 minutes old\./);assert.match(passing.host.innerHTML,/data-top-add="[^"]+" disabled/);
+ assert.equal(passing.controller.add(passRow.key),false,'stale Hard Rock price blocks adding a passing TD');
+ passState={status:'signed_out'};await passing.controller.refresh();
+ assert.match(passing.host.innerHTML,/Sign in to see saved Hard Rock prices\./);assert.match(passing.host.innerHTML,/data-top-add="[^"]+" disabled/);
+ assert.equal(passing.controller.add(passRow.key),false);
+ passing.jobs.forEach(job=>passing.finish(job));await passWork;passing.controller.destroy();
  let labelState={status:'missing'};
  const mainLabels=mount({getMainQuote:()=>null,getMainQuoteState:()=>labelState,getLiveQuote:()=>null});
  const mainWork=mainLabels.controller.refresh();mainLabels.jobs.forEach(job=>mainLabels.finish(job));await mainWork;

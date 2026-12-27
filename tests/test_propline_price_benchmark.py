@@ -36,6 +36,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(pair(record,e)[1],"ambiguous_price")
     def test_integer_selection_conversion_and_unsupported_market(self):
         self.assertEqual(candidate_identity(forecast(sport="NFL",market="recYards",line=50,side="at_least")),("rec_yds","playeronejr","over",49.5))
+        self.assertEqual(candidate_identity(forecast(sport="NFL",market="passTDs",line=2,side="at_least")),("pass_tds","playeronejr","over",1.5))
         self.assertIsNone(candidate_identity(forecast(sport="NFL",market="rushRecYards",line=50,side="at_least")))
     def test_milestone_price_no_hindsight(self):
         e=event();e["closing"][0].update({"side":"24+ points","line":None,"line_type":"milestone"})

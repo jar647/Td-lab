@@ -54,6 +54,11 @@
   function mainChoice(row,fixture){
    const q=options.getMainQuote?.(row,fixture);
    if(row.market==='anytime_td')return {line:null,quote:q||null,hits:row.hits,sample:row.sample,scenarioRate:null};
+   if(row.market==='passTDs'){
+    const actual=(row.p.last5GameStats||[]).filter(g=>g&&g.didNotPlay!==true&&g.played!==false&&finite(g.passTDs)).map(g=>g.passTDs);
+    const valid=q&&q.line_type==='main'&&finite(q.line);
+    return {line:valid?q.line:null,quote:valid?q:null,hits:valid?actual.filter(v=>v>q.line).length:null,sample:actual.length,scenarioRate:null};
+   }
    if(!q||q.line_type!=='main'||!finite(q.line))return {line:null,quote:null};
    const settlement=cache.get(fixtureId(fixture))?.settlements?.find(r=>r.id===String(row.p.player_id)&&r.market===row.market);
    const exact=book.settleLine(settlement,q.line,side(row));
@@ -66,7 +71,7 @@
   function chosen(row){
    if(options.getMainQuote)return mainChoice(row,row.fixture||result?.fixture);
    const value=lines.get(row.key),alternatives=row.alternatives||[];
-   if(value===undefined&&row.market!=='anytime_td'&&typeof window!=='undefined'){
+   if(value===undefined&&row.market!=='anytime_td'&&row.market!=='passTDs'&&typeof window!=='undefined'){
     const fixture=row.fixture||result?.fixture;
     const best=window.PropShopValue?.bestOffer(alternatives,alt=>{
      const q=options.getLiveQuote?.(row,alt,fixture);
@@ -106,7 +111,7 @@
     '<br>'+comparison+'<br><span class="muted">Uncalibrated comparison; this does not establish a betting edge.</span>';
   }
   function bookSection(row){
-   if(row.market==='anytime_td')return '';
+   if(row.market==='anytime_td'||row.market==='passTDs')return '';
    const quote=quotes.get(row.key)||{line:'',odds:''};
    return '<details class="nfl-top-book-review" aria-label="Book price comparison for '+esc(row.p.player)+'"><summary>Optional sportsbook comparison</summary><h4>Compare your book</h4>'+
     '<div class="grid"><label>Book '+side(row).toUpperCase()+' line<input type="number" inputmode="decimal" min="0" max="10000" step="0.5" placeholder="49.5" data-book-line="'+esc(row.key)+'" aria-label="Book '+side(row).toUpperCase()+' line for '+esc(row.p.player)+'" value="'+esc(quote.line)+'"></label>'+
@@ -166,14 +171,14 @@
    }
   }
   function card(row,index){
-   const p=row.p,alt=chosen(row),isTD=row.market==='anytime_td';
+   const p=row.p,alt=chosen(row),isTD=row.market==='anytime_td',projectionOnly=row.market==='passTDs',noSim=isTD||projectionOnly;
    const fixture=row.fixture||result.fixture;
    const state=options.getMainQuote?quoteState(row,fixture):null;
    const quoteUnavailable=!!options.getMainQuote&&(state.status!=='fresh'||!alt.quote);
    const mainNoteHTML=quoteUnavailable?'<p class="notice" data-nfl-main-note>'+esc(mainNote(state))+'</p>':'';
    if(options.getMainQuote)displayedMain.set(row.key,{line:alt.line,odds:alt.quote?.american_odds});
    const weather=options.describeWeather?.(fixture,row.market,now());
-   const input=inputs(),research=options.getMainQuote||isTD||side(row)==='under'?null:altCards.nfl(row,cache.get(fixtureId(fixture))?.settlements?.find(r=>r.id===String(p.player_id)&&r.market===row.market),{now:now(),sourceUpdatedAt:input.state.feedGeneratedAt,startsAt:fixture?.kickoff_at,maxAgeMs:48*3600000,injuryUnresolved:/OUT|DOUBTFUL|QUESTIONABLE|DNP/.test(String(p.injuryReportStatus)+' '+String(p.injuryPracticeStatus)+' '+String(p.availability))});
+   const input=inputs(),research=options.getMainQuote||noSim||side(row)==='under'?null:altCards.nfl(row,cache.get(fixtureId(fixture))?.settlements?.find(r=>r.id===String(p.player_id)&&r.market===row.market),{now:now(),sourceUpdatedAt:input.state.feedGeneratedAt,startsAt:fixture?.kickoff_at,maxAgeMs:48*3600000,injuryUnresolved:/OUT|DOUBTFUL|QUESTIONABLE|DNP/.test(String(p.injuryReportStatus)+' '+String(p.injuryPracticeStatus)+' '+String(p.availability))});
    const researchHTML=research?'<p class="muted">Strict OVER '+(alt.line-.5)+' equals '+alt.line+'+ on whole-number results.</p>'+altCards.html(research,{line:alt.line-.5,historyGames:alt.sample,caveats:row.risks||[]}):'';
    const line=isTD?'Anytime rushing / receiving TD':displayLine(row,alt)+' '+row.d.label;
    const usage=(row.reasons||[]).find(s=>/^Workload:/.test(s));
@@ -183,10 +188,10 @@
    const recent=finite(alt.hits)&&finite(alt.sample)&&alt.sample>0?'Recent clears '+alt.hits+'/'+alt.sample:'Recent sample unavailable';
    const held=!isTD&&/OUT|DOUBTFUL|QUESTIONABLE|DNP/.test(String(p.injuryReportStatus)+' '+String(p.injuryPracticeStatus)+' '+String(p.availability));
    const questionable=String(p.availability).toUpperCase()==='QUESTIONABLE'||String(p.injuryReportStatus).toUpperCase()==='QUESTIONABLE';
-   const alternatives=!options.getMainQuote&&!isTD&&(row.alternatives||[]).length>1?'<label class="nfl-top-line-label">Alternate line<select data-top-line="'+esc(row.key)+'" aria-label="Alternate line for '+esc(p.player)+'">'+
+   const alternatives=!options.getMainQuote&&!noSim&&(row.alternatives||[]).length>1?'<label class="nfl-top-line-label">Alternate line<select data-top-line="'+esc(row.key)+'" aria-label="Alternate line for '+esc(p.player)+'">'+
     row.alternatives.map(a=>'<option value="'+a.line+'"'+(Number(a.line)===Number(alt.line)?' selected':'')+'>'+label(row,a.line)+' '+esc(row.d.label)+' · '+(simulationPercent(a.scenarioRate)===null?'Simulation unavailable':simulationPercent(a.scenarioRate)+' simulated')+'</option>').join('')+'</select></label>':'';
    const percent=simulationPercent(alt.scenarioRate);
-   const simulated=isTD?'':percent===null?'<p class="statsline nfl-top-simulation">Simulation unavailable for this line.</p>':
+   const simulated=isTD?'':projectionOnly?'<p class="statsline nfl-top-simulation">Projection: '+(finite(row.projection)?row.projection.toFixed(2):'unavailable')+' passing touchdowns. No passing-TD simulation frequency is available.</p>':percent===null?'<p class="statsline nfl-top-simulation">Simulation unavailable for this line.</p>':
     '<p class="statsline nfl-top-simulation" data-scenario-rate="'+alt.scenarioRate+'" aria-live="polite"><strong>At '+displayLine(row,alt)+': '+percent+' simulated hit frequency</strong><br><span class="muted">Uncalibrated model frequency.</span></p>';
    const components=row.rating,performance=components?.performanceScore??(finite(components?.offense)?Math.round(100*components.offense):null),defense=components?.opponentScore??(finite(components?.defense)?Math.round(100*components.defense):null);
    const breakdown=components?.points?'<p>Defense '+components.points.defense.toFixed(1)+'/35 · Exploit ability '+components.points.ability.toFixed(1)+'/30 · Workload '+components.points.workload.toFixed(1)+'/20 · Game context '+components.points.context.toFixed(1)+'/15</p><p>'+esc(components.rankBasis)+' · Hit frequencies do not contribute to this score.</p>':finite(performance)&&finite(defense)?'<p>Player performance / usage '+performance+'/100 · Opponent vs '+esc(p.pos)+' '+defense+'/100</p>':'';
@@ -199,7 +204,7 @@
     (questionable?'<p class="notice">QUESTIONABLE · verify the official active list</p>':'')+'<p class="nfl-top-selection">'+esc(line)+'</p>'+
     '<div class="bar"><div style="width:'+row.researchScore+'%"></div></div><p class="statsline">'+esc(opposing||'Opponent evidence requires review.')+'</p><p class="statsline opponent-defense-rank"><strong>'+esc(evidence?.defensiveRankLabel||'Defensive rank unavailable')+'</strong></p>'+
     (usage?'<p class="statsline">'+esc(usage)+'</p>':'')+'<p class="statsline">'+esc(recent)+'</p>'+alternatives+simulated+(options.getLiveQuote?'<p class="statsline" data-nfl-live-price="'+esc(row.key)+'">'+esc(liveText(row,alt,fixture))+'</p>':'')+mainNoteHTML+researchHTML+(options.getMainQuote?'':bookSection(row))+
-    '<button type="button" class="primary nfl-top-add" data-top-add="'+esc(row.key)+'"'+((held||quoteUnavailable||(options.getMainQuote&&!isTD&&!finite(alt.scenarioRate)))?' disabled':'')+'>＋ Add '+(isTD?'to':options.getMainQuote?'to':label(row,alt.line)+' to')+' Quick Slip</button>'+
+    '<button type="button" class="primary nfl-top-add" data-top-add="'+esc(row.key)+'"'+((held||quoteUnavailable||(options.getMainQuote&&!noSim&&!finite(alt.scenarioRate)))?' disabled':'')+'>＋ Add '+(noSim?'to':options.getMainQuote?'to':label(row,alt.line)+' to')+' Quick Slip</button>'+
     '<details class="nfl-top-evidence"><summary>Why this play?</summary>'+breakdown+
     selectionReasons(row,alt).map(s=>'<p>'+esc(s)+'</p>').join('')+'<p>'+esc(row.roleLabel||'Game-day starting status requires confirmation.')+'</p>'+
     (row.risks||[]).map(s=>'<p class="notice">'+esc(s)+'</p>').join('')+link+'</details></article>';
@@ -208,10 +213,10 @@
    const active=host.ownerDocument?.activeElement;
    const focus=active?.dataset?.bookLine?{field:'bookLine',key:active.dataset.bookLine}:active?.dataset?.bookOdds?{field:'bookOdds',key:active.dataset.bookOdds}:null;
    const caret=focus&&typeof active.selectionStart==='number'?{start:active.selectionStart,end:active.selectionEnd}:null;
-   const labels={ALL:'Best single from each game',PASS:'Best passing plays',RUSH:'Best rushing plays',RUSHREC:'Best rushing + receiving plays',REC:'Best receiving plays',CATCH:'Best reception plays',TD:'Top 10 anytime TD scorers'};
+   const labels={ALL:'Best single from each game',PASS:'Best passing plays',PTD:'Best passing TD plays',RUSH:'Best rushing plays',RUSHREC:'Best rushing + receiving plays',REC:'Best receiving plays',CATCH:'Best reception plays',TD:'Top 10 anytime TD scorers'};
    if(heading)heading.textContent=(category==='ALL'&&result?.fixture?'Top three OVER/UNDER matchup plays':labels[category])+' · '+(result?.fixture?result.fixture.away+' @ '+result.fixture.home:'All games');
    if(options.description)options.description.textContent=category==='ALL'?(result?.fixture?'Top three distinct OVER/UNDER matchup plays · 60/100 minimum.':'One Best Single per game · 60/100 minimum.'):'Best plays in each category · 60/100 minimum.';
-   const rows=loading&&category!=='TD'?[]:rowsFor(result);
+   const rows=loading&&!['TD','PTD'].includes(category)?[]:rowsFor(result);
    if(options.getMainQuote)displayedMain.clear();
    const passes=category==='ALL'&&!loading?gameModels(result).filter(game=>!top.select(game,'ALL',1).length):[];
    const passHTML=passes.map(game=>'<section class="matchrow nfl-top-pass" data-game-id="'+esc(fixtureId(game.fixture))+'"><h3>'+esc(game.fixture.away+' @ '+game.fixture.home)+'</h3><p class="notice">PASS · '+esc(game.reason||'No supported play meets the 60/100 minimum and availability requirements.')+'</p></section>').join('');
@@ -220,7 +225,7 @@
    const games=result?.games||(result?.ready?[result.fixture]:[]),completed=games.filter(g=>cache.has(fixtureId(g))||failed.has(fixtureId(g))).length;
    const unavailable=games.filter(g=>failed.has(fixtureId(g))).length;
    const coverage=category==='ALL'&&!result?.fixture?rows.length+' best '+(rows.length===1?'single':'singles')+' · '+games.length+' '+(games.length===1?'game':'games')+(passes.length?' · '+passes.length+' PASS':''):rows.length+' qualifying '+(rows.length===1?'play':'plays');
-   if(status)status.textContent=loading&&category!=='TD'?'Analyzing '+completed+' of '+games.length+' games for the best plays…':
+   if(status)status.textContent=loading&&!['TD','PTD'].includes(category)?'Analyzing '+completed+' of '+games.length+' games for the best plays…':
     error?(rows.length?'Showing supported TD research. ':'')+error:coverage+
     (unavailable?' · '+unavailable+' game simulation'+(unavailable===1?'':'s')+' unavailable':'')+' · Matchup scores, not win probabilities. Verify player status and sportsbook lines.';
    if(!priceOnly){
@@ -269,7 +274,7 @@
    pump();
    return promise;
   }
-  function setCategory(value){category=['PASS','RUSH','RUSHREC','REC','CATCH','TD'].includes(value)?value:'ALL';return refresh()}
+  function setCategory(value){category=['PASS','PTD','RUSH','RUSHREC','REC','CATCH','TD'].includes(value)?value:'ALL';return refresh()}
   function getBuilderState(){
    const x=inputs(),current=lastRecords===x.state.records&&sourceSignature(x)===inputKey?snapshot():null;
    return {ready:!!current?.ready&&!pending,tdReady:!!current?.ready,reason:pending?'Finish analyzing the board before generating a ticket.':current?.reason||'Current matchup data is unavailable.',
@@ -311,19 +316,19 @@
    const x=inputs();
    if(lastRecords!==x.state.records||sourceSignature(x)!==inputKey){refresh();return false}
    const fresh=snapshot();
-   const row=pending&&category!=='TD'?null:rowsFor(fresh).find(r=>r.key===key);
+   const row=pending&&!['TD','PTD'].includes(category)?null:rowsFor(fresh).find(r=>r.key===key);
    if(!row){result=fresh;render(!!pending);return false}
-   const alt=chosen(row),td=row.market==='anytime_td';
+   const alt=chosen(row),td=row.market==='anytime_td',projectionOnly=row.market==='passTDs',noSim=td||projectionOnly;
    const displayed=displayedMain.get(row.key);if(options.getMainQuote&&(!displayed||displayed.line!==alt.line||displayed.odds!==alt.quote?.american_odds)){result=fresh;render(!!pending);return false;}
    if(!td&&/OUT|DOUBTFUL|QUESTIONABLE|DNP/.test(String(row.p.injuryReportStatus)+' '+String(row.p.injuryPracticeStatus)+' '+String(row.p.availability)))return false;
-   if(options.getMainQuote?(!alt.quote||(!td&&!finite(alt.scenarioRate))):(!td&&!(row.alternatives||[]).some(a=>a.line===alt.line)))return false;
+   if(options.getMainQuote?(!alt.quote||(!noSim&&!finite(alt.scenarioRate))):(!td&&!(row.alternatives||[]).some(a=>a.line===alt.line)))return false;
    const fixture=row.fixture||fresh.fixture;if(!fixture)return false;
    options.quickSlip.add({sport:'NFL',game:fixture.away+' @ '+fixture.home,gameId:fixture.game_id??fixture.id,
     player:row.p.player,team:row.p.team,opponent:row.p.opp,market:row.d.label,marketKey:row.market,
     side:td?'winner':options.getMainQuote?side(row):side(row)==='under'?'under':'at_least',recommendationLine:td?null:alt.line,line:td?null:alt.line,
     recommendation:td?'Anytime rushing / receiving TD':displayLine(row,alt)+' '+row.d.label,
     researchScore:row.researchScore,sampleHits:alt.hits??null,sampleSize:alt.sample??null,
-    scenarioRate:td?null:alt.scenarioRate,researchMethod:td?'anytime-td':side(row)==='under'?'unpriced-under-alt-v1':'unpriced-over-alt-v1',matchupConfidence:row.researchScore,probabilityCalibrated:false,sourceUpdatedAt:x.state.feedGeneratedAt,startsAt:fixture.kickoff_at,playerId:String(row.p.player_id),sportsbookAvailable:options.getMainQuote?true:null,notes:selectionReasons(row,alt).join(' ')});
+    scenarioRate:noSim?null:alt.scenarioRate,researchMethod:td?'anytime-td':projectionOnly?'passing-td-projection':side(row)==='under'?'unpriced-under-alt-v1':'unpriced-over-alt-v1',matchupConfidence:row.researchScore,probabilityCalibrated:false,sourceUpdatedAt:x.state.feedGeneratedAt,startsAt:fixture.kickoff_at,playerId:String(row.p.player_id),sportsbookAvailable:options.getMainQuote?true:null,notes:selectionReasons(row,alt).join(' ')});
    if(status)status.textContent='Added '+row.p.player+' to Quick Slip.';
    return true;
   }

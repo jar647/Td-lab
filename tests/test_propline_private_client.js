@@ -69,11 +69,17 @@ test('NFL exact quote respects integer milestone, strict under, TD and name suff
  assert.equal(exactNFLQuote(row,{line:50},[{...base,line:49.5,player_name:'Player One'}],now),null);
  assert.equal(exactNFLQuote({...row,side:'under'},{line:49.5},[{...base,line:49.5,side:'Under'}],now).american_odds,-115);
  assert.equal(exactNFLQuote({...row,market:'anytime_td',side:'winner'},{},[{...base,market:'anytime_td',line:null,side:'Yes'}],now).display_selection,'Anytime TD');
+ const main=require('../propline_private_client');
+ const passRow={p:{player:'Player One Jr.'},market:'passTDs',side:'at_least'};
+ const passQuote={...base,market:'pass_tds',line:1.5,side:'Over',observed_at:new Date(now-1000).toISOString()};
+ assert.equal(main.mainNFLQuote(passRow,[passQuote],now).american_odds,-115);
+ assert.equal(main.mainNFLQuoteState(passRow,[passQuote],now).status,'fresh');
+ assert.equal(main.exactNFLQuote(passRow,{line:2},[passQuote],now).american_odds,-115);
 });
 
 test('NFL Model camel-case market keys map to exact sportsbook markets',()=>{
  const {exactNFLQuote}=require('../propline_private_client');
- for(const [model,market] of [['passYards','pass_yds'],['rushYards','rush_yds'],['recYards','rec_yds']]){
+ for(const [model,market] of [['passYards','pass_yds'],['passTDs','pass_tds'],['rushYards','rush_yds'],['recYards','rec_yds']]){
   const row={p:{player:'Player One'},market:model,side:'at_least'};
   const quote={...q,market,bookmaker:'hardrockbet',line:49.5};
   assert.equal(exactNFLQuote(row,{line:50},[quote],now).american_odds,-115);
