@@ -1,4 +1,4 @@
-/* Use the existing game-first engine off the UI thread. No separate simulation. */
+/* Use the existing game-first engine off the UI thread. No separate simulation; tickets use exact expected-profit search. */
 'use strict';
 importScripts('./nba_game_context.js?v=leakline-until-tipoff-v1',
  './nba_possession_engine.js?v=leakline-until-tipoff-v1',
@@ -6,7 +6,7 @@ importScripts('./nba_game_context.js?v=leakline-until-tipoff-v1',
  './nba_prop_lines.js?v=two-sided-props-v1',
  './nba_matchup_discovery.js?v=matchup-first-over-v3',
  './nba_game_first.js?v=two-sided-props-v2',
- './nba_parlay.js?v=20261225-value-v1');
+ './nba_parlay.js?v=20261227-exact-profit-v1');
 self.onmessage=function(event){
  const {requestId,feed,rosters,injuries,context,games,now}=event.data||{};
  try{

@@ -33,7 +33,7 @@ assert.deepEqual(balanced.legs.map(p=>p.playerId).sort(),['balanced1','balanced2
 assert.equal(new Set(balanced.legs.map(p=>p.gameId)).size,3);
 near(balanced.jointFrequency,.6**3);assert.equal(balanced.independentGames,true);
 assert.match(balanced.limits.join(' '),/independence assumption/);assert.equal(balanced.calibrated,false);assert.equal(balanced.play,false);
-assert.match(balanced.objective.definition,/simulated all-legs hit frequency/);
+assert.match(balanced.objective.definition,/maximum model expected profit|joint all-win probability/);
 
 // Same-game legs are paired by outcome index, not multiplied as independent bets.
 const same=[candidate('positive-a'),candidate('positive-b')];
@@ -243,3 +243,41 @@ assert(mixedDirection.available,mixedDirection.reason);
 near(mixedDirection.jointFrequency,.6);
 assert.equal(mixedDirection.legs.find(c=>c.side==='under').line,14.5);
 mustPass(generate([same[0],{...underCandidate,matchupRating:{side:'under',score:90}}],{mode:'sgp',gameId:'g1',count:2}),'No fabricated under rating');
+
+// Exact expected-profit search at actual Hard Rock prices beats the old
+// high-simulation/value-gap choice and proves the maximum for the pool.
+const highSim=(player,game,score=100)=>candidate(player,game,{score,samples:outcomes(600),mainOdds:100});
+const highValue=(player,game,score=85)=>candidate(player,game,{score,samples:outcomes(500),mainOdds:142});
+const profitFixture=[];
+for(const game of ['profit1','profit2','profit3'])profitFixture.push(highSim('high-'+game,game),highValue('value-'+game,game));
+const exactProfit=generate(profitFixture,{count:2,mainOnly:true});
+assert(exactProfit.available,exactProfit.reason);
+assert(exactProfit.legs.every(p=>p.playerId.startsWith('value-')),'Exact search must prefer higher expected profit over the old high-simulation or value-gap order');
+near(exactProfit.objective.expectedProfit,.5*2.42*.5*2.42-1);
+near(exactProfit.objective.jointWinProbability,.25);
+assert.equal(exactProfit.objective.actualPrices,true);assert.equal(exactProfit.objective.priceSource,'hardrock');
+assert(exactProfit.objective.expectedProfit>.6*2*.6*2-1,'Exact ticket expected profit exceeds the old high-simulation choice');
+assert.match(exactProfit.objective.definition,/Pushes and void legs are not credited/);
+const highRatedOut=exactProfit.exclusions.find(row=>row.score===100&&/Adding this prop lowers the ticket's model expected profit/.test(row.reason));
+assert(highRatedOut,'A compatible high-rated prop must explain its lower model expected profit');
+assert.match(highRatedOut.reason,/\+\d+\.\d% vs \+\d+\.\d%/);
+
+// Equal expected profit goes to the ticket with the higher joint win chance.
+const tieFixture=[highSim('tie-a1','tie1'),{...highValue('tie-b1','tie1'),score:99},
+ highSim('tie-a2','tie2'),{...highValue('tie-b2','tie2'),score:99}].map(c=>
+ c.playerId.startsWith('tie-a')?{...c,mainOdds:100,samples:outcomes(600)}:{...c,mainOdds:140,samples:outcomes(500)});
+const tiedProfit=generate(tieFixture,{count:2,mainOnly:true});
+assert(tiedProfit.available,tiedProfit.reason);
+assert.deepEqual(new Set(tiedProfit.legs.map(p=>p.key)),new Set(['tie-a1|points','tie-a2|points']));
+near(tiedProfit.objective.expectedProfit,.44);near(tiedProfit.objective.jointWinProbability,.36);
+
+// Same-game expected profit uses shared strict wins and never credits pushes.
+const pushProfitSamples=Array.from({length:1000},(_,i)=>i<500?11:i<900?10:9);
+const pushProfitLegy=(id,game)=>candidate(id,game,{score:95,samples:pushProfitSamples.slice(),line:10,mainOdds:100});
+const pushedProfit=generate([pushProfitLegy('push-x','push-profit'),pushProfitLegy('push-y','push-profit')],
+ {count:2,mode:'sgp',gameId:'push-profit',mainOnly:true});
+assert(pushedProfit.available,pushedProfit.reason);
+near(pushedProfit.jointFrequency,.5);near(pushedProfit.pushFrequency,.4);
+near(pushedProfit.objective.expectedProfit,.5*4-1);near(pushedProfit.objective.jointWinProbability,.5);
+assert.match(pushedProfit.reason,/Pushes and void legs are not credited/);
+assert.match(pushedProfit.limits.join(' '),/Pushes and void legs are not credited/);

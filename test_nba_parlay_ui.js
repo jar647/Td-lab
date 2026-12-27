@@ -57,8 +57,10 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
 (async()=>{
  const view=mount();assert.deepEqual(view.controller.getState().count,3);
  let draft=await view.controller.generate();assert.equal(draft.length,3);assert.equal(new Set(draft.map(c=>c.gameId)).size,3);assert.equal(new Set(draft.map(c=>c.playerId)).size,3);
- assert(draft.every(c=>c.score>=85&&c.side==='over'));assert.match(view.host.innerHTML,/supported minutes/);assert.match(view.host.innerHTML,/Ranking weighs joint simulation/);
+ assert(draft.every(c=>c.score>=85&&c.side==='over'));assert.match(view.host.innerHTML,/supported minutes/);assert.match(view.host.innerHTML,/exact search maximizes model expected profit/);
  assert.match(view.result(),/Unverified research targets/);assert.match(view.result(),/21\.6% simulated/);assert.match(view.result(),/Separate games are assumed independent/);
+ assert.match(view.result(),/Model numbers \(not calibrated\): expected profit/);assert.match(view.result(),/joint win chance 21\.6%/);
+ assert.match(view.result(),/Pushes and void legs are not credited/);
  for(const input of view.host.querySelectorAll('[data-nba-parlay-line]'))assert.equal(input.value,'','research lines must not masquerade as actual book offerings');
  assert.equal(view.node('add').disabled,true);assert.equal(await view.controller.add(),false);assert.equal(view.picks.length,1);
  assert.equal(view.controller.setQuote('unknown',{line:'19.5'}),false);
@@ -72,7 +74,7 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  view.event('input',{nbaParlayStake:''},'20');assert.match(view.result(),/returns \$120\.00/);assert.equal(view.host.renderCount,rendered,'prices and stake preserve active inputs');
  const original=draft.map(c=>({key:c.key,score:c.score,line:c.line}));const before=view.calls();
  assert.equal(await view.controller.add(),true);assert.equal(view.calls(),before+1,'saving rechecks current source evidence');assert.equal(view.picks[0],view.existing);assert.equal(view.picks.length,4);
- const exact=view.picks.slice(1);for(const pick of exact){assert.equal(pick.sport,'NBA');assert.equal(pick.side,'over');assert.equal(pick.line,pick.playerId===draft[0].playerId?20.5:19.5);assert.equal(pick.line,pick.recommendationLine);assert.equal(pick.lineOfferingConfirmed,true);assert.equal(pick.parlayCombinedOdds,500);assert.equal(pick.parlayType,'cross_game');assert.equal(pick.parlaySize,3);assert.equal(pick.propScore,null);assert(!Object.hasOwn(pick,'americanOdds'),'blank per-leg price is not invented');assert.match(pick.notes,/uncalibrated/);near(pick.scenarioRate,pick.playerId===draft[0].playerId?.5:.6);near(pick.parlayJointFrequency,.18)}
+ const exact=view.picks.slice(1);for(const pick of exact){assert.equal(pick.sport,'NBA');assert.equal(pick.side,'over');assert.equal(pick.line,pick.playerId===draft[0].playerId?20.5:19.5);assert.equal(pick.line,pick.recommendationLine);assert.equal(pick.lineOfferingConfirmed,true);assert.equal(pick.parlayCombinedOdds,500);assert.equal(pick.parlayType,'cross_game');assert.equal(pick.parlaySize,3);assert.equal(pick.propScore,null);assert(!Object.hasOwn(pick,'americanOdds'),'blank per-leg price is not invented');assert.match(pick.notes,/uncalibrated/);assert.match(pick.notes,/pushes and void legs are not credited/);near(pick.scenarioRate,pick.playerId===draft[0].playerId?.5:.6);near(pick.parlayJointFrequency,.18)}
  assert.deepEqual(view.controller.getDraft().map(c=>({key:c.key,score:c.score,line:c.line})),original,'actual prices and lines do not rewrite research targets or scores');
  assert.equal(await view.controller.refresh(),true);assert.equal(view.host.renderCount,rendered,'unchanged refresh retains active inputs and exact typed values');
 
@@ -177,9 +179,12 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  assert.doesNotMatch(view.host.innerHTML,/data-nba-parlay-alt|Parlay alternate/);assert.match(view.host.innerHTML,/Hard Rock main line/);
  assert.match(view.host.innerHTML,/Model is [\d.]+ points above the price chance/);assert.match(view.host.innerHTML,/fair price would pay \$[\d.]+/);
  assert.match(view.result(),/Total odds \+\d+/);assert.match(view.result(),/stake pays \$[\d.]+/);assert.match(view.result(),/Fair price for the model.s [\d.]+% chance would pay \$[\d.]+/);
+ assert.match(view.result(),/Model numbers \(not calibrated\): expected profit \+95\.0% on a 1-unit stake; joint win chance 12\.5%/);
+ assert.match(view.result(),/Pushes and void legs are not credited/);
  assert(view.host.querySelectorAll('[data-nba-parlay-line]').every(n=>n.value==='20.5'&&Object.hasOwn(n.attributes,'readonly')));
  assert.equal(view.controller.setQuote(draft[0].key,{line:'19.5'}),false);
  assert.equal(await view.controller.addResearch(),true);assert(view.picks.slice(1).every(c=>c.line===20.5&&c.lineOfferingConfirmed));
+ assert(view.picks.slice(1).every(c=>/pushes and void legs are not credited/.test(c.notes)));
  main.set(draft[0].key,{...main.get(draft[0].key),line:29.5});assert.equal(await view.controller.addResearch(),false);view.controller.refreshPrices();assert.equal(view.controller.getDraft().length,0);
  for(const [key,q] of main)main.set(key,{...q,american_odds:-400});
  assert.deepEqual(await view.controller.generate(),[]);assert.match(view.status(),/No value legs/);assert.match(view.status(),/model chance above the price chance/);assert.doesNotMatch(view.host.innerHTML,/data-nba-parlay-key/);

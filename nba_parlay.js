@@ -5,8 +5,8 @@
  if(typeof module==='object'&&module.exports)module.exports=api;root.PropShopNBAParlay=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(lines){
  'use strict';
- const MIN_SAMPLES=1000,MAX_SAMPLES=100000,BEAM=64,MAX_DRAFT_FREQUENCY=.60;
- const WEIGHTS=Object.freeze({simulation:.40,matchup:.30,stability:.15,consistency:.10,reliability:.05});
+ const MIN_SAMPLES=1000,MAX_SAMPLES=100000,MAX_DRAFT_FREQUENCY=.60;
+ const MAX_SUBSET_BUDGET=500000;
  const finite=value=>typeof value==='number'&&Number.isFinite(value);
  const id=value=>typeof value==='string'&&value.trim()?value.trim():Number.isSafeInteger(value)&&value>=0?String(value):null;
  const time=value=>typeof value==='string'&&/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value)?Date.parse(value):NaN;
@@ -14,8 +14,8 @@
  const LIMITS=[
   'Experimental shared-outcome frequencies, not calibrated win probabilities or a verified betting edge.',
   'Same-game results are counted from aligned simulated outcomes. Distinct game groups are combined under an explicit independence assumption.',
-  'Default lines are research targets until the actual sportsbook line is entered. No sportsbook price influences matchup scores or draft selection.',
-  'Draft ranking combines joint simulated outcomes, matchup score, minutes stability, historical line consistency and sample coverage. Generated slips use at most one prop per player and require 50–60% simulated individual hit frequency.'
+  'Actual Hard Rock prices can affect draft selection through model expected profit; they never change matchup scores or simulated outcomes. Model quantities are uncalibrated.',
+  'Draft selection runs an exact search for maximum model expected profit on a 1-unit stake: joint all-win probability times the product of actual Hard Rock decimal odds minus 1. Ties go to the higher joint all-win probability. Generated slips use one prop per player, at most one leg per game in Different games mode, 50–60% simulated individual hit frequency and no filler legs. Pushes and void legs are not credited.'
  ];
  function sensitivity(prepared){
   const players=[...new Set(prepared.flatMap(p=>p.raw.availabilitySensitivity?.type==='equal_weight_in_out'
@@ -157,14 +157,115 @@
   return {...p.settlement,leg:{...p.raw,probability:p.probability,pushProbability:p.settlement.pushFrequency,
    lossProbability:p.settlement.lossFrequency},calibrated:false};
  }
- function weightedScore(factors,weights=WEIGHTS){
-  return Object.keys(WEIGHTS).reduce((total,key)=>total+weights[key]*factors[key],0);
+ function americanDecimal(raw){
+  if(!Number.isSafeInteger(raw)||Math.abs(raw)<100||Math.abs(raw)>100000)return null;
+  return raw>0?1+raw/100:1+100/-raw;
  }
- function utility(prepared,result,weights){
-  const factors={simulation:Math.pow(result.jointFrequency,1/prepared.length)};
-  for(const key of ['matchup','stability','consistency','reliability'])factors[key]=mean(prepared.map(p=>p.components[key]));
-  return {score:weightedScore(factors,weights),factors,weights,meanMatchupScore:100*factors.matchup,
-   definition:'Weighted ranking with simulated all-legs hit frequency normalized per leg. Same-game dependence is included in the joint simulation.'};
+ function legDecimal(p,requireActual){
+  const raw=[p.raw?.mainOdds,p.raw?.americanOdds,p.raw?.priceOdds].find(value=>americanDecimal(value)!==null);
+  const decimal=raw===undefined?null:americanDecimal(raw);
+  if(decimal!==null)return decimal;
+  return requireActual?null:1/p.probability;
+ }
+ function signedPercent(value){return (value>=0?'+':'')+(100*value).toFixed(1)+'%';}
+ function optionKey(group){return group.map(p=>p.key).join('\u0001');}
+ function tieQuality(group){
+  return group.reduce((total,p)=>total+p.probability+p.components.matchup+p.components.stability+p.components.consistency+p.components.reliability,0);
+ }
+ function betterOption(a,b){
+  if(!b)return true;
+  return a.contribution>b.contribution||(a.contribution===b.contribution&&(a.jointWin>b.jointWin||
+   (a.jointWin===b.jointWin&&(a.quality>b.quality||(a.quality===b.quality&&a.key<b.key)))));
+ }
+ function betterState(a,b){
+  if(!b)return true;
+  return a.profitProduct>b.profitProduct||(a.profitProduct===b.profitProduct&&(a.jointProduct>b.jointProduct||
+   (a.jointProduct===b.jointProduct&&(a.quality>b.quality||(a.quality===b.quality&&a.key<b.key)))));
+ }
+ // Find the best subset of each leg count inside one game. Same-game
+ // probabilities come from the shared bit vectors; cross-game subsets use
+ // one leg per game. Normal pools are searched exactly; a deterministic
+ // subset budget caps pathological pools without changing normal answers.
+ function gameOptions(rows,maxLegs,budget){
+  const sorted=[...rows].sort((a,b)=>b.probability*b.decimalOdds-a.probability*b.decimalOdds||a.key.localeCompare(b.key));
+  if(maxLegs===1){
+   let best=null;
+   for(const p of sorted){const option={legs:1,group:[p],jointWin:p.probability,oddsProduct:p.decimalOdds,
+    contribution:p.probability*p.decimalOdds,quality:tieQuality([p]),key:p.key};if(betterOption(option,best))best=option;}
+   return best?new Map([[1,best]]):new Map();
+  }
+  const candidates=sorted,options=new Map();
+  function visit(start,group,bits,odds,usedPlayers,usedNames){
+   if(group.length>=maxLegs)return;
+   for(let i=start;i<candidates.length;i++){
+    if(budget.remaining<=0)return;
+    const p=candidates[i],name=personKey(p.raw);
+    if(usedPlayers.has(p.playerId)||usedNames.has(name))continue;
+    if(group.length){
+     const first=group[0];
+     if(p.fixture!==first.fixture||p.source!==first.source||p.win.length!==first.win.length||!p.set||p.set!==first.set)continue;
+    }
+    budget.remaining--;
+    const count=p.win.length;
+    let nextBits,nextWins;
+    if(!group.length){nextBits=p.winBits;nextWins=p.settlement.wins;}
+    else{
+     nextBits=new Uint32Array(bits.length);nextWins=0;
+     for(let j=0;j<bits.length;j++){const word=bits[j]&p.winBits[j];nextBits[j]=word;nextWins+=bitCount(word);}
+    }
+    if(nextWins>0){
+     const nextGroup=[...group,p],nextJoint=nextWins/count,nextOdds=odds*p.decimalOdds;
+     const option={legs:nextGroup.length,group:nextGroup,jointWin:nextJoint,oddsProduct:nextOdds,
+      contribution:nextJoint*nextOdds,quality:tieQuality(nextGroup),key:optionKey(nextGroup)};
+     if(betterOption(option,options.get(option.legs)))options.set(option.legs,option);
+     if(nextGroup.length<maxLegs&&budget.remaining>0){
+      usedPlayers.add(p.playerId);usedNames.add(name);
+      visit(i+1,nextGroup,nextBits,nextOdds,usedPlayers,usedNames);
+      usedPlayers.delete(p.playerId);usedNames.delete(name);
+     }
+    }
+   }
+  }
+  visit(0,[],null,1,new Set(),new Set());
+  return options;
+ }
+ function exactSearch(groups,mode,target,budget){
+  if(mode==='sgp'){
+   const options=gameOptions(groups[0]?.[1]||[],target,budget);
+   for(let size=target;size>=1;size--){
+    const option=options.get(size);
+    if(option)return {legs:size,group:option.group,jointProduct:option.jointWin,
+     profitProduct:option.contribution,quality:option.quality,key:option.key};
+   }
+   return null;
+  }
+  let states=new Map([['0|0',{legs:0,games:0,profitProduct:1,jointProduct:1,quality:0,group:[],key:''}]]);
+  for(const [game,rows] of groups){
+   const options=gameOptions(rows,mode==='cross_game'?1:target,budget);
+   const choices=[{empty:true,legs:0,group:[],jointWin:1,contribution:1,quality:0},...options.values()];
+   const next=new Map();
+   for(const state of states.values())for(const choice of choices){
+    const legs=state.legs+choice.legs;
+    if(legs>target)continue;
+    const games=Math.min(2,state.games+(choice.legs>0?1:0));
+    const group=choice.empty?state.group:state.group.concat(choice.group);
+    const candidate={legs,games,profitProduct:state.profitProduct*choice.contribution,
+     jointProduct:state.jointProduct*choice.jointWin,quality:state.quality+choice.quality,group,key:optionKey(group)};
+    const stateKey=legs+'|'+games;
+    if(betterState(candidate,next.get(stateKey)))next.set(stateKey,candidate);
+   }
+   states=next;
+  }
+  for(let size=target;size>=1;size--){
+   let best=null;
+   for(const state of states.values()){
+    if(state.legs!==size)continue;
+    if(mode==='multi_game'&&size>1&&state.games<2)continue;
+    if(betterState(state,best))best=state;
+   }
+   if(best)return best;
+  }
+  return null;
  }
  // A defensive name/team identity also catches inconsistent provider IDs.
  const personKey=c=>[String(c.team||'').trim().toLowerCase(),String(c.name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')].join('|');
@@ -179,13 +280,14 @@
   return '';
  }
  function draftLineIssue(market,line,frequency){return lines.researchLineIssue(market,line,frequency)||(frequency>MAX_DRAFT_FREQUENCY?'Simulated hit frequency exceeds the 60% generator ceiling.':null);}
- function generate(candidates,{count=3,mode='cross_game',gameId,now=Date.now(),weights=WEIGHTS,priceAware=false,mainOnly=false,rankByGap=false}={}){
+ function generate(candidates,{count=3,mode='cross_game',gameId,now=Date.now(),priceAware=false,mainOnly=false}={}){
   const requested=Number.isInteger(count)&&count>=2&&count<=10?count:0,selectedGame=id(gameId);
   const fail=reason=>empty(reason,{requested,mode,gameId:selectedGame});
   if(!requested)return fail('Choose two to ten legs.');
   if(!['cross_game','multi_game','sgp'].includes(mode))return fail('Choose distinct games or a selected same-game parlay.');
   if(mode==='sgp'&&!selectedGame)return fail('Choose a verified game for the same-game draft.');
   if(!finite(now)||!Array.isArray(candidates)||typeof lines?.evaluate!=='function')return fail('Current supported NBA outcomes are unavailable.');
+  const requireActualPrice=priceAware||mainOnly;
   const exclusions=new Map(),prepared=[];
   const exclude=(c,reason)=>exclusions.set(String(c?.key||''),{key:String(c?.key||''),name:String(c?.name||'Player'),market:String(c?.market||''),score:finite(c?.score)?c.score:null,reason});
   for(const raw of candidates){
@@ -221,80 +323,90 @@
    if(mode==='sgp'&&p.gameId!==selectedGame){exclude(p.raw,'Outside the selected same-game matchup.');continue;}
    const lineIssue=draftLineIssue(p.market,p.raw.line,p.probability);
    if(lineIssue){exclude(p.raw,lineIssue);continue;}
+   const actualDecimal=legDecimal(p,true),decimal=actualDecimal??(requireActualPrice?null:1/p.probability);
+   if(decimal===null){exclude(p.raw,'Fresh Hard Rock price is required for model expected profit.');continue;}
+   if(requireActualPrice){
+    const need=(1-(p.settlement.pushFrequency||0))/decimal;
+    if(!(p.probability>need)){exclude(p.raw,mainOnly?'Model chance is not above the Hard Rock main-line price chance.':'Model chance is not above the price chance.');continue;}
+   }
+   p.decimalOdds=decimal;p.actualPrice=actualDecimal!==null;
    if(!unique.has(p.key))unique.set(p.key,p);
   }
-  const priceScore=p=>priceAware?.15*clamp(p.raw.priceEv):0;
-  const gapScore=p=>finite(p.raw.valueGap)?p.raw.valueGap:null;
-  const individual=p=>weightedScore({simulation:p.probability,...p.components},weights)+priceScore(p);
-  const compare=(a,b)=>b.objective.score-a.objective.score||(rankByGap?b.objective.qualityScore-a.objective.qualityScore:0)||b.objective.meanMatchupScore-a.objective.meanMatchupScore||a.key.localeCompare(b.key);
-  const pool=[...unique.values()].sort((a,b)=>{
-   if(rankByGap){const d=(gapScore(b)??-Infinity)-(gapScore(a)??-Infinity);if(d)return d;}
-   return individual(b)-individual(a)||b.raw.score-a.raw.score||a.key.localeCompare(b.key);
-  });
-  const cache=new Map();
-  const rankObjective=(combo,result)=>{
-   const objective=utility(combo,result,weights);
-   const qualityScore=objective.score+mean(combo.map(priceScore));
-   const gap=mean(combo.map(p=>gapScore(p)??0));
-   return {...objective,score:rankByGap?gap:qualityScore,qualityScore,gap:rankByGap?gap:null};
-  };
-  const scored=combo=>{
-   const result=metrics(combo,cache);
-   return result&&result.jointFrequency>0?{combo,result,objective:rankObjective(combo,result),key:JSON.stringify(combo.map(p=>p.key))}:null;
-  };
-  const validMode=combo=>mode!=='multi_game'||combo.length===1||combo.some(p=>p.gameId!==combo[0].gameId);
-  const capacity=rows=>new Set(rows.map(p=>mode==='cross_game'?p.gameId:personKey(p.raw))).size;
-  const attainable=Math.min(requested,capacity(pool));
-  let beam=[{indices:[],combo:[]}],best=null;
-  for(let depth=1;depth<=attainable;depth++){
-   const next=[];
-   for(const prior of beam)for(let index=(prior.indices.at(-1)??-1)+1;index<pool.length;index++){
-    const p=pool[index];if(conflict(prior.combo,p,mode))continue;
-    const entry=scored([...prior.combo,p]);if(!entry)continue;
-    next.push({...entry,indices:[...prior.indices,index]});
+  // One prop per player cannot span two different fixtures.
+  const identityGames=new Map();
+  for(const p of unique.values())for(const key of ['id|'+p.playerId,'name|'+personKey(p.raw)]){
+   if(!identityGames.has(key))identityGames.set(key,new Set());
+   identityGames.get(key).add(p.gameId);
+  }
+  const pool=[];
+  for(const p of unique.values()){
+   if(['id|'+p.playerId,'name|'+personKey(p.raw)].some(key=>identityGames.get(key).size>1)){
+    exclude(p.raw,'Conflicting fixture or player identity records.');continue;
    }
-   next.sort(compare);
-   const valid=next.find(entry=>validMode(entry.combo));
-   if(valid)best=valid;
-   beam=next.slice(0,BEAM);
-   if(!beam.length)break;
+   pool.push(p);
   }
-  // The beam optimizes quality. If it misses the requested cardinality, run a
-  // feasibility search over the full pool before declaring a shortfall.
-  function findCompatible(prefix,remaining,target){
-   if(prefix.length===target)return validMode(prefix)?scored(prefix):null;
-   if(capacity(remaining)<target-prefix.length)return null;
-   if(mode==='multi_game'&&target>1&&new Set([...prefix,...remaining].map(p=>p.gameId)).size<2)return null;
-   for(let i=0;i<=remaining.length-(target-prefix.length);i++){
-    const p=remaining[i],combo=[...prefix,p];if(!scored(combo))continue;
-    const found=findCompatible(combo,remaining.slice(i+1).filter(q=>!conflict(combo,q,mode)),target);
-    if(found)return found;
-   }
-   return null;
-  }
-  for(let target=attainable;target>(best?.combo.length??0);target--){
-   const found=findCompatible([],pool,target);if(found){best=found;break;}
-  }
+  pool.sort((a,b)=>a.key.localeCompare(b.key));
+  const byGame=new Map();
+  for(const p of pool){if(!byGame.has(p.gameId))byGame.set(p.gameId,[]);byGame.get(p.gameId).push(p);}
+  const groups=[...byGame.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  const best=exactSearch(groups,mode,requested,{remaining:MAX_SUBSET_BUDGET});
   if(best){
-   const selected=new Set(best.combo.map(p=>p.key));
-   const lowest=Math.min(...best.combo.map(p=>p.raw.score));
+   const ordered=[...best.group].sort((a,b)=>b.probability*b.decimalOdds-a.probability*a.decimalOdds||
+    (finite(b.raw.valueGap)?b.raw.valueGap:-Infinity)-(finite(a.raw.valueGap)?a.raw.valueGap:-Infinity)||a.key.localeCompare(b.key));
+   const actualPrices=ordered.every(p=>p.actualPrice),expectedProfit=best.profitProduct-1;
+   const objective={expectedProfit,jointWinProbability:best.jointProduct,jointFrequency:best.jointProduct,
+    score:expectedProfit,actualPrices,priceSource:actualPrices?'hardrock':'fair_model',
+    definition:'Model expected profit for a 1-unit stake equals joint all-win probability times the product of actual Hard Rock decimal odds minus 1. Selection is the exact maximum for the qualified pool; ties go to the higher joint all-win probability. Pushes and void legs are not credited.'};
+   const selected=new Set(ordered.map(p=>p.key)),lowest=Math.min(...ordered.map(p=>p.raw.score)),cache=new Map();
+   const ticketSummary=combo=>{
+    const result=metrics(combo,cache);
+    if(!result||!(result.jointFrequency>0))return null;
+    const oddsProduct=combo.reduce((total,p)=>total*p.decimalOdds,1);
+    return {expectedProfit:result.jointFrequency*oddsProduct-1,joint:result.jointFrequency};
+   };
+   const completeTicket=ordered.length===requested;
    for(const p of pool){
     if(selected.has(p.key)){exclusions.delete(p.key);continue;}
     if(p.raw.score<lowest)continue;
-    let reason=conflict(best.combo,p,mode);
-    if(!reason&&best.combo.length<requested&&!validMode([...best.combo,p]))reason='Mixed-games mode requires legs from at least two games.';
-    if(!reason&&best.combo.length<requested&&!scored([...best.combo,p]))reason='The combination has no shared winning simulation draws.';
-    exclude(p.raw,reason||'Other compatible legs ranked higher or formed a larger draft.');
+    let reason=conflict(ordered,p,mode);
+    if(!reason&&completeTicket){
+     let bestAlternative=null;
+     for(let drop=0;drop<ordered.length;drop++){
+      const nextCombo=ordered.filter((_,i)=>i!==drop).concat(p);
+      let compatible=true;
+      for(let i=0;i<nextCombo.length&&compatible;i++)for(let j=i+1;j<nextCombo.length&&compatible;j++){
+       if(conflict([nextCombo[i]],nextCombo[j],mode))compatible=false;
+      }
+      if(!compatible)continue;
+      const summary=ticketSummary(nextCombo);
+      if(summary&&(!bestAlternative||summary.expectedProfit>bestAlternative.expectedProfit||
+       summary.expectedProfit===bestAlternative.expectedProfit&&summary.joint>bestAlternative.joint))bestAlternative=summary;
+     }
+     if(bestAlternative){
+      if(bestAlternative.expectedProfit<expectedProfit-1e-12)
+       reason='Adding this prop lowers the ticket\'s model expected profit (best ticket with it: '+signedPercent(bestAlternative.expectedProfit)+' vs '+signedPercent(expectedProfit)+').';
+      else if(bestAlternative.joint<best.jointProduct-1e-12)
+       reason='Adding this prop ties the ticket\'s model expected profit but lowers the joint all-win chance ('+(100*bestAlternative.joint).toFixed(1)+'% vs '+(100*best.jointProduct).toFixed(1)+'%).';
+      else reason='Other compatible legs form the same exact best ticket under the deterministic tie-break.';
+     }else reason='Adding this prop has no shared winning simulation draws or cannot improve the ticket\'s model expected profit.';
+    }else if(!reason&&ordered.length<requested){
+     const added=[...ordered,p];
+     if(!conflict(ordered,p,mode)&&!ticketSummary(added))reason='The combination has no shared winning simulation draws.';
+    }
+    exclude(p.raw,reason||'Other compatible legs form a larger draft.');
    }
+   const explanations=[...exclusions.values()].sort((a,b)=>(b.score??-1)-(a.score??-1)||a.key.localeCompare(b.key));
+   const ticketMetrics=metrics(ordered),legs=describe(ordered,ticketMetrics),shortfall=requested-legs.length;
+   const reason=actualPrices
+    ?'Selected by exact search for the maximum model expected profit at actual Hard Rock prices; ties go to the higher joint all-win chance. Pushes and void legs are not credited.'
+    :'No actual Hard Rock prices were supplied; exact search used fair model prices and maximized joint all-win chance. Pushes and void legs are not credited.';
+   if(shortfall)return {...empty('Only '+legs.length+' compatible qualified '+(legs.length===1?'leg is':'legs are')+' available; no filler was added and no complete-ticket percentage is supplied. Pushes and void legs are not credited.',{requested,legs,mode,gameId:selectedGame}),
+    exclusions:explanations,objective,
+    legFrequencies:ordered.map(p=>({key:p.key,winFrequency:p.probability,pushFrequency:p.settlement.pushFrequency,lossFrequency:p.settlement.lossFrequency,count:p.win.length}))};
+   return {...evaluate(legs,{now}),requested,shortfall:0,mode,gameId:selectedGame,objective,exclusions:explanations,reason};
   }
   const explanations=[...exclusions.values()].sort((a,b)=>(b.score??-1)-(a.score??-1)||a.key.localeCompare(b.key));
-  if(!best)return {...fail('No compatible qualifying player props are available.'),exclusions:explanations};
-  const legs=describe(best.combo,best.result),shortfall=requested-legs.length;
-  if(shortfall){return {...empty('Only '+legs.length+' compatible qualified '+(legs.length===1?'leg is':'legs are')+' available; no filler was added and no complete-ticket percentage is supplied.',{requested,legs,mode,gameId:selectedGame}),
-   exclusions:explanations,objective:best.objective,
-   legFrequencies:best.combo.map(p=>({key:p.key,winFrequency:p.probability,pushFrequency:p.settlement.pushFrequency,lossFrequency:p.settlement.lossFrequency,count:p.win.length}))};}
-  return {...evaluate(legs,{now}),requested,shortfall:0,mode,gameId:selectedGame,objective:best.objective,exclusions:explanations,
-   reason:'Selected using weighted research and aligned joint outcomes.'};
+  return {...fail('No compatible qualifying player props are available.'),exclusions:explanations};
  }
- return {generate,draftLineIssue,MAX_DRAFT_FREQUENCY,uniqueDraft,components,weightedScore,WEIGHTS,evaluate,evaluateResearch:(legs,options={})=>evaluate(legs,{...options,research:true}),evaluateLeg,MIN_SAMPLES,LIMITS:[...LIMITS]};
+ return {generate,draftLineIssue,MAX_DRAFT_FREQUENCY,uniqueDraft,components,evaluate,evaluateResearch:(legs,options={})=>evaluate(legs,{...options,research:true}),evaluateLeg,MIN_SAMPLES,LIMITS:[...LIMITS]};
 });
