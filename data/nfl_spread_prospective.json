@@ -11,19 +11,19 @@
   ],
   "summary": {
     "NFL|nfl-drive-strength-prospective-v1": {
-      "frozen": 23,
-      "graded": 12,
+      "frozen": 24,
+      "graded": 14,
       "baseline": {
-        "margin_mae": 5.739341666666667,
-        "margin_bias": 1.1597416666666664,
-        "spread_brier": 0.12859020654761902,
+        "margin_mae": 6.7849642857142864,
+        "margin_bias": 2.8595928571428573,
+        "spread_brier": 0.14167263438775507,
         "interval80_coverage": 1
       },
       "candidate": {
-        "margin_mae": 5.647262500000001,
-        "margin_bias": 1.9548708333333338,
-        "spread_brier": 0.13514658821428568,
-        "interval80_coverage": 0.9166666666666666
+        "margin_mae": 6.866132142857144,
+        "margin_bias": 3.7012250000000004,
+        "spread_brier": 0.14971841438775507,
+        "interval80_coverage": 0.9285714285714286
       }
     }
   },
@@ -646,7 +646,11 @@
           12.3678
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 23,
+        "away": 41,
+        "graded_at": "2026-12-27T21:06:21.118Z"
+      }
     },
     {
       "sport": "NFL",
@@ -822,7 +826,11 @@
           22.8735
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 10,
+        "away": 17,
+        "graded_at": "2026-12-27T21:06:21.118Z"
+      }
     },
     {
       "sport": "NFL",
@@ -1087,9 +1095,53 @@
         ]
       },
       "actual": null
+    },
+    {
+      "sport": "NFL",
+      "game_id": "2026_16_NYG_DET",
+      "version": "nfl-drive-strength-prospective-v1",
+      "home": "DET",
+      "away": "NYG",
+      "start": "2026-12-29T01:15:00+00:00",
+      "captured_at": "2026-12-27T21:06:20.977046+00:00",
+      "draws": 10000,
+      "source_at": "2026-12-27T20:50:06.067809+00:00",
+      "baseline": {
+        "margin": 7.2362,
+        "probabilities": [
+          0.9361,
+          0.8538,
+          0.7674,
+          0.6645,
+          0.5937,
+          0.4826,
+          0.2929
+        ],
+        "interval80": [
+          -11,
+          25
+        ]
+      },
+      "candidate": {
+        "margin": 7.0680999999999985,
+        "probabilities": [
+          0.9361,
+          0.8538,
+          0.7674,
+          0.6645,
+          0.5937,
+          0.4826,
+          0.2929
+        ],
+        "interval80": [
+          -11.1681,
+          24.831899999999997
+        ]
+      },
+      "actual": null
     }
   ],
   "latest_failures": [],
-  "updated_at": "2026-12-26T20:30:47.527Z",
+  "updated_at": "2026-12-27T21:06:21.118Z",
   "limits": "First paired pregame freeze per model version. Synthetic fixed thresholds, not sportsbook lines; no profitability or live promotion implied."
 }
