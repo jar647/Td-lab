@@ -408,5 +408,5 @@
   const explanations=[...exclusions.values()].sort((a,b)=>(b.score??-1)-(a.score??-1)||a.key.localeCompare(b.key));
   return {...fail('No compatible qualifying player props are available.'),exclusions:explanations};
  }
- return {generate,draftLineIssue,MAX_DRAFT_FREQUENCY,uniqueDraft,components,evaluate,evaluateResearch:(legs,options={})=>evaluate(legs,{...options,research:true}),evaluateLeg,MIN_SAMPLES,LIMITS:[...LIMITS]};
+ return {generate,draftLineIssue,MAX_DRAFT_FREQUENCY,uniqueDraft,components,evaluate,evaluateResearch:(legs,options={})=>evaluate(legs,{...options,research:true}),evaluateLeg,prepare,exactSearch,MAX_SUBSET_BUDGET,MIN_SAMPLES,LIMITS:[...LIMITS]};
 });
