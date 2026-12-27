@@ -180,15 +180,19 @@ def board_audit(store):
 
 
 def history_audit(store):
-    events = safe_pages(store, HISTORY, "sport,provider_event_id,commence_time,grades,closing",
-                        "sport.asc,provider_event_id.asc", limit=5)
+    # Read only lightweight summary columns. Selecting the closing/grades JSON
+    # arrays for all events can exceed the private-store response limit.
+    events = safe_pages(store, HISTORY,
+                        "sport,provider_event_id,commence_time,closing_quote_count,graded_outcome_count",
+                        "sport.asc,provider_event_id.asc", limit=200)
     if isinstance(events, dict):
         return events
-    out = collections.Counter()
     by_sport = collections.Counter()
     earliest = {}
     latest = {}
-    props = collections.Counter()
+    with_grades = collections.Counter()
+    with_closing = collections.Counter()
+    grades = collections.Counter()
     closings = collections.Counter()
     for e in events:
         sp = e.get("sport")
@@ -197,22 +201,22 @@ def history_audit(store):
         if t:
             earliest[sp] = min(earliest.get(sp, t), t)
             latest[sp] = max(latest.get(sp, t), t)
-        gs = e.get("grades") if isinstance(e.get("grades"), list) else []
-        cl = e.get("closing") if isinstance(e.get("closing"), list) else []
-        if gs:
-            out[sp + "_events_with_grades"] += 1
-            props[sp] += len(gs)
-        if cl:
-            out[sp + "_events_with_closing"] += 1
-            closings[sp] += len(cl)
+        gc = int(e.get("graded_outcome_count") or 0)
+        cc = int(e.get("closing_quote_count") or 0)
+        if gc > 0:
+            with_grades[sp] += 1
+            grades[sp] += gc
+        if cc > 0:
+            with_closing[sp] += 1
+            closings[sp] += cc
     return {
         "events": len(events), "by_sport": dict(by_sport),
         "earliest_commence": {k: v.isoformat() for k, v in earliest.items()},
         "latest_commence": {k: v.isoformat() for k, v in latest.items()},
-        "events_with_grades": {k.split("_")[0]: v for k, v in out.items() if k.endswith("_events_with_grades")},
-        "grades_list_lengths": dict(props),
-        "events_with_closing": {k.split("_")[0]: v for k, v in out.items() if k.endswith("_events_with_closing")},
-        "closing_list_lengths": dict(closings),
+        "events_with_grades": dict(with_grades),
+        "graded_outcomes": dict(grades),
+        "events_with_closing": dict(with_closing),
+        "closing_quotes": dict(closings),
     }
 
 

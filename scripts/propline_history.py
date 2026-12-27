@@ -160,12 +160,40 @@ def read_targets(store):
     return build_targets(ledger,prop_rows,games,interactive)
 
 
-def prioritize(rows, targets, sport):
+def read_forward_ids(store):
+    """Provider event IDs referenced by existing frozen forward entries.
+
+    These are already-saved forecasts waiting for settlement history. Returning
+    their event IDs lets the existing historical capture slots recover missing
+    grades without adding provider requests or touching live capture.
+    """
+    out={}
+    for offset in range(0,100000,500):
+        query=urllib.parse.urlencode({"select":"sport,provider_event_id","order":"entry_key.asc","limit":500,"offset":offset})
+        batch=store._request("prop_shop_odds_forward_entries?"+query)
+        if not isinstance(batch,list) or len(batch)>500:
+            raise StoreUnavailable("Invalid forward entry metadata")
+        for row in batch:
+            provider_sport=SPORT.get(row.get("sport"))
+            eid=str(row.get("provider_event_id") or "")
+            if provider_sport and eid:
+                out.setdefault(provider_sport,set()).add(eid)
+        if len(batch)<500:break
+    else:
+        raise StoreUnavailable("Forward entry metadata limit reached")
+    return out
+
+
+def prioritize(rows, targets, sport, forward_ids=None):
     # Match complete provider fixture identity, never infer from dates alone.
     # A target that matches multiple provider IDs is ambiguous and gets no boost.
     priority={}
     fixtures={}
+    forward_ids={str(x) for x in (forward_ids or ())}
     for event in rows:
+        eid=str(event.get("id",""))
+        if eid in forward_ids:
+            priority.setdefault(eid,set()).add("forward_entry")
         key=(team_name(event.get("home_team")),team_name(event.get("away_team")))
         fixtures.setdefault(key,[]).append(event)
     for (provider_sport,home,away,start),kinds in targets.items():
@@ -186,10 +214,10 @@ def eligible_events(rows,now):
     return list(valid.values())
 
 
-def choose_events(rows, known, now, limit, targets=None, sport=None):
+def choose_events(rows, known, now, limit, targets=None, sport=None, forward_ids=None):
     eligible=eligible_events(rows,now)
     ordered=sorted((e for e in eligible if str(e["id"]) not in known),key=lambda e:(stamp(e["commence_time"]),str(e["id"])))
-    priority=prioritize(eligible,targets or {},sport)
+    priority=prioritize(eligible,targets or {},sport,forward_ids)
     output=[]
     # Preserve expiring history with one reserved oldest slot per four.
     # Remaining capacity prefers games with both frozen game and prop coverage,
@@ -206,7 +234,7 @@ def choose_events(rows, known, now, limit, targets=None, sport=None):
     return output
 
 
-def collect(store,api,per_sport=2,now=None,targets=None):
+def collect(store,api,per_sport=2,now=None,targets=None,forward_ids=None):
     now=now or dt.datetime.now(UTC)
     cutoff=(now-dt.timedelta(days=30)).isoformat()
     known=store._request("prop_shop_odds_history_events?select=sport,provider_event_id&commence_time=gte."+urllib.parse.quote(cutoff,safe="")+"&limit=1000")
@@ -215,7 +243,8 @@ def collect(store,api,per_sport=2,now=None,targets=None):
     for sport in MARKETS:
         summary={"sport":sport,"events_saved":0,"events_skipped":0,"events_failed":0,
                  "closing_quotes":0,"graded_outcomes":0,
-                 "targeted_games_selected":0,"dual_coverage_games_selected":0}
+                 "targeted_games_selected":0,"dual_coverage_games_selected":0,
+                 "forward_entries_selected":0}
         try:
             scores=api.get("/sports/"+sport+"/scores",days_from=30)
             if not isinstance(scores,list): raise ProviderUnavailable("Malformed score history")
@@ -224,8 +253,9 @@ def collect(store,api,per_sport=2,now=None,targets=None):
             report.append(summary)
             continue
         ids={str(x["provider_event_id"]) for x in known if x["sport"]==sport}
-        new=choose_events(scores,ids,now,per_sport,targets,sport)
-        priorities=prioritize(eligible_events(scores,now),targets or {},sport)
+        fids=(forward_ids or {}).get(sport,set())
+        new=choose_events(scores,ids,now,per_sport,targets,sport,fids)
+        priorities=prioritize(eligible_events(scores,now),targets or {},sport,fids)
         saved=skipped=failed=quotes=grades=0
         errors={}
         for event in new:
@@ -263,7 +293,8 @@ def collect(store,api,per_sport=2,now=None,targets=None):
         summary.update({"events_saved":saved,"events_skipped":skipped,"events_failed":failed,
                        "closing_quotes":quotes,"graded_outcomes":grades,
                        "targeted_games_selected":sum(bool(priorities.get(str(e["id"]))) for e in new),
-                       "dual_coverage_games_selected":sum(len(priorities.get(str(e["id"]),set()))==2 for e in new)})
+                       "dual_coverage_games_selected":sum(len(priorities.get(str(e["id"]),set()))==2 for e in new),
+                       "forward_entries_selected":sum(bool(priorities.get(str(e["id"]),set()) & {"forward_entry"}) for e in new)})
         if errors: summary["errors"]=errors
         report.append(summary)
     return report
@@ -275,6 +306,7 @@ def main():
     args=parser.parse_args()
     store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
     targets=read_targets(store)
+    forward_ids=read_forward_ids(store)
     with store.writer_lease(300) as renew:
         if not renew:
             print("PRIVATE_HISTORY_SUMMARY:",json.dumps({"report":[],"provider_requests":0,"status":"WRITER_BUSY"}))
@@ -287,7 +319,7 @@ def main():
         if quotas:
             print("PRIVATE_HISTORY_SUMMARY:",json.dumps({"report":[],"provider_requests":0,"status":"QUOTA_RESERVE"}))
             return
-        report=collect(store,api,args.per_sport,targets=targets)
+        report=collect(store,api,args.per_sport,targets=targets,forward_ids=forward_ids)
         failed=sum(int(r.get("events_failed",0)) for r in report)+sum(bool(r.get("sport_error")) for r in report)
         summary={"report":report,"provider_requests":api.calls,"quota":api.quota}
         if failed: summary["status"]="PARTIAL_FAILURE"
