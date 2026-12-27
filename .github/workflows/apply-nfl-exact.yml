@@ -1,0 +1,35 @@
+name: apply exact nfl
+on: workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/nfl-parlay-exact-search
+          fetch-depth: 0
+      - name: apply
+        run: |
+          set -euo pipefail
+          chk() { f=$1; w=$2; g=$(sha256sum "$f" | awk '{print $1}'); if [ "$g" != "$w" ]; then echo "BAD $f $g"; exit 1; fi; }
+          chk tmp-patch-00 ec533f34072c0cebd0e43c99d9027bcfd3b74c0008bbf39f1cc3c1a3601fe8c5
+          chk tmp-patch-01 8d1384ba7f8dced3444ba6b52be727440f71552ad2ffe2802af62b0783c982da
+          chk tmp-patch-02 e908166ead5ef0419766d7fdb935eb54518f7b0750ea79bf88accfc2d9fdac76
+          chk tmp-patch-03 4bf5bbfa52af602d9ec607d2a5b0316b4fc2ccc7a65c23802843a54bd3d45f7a
+          chk tmp-patch-04 9b584e484e7a96174cbcd80e4ce0dd04536af9bf5bc19917c16ddf285d41c2cb
+          chk tmp-patch-05 567176a0c94d7999f81b67c8b71723f5cda5e20c681183b854c3e30520997700
+          chk tmp-patch-06 13936cda629cc1e3d7e09280b10122e58fdb3382afbbe7f0a0cedd97bf2683f8
+          chk tmp-patch-07 924f3fe4ccb3adeb6e4f3956e0c43852d64cd4dd0829182ee862e733ce915588
+          chk tmp-patch-08 c52f6a0093839808b7b1625d98daf6907d408ab079228c124d4fc281fc8269d2
+          chk tmp-patch-09 cb53f3203bf1ea6a052f8f723851936927f69f0080ad9dd94ea7d41a1e608646
+          cat tmp-patch-00 tmp-patch-01 tmp-patch-02 tmp-patch-03 tmp-patch-04 tmp-patch-05 tmp-patch-06 tmp-patch-07 tmp-patch-08 tmp-patch-09 | base64 -d | xz -d > /tmp/change.patch
+          sha256sum /tmp/change.patch
+          git apply /tmp/change.patch
+          rm -f tmp-patch-00 tmp-patch-01 tmp-patch-02 tmp-patch-03 tmp-patch-04 tmp-patch-05 tmp-patch-06 tmp-patch-07 tmp-patch-08 tmp-patch-09 .github/workflows/apply-nfl-exact.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Use exact expected-profit search for NFL parlays"
+          git push origin HEAD:feat/nfl-parlay-exact-search
