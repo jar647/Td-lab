@@ -1,0 +1,38 @@
+name: Calibration capacity audit (read-only)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/calibration-capacity-audit.yml'
+      - 'scripts/calibration_capacity_audit.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile audit script
+        run: python3 -m py_compile scripts/calibration_capacity_audit.py
+      - name: Run read-only capacity audit
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+          AUDIT_OUT: ${{ runner.temp }}/calibration_capacity_audit.json
+        run: python3 -m scripts.calibration_capacity_audit
+      - name: Upload aggregate audit only
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: calibration-capacity-audit-${{ github.run_id }}
+          path: ${{ runner.temp }}/calibration_capacity_audit.json
+          retention-days: 30
+          if-no-files-found: error
