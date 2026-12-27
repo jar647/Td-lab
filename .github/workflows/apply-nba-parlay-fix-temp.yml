@@ -1,0 +1,24 @@
+name: Apply NBA parlay tie fallback (temporary)
+on:
+  push:
+    branches: [feat/nba-parlay-exact-search]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/nba-parlay-exact-search
+      - name: Apply patch and remove temporary files
+        run: |
+          base64 -d .github/nba-parlay-fix.patch.b64 | gunzip > /tmp/nba-parlay-fix.patch
+          git apply --check /tmp/nba-parlay-fix.patch
+          git apply /tmp/nba-parlay-fix.patch
+          git config user.name Freebuff
+          git config user.email noreply@freebuff.com
+          git add nba_parlay.js
+          git rm .github/nba-parlay-fix.patch.b64 .github/workflows/apply-nba-parlay-fix-temp.yml
+          git commit -m "Use deterministic model-quality fallback after exact EV and joint-chance ties"
+          git push origin HEAD:feat/nba-parlay-exact-search
