@@ -1,4 +1,4 @@
-/* Use the existing game-first engine off the UI thread. No separate simulation. */
+/* Use the existing game-first engine off the UI thread. No separate simulation; tickets use exact expected-profit search. */
 'use strict';
 importScripts('./nba_game_context.js?v=leakline-until-tipoff-v1',
  './nba_possession_engine.js?v=leakline-until-tipoff-v1',
