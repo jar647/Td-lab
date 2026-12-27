@@ -25,7 +25,6 @@
   c.market,c.side,c.line,score(c),c.matchupRating?.score,c.eligible,c.status,c.parlayEligible,c.reviewRequired,c.outcomeSetId,c.inputTimes,c.roleEvidence,c.linePolicy,c.availabilitySensitivity,
   c.selectedLineEvidence,Array.isArray(c.samples)?c.samples.length:null,hash(c.samples)]);
  const poolSignature=payload=>JSON.stringify([payload.signature??null,payload.candidates.map(c=>[String(c.key||''),fingerprint(c)]).sort((a,b)=>a[0].localeCompare(b[0]))]);
- const provisionalWeights=Object.freeze({simulation:.50,matchup:.20,stability:.15,consistency:.05,reliability:.10});
  const complete=result=>result?.available===true&&result.status!=='PASS'&&Number.isFinite(result.jointFrequency);
  const americanText=american=>american===null||american===undefined?'unavailable':american>0?'+'+american:String(american);
  const validStake=raw=>{const text=String(raw??'').trim(),n=Number(text);return text!==''&&Number.isFinite(n)&&n>0&&n<=100000?n:null;};
@@ -89,7 +88,7 @@
     if(review.status!=='qualified'&&review.status!=='missing')counts[review.status]++;
     return review.status==='qualified'?review:null;
    },{minOdds:-200});
-   return offered?{...c,line:offered.line,priceEv:offered.v.estimatedEv}:null;
+   return offered?{...c,line:offered.line,priceOdds:offered.q.american_odds,priceEv:offered.v.estimatedEv}:null;
   }
   function priceText(c){
    const q=options.getLiveQuote?.(c,c.line);
@@ -131,7 +130,14 @@
    if(allEntered&&!complete(exact))return esc(exact?.reason||'The exact book lines cannot be evaluated with current evidence. Regenerate the draft.');
    const rates=allEntered?exact:selection;
    if(!complete(rates))return 'Current shared-outcome evaluation is unavailable. Generate a fresh draft.';
+   const quotedDecimals=draft.map(c=>pricing.quote(quote(c).odds)?.decimal);
+   const selectionMatches=Array.isArray(selection?.legs)&&selection.legs.length===draft.length&&draft.every((c,i)=>selection.legs[i]?.key===c.key);
+   const modelProfit=quotedDecimals.every(Number.isFinite)?rates.jointFrequency*quotedDecimals.reduce((a,b)=>a*b,1)-1:
+    (selectionMatches&&selection?.objective?.actualPrices===true&&Number.isFinite(selection.objective.expectedProfit)?selection.objective.expectedProfit:null);
+   const signed=v=>(v>=0?'+':'')+(100*v).toFixed(1)+'%';
    let html='<strong>'+(allEntered?'Exact book lines':'Unverified research targets')+' · all legs win: '+percent(rates.jointFrequency)+' simulated</strong>'+
+    '<p><strong>Model numbers (not calibrated): expected profit '+(modelProfit===null?'unavailable without actual prices for every leg':signed(modelProfit))+' on a 1-unit stake; joint win chance '+percent(rates.jointFrequency)+'.</strong> These are the model\'s estimates, not calibrated win probabilities or a verified betting edge.</p>'+
+    '<p class="muted">Ticket note: expected profit counts only tickets where every leg wins. Pushes and void legs are not credited.</p>'+
     '<p class="muted">'+(rates.independentGames?'Separate games are assumed independent. Any same-game outcomes are counted together.':'The legs are counted together in the same simulated games; individual hit rates are not multiplied.')+' Uncalibrated model frequency, not a verified win probability.</p>';
    if(allEntered&&Number(rates.pushFrequency)>0)html+='<p class="muted">No losing leg with at least one push: '+percent(rates.pushFrequency)+'. The book’s reduced-ticket and void rules determine settlement.</p>';
    if(!allEntered)return html+'<p>Enter each exact OVER or UNDER line your book offers before reviewing its full-ticket payout. Default alternate lines are unverified book offerings.</p>';
@@ -179,7 +185,7 @@
    if(destroyed)return;
    const fixtures=games(),exact=evaluation();
    if(!fixtures.some(g=>g.id===game))game=fixtures[0]?.id||'';
-   host.innerHTML='<p class="muted">Build an OVER/UNDER research ticket from supported 80/100+ NBA matchups. Individual simulated hit frequency must be 50–60%. Ranking weighs joint simulation, matchup quality, role stability, consistency and data coverage.</p>'+
+   host.innerHTML='<p class="muted">Build an OVER/UNDER research ticket from supported 80/100+ NBA matchups. Individual simulated hit frequency must be 50–60%. When actual prices are available, exact search maximizes model expected profit with joint all-win chance as the tie-break. Model numbers are not calibrated yet.</p>'+
     '<div class="grid"><label>Legs<select data-nba-parlay-count aria-label="NBA parlay leg count">'+[2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+' legs</option>').join('')+'</select></label>'+
     '<label>Ticket type<select data-nba-parlay-mode aria-label="NBA parlay ticket type"><option value="cross_game"'+(mode==='cross_game'?' selected':'')+'>Different games</option><option value="sgp"'+(mode==='sgp'?' selected':'')+'>Same game</option></select></label></div>'+
     (mode==='sgp'?'<label>Matchup<select data-nba-parlay-game aria-label="NBA parlay matchup">'+(fixtures.length?fixtures.map(g=>'<option value="'+esc(g.id)+'"'+(g.id===game?' selected':'')+'>'+esc(g.label)+'</option>').join(''):'<option value="">Load current matchups with Generate</option>')+'</select></label>':'')+
@@ -247,7 +253,7 @@
     const payload=await load();if(destroyed||id!==operation)return [];
     applyPool(payload);if(payload.ready===false){pending=false;selection=null;message=payload.reason||'Fresh game, injury and roster sources are required before generating an NBA draft.';render();return []}
     const fixtures=games();if(!fixtures.some(g=>g.id===game))game=fixtures[0]?.id||'';
-    const settings={count,mode,gameId:mode==='sgp'?game:undefined,now:now(),mainOnly,rankByGap:mainOnly};
+    const settings={count,mode,gameId:mode==='sgp'?game:undefined,now:now(),mainOnly,priceAware:priceScreen};
     let searchPool=pool;
     if(priceScreen||mainOnly){
      if(!options.prepareLiveOdds||!options.getLiveQuote){pending=false;clearDraft('Private odds are unavailable.');render();return []}
@@ -262,23 +268,20 @@
       clearDraft(mainOnly?'No value legs. '+counts.matched+' fresh Hard Rock main-line quotes matched. '+counts.line+' failed the line or simulation rules, '+counts.juice+' exceeded the price cap, and '+counts.value+' lacked positive model value. At least two different players must have a model chance above the price chance.':legacy);
       render();return [];
      }
-     settings.priceAware=priceScreen;
     }
-    const experimental=!priceScreen&&options.provisional===true&&count>=2&&count<=5&&mode!=='multi_game';
     const run=config=>options.search?options.search(searchPool,config):parlay.generate(searchPool,config);
-    let result=await run(experimental?{...settings,weights:provisionalWeights}:settings);
-    let algorithm=priceScreen?'price-screened-research':experimental?'nba-weights-a-provisional-v1':'baseline';
-    if(experimental&&(!complete(result)||!draftEligible(result?.legs)||result.legs.length!==count||!Object.keys(provisionalWeights).every(k=>result.objective?.weights?.[k]===provisionalWeights[k]))){result=await run(settings);algorithm='baseline';}
+    let result=await run(settings);
+    let algorithm=priceScreen?'price-screened-research':'exact-expected-profit';
     if(destroyed||id!==operation)return [];
     // A cached worker must never be able to render duplicate players.
-    if(!draftEligible(result?.legs)){result=parlay.generate(searchPool,settings);algorithm=priceScreen?'price-screened-research':'baseline';}
+    if(!draftEligible(result?.legs)){result=parlay.generate(searchPool,settings);algorithm=priceScreen?'price-screened-research':'exact-expected-profit';}
     if(!draftEligible(result?.legs)){pending=false;clearDraft('Draft violated player uniqueness or the 50–60% hit-frequency range. Reload the NBA page and generate again.');render();return [];}
     if(mainOnly&&result?.legs?.some(c=>!sameMain(c))){pending=false;clearDraft('Hard Rock main lines changed. Generate again.');render();return [];}
     if(priceScreen&&(!result?.legs?.length||!result.legs.every(positivePrice))){pending=false;clearDraft('No complete price-screened ticket remains at fresh exact lines. No unpriced fallback.');render();return []}
     selection={...result,algorithm};
     draft=Array.isArray(selection?.legs)?selection.legs.map(c=>({...c,baseLine:c.line})):[];pending=false;edits++;
     if(mainOnly)for(const c of draft)quotes.set(c.key,{line:String(c.line),odds:String(c.mainOdds)});
-    message=draft.length!==count||!complete(selection)?selection?.reason||payload.reason||'A complete supported NBA ticket is unavailable. No filler legs were added.':(priceScreen?'Price-screened research: positive estimated individual EV, not verified parlay value. ':algorithm==='baseline'?'Original generator. ':'Provisional weighted generator (not performance-validated). ')+(mainOnly?'Draft ready at confirmed Hard Rock main lines.':'Draft ready. Enter the exact lines your book actually offers.');render();if(!mainOnly&&!priceScreen&&options.prepareLiveOdds&&draft.length)Promise.resolve(options.prepareLiveOdds(draft)).then(refreshPrices).catch(()=>{});return draft;
+    message=draft.length!==count||!complete(selection)?selection?.reason||payload.reason||'A complete supported NBA ticket is unavailable. No filler legs were added.':(priceScreen?'Price-screened research: positive estimated individual EV, not verified parlay value. ':'Exact expected-profit model (uncalibrated). ')+(mainOnly?'Draft ready at confirmed Hard Rock main lines.':'Draft ready. Enter the exact lines your book actually offers.');render();if(!mainOnly&&!priceScreen&&options.prepareLiveOdds&&draft.length)Promise.resolve(options.prepareLiveOdds(draft)).then(refreshPrices).catch(()=>{});return draft;
    }catch(_){if(destroyed||id!==operation)return [];pending=false;clearDraft('Current NBA research could not be loaded. No ticket was generated.');render();return []}
   }
   function setQuote(key,values){
@@ -316,7 +319,7 @@
       sourceInputs:{...c.inputTimes},roleEvidence:{projectedMinutes:c.roleEvidence?.projectedMinutes,minutesLow:c.roleEvidence?.minutesLow,minutesHigh:c.roleEvidence?.minutesHigh,historyGames:c.roleEvidence?.historyGames},
       linePolicy:c.linePolicy?.policy||c.linePolicy||c.selectedLineEvidence?.policy||null,
       ...(price?{americanOdds:price.american,...(c.side==='under'?{underOdds:price.american}:{overOdds:price.american})}:{}),...(combined?{parlayCombinedOdds:combined.american}:{}),
-      notes:'Exact user-entered '+c.side.toUpperCase()+' line. Supported NBA matchup and role research; simulated frequencies are uncalibrated. '+(result.independentGames?'Separate games are assumed independent. ':'Same-game legs use shared simulated outcomes. ')+'Book acceptance, injuries and settlement rules require confirmation.'};
+      notes:'Exact user-entered '+c.side.toUpperCase()+' line. Supported NBA matchup and role research; simulated frequencies are uncalibrated. Expected profit counts only all-leg wins; pushes and void legs are not credited. '+(result.independentGames?'Separate games are assumed independent. ':'Same-game legs use shared simulated outcomes. ')+'Book acceptance, injuries and settlement rules require confirmation.'};
     });
     for(const pick of saved)options.quickSlip.add(pick);
     pending=false;message='Added '+saved.length+' exact NBA book legs to Quick Slip. Existing selections were retained.';update();return true;
@@ -351,7 +354,7 @@
    if(!complete(current)||!draftEligible(draft)){message='Research expired or unsupported. Generate a fresh draft.';update();return false}
    for(const c of draft){
     const rate=current.legFrequencies?.find(r=>r.key===c.key)?.winFrequency;
-    options.quickSlip.add({sport:'NBA',game:gameLabel(c),gameId:gameId(c),player:name(c),playerId:playerId(c),team:c.team,opponent:c.opponent,position:c.position||null,market:label(c),marketKey:c.market,side:c.side,line:c.line,recommendationLine:c.line,recommendation:String(c.side).toUpperCase()+' '+c.line+' '+label(c),researchScore:score(c),scenarioRate:Number.isFinite(rate)?rate:null,researchMethod:'nba-parlay-research',lineOfferingConfirmed:mainOnly,notes:mainOnly?'Confirmed Hard Rock main line at generation; verify current availability.':'Unpriced research target; verify current book offering.'});
+    options.quickSlip.add({sport:'NBA',game:gameLabel(c),gameId:gameId(c),player:name(c),playerId:playerId(c),team:c.team,opponent:c.opponent,position:c.position||null,market:label(c),marketKey:c.market,side:c.side,line:c.line,recommendationLine:c.line,recommendation:String(c.side).toUpperCase()+' '+c.line+' '+label(c),researchScore:score(c),scenarioRate:Number.isFinite(rate)?rate:null,researchMethod:'nba-parlay-research',lineOfferingConfirmed:mainOnly,notes:(mainOnly?'Confirmed Hard Rock main line at generation; verify current availability.':'Unpriced research target; verify current book offering.')+' Expected profit counts only all-leg wins; pushes and void legs are not credited.'});
    }
    message='Research picks added to Quick Slip. Verify actual book lines and prices.';update();return true;
   }
