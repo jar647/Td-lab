@@ -10,6 +10,13 @@ from scripts.propline_provider import stamp,valid_price
 from scripts.propline_store import PrivateStore,StoreUnavailable,UTC
 
 GRADES="prop_shop_odds_forward_grades"
+REASON_GROUPS={
+    "no_matching_grade_outcome":"missing_or_ambiguous_grade",
+    "multiple_different_grades":"missing_or_ambiguous_grade",
+    "bad_or_missing_resolved_at":"missing_or_ambiguous_grade",
+    "provider_void":"grade_disagreement_or_void",
+    "provider_grade_disagrees_with_forecast":"grade_disagreement_or_void",
+}
 
 def grade_entry(entry,forecast,event,now):
     shadow=str(entry.get("model_version") or "").startswith("shadow-mainline-")
@@ -21,14 +28,23 @@ def grade_entry(entry,forecast,event,now):
     if not start or not tip or abs((start-tip).total_seconds())>1800 or not now>max(start,tip):
         return None,"invalid_history_time"
     identity=(entry["market"],player_name(entry["player_name"]),entry["side"],entry["line"])
-    outcomes=[g for g in (event.get("grades") or []) if market_identity(g,event["sport"])==identity and
-              g.get("grade") in ("won","lost","push","void") and stamp(g.get("resolved_at")) and max(start,tip)<=stamp(g["resolved_at"])<=now]
+    matching=[g for g in (event.get("grades") or []) if market_identity(g,event["sport"])==identity]
+    if not matching:
+        return None,"no_matching_grade_outcome"
+    settled=[g for g in matching if g.get("grade") in ("won","lost","push","void")]
+    if not settled:
+        return None,"no_matching_grade_outcome"
+    outcomes=[g for g in settled if stamp(g.get("resolved_at")) and max(start,tip)<=stamp(g["resolved_at"])<=now]
+    if not outcomes:
+        return None,"bad_or_missing_resolved_at"
     grades={g["grade"] for g in outcomes}
-    if len(grades)!=1:return None,"missing_or_ambiguous_grade"
+    if len(grades)!=1:return None,"multiple_different_grades"
     grade=next(iter(grades))
     expected={"won":"win","lost":"loss","push":"push"}.get(grade)
-    if not expected or (not shadow and (forecast.get("outcome") or {}).get("status")!=expected):
-        return None,"grade_disagreement_or_void"
+    if not expected:
+        return None,"provider_void"
+    if not shadow and (forecast.get("outcome") or {}).get("status")!=expected:
+        return None,"provider_grade_disagrees_with_forecast"
     return {"entry_key":entry["entry_key"],"grade":grade,"resolved_at":max(stamp(g["resolved_at"]) for g in outcomes).isoformat()},"verified"
 
 
@@ -109,6 +125,26 @@ def collect_clv(store,entries,now):
     return pairs,dict(counts)
 
 
+def ungraded_breakdown(attempted):
+    by_reason=collections.Counter();by_group=collections.Counter()
+    by_sport_model=collections.defaultdict(lambda:collections.defaultdict(collections.Counter))
+    by_market=collections.defaultdict(collections.Counter)
+    for entry,reason in attempted:
+        by_reason[reason]+=1
+        by_group[REASON_GROUPS.get(reason,reason)]+=1
+        sport=str(entry.get("sport") or "unknown")
+        model=str(entry.get("model_version") or "unknown")
+        market=str(entry.get("market") or "unknown")
+        by_sport_model[sport][model][reason]+=1
+        by_market[market][reason]+=1
+    return {"total":sum(by_reason.values()),
+            "by_reason":dict(sorted(by_reason.items())),
+            "by_reason_group":dict(sorted(by_group.items())),
+            "by_sport_model":{sport:{model:dict(sorted(counts.items())) for model,counts in sorted(models.items())}
+                              for sport,models in sorted(by_sport_model.items())},
+            "by_market":{market:dict(sorted(counts.items())) for market,counts in sorted(by_market.items())}}
+
+
 def report(entries,receipts,clv_pairs=None):
     clv_pairs=clv_pairs or {};price_groups=collections.defaultdict(list);
     grades={g["entry_key"]:g for g in receipts};groups=collections.defaultdict(list)
@@ -140,7 +176,7 @@ def grade(store,rows,now=None):
     now=now or dt.datetime.now(UTC);by_key={entry_key(r):r for r in first_forecasts(rows) if r.get("gameId")}
     entries=list(read_pages(store,TABLE,{"select":"*","order":"entry_key.asc"},limit=200))
     receipts=list(read_pages(store,GRADES,{"select":"entry_key,grade,resolved_at","order":"entry_key.asc"},limit=500))
-    known={g["entry_key"] for g in receipts};needed=collections.defaultdict(list);counts=collections.Counter()
+    known={g["entry_key"] for g in receipts};needed=collections.defaultdict(list);counts=collections.Counter();ungraded=[]
     for e in entries:
         if e["entry_key"] not in known and stamp(e["tipoff"])<now:
             needed[SPORT[e["sport"]],e["provider_event_id"]].append(e)
@@ -153,6 +189,7 @@ def grade(store,rows,now=None):
         for e in group:
             g,reason=grade_entry(e,by_key.get(e["entry_key"]),event,now);counts[reason]+=1
             if g:new.append(g)
+            else:ungraded.append((e,reason))
     for i in range(0,len(new),100):
         batch=new[i:i+100]
         result=store._request(GRADES+"?on_conflict=entry_key&select=entry_key,grade,resolved_at",batch,ignore_duplicates=True)
@@ -160,7 +197,8 @@ def grade(store,rows,now=None):
             raise StoreUnavailable("Invalid forward settlement receipt")
         counts["new_grades"]+=len(result);receipts.extend(result)
     pairs,clv_counts=collect_clv(store,entries,now)
-    return {"counts":dict(counts),"closing_match_counts":clv_counts,**report(entries,receipts,pairs)}
+    return {"counts":dict(counts),"closing_match_counts":clv_counts,
+            "ungraded_breakdown":ungraded_breakdown(ungraded),**report(entries,receipts,pairs)}
 
 
 def main():

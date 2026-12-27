@@ -7,6 +7,7 @@ import gzip
 import io
 import json
 import os
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -17,35 +18,52 @@ from scripts.propline_price_benchmark import SPORT, THRESHOLD, first_forecasts, 
 
 
 class HistoryAPI:
-    def __init__(self, key, call_cap, opener=None, renew=None):
+    def __init__(self, key, call_cap, opener=None, renew=None, retries=2, backoff=(1, 2), sleep=time.sleep):
         if not key:
             raise ProviderUnavailable("Missing PROPLINE_API_KEY")
+        if not isinstance(retries, int) or retries < 0:
+            raise ProviderUnavailable("Invalid history retry setting")
         self.key, self.call_cap, self.calls = key, call_cap, 0
         self.quota = {}
         self.renew = renew
         self.opener = opener or urllib.request.urlopen
+        self.retries = retries
+        self.backoff = tuple(backoff or ())
+        self.sleep = sleep
 
     def get(self, path, **params):
-        if self.calls >= self.call_cap or reserve_reached(self.quota, dt.datetime.now(UTC)):
-            raise ProviderUnavailable("Historical request budget reached")
-        if self.renew:
-            self.renew()
-        self.calls += 1
         url = "https://api.prop-line.com/v1" + path + "?" + urllib.parse.urlencode(params)
-        req = urllib.request.Request(url, headers={"X-API-Key":self.key,"Accept-Encoding":"gzip"})
-        try:
-            with self.opener(req, timeout=45) as res:
-                self.quota = quota_headers(res.headers)
-                raw = res.read(30_000_001)
-                if len(raw)>30_000_000: raise ProviderUnavailable("History response too large")
-                if res.headers.get("Content-Encoding","").lower()=="gzip":
-                    with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream: raw=stream.read(80_000_001)
-                if len(raw)>80_000_000: raise ProviderUnavailable("History response too large")
-                return json.loads(raw)
-        except urllib.error.HTTPError as exc:
-            raise ProviderUnavailable("History provider HTTP "+str(exc.code)) from None
-        except (OSError, ValueError, EOFError, TimeoutError):
-            raise ProviderUnavailable("History provider unavailable") from None
+        attempts = self.retries + 1
+        for attempt in range(attempts):
+            if self.calls >= self.call_cap or reserve_reached(self.quota, dt.datetime.now(UTC)):
+                raise ProviderUnavailable("Historical request budget reached")
+            if self.renew:
+                self.renew()
+            self.calls += 1
+            req = urllib.request.Request(url, headers={"X-API-Key":self.key,"Accept-Encoding":"gzip"})
+            try:
+                with self.opener(req, timeout=45) as res:
+                    self.quota = quota_headers(res.headers)
+                    raw = res.read(30_000_001)
+                    if len(raw)>30_000_000: raise ProviderUnavailable("History response too large")
+                    if res.headers.get("Content-Encoding","").lower()=="gzip":
+                        with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream: raw=stream.read(80_000_001)
+                    if len(raw)>80_000_000: raise ProviderUnavailable("History response too large")
+                    return json.loads(raw)
+            except urllib.error.HTTPError as exc:
+                headers = quota_headers(exc.headers or {})
+                if headers: self.quota = headers
+                error = ProviderUnavailable("History provider HTTP "+str(exc.code))
+                if exc.code < 500 or attempt + 1 >= attempts:
+                    raise error from None
+            except (OSError, ValueError, EOFError, TimeoutError):
+                error = ProviderUnavailable("History provider unavailable")
+                if attempt + 1 >= attempts:
+                    raise error from None
+            if self.sleep:
+                delay = self.backoff[min(attempt, len(self.backoff) - 1)] if self.backoff else 0
+                if delay: self.sleep(delay)
+        raise ProviderUnavailable("History provider unavailable")
 
 
 def outcomes(data):
@@ -81,6 +99,7 @@ def closing_rows(sport,data,kickoff):
 
 
 def grade_rows(sport,data,kickoff):
+    if not isinstance(data,dict): raise ProviderUnavailable("Malformed event history")
     if data.get("status")!="final": return []
     rows=[]
     for m,o in outcomes(data):
@@ -194,22 +213,46 @@ def collect(store,api,per_sport=2,now=None,targets=None):
     if not isinstance(known,list): raise StoreUnavailable("History metadata unavailable")
     report=[]
     for sport in MARKETS:
-        scores=api.get("/sports/"+sport+"/scores",days_from=30)
-        if not isinstance(scores,list): raise ProviderUnavailable("Malformed score history")
+        summary={"sport":sport,"events_saved":0,"events_skipped":0,"events_failed":0,
+                 "closing_quotes":0,"graded_outcomes":0,
+                 "targeted_games_selected":0,"dual_coverage_games_selected":0}
+        try:
+            scores=api.get("/sports/"+sport+"/scores",days_from=30)
+            if not isinstance(scores,list): raise ProviderUnavailable("Malformed score history")
+        except ProviderUnavailable as exc:
+            summary["sport_error"]=str(exc)
+            report.append(summary)
+            continue
         ids={str(x["provider_event_id"]) for x in known if x["sport"]==sport}
         new=choose_events(scores,ids,now,per_sport,targets,sport)
         priorities=prioritize(eligible_events(scores,now),targets or {},sport)
-        saved=skipped=quotes=grades=0
+        saved=skipped=failed=quotes=grades=0
+        errors={}
         for event in new:
             eid=str(event["id"]); start=stamp(event["commence_time"])
             path="/sports/"+sport+"/events/"+eid
-            closing=closing_rows(sport,api.get(path+"/odds/closing",bookmakers="hardrock",
-                markets=",".join([*GAME_MARKETS,*MARKETS[sport]])),start)
-            actual=grade_rows(sport,api.get(path+"/results",bookmakers="hardrock",
-                markets=",".join(MARKETS[sport])),start)
-            if not closing or not actual:
+            closing=[]
+            actual=[]
+            event_failed=False
+            try:
+                closing=closing_rows(sport,api.get(path+"/odds/closing",bookmakers="hardrock",
+                    markets=",".join([*GAME_MARKETS,*MARKETS[sport]])),start)
+            except ProviderUnavailable as exc:
+                errors[str(exc)]=errors.get(str(exc),0)+1
+                event_failed=True
+            try:
+                actual=grade_rows(sport,api.get(path+"/results",bookmakers="hardrock",
+                    markets=",".join(MARKETS[sport])),start)
+            except ProviderUnavailable as exc:
+                errors[str(exc)]=errors.get(str(exc),0)+1
+                event_failed=True
+            if event_failed:
+                failed+=1
+            if not actual:
                 skipped+=1
                 continue
+            # Grades are independent of closing quotes. Keep whatever closing
+            # history is available, including an empty list when it is missing.
             store._request("prop_shop_odds_history_events?on_conflict=sport,provider_event_id",{
                 "sport":sport,"provider_event_id":eid,"commence_time":start.isoformat(),
                 "home":event["home_team"],"away":event["away_team"],
@@ -217,10 +260,12 @@ def collect(store,api,per_sport=2,now=None,targets=None):
                 "closing_quote_count":len(closing),"graded_outcome_count":len(actual),
                 "closing":closing,"grades":actual},upsert=True)
             saved+=1;quotes+=len(closing);grades+=len(actual)
-        report.append({"sport":sport,"events_saved":saved,"events_skipped":skipped,
+        summary.update({"events_saved":saved,"events_skipped":skipped,"events_failed":failed,
                        "closing_quotes":quotes,"graded_outcomes":grades,
                        "targeted_games_selected":sum(bool(priorities.get(str(e["id"]))) for e in new),
                        "dual_coverage_games_selected":sum(len(priorities.get(str(e["id"]),set()))==2 for e in new)})
+        if errors: summary["errors"]=errors
+        report.append(summary)
     return report
 
 
@@ -243,7 +288,12 @@ def main():
             print("PRIVATE_HISTORY_SUMMARY:",json.dumps({"report":[],"provider_requests":0,"status":"QUOTA_RESERVE"}))
             return
         report=collect(store,api,args.per_sport,targets=targets)
-        print("PRIVATE_HISTORY_SUMMARY:",json.dumps({"report":report,"provider_requests":api.calls,"quota":api.quota}))
+        failed=sum(int(r.get("events_failed",0)) for r in report)+sum(bool(r.get("sport_error")) for r in report)
+        summary={"report":report,"provider_requests":api.calls,"quota":api.quota}
+        if failed: summary["status"]="PARTIAL_FAILURE"
+        print("PRIVATE_HISTORY_SUMMARY:",json.dumps(summary))
+        if failed:
+            raise ProviderUnavailable("History capture had provider failures; partial results saved")
 
 
 if __name__=="__main__":
