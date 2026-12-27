@@ -27,28 +27,34 @@ class ScheduleGateTests(unittest.TestCase):
         summer = dt.datetime(2026, 7, 15, 19, 7, tzinfo=EASTERN)
         self.assertEqual(schedule.slot_sports(winter, set())[0], ["NBA"])
         self.assertEqual(schedule.slot_sports(summer, set())[0], ["NBA"])
-        # 20:07 EDT is outside the configured NBA slots.
-        late = dt.datetime(2026, 7, 16, 0, 7, tzinfo=UTC)
+        # 20:07 EDT is now an NBA slot; 22:07 EDT is outside it.
+        evening = dt.datetime(2026, 7, 16, 0, 7, tzinfo=UTC)
+        self.assertEqual(schedule.slot_sports(evening, set())[0], ["NBA"])
+        late = dt.datetime(2026, 7, 16, 2, 7, tzinfo=UTC)
         self.assertEqual(schedule.slot_sports(late, set())[0], [])
 
-    def test_nfl_eastern_game_day_and_day_before_slots(self):
+    def test_expanded_slots_have_more_nba_and_nfl_capture_hours(self):
+        self.assertEqual(len(schedule.NBA_SLOT_HOURS), 14)
+        self.assertEqual(schedule.NBA_SLOT_HOURS, tuple(range(8, 22)))
+        self.assertEqual(len(schedule.NFL_PREGAME_HOURS), 4)
+        self.assertEqual(len(schedule.NFL_GAMEDAY_HOURS), 14)
         game_day = dt.date(2026, 12, 27)
-        sunday = dt.datetime(2026, 12, 27, 12, 7, tzinfo=EASTERN)
-        sports, detail = schedule.slot_sports(sunday, {game_day})
-        self.assertIn("NFL", sports)
-        self.assertIn("nfl_eastern_game_day", detail["reasons"])
-        morning = dt.datetime(2026, 12, 27, 11, 7, tzinfo=EASTERN)
-        self.assertEqual(schedule.slot_sports(morning, {game_day})[0], ["NBA"])
-        evening = dt.datetime(2026, 12, 27, 18, 7, tzinfo=EASTERN)
-        self.assertEqual(schedule.slot_sports(evening, {game_day})[0], ["NFL"])
-        saturday = dt.datetime(2026, 12, 26, 12, 7, tzinfo=EASTERN)
-        sports, detail = schedule.slot_sports(saturday, {game_day})
-        self.assertEqual(sports, ["NFL"])
+        for hour in range(8, 22):
+            now = dt.datetime(2026, 12, 27, hour, 7, tzinfo=EASTERN)
+            self.assertEqual(schedule.slot_sports(now, set())[0], ["NBA"])
+            sports, detail = schedule.slot_sports(now, {game_day})
+            self.assertEqual(sports, ["NBA", "NFL"])
+            self.assertIn("nfl_eastern_game_day", detail["reasons"])
+        self.assertEqual(schedule.slot_sports(dt.datetime(2026, 12, 27, 7, 7, tzinfo=EASTERN), {game_day})[0], [])
+        self.assertEqual(schedule.slot_sports(dt.datetime(2026, 12, 27, 22, 7, tzinfo=EASTERN), {game_day})[0], [])
+        day_before = dt.datetime(2026, 12, 26, 10, 7, tzinfo=EASTERN)
+        sports, detail = schedule.slot_sports(day_before, {game_day})
+        self.assertEqual(sports, ["NBA", "NFL"])
         self.assertIn("nfl_day_before_game", detail["reasons"])
-        # Thursday evening game also gets a day-before and game-day slot.
+        self.assertEqual(schedule.slot_sports(dt.datetime(2026, 12, 26, 11, 7, tzinfo=EASTERN), {game_day})[0], ["NBA"])
         thursday = dt.datetime(2026, 12, 24, 18, 7, tzinfo=EASTERN)
         friday_game = dt.date(2026, 12, 25)
-        self.assertEqual(schedule.slot_sports(thursday, set())[0], [])
+        self.assertEqual(schedule.slot_sports(thursday, set())[0], ["NBA"])
         self.assertIn("NFL", schedule.slot_sports(thursday, {friday_game})[0])
 
     def test_nfl_game_dates_convert_late_west_coast_kickoff_to_eastern_date(self):
@@ -100,6 +106,17 @@ class ShadowTargetGuardTests(unittest.TestCase):
         self.assertEqual(counts.get("sport_not_scheduled"), 1)
         self.assertEqual(counts.get("event_started_or_missing_start"), 1)
         self.assertEqual(counts.get("event_without_quotes"), 1)
+
+    def test_stale_board_snapshot_skips_new_slot_targets(self):
+        stale = (self.now - dt.timedelta(minutes=16)).isoformat()
+        class Store:
+            def _request(self, path):
+                if path.startswith("prop_shop_odds_board_manifest?"):
+                    return [{"sport": "basketball_nba", "fetched_at": stale, "quote_count": 10, "chunk_count": 1}]
+                raise AssertionError(path)
+        targets, counts = entries.shadow_mainline_targets(Store(), {}, self.now, sports=["NBA"])
+        self.assertEqual(targets, [])
+        self.assertEqual(counts["board_events"], 0)
 
     def test_targets_include_eastern_start_fields(self):
         event = {"sport": "basketball_nba", "provider_event_id": "nba-1", "commence_time": self.future,
@@ -181,6 +198,36 @@ class ShadowNaturalIdentityTests(unittest.TestCase):
         self.assertEqual(s.writes, [])
         self.assertEqual(report.get("previously_frozen_shadow_identity"), 2)
 
+    def test_new_capture_slot_prevents_duplicate_from_earlier_slot(self):
+        first = self.store([])
+        first_report = entries.capture_shadow_generated(first, [self.generated], {}, self.now)
+        self.assertEqual(first_report["recorded"], 1)
+        self.assertEqual(len(first.writes), 1)
+        later = self.store(first.writes)
+        duplicate = dict(self.generated, side="under")
+        later_report = entries.capture_shadow_generated(later, [duplicate], {}, self.now)
+        self.assertEqual(later.writes, [])
+        self.assertEqual(later_report.get("previously_frozen_shadow_identity"), 1)
+
+    def test_capture_skips_new_slot_when_board_snapshot_is_stale(self):
+        stale = (self.now - dt.timedelta(minutes=16)).isoformat()
+        class StaleStore:
+            def __init__(self):
+                self.writes = []
+            def _request(self, path, data=None, **kw):
+                if data:
+                    self.writes.extend(data)
+                    return [{"entry_key": r["entry_key"]} for r in data]
+                if path.startswith("prop_shop_odds_forward_entries?"):
+                    return []
+                if path.startswith("prop_shop_odds_board_manifest?"):
+                    return [{"sport": "football_nfl", "fetched_at": stale, "quote_count": 2, "chunk_count": 1}]
+                raise AssertionError(path)
+        store = StaleStore()
+        report = entries.capture_shadow_generated(store, [self.generated], {}, self.now, wait_seconds=0)
+        self.assertEqual(store.writes, [])
+        self.assertEqual(report.get("recorded", 0), 0)
+
 
 class WorkflowAndMigrationTests(unittest.TestCase):
     def test_shadow_workflow_schedule_gate_concurrency_and_forward_grade_trigger(self):
@@ -190,6 +237,10 @@ class WorkflowAndMigrationTests(unittest.TestCase):
         self.assertIn("schedule-gate", shadow)
         self.assertIn("--sports", shadow)
         self.assertIn("if: always()", shadow)
+        self.assertIn("id: fresh_targets", shadow)
+        self.assertIn("has_targets", shadow)
+        self.assertEqual(shadow.count("steps.fresh_targets.outputs.has_targets == 'true'"), 2)
+        self.assertNotIn("propline_store", shadow)
         evidence = (ROOT / ".github/workflows/propline-forward-evidence.yml").read_text()
         self.assertIn("'Betting opportunity shadow main-line capture (research)'", evidence)
         self.assertIn("always() &&", evidence)

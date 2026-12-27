@@ -15,11 +15,11 @@ from scripts.propline_provider import stamp
 EASTERN = ZoneInfo("America/New_York")
 UTC = dt.timezone.utc
 MINUTE = 7
-# Several daily NBA slots cover midday weekend games and late West Coast games.
-NBA_SLOT_HOURS = (9, 11, 13, 15, 17, 19, 21)
-# Day-before game-day slots and game-day slots cover Sunday and other slates.
-NFL_PREGAME_HOURS = (12, 18)
-NFL_GAMEDAY_HOURS = (8, 10, 12, 14, 16, 18, 19)
+# Hourly NBA slots use the existing saved board snapshots only.
+NBA_SLOT_HOURS = tuple(range(8, 22))
+# Day-before and game-day slots cover more of the NFL pregame window.
+NFL_PREGAME_HOURS = (10, 12, 16, 18)
+NFL_GAMEDAY_HOURS = tuple(range(8, 22))
 SLOT_MINUTE = 7
 
 
