@@ -169,13 +169,18 @@
  }
  function signedPercent(value){return (value>=0?'+':'')+(100*value).toFixed(1)+'%';}
  function optionKey(group){return group.map(p=>p.key).join('\u0001');}
+ function tieQuality(group){
+  return group.reduce((total,p)=>total+p.probability+p.components.matchup+p.components.stability+p.components.consistency+p.components.reliability,0);
+ }
  function betterOption(a,b){
   if(!b)return true;
-  return a.contribution>b.contribution||(a.contribution===b.contribution&&(a.jointWin>b.jointWin||(a.jointWin===b.jointWin&&a.key<b.key)));
+  return a.contribution>b.contribution||(a.contribution===b.contribution&&(a.jointWin>b.jointWin||
+   (a.jointWin===b.jointWin&&(a.quality>b.quality||(a.quality===b.quality&&a.key<b.key)))));
  }
  function betterState(a,b){
   if(!b)return true;
-  return a.profitProduct>b.profitProduct||(a.profitProduct===b.profitProduct&&(a.jointProduct>b.jointProduct||(a.jointProduct===b.jointProduct&&a.key<b.key)));
+  return a.profitProduct>b.profitProduct||(a.profitProduct===b.profitProduct&&(a.jointProduct>b.jointProduct||
+   (a.jointProduct===b.jointProduct&&(a.quality>b.quality||(a.quality===b.quality&&a.key<b.key)))));
  }
  // Find the best subset of each leg count inside one game. Same-game
  // probabilities come from the shared bit vectors; cross-game subsets use
@@ -186,7 +191,7 @@
   if(maxLegs===1){
    let best=null;
    for(const p of sorted){const option={legs:1,group:[p],jointWin:p.probability,oddsProduct:p.decimalOdds,
-    contribution:p.probability*p.decimalOdds,key:p.key};if(betterOption(option,best))best=option;}
+    contribution:p.probability*p.decimalOdds,quality:tieQuality([p]),key:p.key};if(betterOption(option,best))best=option;}
    return best?new Map([[1,best]]):new Map();
   }
   const candidates=sorted,options=new Map();
@@ -211,7 +216,7 @@
     if(nextWins>0){
      const nextGroup=[...group,p],nextJoint=nextWins/count,nextOdds=odds*p.decimalOdds;
      const option={legs:nextGroup.length,group:nextGroup,jointWin:nextJoint,oddsProduct:nextOdds,
-      contribution:nextJoint*nextOdds,key:optionKey(nextGroup)};
+      contribution:nextJoint*nextOdds,quality:tieQuality(nextGroup),key:optionKey(nextGroup)};
      if(betterOption(option,options.get(option.legs)))options.set(option.legs,option);
      if(nextGroup.length<maxLegs&&budget.remaining>0){
       usedPlayers.add(p.playerId);usedNames.add(name);
@@ -230,14 +235,14 @@
    for(let size=target;size>=1;size--){
     const option=options.get(size);
     if(option)return {legs:size,group:option.group,jointProduct:option.jointWin,
-     profitProduct:option.contribution,key:option.key};
+     profitProduct:option.contribution,quality:option.quality,key:option.key};
    }
    return null;
   }
-  let states=new Map([['0|0',{legs:0,games:0,profitProduct:1,jointProduct:1,group:[],key:''}]]);
+  let states=new Map([['0|0',{legs:0,games:0,profitProduct:1,jointProduct:1,quality:0,group:[],key:''}]]);
   for(const [game,rows] of groups){
    const options=gameOptions(rows,mode==='cross_game'?1:target,budget);
-   const choices=[{empty:true,legs:0,group:[],jointWin:1,contribution:1},...options.values()];
+   const choices=[{empty:true,legs:0,group:[],jointWin:1,contribution:1,quality:0},...options.values()];
    const next=new Map();
    for(const state of states.values())for(const choice of choices){
     const legs=state.legs+choice.legs;
@@ -245,7 +250,7 @@
     const games=Math.min(2,state.games+(choice.legs>0?1:0));
     const group=choice.empty?state.group:state.group.concat(choice.group);
     const candidate={legs,games,profitProduct:state.profitProduct*choice.contribution,
-     jointProduct:state.jointProduct*choice.jointWin,group,key:optionKey(group)};
+     jointProduct:state.jointProduct*choice.jointWin,quality:state.quality+choice.quality,group,key:optionKey(group)};
     const stateKey=legs+'|'+games;
     if(betterState(candidate,next.get(stateKey)))next.set(stateKey,candidate);
    }
