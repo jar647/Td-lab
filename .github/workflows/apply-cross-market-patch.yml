@@ -1,5 +1,7 @@
 name: Apply cross-market branch patch
 on:
+  push:
+    branches: [feat/cross-market-best-slip]
   workflow_dispatch:
 permissions:
   contents: write
