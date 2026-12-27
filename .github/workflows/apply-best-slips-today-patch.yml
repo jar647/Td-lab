@@ -1,0 +1,24 @@
+name: Apply best-slips-today branch patch
+on:
+  push:
+    branches: [feat/best-slips-today]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/best-slips-today
+          fetch-depth: 0
+      - name: Apply patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat best-slips-today.patch.gz.b64.* > /tmp/best-slips-today.patch.gz.b64
+          base64 -d /tmp/best-slips-today.patch.gz.b64 | gzip -d > /tmp/best-slips-today.patch
+          git apply --index --exclude='.github/workflows/*' /tmp/best-slips-today.patch
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Apply Best slips today home section code'
+          git push origin HEAD:feat/best-slips-today
