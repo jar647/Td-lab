@@ -53,7 +53,7 @@ for(const category of ['ALL','PASS','RUSH','REC','CATCH']){
  assert(selected.every(c=>category==='ALL'||c.category===category));
  assert.equal(new Set(selected.map(c=>c.p.player_id)).size,selected.length);
 }
-assert.deepEqual(api.select(built,'PTD'),[],'passing-TD recommendations have no supported engine/settlement path');
+assert.deepEqual(api.select(built,'PTD'),[],'players without passing-TD inputs are not recommended for passing TDs');
 assert.equal(api.select(built,'ALL',1).length,1);assert.deepEqual(api.select(built,'ALL',0),[]);
 assert.deepEqual(api.select({candidates:[null,{},false]}),[],'unknown candidate shapes cannot produce a selection');
 assert.deepEqual(new Set(built.visible.map(c=>c.key)),new Set(api.categories.flatMap(category=>api.select(built,category)).map(c=>c.key)));
@@ -134,6 +134,22 @@ const manual=api.build(full,fixture,simulation(full),{...options,excluded:p=>p.p
 const excludedMarket=api.build(full,fixture,simulation(full),{...options,excluded:new Set(['qb|passYards'])});assert(!excludedMarket.candidates.some(c=>c.p.player_id==='qb'&&c.market==='passYards'));
 const duplicateRecord=api.build([...full,full[0]],fixture,simulation(full),options);assert.equal(duplicateRecord.candidates.length,built.candidates.length);
 const malformed=simulation([boundary]);for(const r of malformed.markets)r.scenarioRate=1.5;assert.equal(api.build([boundary],fixture,malformed,options).candidates.length,0);
+
+// Passing TDs use the existing point projection and projection-only research path.
+const passTdQb=player('pass-td-qb','QB','A',{playerPassTDs:2,recent3PassTDs:2,defPassTDsAllowed:1.5,defPassAttemptsAllowed:40,
+ last5GameStats:[2,1,3,2,1].map(passTDs=>({passTDs,passYards:250})),seasonGameStats:[2,1,3,2,1].map(passTDs=>({passTDs,passYards:250}))});
+const passTdOnly=api.build([passTdQb],fixture,null,options);
+assert.equal(passTdOnly.ready,true);assert.equal(passTdOnly.status,'partial');
+const passTdPick=api.select(passTdOnly,'PTD')[0];assert(passTdPick,'passing-TD projection creates a supported research play');
+assert.equal(passTdPick.market,'passTDs');assert.equal(passTdPick.category,'PTD');assert.equal(passTdPick.side,'at_least');
+assert.equal(passTdPick.line,null);assert.equal(passTdPick.scenarioRate,null);assert.equal(passTdPick.projection,2);
+assert.equal(passTdPick.hits,5);assert.equal(passTdPick.sample,5);assert.deepEqual(passTdPick.alternatives,[]);
+assert.match(passTdPick.reasons.join(' '),/Passing-TD projection: 2\.00 touchdowns/);
+assert.match(passTdPick.risks.join(' '),/No passing-TD game simulation is available/);
+assert(!passTdOnly.parlayCandidates.some(c=>c.market==='passTDs'),'projection-only passing TDs do not enter the simulated parlay pool');
+assert.equal(passTdOnly.topThree.length,1,'projection-only passing TD remains a visible research play');
+assert(passTdOnly.visible.some(c=>c.market==='passTDs'&&c.category==='PTD'));
+assert.match(passTdOnly.reason,/passing-TD research plays remain/);
 
 // Anytime TD research survives a failed simulation and never borrows passing TDs.
 const tdPlayer=player('td','RB','A',{tdallowed:1.2,rzallowed:3.5,playerRz:2.5,rzshare:35,goalLine5:.8,snapShare:.85,playerAnytimeTDs:1,recent3AnytimeTDs:1,

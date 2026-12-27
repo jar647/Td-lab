@@ -25,5 +25,6 @@ assert.throws(()=>api.prepare([pick(a),pick(b)],{...state,offeredCandidates:[a,{
 const bad=sim([['a',values(800)],['b',values(600)]]);bad.playerOutcomes[1].outcomeSetId='other';assert.throws(()=>api.analyze(legs,new Map([['AB',bad]])));
 const sparse=sim([['a',values(800)],['b',values(600)]]);delete sparse.playerOutcomes[0].values[0];assert.throws(()=>api.analyze(legs,new Map([['AB',sparse]])));
 const ten=Array.from({length:10},(_,i)=>candidate('p'+i,'A'+i));const tenLegs=api.prepare(ten.map(pick),{ready:true,offeredCandidates:ten},now,parlay.eligible);const tenSims=new Map(ten.map(x=>[x.fixture.game_id,sim([[x.p.player_id,values(800)]],x.key)]));assert(Math.abs(api.analyze(tenLegs,tenSims).allWin-.8**10)<1e-12);
+assert.throws(()=>api.prepare([pick(a),{...pick(b),marketKey:'passTDs',market:'passing touchdowns',line:null}],state,now,parlay.eligible),/passing-TD settlement outcomes/);
 require('./quick_slip');let changed=0;const unsub=globalThis.CookItUpQuickSlip.onChange(()=>changed++);globalThis.CookItUpQuickSlip.add(pick(a));globalThis.CookItUpQuickSlip.clear();assert.equal(changed,2);unsub();globalThis.CookItUpQuickSlip.clear();assert.equal(changed,2);
 console.log('Quick Slip ticket: shared outcomes, leave-one-out, pushes, distinct games, ten legs, injuries, unsupported/stale inputs, corrupt draws and invalidation PASS');

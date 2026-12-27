@@ -45,5 +45,18 @@ assert.deepEqual(api.generateAnytime(tied,{now}).legs.map(c=>c.key),top.select({
 const duplicate={...candidates[0],key:'duplicate-lower',researchScore:60,score:60};const duplicates=[...candidates,duplicate,candidates[0]];assert.deepEqual(api.generateAnytime(duplicates,{now}).legs.map(c=>c.key),boardTopFive.map(c=>c.key),'duplicate player entries cannot fill the ticket');
 const conflict=copy();conflict.key='conflicting-fixture';conflict.p={...conflict.p,player_id:'conflict'};conflict.fixture.kickoff_at=new Date(now+7200000).toISOString();assert.deepEqual(api.generateAnytime([base,conflict],{now}).legs,[],'ambiguous fixture identities fail closed');
 const other=copy();other.key='CD|other|anytime_td';other.p={...other.p,player_id:'other',player:'Other player',team:'C',opp:'D'};other.fixture={game_id:'CD',home:'C',away:'D',kickoff_at:new Date(now+7200000).toISOString()};other.researchScore=100;other.score=100;const mixed=[...candidates,other];assert.deepEqual(api.generateAnytime(mixed,{now}).legs.map(c=>c.key),top.select({candidates:mixed},'TD',5).map(c=>c.key));
+// Passing TDs use the same projection-only research path, not a simulated parlay pool.
+const ptdRecord={player_id:'pass-td-qb',player:'Pass TD QB',team:'A',opp:'B',pos:'QB',market:'ATD',games:5,seasonGamesPlayed:5,last5GamesPlayed:5,
+ playerAppearancesVerified:true,availability:'ROSTER_ACTIVE',injuryReportStatus:'ACTIVE',
+ playerPassTDs:2,recent3PassTDs:2,defPassTDsAllowed:1.5,defPassAttemptsAllowed:40,playerPassAttempts:35,playerPassYards:280,defPassYardsAllowed:220,
+ defRushYardsAllowed:100,defRecYardsAllowed:120,defReceptionsAllowed:8,defTargetsAllowed:12,tdallowed:0,rzallowed:0,playerRz:0,rzshare:0,playerAnytimeTDs:0,recent3AnytimeTDs:0,
+ last5GameStats:[2,1,3,2,1].map(passTDs=>({passTDs,passYards:250})),seasonGameStats:[2,1,3,2,1].map(passTDs=>({passTDs,passYards:250}))};
+const ptdBuilt=top.build([ptdRecord],fixture,null,{now,fixtures:[fixture],feedGeneratedAt:stamp,fixturesGeneratedAt:stamp});
+const ptdCandidates=ptdBuilt.candidates.map(c=>({...c,fixture}));
+const ptdDraft=api.generatePassTds(ptdCandidates,{now,count:2});
+assert.equal(ptdDraft.legs.length,1);assert.equal(ptdDraft.shortfall,1);
+assert.equal(ptdDraft.legs[0].market,'passTDs');assert.equal(ptdDraft.legs[0].category,'PTD');assert.equal(ptdDraft.legs[0].side,'at_least');assert.equal(ptdDraft.legs[0].projection,2);
+assert.match(ptdDraft.reason,/passing-TD research projections, not probabilities/);assert.match(ptdDraft.reason,/No passing-TD simulation frequency is available/);
+assert.deepEqual(api.generatePassTds((ptdCandidates[0]?[{...ptdCandidates[0],market:'passYards'}]:[]),{now,count:2}).legs,[]);
 const browser={PropVaultGoal1:require('./nfl_goal1.js'),CookItUpPricing:require('./market_odds.js'),PropShopNFLTopPlays:top,PropShopNFLBoard:board};vm.runInNewContext(fs.readFileSync('nfl_parlay.js','utf8'),browser);assert.equal(browser.PropShopNFLParlay.generateAnytime(candidates,{now}).legs.length,5);
 console.log('NFL anytime-TD draft: exact board top five, unchanged flags and history policy, no game quotas, shortfall and fixture safeguards PASS');

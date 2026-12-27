@@ -10,6 +10,7 @@
   const pool=[...(state.offeredCandidates||[]),...(state.candidates||[])],seen=new Set(),playerGames=new Map();
   return picks.map(p=>{
    if(p.sport!=='NFL')throw Error('This checker supports NFL yardage and reception props. Mixed sports, TD and game-line tickets cannot receive a complete percentage.');
+   if(p.marketKey==='passTDs'||/passing touchdowns/i.test(String(p.market||'')))throw Error('This checker cannot simulate passing-TD legs because the game simulator has no passing-TD settlement outcomes. No percentage is shown.');
    const market=markets[p.marketKey]||markets[String(p.market).toLowerCase()],raw=p.recommendationLine??p.line;
    const line=typeof raw==='number'||typeof raw==='string'&&/^\d+(?:\.\d+)?$/.test(raw.trim())?Number(raw):NaN;
    const side=String(p.side||(/^\s*OVER\b/i.test(p.recommendation||'')?'over':Number.isInteger(line)?'at_least':'over')).toLowerCase();

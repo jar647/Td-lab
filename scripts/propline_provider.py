@@ -25,13 +25,14 @@ MARKETS = {
         "player_blocks": "blocks", "player_blocks_steals": "stocks",
     },
     "football_nfl": {
-        "player_pass_yds": "pass_yds", "player_rush_yds": "rush_yds",
+        "player_pass_yds": "pass_yds", "player_pass_tds": "pass_tds",
+        "player_rush_yds": "rush_yds",
         "player_reception_yds": "rec_yds", "player_receptions": "receptions",
         "player_anytime_td": "anytime_td", "player_1st_td": "first_td",
     },
 }
 GAME_MARKETS = ("h2h", "spreads", "totals")
-MILESTONE = re.compile(r"^(\d+)\+\s*(?:points|rebounds|assists|threes|steals|blocks|receptions|receiving yards|rushing yards|passing yards)$", re.I)
+MILESTONE = re.compile(r"^(\d+)\+\s*(?:points|rebounds|assists|threes|steals|blocks|receptions|receiving yards|rushing yards|passing yards|passing touchdowns)$", re.I)
 
 
 class ProviderUnavailable(RuntimeError):

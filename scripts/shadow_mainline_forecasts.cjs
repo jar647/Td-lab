@@ -17,7 +17,7 @@ const NBA_MARKETS = {
   'Rebounds + Assists': 'rebounds_assists',
 };
 const NFL_MARKETS = {
-  passYards: 'pass_yds', rushYards: 'rush_yds', recYards: 'rec_yds',
+  passYards: 'pass_yds', passTDs: 'pass_tds', rushYards: 'rush_yds', recYards: 'rec_yds',
   rushRecYards: 'rush_rec_yds', receptions: 'receptions',
 };
 const canonicalNba = market => NBA_MARKETS[market] || market;

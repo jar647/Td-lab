@@ -125,9 +125,11 @@ class AdapterTests(unittest.TestCase):
              "outcomes": [{"name": "Over", "description": "Receiver", "point": 65.5, "price": -115}]},
             {"key": "player_anytime_td", "last_update": ts, "line_type": "main",
              "outcomes": [{"name": "Receiver", "price": 120}, {"name": "No", "description":"Receiver", "price": -150}]},
+            {"key": "player_pass_tds", "last_update": ts, "line_type": "main",
+             "outcomes": [{"name": "Over", "description": "Passer", "point": 1.5, "price": -120}]},
         ]
         rows = normalize("football_nfl", data, NOW)
-        self.assertEqual([(r["market"], r["side"]) for r in rows], [("rec_yds", "Over"), ("anytime_td", "Yes")])
+        self.assertEqual([(r["market"], r["side"]) for r in rows], [("rec_yds", "Over"), ("anytime_td", "Yes"), ("pass_tds", "Over")])
 
 
 if __name__ == "__main__":
