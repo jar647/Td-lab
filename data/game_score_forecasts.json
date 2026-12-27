@@ -1,14 +1,14 @@
 {
   "status": "PROSPECTIVE_RESEARCH_NOT_CALIBRATED",
-  "updated_at": "2026-12-27T01:04:37.773Z",
+  "updated_at": "2026-12-27T05:46:09.685Z",
   "method": "First baseline and supported lineup-scenario forecasts per game/model frozen before verified scheduled kickoff. Existing predictions are never replaced. Results graded next calendar day from schedule finals; no historical backfill.",
   "summary": {
     "frozen": 252,
-    "graded": 229,
-    "non_tie_winner_games": 227,
-    "margin_mae": 9.661572052401747,
-    "total_mae": 11.117467248908298,
-    "brier": 0.2113853266969444,
+    "graded": 233,
+    "non_tie_winner_games": 231,
+    "margin_mae": 9.742918454935621,
+    "total_mae": 11.178969957081545,
+    "brier": 0.21291248438658186,
     "calibration": [
       {
         "range": [
@@ -33,18 +33,18 @@
           0.4,
           0.6
         ],
-        "games": 119,
-        "mean_forecast": 0.5086772580559651,
-        "actual_home_win_rate": 0.5042016806722689
+        "games": 122,
+        "mean_forecast": 0.5076987157155046,
+        "actual_home_win_rate": 0.4918032786885246
       },
       {
         "range": [
           0.6,
           0.8
         ],
-        "games": 64,
-        "mean_forecast": 0.6680502889927227,
-        "actual_home_win_rate": 0.8125
+        "games": 65,
+        "mean_forecast": 0.6688878081986396,
+        "actual_home_win_rate": 0.8
       },
       {
         "range": [
@@ -136,17 +136,17 @@
       },
       "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30": {
         "frozen": 16,
-        "graded": 4,
-        "margin_mae": 2.875,
-        "total_mae": 8.274999999999999,
-        "brier": 0.19380020642608567
+        "graded": 6,
+        "margin_mae": 6.433333333333333,
+        "total_mae": 10.9,
+        "brier": 0.21366249610959778
       },
       "e215bcbb1517199be184a6bbf6157eaa583353d93d5ef776b0567508bc588b30|nfl-qb-lineup-scenario-v3-conservative-injury": {
         "frozen": 15,
-        "graded": 4,
-        "margin_mae": 1.9000000000000004,
-        "total_mae": 9.049999999999999,
-        "brier": 0.16625403282249582
+        "graded": 6,
+        "margin_mae": 6.3500000000000005,
+        "total_mae": 10.45,
+        "brier": 0.2260927855717958
       }
     },
     "scope": "Aggregate research scorecard; compare per-signature groups when model code changes."
@@ -28419,7 +28419,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-12-27T05:46:09.685Z",
+        "home": 23,
+        "away": 41,
+        "margin_error": 16.4,
+        "total_error": -17.200000000000003,
+        "brier": 0.17672228128956743,
+        "home_won": false
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_16_LAC_MIA",
@@ -28487,7 +28495,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-12-27T05:46:09.685Z",
+        "home": 10,
+        "away": 17,
+        "margin_error": 10.7,
+        "total_error": 15.100000000000001,
+        "brier": 0.33005186966367656,
+        "home_won": false
+      }
     },
     {
       "key": "score-baseline-trust-v3|2026_16_ARI_NO",
@@ -29912,7 +29928,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-12-27T05:46:09.685Z",
+        "home": 23,
+        "away": 41,
+        "margin_error": 16.1,
+        "total_error": -12.899999999999999,
+        "brier": 0.16955017301038064,
+        "home_won": false
+      }
     },
     {
       "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_LAC_MIA",
@@ -30242,7 +30266,15 @@
         }
       },
       "status": "FROZEN_BEFORE_KICKOFF",
-      "result": null
+      "result": {
+        "graded_at": "2026-12-27T05:46:09.685Z",
+        "home": 10,
+        "away": 17,
+        "margin_error": 14.4,
+        "total_error": 13.600000000000001,
+        "brier": 0.5219904091304107,
+        "home_won": false
+      }
     },
     {
       "key": "nfl-qb-lineup-scenario-v3-conservative-injury|2026_16_NE_NYJ",
