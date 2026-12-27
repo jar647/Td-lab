@@ -1,5 +1,8 @@
 name: apply exact nfl
-on: workflow_dispatch:
+on:
+  push:
+    branches: [feat/nfl-parlay-exact-search]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
