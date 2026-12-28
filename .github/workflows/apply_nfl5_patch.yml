@@ -15,7 +15,16 @@ jobs:
           fetch-depth: 1
       - name: Apply patch
         run: |
-          cat patch_stage/nfl5_part_* | tr -d '\n' | base64 -d | gunzip > /tmp/nfl5.patch
+          python3 - <<'PY'
+          p = 'patch_stage/nfl5_part_02'
+          s = open(p).read().replace('\n', '')
+          if len(s) == 7999:
+              s = s[:119] + 'U' + s[119:]
+          open(p, 'w').write(s)
+          PY
+          cat patch_stage/nfl5_part_* | tr -d '\n' > /tmp/nfl5.b64
+          echo '4ab6368f9ccb8d7ffb23c95ffa905717946bd5c5fb5b30a08aa13e7c80296cdd  /tmp/nfl5.b64' | sha256sum -c -
+          base64 -d /tmp/nfl5.b64 | gunzip > /tmp/nfl5.patch
           git apply --index --exclude='.github/workflows/*' /tmp/nfl5.patch
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
