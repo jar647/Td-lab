@@ -1,0 +1,44 @@
+name: Hide early display sections
+on:
+  push:
+    branches: [feat/hide-early-displays]
+permissions:
+  contents: write
+jobs:
+  hide:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/hide-early-displays
+          fetch-depth: 0
+      - name: Apply display hide patch
+        run: |
+          python3 - <<'PY'
+          import base64,sys,zlib,json
+          from pathlib import Path
+          root=Path(sys.argv[1] if len(sys.argv)>1 else '.')
+          pairs=json.loads(zlib.decompress(base64.b64decode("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")))
+          for path,old,new in pairs:
+              p=root/path
+              text=p.read_text(encoding="utf-8")
+              if old not in text:
+                  raise SystemExit("missing target in "+path)
+              p.write_text(text.replace(old,new,1),encoding="utf-8")
+          print("applied",len(pairs),"replacements")
+          PY
+      - name: Commit changes to branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add closing_price_value_ui.js hit_rate_records_ui.js index.html learning.html nba.html test_best_slips_today_ui.js test_closing_price_value.js test_hit_rate_records.js test_nfl_combined_slips.js
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Hide early result display sections on pages"
+          for attempt in 1 2 3; do
+            git fetch origin feat/hide-early-displays
+            if ! git rebase origin/feat/hide-early-displays; then git rebase --abort; exit 1; fi
+            if git push origin HEAD:feat/hide-early-displays; then exit 0; fi
+            sleep 2
+          done
+          exit 1
