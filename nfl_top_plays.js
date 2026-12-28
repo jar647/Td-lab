@@ -195,12 +195,13 @@ function alternatives(candidate,lookup){
    const projection=goal.propProjection(p,'PTD');
    const observed=(Array.isArray(p.last5GameStats)?p.last5GameStats:[]).filter(g=>g&&n(g.passTDs)!==null&&Number.isInteger(n(g.passTDs))&&n(g.passTDs)>=0).map(g=>n(g.passTDs));
    const hits=observed.length?observed.filter(v=>v>0).length:null;
-   const reasons=[row.rating.label+' · matchup score '+row.score+'/100.','Player passing-TD average / usage '+p.playerPassTDs+' per game; opponent vs '+p.pos+' '+row.rating.opponentScore+'/100.','Opponent allows '+p.defPassTDsAllowed+' passing touchdowns and '+p.defPassAttemptsAllowed+' pass attempts per game to '+p.pos+'.','Passing-TD projection: '+(projection===null?'unavailable':projection.toFixed(2))+' touchdowns. This is a point projection, not a simulated probability.'];
+   const reasons=[row.rating.label+' · matchup score '+row.score+'/100.','Player passing-TD average / usage '+p.playerPassTDs+' per game; opponent vs '+p.pos+' '+row.rating.opponentScore+'/100.','Opponent allows '+p.defPassTDsAllowed+' passing touchdowns and '+p.defPassAttemptsAllowed+' pass attempts per game to '+p.pos+'.','Passing-TD projection: '+(projection===null?'unavailable':projection.toFixed(2))+' touchdowns. This is a point projection; the exact-line simulated chance uses the shared game draw.'];
    if(observed.length)reasons.push('Passed for a touchdown in '+hits+' of '+observed.length+' known recent appearances.');
    else reasons.push('Recent passing-TD outcomes are unavailable; no historical hit rate is inferred.');
-   const risks=['Game-day active and starting status remain unconfirmed.','No passing-TD game simulation is available; no hit probability is shown.'];
+   const risks=['Game-day active and starting status remain unconfirmed.','Passing-TD outcomes are simulated from the same game draw; uncalibrated research only. Missing passing-TD history blocks the leg.'];
    if(String(p.availability).toUpperCase()==='QUESTIONABLE'||String(p.injuryReportStatus).toUpperCase()==='QUESTIONABLE')risks.push('QUESTIONABLE: verify the official active list.');
-   candidates.push({p,d:{key:'passTDs',label:'passing touchdowns',ratio:'PTD'},line:null,score:row.score,researchScore:row.score,reasons,risks,hits,sample:observed.length,scenarioRate:null,key,market:'passTDs',category:'PTD',side:'at_least',rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives:[],projection});
+   const passTdCandidate={p,d:{key:'passTDs',label:'passing touchdowns',ratio:'PTD'},line:null,score:row.score,researchScore:row.score,reasons,risks,hits,sample:observed.length,scenarioRate:null,key,market:'passTDs',category:'PTD',side:'at_least',rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives:[],projection};
+   candidates.push(passTdCandidate);parlayCandidates.push(passTdCandidate);
   }
  }catch{return empty('Player eligibility or exclusion evidence is unavailable.');}
  candidates.sort(order);

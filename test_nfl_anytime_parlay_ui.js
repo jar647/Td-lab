@@ -132,18 +132,35 @@ for(const change of ['source','kickoff','ranking','score','removed']){
 }
 const malicious=mount({candidates:[...candidates().slice(0,4),candidate('unsafe',100,'CD',{player:'Unsafe <img src=x onerror=alert(1)>'})]});malicious.controller.generate();assert(malicious.host.innerHTML.includes('&lt;img'));assert(!malicious.host.innerHTML.includes('<img'));malicious.controller.destroy();
 
-// Passing TD builder uses projections and no simulated percentage.
+// Passing TD builder counts shared simulation outcomes at the fresh main line; missing inputs block the leg.
 const ptdCandidates=[candidate('a',99,'AB'),candidate('b',98,'AB')].map(c=>({...c,key:c.key.replace('anytime_td','passTDs'),market:'passTDs',category:'PTD',side:'at_least',
  d:{key:'passTDs',label:'passing touchdowns'},projection:2.4,
  p:{...c.p,pos:'QB',playerPassTDs:2,recent3PassTDs:2,defPassTDsAllowed:1.5,defPassAttemptsAllowed:40,playerPassAttempts:35,playerPassYards:280,defPassYardsAllowed:230,
   last5GameStats:[{passTDs:2,passYards:280}],seasonGameStats:[{passTDs:2,passYards:280}]}}));
-const ptdView=mount({candidates:ptdCandidates},{mode:'PTD'});
+const passSim={count:1000,outcomeSetId:'pass-batch',playerOutcomes:[
+ {id:'a',market:'passTDs',values:Array.from({length:1000},(_,i)=>i<700?2:0),outcomeSetId:'pass-batch'},
+ {id:'b',market:'passTDs',values:Array.from({length:1000},(_,i)=>i>=300?2:1),outcomeSetId:'pass-batch'}]};
+const ptdView=mount({candidates:ptdCandidates,simulations:new Map([['AB',passSim]])},{mode:'PTD',getMainQuote:()=>({line:1.5,line_type:'main',american_odds:-120})});
 ptdView.host.listeners.change({target:{dataset:{tdParlayCount:''},value:'2'}});
 const ptdDraft=ptdView.controller.generate();
 assert.equal(ptdDraft.length,2);assert.match(ptdView.host.innerHTML,/2 PASSING TD LEGS/);assert.match(ptdView.host.innerHTML,/Projection: 2\.40 passing touchdowns/);
-assert.match(ptdView.host.innerHTML,/no passing-TD settlement outcomes/);noTDProbability(ptdView);
-assert.equal(ptdView.controller.add(),true);assert.equal(ptdView.picks[1].marketKey,'passTDs');assert.equal(ptdView.picks[1].side,'at_least');assert.equal(ptdView.picks[1].parlayType,'pass_td');assert.equal(ptdView.picks[1].scenarioRate,null);
+assert.match(ptdView.host.innerHTML,/Joint passing-TD chance all legs win: 40\.0% simulated/);
+assert.match(ptdView.host.innerHTML,/Simulated at OVER 1\.5 passing touchdowns: 70\.0% wins/);
+assert.match(ptdView.host.innerHTML,/All legs were evaluated in the same simulated game/);
+assert.doesNotMatch(ptdView.host.innerHTML,/no passing-TD settlement outcomes|No passing-TD simulation frequency is available|cannot simulate/);
+assert.equal(ptdView.controller.add(),true);assert.equal(ptdView.picks[1].marketKey,'passTDs');assert.equal(ptdView.picks[1].side,'over');assert.equal(ptdView.picks[1].line,1.5);assert.equal(ptdView.picks[1].scenarioRate,.7);assert.equal(ptdView.picks[1].parlayType,'pass_td');
+assert.match(ptdView.picks[1].notes,/shared game simulation outcomes at OVER 1\.5 passing touchdowns/);
 ptdView.controller.destroy();
+const blockedSim={count:1000,outcomeSetId:'blocked',unavailableMarkets:[{id:'b',market:'passTDs',reason:'TD Player b is missing verified passing-touchdown history or pass attempts.'}],
+ playerOutcomes:[{id:'a',market:'passTDs',values:Array.from({length:1000},(_,i)=>i<600?2:0),outcomeSetId:'blocked'}]};
+const ptdBlocked=mount({candidates:ptdCandidates,simulations:new Map([['AB',blockedSim]])},{mode:'PTD'});
+ptdBlocked.host.listeners.change({target:{dataset:{tdParlayCount:''},value:'2'}});
+ptdBlocked.controller.generate();
+assert.match(ptdBlocked.host.innerHTML,/Passing-TD simulation unavailable for TD Player b: TD Player b is missing verified passing-touchdown history or pass attempts\./);
+assert.match(ptdBlocked.host.innerHTML,/Passing-TD counted joint chance is unavailable/);
+assert.equal(ptdBlocked.controller.add(),false);assert.equal(ptdBlocked.picks.length,1);
+assert.match(ptdBlocked.host.innerHTML,/Passing-TD leg blocked: TD Player b — TD Player b is missing verified passing-touchdown history or pass attempts\./);
+ptdBlocked.controller.destroy();
 const browser={PropShopNFLParlay:require('./nfl_parlay.js'),CookItUpPricing:require('./market_odds.js')};
 vm.runInNewContext(fs.readFileSync('nfl_anytime_parlay_ui.js','utf8'),browser);assert.equal(typeof browser.PropShopNFLAnytimeParlayUI.create,'function');
 console.log('NFL anytime TD UI: 2–10 board selections, pending-yardage independence, honest book payout, exact saved legs, input persistence and source/ranking/kickoff guards PASS');

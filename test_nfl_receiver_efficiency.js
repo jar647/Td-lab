@@ -13,5 +13,5 @@ const longer=engine.build(fixture(15),{efficiencyProfile:'sample_counts'}).playe
 assert.equal(corrected.catchRateEvidence.targets,40);assert.equal(corrected.catchRateEvidence.catches,30);
 assert.throws(()=>engine.build(rows,{efficiencyProfile:'unknown'}),/profile/);assert.throws(()=>engine.simulate(rows,1000,1,[],{collectPlayerOutcomes:[{id:'missing',market:'recYards'}]}),/unsupported/);
 const modified=rows.map(p=>({...p,odds:-999,prob:.99}));assert.deepEqual(engine.simulate(rows,1000,647,[],{efficiencyProfile:'sample_counts'}).markets,engine.simulate(modified,1000,647,[],{efficiencyProfile:'sample_counts'}).markets);
-const out=engine.simulate(rows,1000,647,[],{efficiencyProfile:'sample_counts'});assert.equal(out.modelVersion,'game-first-volume-v5-counts-catch');assert.equal(out.efficiencyProfile,'sample_counts');
+const out=engine.simulate(rows,1000,647,[],{efficiencyProfile:'sample_counts'});assert.equal(out.modelVersion,'game-first-volume-v6-passing-td-counts-catch');assert.equal(out.efficiencyProfile,'sample_counts');
 console.log('NFL receiver efficiency: sample-count priors, diminishing weight, preserved price independence and aligned collection without draw changes PASS');

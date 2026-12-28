@@ -265,6 +265,7 @@
    if(!eligibleAnytime(c,now)||c.researchScore<60)return {reason:'Anytime TD eligibility checks failed.'};
   }else if(kind==='pass'){
    if(!eligiblePassTds(c,now)||c.researchScore<60)return {reason:'Passing TD eligibility checks failed.'};
+   return {reason:'Passing-TD legs are settled from shared game simulation outcomes in the ticket builder; no estimated single-leg probability is used.'};
   }else{
    if(!eligible(c,now))return {reason:'Eligibility checks failed.'};
    const actual=actualQuote(c);
@@ -444,7 +445,7 @@
   const {now=Date.now(),count=kind==='anytime'?5:5,mode='free',gameId,gameIds,mainOnly=false,priceAware=false,priceScreen=false}=options||{};
   const requested=Number.isInteger(count)&&count>=2&&count<=10?count:5;
   const empty=reason=>({legs:[],requested,shortfall:requested,reason,objective:null,jointFrequency:null,estimate:false,exclusions:[]});
-  const baseReason=kind==='anytime'?'Scores are research rankings, not touchdown probabilities.':'Scores are passing-TD research projections, not probabilities. No passing-TD simulation frequency is available.';
+  const baseReason=kind==='anytime'?'Scores are research rankings, not touchdown probabilities.':'Passing-TD legs use shared game simulation outcomes in the ticket builder. This ranked list shows passing-TD research projections only; no estimated joint chance is invented.';
   if(!finite(now)||!Array.isArray(candidates)||typeof top?.select!=='function'||typeof board?.isReserveQuarterback!=='function')return empty(kind==='anytime'?'Current anytime-TD research rankings are unavailable. Scores are not touchdown probabilities.':'Current passing-TD research rankings are unavailable. Projections are not probabilities.');
   if(!['free','across','same','custom'].includes(mode))return empty('Choose a supported ticket type.');
   const selectedGames=new Set(Array.isArray(gameIds)?gameIds.map(id).filter(Boolean):[]);if(mode==='custom'&&!selectedGames.size)return empty('Select at least one matchup for a custom draft.');
@@ -464,8 +465,8 @@
   if(!best)return {...empty(baseReason),exclusions:[...exclusions.values()]};
   const ordered=orderEntries(best.group),objective=objectiveOf(best,ordered),shortfall=requested-ordered.length;
   const explanations=buildExclusions(pool,{...best,group:ordered},mode,requested,[...exclusions.values()]);
-  const reason=shortfall?'Only '+ordered.length+' qualifying '+(kind==='anytime'?'anytime-TD':'passing-TD')+' plays; no filler legs added. '+(best.estimated?'Joint chance is estimated from model single-leg probabilities; no simulated TD outcomes exist. ':baseReason)+' Pushes and void legs are not credited.'
-   :(best.estimated?'Joint chance is estimated from model single-leg probabilities; no simulated TD outcomes exist. ':'')+'Selected by exact expected-profit search. Pushes and void legs are not credited. Uncalibrated research only.';
+  const reason=shortfall?'Only '+ordered.length+' qualifying '+(kind==='anytime'?'anytime-TD':'passing-TD')+' plays; no filler legs added. '+(best.estimated?'Joint chance is estimated for Anytime TD legs from model single-leg probabilities; no simulated Anytime TD outcomes exist. ':baseReason)+' Pushes and void legs are not credited.'
+   :(best.estimated?'Joint chance is estimated for Anytime TD legs from model single-leg probabilities; no simulated Anytime TD outcomes exist. ':'')+'Selected by exact expected-profit search. Pushes and void legs are not credited. Uncalibrated research only.';
   return {legs:ordered.map(p=>p.raw),requested,shortfall,reason,objective,jointFrequency:best.jointWin,estimate:best.estimated,expectedProfit:best.contribution-1,exclusions:explanations};
  }
  function generateAnytime(candidates,options={}){

@@ -44,7 +44,7 @@ function run(){
  const legs=[{id:'a-wr',market:'receptions',line:3},{id:'a-qb',market:'passYards',line:200}];
  const result=engine.simulate(lineup,1500,12,legs);
  assert.equal(result.status,'RESEARCH_ONLY_UNCALIBRATED');
- assert.equal(result.modelVersion,'game-first-volume-v5-counts-catch');
+ assert.equal(result.modelVersion,'game-first-volume-v6-passing-td-counts-catch');
  assert.equal(result.teams.length,2);
  assert.equal(result.joint.legs,2);
  assert(!result.markets.some(m=>m.id==='a-out'),'OUT player must be excluded');
@@ -253,7 +253,7 @@ function run(){
  assert.equal(fallbackResult.teams.find(t=>t.team==='B').quarterbackPlayerPropsAvailable,false);
  assert(!fallbackResult.markets.some(m=>m.id==='b-low-pass'));
  assert.deepEqual(fallbackResult.unavailableMarkets.filter(m=>m.id==='b-low-pass').map(m=>m.market).sort(),
-  ['passYards','rushYards']);
+  ['passTDs','passYards','rushYards']);
  assert(fallbackResult.markets.some(m=>m.id==='b-wr'&&m.market==='recYards'&&m.hits>0));
  assert.throws(()=>engine.simulate(lowPassFallback,1000,42,[{id:'b-low-pass',market:'rushYards',line:10}]),
   /not the modeled quarterback/);

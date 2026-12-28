@@ -77,8 +77,8 @@ assert(gapResult.available,gapResult.reason);assert.deepEqual(gapResult.legs.map
   const version=page.match(new RegExp(name+'\\.js\\?v=([\\w-]+)'))?.[1];
   assert(version&&worker.includes(name+'.js?v='+version),name+' worker and page must load identical versions');
  }
- assert(page.includes('nfl_game_worker.js?v=two-sided-props-v1'));
- assert(page.includes('nfl_parlay_optimizer_worker.js?v=20261227-nfl-exact-profit-v1'));
+ assert(page.includes('nfl_game_worker.js?v=20261227-passing-td-sim-v1'));
+ assert(page.includes('nfl_parlay_optimizer_worker.js?v=20261227-passing-td-sim-v1'));
 }
 
 const low=candidate('below',69);
