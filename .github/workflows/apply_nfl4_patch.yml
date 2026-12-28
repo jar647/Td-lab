@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: feat/nfl-combined-slips
-          fetch-depth: 0
+          fetch-depth: 1
       - name: Apply patch
         run: |
           python3 - <<'PY'
@@ -22,7 +22,7 @@ jobs:
           open('/tmp/nfl4.b64', 'w').write(s)
           PY
           base64 -d /tmp/nfl4.b64 | gunzip > /tmp/nfl4.patch
-          git apply --index /tmp/nfl4.patch
+          git apply --index --exclude='.github/workflows/*' /tmp/nfl4.patch
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Add NFL drive-score draws and combined slips"
