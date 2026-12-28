@@ -10,6 +10,8 @@ on:
       - 'nba_parlay*.js'
       - 'cross_market_best_slip*.js'
       - 'best_slips_today*.js'
+      - 'nfl_score_calibration.js'
+      - 'test_nfl_score_calibration.js'
       - 'test_nba_best_slip*.js'
       - 'test_best_slips_today*.js'
       - 'nba_game_first.js'
@@ -62,6 +64,7 @@ jobs:
           node test_best_slips_today.js
           node test_best_slips_today_ui.js
           node test_nfl_combined_slips.js
+          node test_nfl_score_calibration.js
           node test_nba_75_policy.js
           node tests/test_nba_parlay.js
           node tests/test_nba_prop_lines.js
