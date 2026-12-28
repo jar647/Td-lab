@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const dir=path.resolve(__dirname,'../data/recommendations');
+const {activePicks}=require('../recommendation_ledger');
+const records=require('../hit_rate_records');
+const read=name=>JSON.parse(fs.readFileSync(path.join(dir,name),'utf8'));
+const ledger=read('ledger.json');
+const report=records.build(activePicks(ledger.picks||[]),Date.now());
+const target=path.join(dir,'hit_rate_records.json');
+fs.writeFileSync(target+'.tmp',JSON.stringify(records.compact(report))+'\n');
+fs.renameSync(target+'.tmp',target);
+const counts=sport=>Object.fromEntries(Object.entries(report.sports[sport]).map(([kind,list])=>[kind,list.filter(entry=>entry.graded>0).length+'/'+list.length]));
+console.log('Hit-rate records:',JSON.stringify({NBA:counts('NBA'),NFL:counts('NFL')}));
