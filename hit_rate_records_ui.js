@@ -9,18 +9,7 @@ function style(){
  document.head.appendChild(el);
 }
 function ensureContainers(){
- if(typeof document==='undefined'||document.querySelector('[data-hit-rate-records]'))return;
- const path=typeof location!=='undefined'?location.pathname:'';
- let mode='NFL',anchor=null,title='NFL hit-rate records',id='nfl-hit-rate-records';
- if(/nba\.html$/i.test(path)){mode='NBA';title='NBA hit-rate records';id='nba-hit-rate-records';anchor=document.getElementById('nba-best-slips-today');}
- else if(/analyst\.html$/i.test(path)){mode='ALL';title='Model and market hit-rate records';id='hit-rate-records';anchor=document.getElementById('results');}
- else{anchor=document.getElementById('nfl-best-slips-today');}
- const section=document.createElement('section');section.className='panel';section.id=id;
- const heading=document.createElement('h2');heading.textContent=title;
- const body=document.createElement('div');body.setAttribute('data-hit-rate-records',mode);body.textContent='Loading graded records…';
- section.appendChild(heading);section.appendChild(body);
- if(anchor&&anchor.parentNode){if(mode==='ALL'&&anchor.id==='results')anchor.parentNode.insertBefore(section,anchor);else anchor.parentNode.insertBefore(section,anchor.nextSibling);}
- else{const main=document.querySelector('main');if(main)main.insertBefore(section,main.firstChild);else document.body.appendChild(section);}
+ // Hidden until samples are full: do not auto-mount on nba, NFL or analyst pages.
 }
 function mount(root,data){
  const mode=root.getAttribute('data-hit-rate-records')||'ALL';

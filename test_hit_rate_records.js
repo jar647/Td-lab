@@ -69,7 +69,7 @@ const loader=fs.readFileSync('quick_slip.js','utf8'),uiSource=fs.readFileSync('h
 assert.match(loader,/hit_rate_records_ui\.js/);assert.match(loader,/hit_rate_records\.js/);
 assert.match(uiSource,/ensureContainers/);assert.match(uiSource,/nba/);assert.match(uiSource,/analyst/);
 const learningPage=fs.readFileSync('learning.html','utf8');
-assert.match(learningPage,/data-hit-rate-records=/);assert.match(learningPage,/hit_rate_records_ui\.js/);
+assert.doesNotMatch(learningPage,/data-hit-rate-records=/);assert.doesNotMatch(learningPage,/hit_rate_records_ui\.js/);
 const compact=JSON.parse(fs.readFileSync('data/recommendations/hit_rate_records.json','utf8'));
 assert.equal(compact.schema,1);
 for(const sport of ['NBA','NFL']){

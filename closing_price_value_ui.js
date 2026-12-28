@@ -9,18 +9,7 @@ function style(){
  document.head.appendChild(el);
 }
 function ensureContainers(){
- if(typeof document==='undefined'||document.querySelector('[data-closing-price-value]'))return;
- const path=typeof location!=='undefined'?location.pathname:'';
- if(!/analyst\.html$/i.test(path))return;
- const section=document.createElement('section');section.className='panel';section.id='closing-price-records';
- const heading=document.createElement('h2');heading.textContent='Closing-price records';
- const body=document.createElement('div');body.setAttribute('data-closing-price-value','ALL');body.textContent='Loading closing-price records…';
- section.appendChild(heading);section.appendChild(body);
- const hitRate=document.getElementById('hit-rate-records');
- if(hitRate&&hitRate.parentNode){hitRate.parentNode.insertBefore(section,hitRate.nextSibling);return;}
- const anchor=document.getElementById('results');
- if(anchor&&anchor.parentNode){anchor.parentNode.insertBefore(section,anchor);return;}
- const main=document.querySelector('main');if(main)main.insertBefore(section,main.firstChild);else document.body.appendChild(section);
+ // Hidden until samples are full: do not auto-mount next to hit-rate-records on analyst pages.
 }
 function mount(root,data){
  if(!api||!data||!data.sports){root.innerHTML='<p class="muted">Closing-price records unavailable. No closing-price claim.</p>';return;}

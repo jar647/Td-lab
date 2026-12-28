@@ -285,25 +285,25 @@ function host(){return {innerHTML:'',listeners:{},addEventListener(type,fn){this
  // 6. Pages carry the NFL combined section, wiring and bumped cache tags.
  {
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
-  assert(html.includes('id="nfl-best-slips-today"')&&html.includes('id="nfl-best-slips-today-builder"'));
+  assert(!html.includes('id="nfl-best-slips-today"')&&!html.includes('id="nfl-best-slips-today-builder"'));
   assert(html.includes('id="nfl-best-slip"')&&html.includes('id="nfl-best-slip-builder"'));
   assert(html.includes('v=20261228-nfl-score-calibration-v1'));
   assert(!html.includes('v=20261228-nfl-combined-slips-v1'));
   assert(html.includes('cross_market_best_slip.js?v=20261228-nba-best-slip-honest-v1'));
   assert(html.includes('cross_market_best_slip_ui.js?v=20261228-nba-best-slip-honest-v1'));
-  assert(html.includes('best_slips_today_ui.js?v=20261228-nba-best-slip-honest-v1'));
+  assert(!html.includes('best_slips_today_ui.js'));
   assert(html.includes('nfl_score_calibration.js?v=20261228-nfl-score-calibration-v1'));
   assert(html.includes('nfl_combined_slip_provider.js?v=20261228-nfl-score-calibration-v1'));
   assert(html.includes('nfl_game_engine.js?v=20261228-nfl-score-calibration-v1'));
   assert(html.includes('nfl_game_worker.js?v=20261228-nfl-score-calibration-v1'));
   assert(html.includes("PropShopCrossMarketBestSlipUI.create({root:nflBestSlipRoot,sport:'NFL'"));
-  assert(html.includes("PropShopBestSlipsTodayUI.create({root:nflBestSlipsTodayRoot,sport:'NFL'"));
+  assert(!html.includes('PropShopBestSlipsTodayUI.create'));
   assert(html.indexOf('nfl_score_calibration.js')<html.indexOf('nfl_game_engine.js'));
   assert(html.indexOf('cross_market_best_slip.js')<html.indexOf('nfl_combined_slip_provider.js'));
   const nba=fs.readFileSync(path.join(__dirname,'nba.html'),'utf8');
   assert(nba.includes('cross_market_best_slip.js?v=20261228-nba-best-slip-honest-v1'));
   assert(nba.includes('cross_market_best_slip_ui.js?v=20261228-nba-best-slip-honest-v1'));
-  assert(nba.includes('best_slips_today_ui.js?v=20261228-nba-best-slip-honest-v1'));
+  assert(!nba.includes('best_slips_today_ui.js'));
   assert(!nba.includes('v=20261228-nfl-combined-slips-v1'));
   const worker=fs.readFileSync(path.join(__dirname,'nfl_game_worker.js'),'utf8');
   assert(worker.includes('nfl_score_calibration.js?v=20261228-nfl-score-calibration-v1'));
