@@ -29,6 +29,7 @@ jobs:
       run: ${{ steps.gate.outputs.run }}
       sports: ${{ steps.gate.outputs.sports }}
       slot: ${{ steps.gate.outputs.slot }}
+      catchup: ${{ steps.gate.outputs.catchup }}
     steps:
       - uses: actions/checkout@v4
 
@@ -62,6 +63,14 @@ jobs:
 
       - name: Test forward capture, grading and shadow-only main-line rules
         run: python3 -m unittest -v tests.test_propline_forward_entries tests.test_propline_forward_grades tests.test_betting_opportunity_shadow tests.test_shadow_capture_schedule
+
+      - name: Record shadow catch-up baseline from the store
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 -m scripts.scheduled_catchup \
+            --shadow-before "$RUNNER_TEMP/shadow_catchup_before.json"
 
       - name: Read current two-sided main-line targets (identities and lines only)
         env:
@@ -111,6 +120,18 @@ jobs:
               --dry-run --wait-seconds 720 --poll-seconds 15 \
               | tee "$RUNNER_TEMP/shadow_capture_summary.txt"
           fi
+
+      - name: Report shadow catch-up fill and unrecoverable started games
+        if: always()
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 -m scripts.scheduled_catchup \
+            --shadow-after \
+            --before "$RUNNER_TEMP/shadow_catchup_before.json" \
+            --event "${{ github.event_name }}" \
+            --catchup "${{ needs.schedule-gate.outputs.catchup }}"
 
       - name: Run read-only shadow scorer in report mode
         if: always()
