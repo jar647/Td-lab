@@ -74,6 +74,13 @@ on:
       - 'test_nfl_analyst_ui.js'
       - 'test_nfl_game_engine.js'
       - 'test_nfl_passing_td_simulation.js'
+      - 'cross_market_best_slip.js'
+      - 'cross_market_best_slip_ui.js'
+      - 'best_slips_today_ui.js'
+      - 'nfl_combined_slip_provider.js'
+      - 'nfl_score_gate.js'
+      - 'test_nfl_combined_slips.js'
+      - 'test_nfl_score_gate.js'
       - '.github/workflows/test-nfl-analyst.yml'
   workflow_dispatch:
 jobs:
@@ -102,6 +109,8 @@ jobs:
       - run: node test_analyst_ui.js
       - run: node test_nfl_game_engine.js
       - run: node test_nfl_passing_td_simulation.js
+      - run: node test_nfl_combined_slips.js
+      - run: node test_nfl_score_gate.js
       - run: node test_nfl_goal1.js
       - run: node test_nfl_td_matchup.js
       - run: node test_nfl_player_board.js
