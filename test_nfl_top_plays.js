@@ -145,8 +145,8 @@ assert.equal(passTdPick.market,'passTDs');assert.equal(passTdPick.category,'PTD'
 assert.equal(passTdPick.line,null);assert.equal(passTdPick.scenarioRate,null);assert.equal(passTdPick.projection,2);
 assert.equal(passTdPick.hits,5);assert.equal(passTdPick.sample,5);assert.deepEqual(passTdPick.alternatives,[]);
 assert.match(passTdPick.reasons.join(' '),/Passing-TD projection: 2\.00 touchdowns/);
-assert.match(passTdPick.risks.join(' '),/No passing-TD game simulation is available/);
-assert(!passTdOnly.parlayCandidates.some(c=>c.market==='passTDs'),'projection-only passing TDs do not enter the simulated parlay pool');
+assert.match(passTdPick.risks.join(' '),/Passing-TD outcomes are simulated from the same game draw/);
+assert(passTdOnly.parlayCandidates.some(c=>c.market==='passTDs'),'simulated passing TDs enter the shared parlay pool');
 assert.equal(passTdOnly.topThree.length,1,'projection-only passing TD remains a visible research play');
 assert(passTdOnly.visible.some(c=>c.market==='passTDs'&&c.category==='PTD'));
 assert.match(passTdOnly.reason,/passing-TD research plays remain/);

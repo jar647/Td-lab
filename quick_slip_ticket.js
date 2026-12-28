@@ -1,7 +1,7 @@
 /* Exact saved-ticket diagnostics; uses existing NFL game workers, never marginal multiplication within games. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.PropShopSlipTicket=api})(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
- const markets={passYards:'passYards',rushYards:'rushYards',rushRecYards:'rushRecYards','rushing + receiving yards':'rushRecYards',recYards:'recYards',receptions:'receptions','passing yards':'passYards','rushing yards':'rushYards','receiving yards':'recYards'};
+ const markets={passYards:'passYards',rushYards:'rushYards',rushRecYards:'rushRecYards','rushing + receiving yards':'rushRecYards',recYards:'recYards',receptions:'receptions','passing yards':'passYards','rushing yards':'rushYards','receiving yards':'recYards',passTDs:'passTDs','passing touchdowns':'passTDs'};
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const pct=x=>(100*x).toFixed(1)+'%';
  function prepare(picks,state,now,eligible,{min=2,max=10}={}){
@@ -9,8 +9,7 @@
   if(!Array.isArray(picks)||picks.length<min||picks.length>max)throw Error('Save '+min+'–'+max+' NFL player props to check a ticket.');
   const pool=[...(state.offeredCandidates||[]),...(state.candidates||[])],seen=new Set(),playerGames=new Map();
   return picks.map(p=>{
-   if(p.sport!=='NFL')throw Error('This checker supports NFL yardage and reception props. Mixed sports, TD and game-line tickets cannot receive a complete percentage.');
-   if(p.marketKey==='passTDs'||/passing touchdowns/i.test(String(p.market||'')))throw Error('This checker cannot simulate passing-TD legs because the game simulator has no passing-TD settlement outcomes. No percentage is shown.');
+   if(p.sport!=='NFL')throw Error('This checker supports NFL yardage, reception and passing-TD props. Mixed sports, Anytime TD and game-line tickets cannot receive a complete percentage.');
    const market=markets[p.marketKey]||markets[String(p.market).toLowerCase()],raw=p.recommendationLine??p.line;
    const line=typeof raw==='number'||typeof raw==='string'&&/^\d+(?:\.\d+)?$/.test(raw.trim())?Number(raw):NaN;
    const side=String(p.side||(/^\s*OVER\b/i.test(p.recommendation||'')?'over':Number.isInteger(line)?'at_least':'over')).toLowerCase();
@@ -20,6 +19,10 @@
    if(unique.size!==1)throw Error('Cannot verify '+p.player+' against current research. Select All games and refresh; no partial ticket is shown.');
    const c=[...unique.values()][0],id=String(c.p.player_id),gameId=String(c.fixture.game_id??c.fixture.id);
    if(!eligible(c,now))throw Error(p.player+' needs current supported history and cleared injury screening before simulation.');
+   if(market==='passTDs'){
+    const rows=Array.isArray(c.p.seasonGameStats)?c.p.seasonGameStats:[];
+    if(c.p.pos!=='QB'||rows.length<3||rows.some(r=>!r||!Number.isFinite(Number(r.passTDs))||Number(r.passTDs)<0||!Number.isFinite(Number(r.passAttempts))||Number(r.passAttempts)<0)||rows.reduce((sum,r)=>sum+Number(r.passAttempts),0)<=0)throw Error(p.player+' is missing verified passing-touchdown history or pass attempts. The passing-TD leg is blocked; no percentage is shown.');
+   }
    const key=JSON.stringify([id,market]);
    if(seen.has(key))throw Error('Only one line per player market is supported in this ticket.');
    if(playerGames.has(id)&&playerGames.get(id)!==gameId)throw Error('Conflicting fixtures for '+p.player+'.');
@@ -43,7 +46,7 @@
  }
  function mount({host,slip,getState,workerFactory,eligible,pricing,now=Date.now}){
   let generation=0,active=[],result=null,stamp='',odds='',busy=false,expires=Infinity;
-  host.innerHTML='<h3>Check this ticket · NFL</h3><p class="quick-slip-help">Checks every saved leg together. Supports 2–10 NFL yardage/reception props; no partial percentages.</p><label>Final ticket American odds<input data-ticket-odds inputmode="text" placeholder="e.g. +650"></label><button type="button" class="primary" data-ticket-run>Simulate saved ticket</button><div data-ticket-result role="status" aria-live="polite"></div>';
+  host.innerHTML='<h3>Check this ticket · NFL</h3><p class="quick-slip-help">Checks every saved leg together. Supports 2–10 NFL yardage, reception and passing-TD props; no partial percentages.</p><label>Final ticket American odds<input data-ticket-odds inputmode="text" placeholder="e.g. +650"></label><button type="button" class="primary" data-ticket-run>Simulate saved ticket</button><div data-ticket-result role="status" aria-live="polite"></div>';
   const output=host.querySelector('[data-ticket-result]'),button=host.querySelector('[data-ticket-run]');
   const fingerprint=()=>JSON.stringify([slip.getPicks(),getState()?.signature,getState()?.ready]);
   function cancel(){generation++;for(const j of active){j.worker.terminate();clearTimeout(j.timer);j.reject?.(Error("Ticket check cancelled."))}active=[];busy=false;button.disabled=false;result=null;}

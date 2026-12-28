@@ -7,7 +7,7 @@
  const finite=x=>typeof x==='number'&&Number.isFinite(x),clamp=x=>Math.max(0,Math.min(1,x)),mean=a=>a.reduce((s,x)=>s+x,0)/Math.max(1,a.length);
  const game=c=>String(c.fixture?.game_id??c.fixture?.id??''),player=c=>String(c.p?.player_id??''),signedPercent=x=>(x>=0?'+':'')+(100*x).toFixed(1)+'%';
  const personName=c=>[String(c.p?.team||'').trim().toLowerCase(),String(c.p?.player||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')].join('|');
- const limits=['Simulation frequencies are uncalibrated. Historical workload consistency is not confirmation of game-day usage.','Same-game legs use aligned outcomes when every leg has a shared simulation batch. Distinct games are combined under an explicit independence assumption.','Passing-TD and Anytime-TD legs without simulation outcomes use the model single-leg probability; their joint chance is an estimate, never a simulated outcome.','Tickets are selected by exact expected-profit search: joint all-win probability times the product of actual decimal prices minus 1. Ties go to higher joint all-win probability. Pushes and void legs are not credited.','Individual leg odds are not multiplied into an invented SGP price. The actual combined book price must be entered after selection.'];
+ const limits=['Simulation frequencies are uncalibrated. Historical workload consistency is not confirmation of game-day usage.','Same-game legs use aligned outcomes when every leg has a shared simulation batch. Distinct games are combined under an explicit independence assumption.','Passing-TD legs use the same simulated game draws as other props. Passing-TD legs with missing history are blocked. Anytime-TD legs still use the model single-leg probability; their joint chance is an estimate because the simulator has no Anytime-TD outcomes.','Tickets are selected by exact expected-profit search: joint all-win probability times the product of actual decimal prices minus 1. Ties go to higher joint all-win probability. Pushes and void legs are not credited.','Individual leg odds are not multiplied into an invented SGP price. The actual combined book price must be entered after selection.'];
  function empty(reason,count=0){return {available:false,status:'PASS',legs:[],requested:count,shortfall:count,reason,jointFrequency:null,groups:[],objective:null,exclusions:[],estimated:false,limits:[...limits],calibrated:false,play:false};}
  function gameScope(c){return String(c.fixture?.game_id??c.fixture?.id??'');}
  function dedupeAcrossGames(entries,skipped){
@@ -38,10 +38,10 @@
    const ok=kind==='anytime'?parlay.eligibleAnytime(c,now):kind==='pass'?parlay.eligiblePassTds(c,now):parlay.eligible(c,now);
    if(!ok){skip(c,'Eligibility checks failed.');continue;}
    let line=null;
-   if(kind==='yards'){
+   if(kind==='yards'||kind==='pass'){
     line=book.parseLine(offer?.line);
-    if(line===null||line<goal.MIN_ALT[c.market]-.5){skip(c,'Unsupported book line.');continue;}
-    if(research&&line!==(c.side==='under'?c.line:c.line-.5)){skip(c,'Book line is not the exact research line.');continue;}
+    if(line===null||line<goal.MIN_ALT[c.market]-.5){skip(c,kind==='pass'?'A whole or half-point passing-TD line is required to settle the simulated outcomes.':'Unsupported book line.');continue;}
+    if(kind==='yards'&&research&&line!==(c.side==='under'?c.line:c.line-.5)){skip(c,'Book line is not the exact research line.');continue;}
    }
    let rawOdds=offer?.odds;
    if(research&&(rawOdds===undefined||rawOdds===null||rawOdds===''))rawOdds=[c.priceOdds,c.mainOdds,c.americanOdds].find(v=>v!==undefined&&v!==null&&v!=='');
@@ -52,12 +52,16 @@
    if(priceScreen&&price.american<-200){skip(c,'Price is below the -200 research screen cap.');continue;}
    const sim=simulations.get(game(c)),rows=sim?.playerOutcomes;
    let simulated=false,winBits=null,nonLossBits=null,count=null,pushes=0,rate=null,nonLossProbability=null,batch=null,winCount=0,nonLossCount=0;
-   if(kind==='yards'){
-    if(!sim?.outcomeSetId||!Number.isSafeInteger(sim.count)||sim.count<1000||sim.count>100000||!Array.isArray(rows)){skip(c,'Aligned simulation outcomes are unavailable.');continue;}
+   if(kind==='yards'||kind==='pass'){
+    if(kind==='pass'){
+     const blocked=sim?.unavailableMarkets?.find(m=>m.id===player(c)&&m.market==='passTDs');
+     if(blocked){skip(c,blocked.reason);continue;}
+    }
+    if(!sim?.outcomeSetId||!Number.isSafeInteger(sim.count)||sim.count<1000||sim.count>100000||!Array.isArray(rows)){skip(c,kind==='pass'?'Shared passing-TD simulation outcomes are unavailable. No passing-TD percentage was guessed.':'Aligned simulation outcomes are unavailable.');continue;}
     const matching=rows.filter(r=>r.id===player(c)&&r.market===c.market),row=matching[0];
-    if(matching.length!==1||row.outcomeSetId!==sim.outcomeSetId||!Array.isArray(row.values)||row.values.length!==sim.count){skip(c,'Aligned simulation outcomes are unavailable.');continue;}
+    if(matching.length!==1||row.outcomeSetId!==sim.outcomeSetId||!Array.isArray(row.values)||row.values.length!==sim.count){skip(c,kind==='pass'?'Shared passing-TD simulation outcomes are unavailable. No passing-TD percentage was guessed.':'Aligned simulation outcomes are unavailable.');continue;}
     let validValues=true;for(let i=0;i<row.values.length;i++){const value=row.values[i];if(!Number.isSafeInteger(value)||value<0){validValues=false;break;}}
-    if(!validValues){skip(c,'Aligned simulation outcomes are unavailable.');continue;}
+    if(!validValues){skip(c,kind==='pass'?'Shared passing-TD simulation outcomes are unavailable. No passing-TD percentage was guessed.':'Aligned simulation outcomes are unavailable.');continue;}
     count=sim.count;batch=sim.outcomeSetId;winBits=new Uint32Array(Math.ceil(count/32));nonLossBits=new Uint32Array(winBits.length);
     let wins=0,nonLossWins=0;
     for(let i=0;i<count;i++){const value=row.values[i],bit=1<<(i%32);
@@ -79,7 +83,7 @@
     if(!(ev>0)){skip(c,'Model estimated value is not positive.');continue;}
    }
    const identity=JSON.stringify([c.key,line]);if(seen.has(identity))continue;seen.add(identity);
-   const volume=c.market==='passYards'?'passAttempts':c.market==='rushYards'?'rushAttempts':c.market==='rushRecYards'?'rushRecOpportunities':'targets';
+   const volume=c.market==='passYards'||c.market==='passTDs'?'passAttempts':c.market==='rushYards'?'rushAttempts':c.market==='rushRecYards'?'rushRecOpportunities':'targets';
    const history=(c.p.last5GameStats||[]).map(r=>r?.[volume]).filter(finite),avg=mean(history),spread=avg>0?Math.sqrt(mean(history.map(v=>(v-avg)**2)))/avg:1;
    const stability=(1-clamp(spread))*.75+clamp(history.length/5)*.25;
    const decimalOdds=price?price.decimal:1/rate;

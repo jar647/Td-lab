@@ -41,17 +41,18 @@
   const allKeys=s=>new Set([...(s.candidates||[]),...researchPool(s)].map(c=>c.key));
   const state=()=>options.getState();
   const mainOnly=typeof options.getMainQuote==='function';
+  const eligibleC=c=>c.market==='passTDs'?parlay.eligiblePassTds(c,now()):parlay.eligible(c,now());
   function currentMain(c){const q=options.getMainQuote?.(c,c.fixture);return q?.line_type==='main'&&book.parseLine(q.line)!==null&&typeof q.line==='number'&&Number.isSafeInteger(q.american_odds)&&Math.abs(q.american_odds)>=100?q:null;}
   function sameMain(c){const q=currentMain(c);return !!q&&q.line===c.mainLine&&q.american_odds===c.mainOdds;}
   function mainCandidate(c,s,counts,priceScreen){
-   if(!parlay.eligible(c,now()))return null;
-   const q=currentMain(c);if(!q)return null;
+   if(!eligibleC(c))return null;
+   const q=currentMain(c);if(!q||c.market==='passTDs'&&q.line<.5)return null;
    counts.matched++;
    const rows=s.simulations?.get(gameId(c))?.settlements?.filter(r=>r.id===playerId(c)&&r.market===c.market);
    const exact=rows?.length===1?book.settleLine(rows[0],q.line,direction(c)):null;
    if(!exact||exact.winRate<parlay.MIN_DRAFT_FREQUENCY||exact.winRate>parlay.MAX_DRAFT_FREQUENCY){counts.line++;return null;}
    const candidate={...c,line:direction(c)==='under'?q.line:q.line+.5,mainLine:q.line,mainOdds:q.american_odds,scenarioRate:exact.winRate,pushRate:exact.pushRate,alternatives:[]};
-   if(!parlay.eligible(candidate,now())){counts.line++;return null;}
+   if(!eligibleC(candidate)){counts.line++;return null;}
    const signature=[gameId(candidate),playerId(candidate),candidate.market,candidate.side,candidate.line].join('|');
    const val=value.evaluate({matchupScore:candidate.researchScore,minScore:60,
     forecast:{signature,winProbability:candidate.scenarioRate,pushProbability:candidate.pushRate||0},
@@ -71,7 +72,7 @@
    const v=options.reviewLiveQuote?.(c,actual,c.fixture,q);return {q,v};
   }
   function pricedCandidate(c,counts){
-   if(!parlay.eligible(c,now()))return null;
+   if(!eligibleC(c))return null;
    const best=value.bestOffer([c,...(c.alternatives||[])],a=>{
     const review=liveReview({...c,...a});
     if(!review)return null;
@@ -128,7 +129,7 @@
    const profit=Number.isFinite(totalDecimal)&&totalDecimal>0?joint*totalDecimal-1:objective&&Number.isFinite(objective.expectedProfit)?objective.expectedProfit:null;
    if(profit===null)return '';
    const estimate=estimated||objective?.estimate===true||simulation?.rates?.estimated===true;
-   return '<p class="statsline"><strong>Model expected profit on $1: '+(profit>=0?'+$':'-$')+Math.abs(profit).toFixed(2)+' ('+esc(signedPercent(profit))+' of stake). Joint '+(estimate?'estimated ':'')+'all-win chance '+percent(joint)+'.</strong> Uncalibrated research only. Pushes and void legs are not credited.'+(estimate?' Joint chance is an estimate from model single-leg probabilities; no simulated TD outcomes exist.':'')+'</p>';
+       return '<p class="statsline"><strong>Model expected profit on $1: '+(profit>=0?'+$':'-$')+Math.abs(profit).toFixed(2)+' ('+esc(signedPercent(profit))+' of stake). Joint '+(estimate?'estimated ':'')+'all-win chance '+percent(joint)+'.</strong> Uncalibrated research only. Pushes and void legs are not credited.'+(estimate?' Joint chance is an estimate for Anytime TD legs from model single-leg probabilities; no simulated Anytime TD outcomes exist.':'')+'</p>';
   }
   function totalMathHTML(s,rates){
    if(!mainOnly||draft.length<2||hasTD())return '';
@@ -164,7 +165,7 @@
    const rateLabel=rates.estimated?'estimated':'simulated';
    let text=total+'<strong>All legs win: '+percent(rates.allWinRate)+' '+rateLabel+'</strong><br>At least one losing leg: '+percent(rates.lossRate);
    if(rates.pushOnlyRate>0)text+='<br>No losing leg, at least one push: '+percent(rates.pushOnlyRate)+' · the book must reprice or settle the reduced ticket.';
-   text+='<br><span class="muted">'+(rates.estimated?'The joint chance is an estimate from model single-leg probabilities; no simulated TD outcomes exist. ':'')+(rates.independentGames?'Same-game dependencies were simulated; separate games are assumed independent.':'All legs were evaluated in the same simulated games.')+' Uncalibrated model frequency. Research only. Pushes and void legs are not credited.</span>';
+   text+='<br><span class="muted">'+(rates.estimated?'The joint chance is an estimate for Anytime TD legs from model single-leg probabilities; no simulated Anytime TD outcomes exist. ':'')+(rates.independentGames?'Same-game dependencies were simulated; separate games are assumed independent.':'All legs were evaluated in the same simulated games.')+' Uncalibrated model frequency. Research only. Pushes and void legs are not credited.</span>';
    if(objective&&Number.isFinite(objective.expectedProfit))text+=objectiveHTML(rates.allWinRate,draft.reduce((d,c)=>{const q=quote(c,s),price=pricing.quote(q.odds);return price?d*price.decimal:NaN;},1));
    if(result.status==='invalid-odds')return text+'<p>Enter valid combined American odds, such as +500.</p>';
    if(result.price){
@@ -202,7 +203,7 @@
    for(const id of selectedGames)if(!liveIds.has(id))selectedGames.delete(id);
    const pool=researchPool(s).filter(c=>c.market!=='anytime_td'&&inScope(c));
    if(!pool.some(c=>c.key===offerChoice))offerChoice=pool[0]?.key||'';
-   host.innerHTML='<p class="muted">Automatic yardage and reception legs must have a simulated hit frequency between 50% and 75%; Anytime TD research uses 60/100 and passing TDs use their own projection checks. When actual prices are available, exact search maximizes model expected profit on $1: joint all-win chance × product of decimal prices − 1. Ties go to higher joint all-win chance. Weather rank is only a last display tie-break. Model numbers are uncalibrated and research only. Pushes and void legs are not credited.</p>'+
+       host.innerHTML='<p class="muted">Automatic yardage, reception and passing-TD legs must have a simulated hit frequency between 50% and 75%; Anytime TD research uses 60/100. Passing-TD legs use shared game draws with other same-game props. When actual prices are available, exact search maximizes model expected profit on $1: joint all-win chance × product of decimal prices − 1. Ties go to higher joint all-win chance. Weather rank is only a last display tie-break. Model numbers are uncalibrated and research only. Pushes and void legs are not credited.</p>'+
     '<div class="grid"><label>Legs<select data-parlay-count aria-label="Parlay leg count">'+[2,3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+' legs</option>').join('')+'</select></label>'+
     '<label>Ticket type<select data-parlay-mode aria-label="Parlay ticket type"><option value="across"'+(mode==='across'?' selected':'')+'>Different games</option><option value="same"'+(mode==='same'?' selected':'')+'>Same game</option><option value="custom"'+(mode==='custom'?' selected':'')+'>Custom games</option></select></label></div>'+ 
     (mode==='same'?'<label>Matchup<select data-parlay-game aria-label="Parlay matchup">'+fixtures.map(g=>{const id=String(g.game_id??g.id);return '<option value="'+esc(id)+'"'+(id===game?' selected':'')+'>'+esc(g.away+' @ '+g.home)+'</option>'}).join('')+'</select></label>':'')+
@@ -217,7 +218,7 @@
     (options.enablePriceScreen===true&&options.prepareLiveOdds?'<div data-live-odds-controls'+(canUseLiveOdds()?'':' hidden')+'><button type="button" class="smallbtn" data-parlay-price-screen'+(!s.ready||noSelection()||running?' disabled':'')+'>Generate price-screened research draft</button><p class="muted">Requires fresh exact Hard Rock prices and positive uncalibrated individual EV. Combined ticket value requires the actual book price.</p></div>':'')+
     (!mainOnly&&(s.candidates||[]).some(isTD)?'<button type="button" class="smallbtn" data-parlay-mixed-research'+(!s.ready||noSelection()?' disabled':'')+'>Explore mixed research with Anytime TDs</button>':'')+
     '<button type="button" class="primary" data-parlay-add-research'+(!draft.length||optimized||!s.ready?' disabled':'')+'>＋ Add all '+draft.length+' picks to Quick Slip</button>'+ 
-    '<p class="statsline" data-parlay-status role="status">'+esc(message||(!s.ready?s.reason:'Research drafts include supported yardage and reception props within the 50–75% simulated hit band, plus unchanged Anytime TD research.'))+'</p>'+
+    '<p class="statsline" data-parlay-status role="status">'+esc(message||(!s.ready?s.reason:'Research drafts include supported yardage, reception and passing-TD props within the 50–75% simulated hit band, plus unchanged Anytime TD research.'))+'</p>'+
     '<div data-parlay-legs>'+draft.map((c,i)=>{
      const q=quote(c,s);
      return '<section class="nfl-parlay-leg" data-parlay-key="'+esc(c.key)+'"><div class="row"><strong>Leg '+(i+1)+' · '+esc(c.p.player)+'</strong><span class="pill">'+c.researchScore+'/100</span></div>'+
@@ -236,7 +237,7 @@
      '<div class="statsline" data-parlay-result aria-live="polite">'+resultHTML(s)+'</div>'+
      '<button type="button" class="smallbtn" data-parlay-add>Add these book legs to Quick Slip</button>':hasTD()?'<p class="statsline" role="status">'+resultHTML(s)+'</p>':'')+
     (exclusions.length?'<details><summary>Why props were left out</summary><ul>'+exclusions.map(row=>'<li>'+esc(row.name||'Player')+' · '+esc(row.market||'')+(row.score===null||row.score===undefined?'':' · '+row.score+'/100')+' — '+esc(row.reason||'')+'</li>').join('')+'</ul></details>':'')+
-    '<p class="muted">A draft is not a placed bet. Model expected profit and joint win chance are uncalibrated research only. Pushes and void legs are not credited. Exact-line comparison supports yardage and receptions. Anytime TDs are available in research drafts. Confirm injuries and the book’s parlay rules.</p>';
+    '<p class="muted">A draft is not a placed bet. Model expected profit and joint win chance are uncalibrated research only. Pushes and void legs are not credited. Exact-line comparison supports yardage, receptions and passing TDs. Passing-TD legs with missing history are blocked. Anytime TDs remain research drafts with estimated joint chances. Confirm injuries and the book’s parlay rules.</p>';
    lastQuotes=quoteFingerprint(s);
   }
   function refresh(){
@@ -263,14 +264,14 @@
    if(!mixedResearch&&typeof options.optimizerWorkerFactory==='function')return optimize(null,true,true);
    draft=standardResearch?result.legs.filter(c=>!isTD(c)).filter((c,i,a)=>a.findIndex(x=>playerId(x)===playerId(c)||personName(x)===personName(c))===i):result.legs;
    if(draft.length<2){draft=[];message='Pass. Fewer than two compatible legs meet the '+parlay.MIN_RESEARCH_SCORE+'/100 research minimum and evidence checks.';render();return draft;}
-   message=draft.length<count?'Found '+draft.length+' compatible qualifying legs of '+count+' requested. No filler legs added.':hasTD()?'Mixed research draft selected by estimated model single-leg probabilities or matchup rank when no TD probability exists; no TD probability was invented.':'Draft ready. Enter each leg’s actual book line and price.';
+   message=draft.length<count?'Found '+draft.length+' compatible qualifying legs of '+count+' requested. No filler legs added.':hasTD()?'Mixed research draft selected by estimated model single-leg probabilities or matchup rank for Anytime TD legs; no Anytime TD probability was invented.':'Draft ready. Enter each leg’s actual book line and price.';
    render();primeDraftPrices();return draft;
   }
   function addOffer(candidateKey,values={}){
    if(mainOnly)return false;
    refresh();const s=state(),c=researchPool(s).find(c=>c.key===candidateKey);
    const line=book.parseLine(values.line),check=book.evaluate({line:values.line,odds:values.odds});
-   if(!s.ready||!c||!inScope(c)||!parlay.eligible(c,now())||line===null||['invalid-line','invalid-odds'].includes(check.status)){
+   if(!s.ready||!c||!inScope(c)||!eligibleC(c)||line===null||['invalid-line','invalid-odds'].includes(check.status)){
     message='Choose a supported player and enter the actual whole/half-point OVER line and valid American odds.';render();return false;
    }
    if(offers.length>=120&&!offers.some(o=>o.candidateKey===candidateKey&&o.line===line)){message='Review or remove existing book options before adding more.';render();return false}
@@ -311,7 +312,7 @@
    if(!s.ready||!optimizer){message=s.reason||'Offered-line comparison is unavailable. Refresh and retry.';render();return Promise.resolve(null)}
    if(replaceKey){const old=draft.find(c=>c.key===replaceKey);if(old)excludedLegs.add(old.key)}else if(!keepExclusions)excludedLegs.clear();
    standardResearch=research&&options.uniqueResearch===true;
-   const basePool=(research&&!priceScreen&&!mainOnly?draftPool(s):researchPool(s)).filter(c=>!excludedLegs.has(c.key)&&inScope(c)&&(!research||parlay.eligible(c,now())));
+   const basePool=(research&&!priceScreen&&!mainOnly?draftPool(s):researchPool(s)).filter(c=>!excludedLegs.has(c.key)&&inScope(c)&&(!research||eligibleC(c)));
    const counts={matched:0,line:0,price:0,value:0};
    const pool=mainOnly?basePool.map(c=>mainCandidate(c,s,counts,priceScreen)).filter(Boolean):priceScreen?basePool.map(c=>pricedCandidate(c,counts)).filter(Boolean):basePool;
    const byKey=new Map(pool.map(c=>[c.key,c]));
@@ -336,7 +337,7 @@
      ?' Best '+shorter.count+'-leg result in this search: '+percent(shorter.jointFrequency)+' simulated.':'';
     if(result.available&&(rates.status!=='ready'||result.groups.some(g=>!g.estimated&&(g.outcomeSetId!==results.get(g.gameId)?.outcomeSetId||g.parlay.count!==10000)||g.parlay.legs!==result.legs.filter(c=>gameId(byKey.get(c.key)||{})===g.gameId).length))){stop('The ticket outcomes do not match the current game batches.');return}
     if(result.available&&result.legs.some(c=>{
-     const tdLeg=c.market==='anytime_td'||c.market==='passTDs';
+     const tdLeg=c.market==='anytime_td';
      if(!tdLeg&&(!Number.isFinite(c.scenarioRate)||c.scenarioRate<parlay.MIN_DRAFT_FREQUENCY||c.scenarioRate>parlay.MAX_DRAFT_FREQUENCY))return true;
      const base=byKey.get(c.key),offer=selected.find(o=>o.id===c.offerId&&o.candidateKey===c.key&&o.line===c.bookLine);
      const settlement=base?results.get(gameId(base))?.settlements?.find(r=>r.id===playerId(base)&&r.market===base.market):null;
@@ -345,7 +346,7 @@
       const rows=sim?.playerOutcomes?.filter(r=>String(r.id)===playerId(base)&&r.market===base.market&&r.outcomeSetId===sim.outcomeSetId);
       return !base||!selected.some(o=>o.candidateKey===c.key)||!alt||rows?.length!==1||rows[0].values.length!==sim.count||Math.abs(rows[0].values.filter(v=>v>=alt.line).length/sim.count-c.scenarioRate)>1e-10;
      }
-     if(research)return !base||!offer||bookLine(base)!==offer.line||(base.market==='anytime_td'||base.market==='passTDs'?false:!Number.isFinite(c.scenarioRate)||Math.abs(base.scenarioRate-c.scenarioRate)>0.000051);
+     if(research)return !base||!offer||bookLine(base)!==offer.line||(base.market==='anytime_td'?false:!Number.isFinite(c.scenarioRate)||Math.abs(base.scenarioRate-c.scenarioRate)>0.000051);
      const checked=offer?book.evaluate({settlement,line:offer.line,odds:offer.odds,side:direction(base)}):null;
      return !base||checked?.status!=='ready'||!Number.isFinite(c.scenarioRate)||Math.abs(checked.winRate-c.scenarioRate)>1e-10||checked.american!==c.bookOdds;
     })){stop('The selected options do not match the current exact book lines.');return}
@@ -357,7 +358,7 @@
      if(mainOnly){for(const c of draft)quotes.set(c.key,{line:String(c.mainLine),odds:String(c.mainOdds)});if(result.available&&rates.status==='ready')simulation={groups:result.groups,rates,fingerprint:fingerprint(fresh)};}
      const jointLabel=result.estimate?'Joint estimated all-win chance':'Joint research hit frequency';
      const profitText=result.objective&&Number.isFinite(result.objective.expectedProfit)?' Model expected profit on $1: '+(result.objective.expectedProfit>=0?'+$':'-$')+Math.abs(result.objective.expectedProfit).toFixed(2)+' ('+signedPercent(result.objective.expectedProfit)+' of stake). Uncalibrated research only.':'';
-     message=result.available?(priceScreen?'Price-screened research: positive estimated individual EV, not verified parlay value. ':'Exact expected-profit search. ')+jointLabel+' '+percent(rates.allWinRate)+(mainOnly?' at confirmed main lines.':' at the suggested lines.')+(result.estimate?' Joint chance is an estimate; no simulated TD outcomes exist.':'')+profitText+' Pushes and void legs are not credited.'+(draft.length<count?' Found '+draft.length+' compatible qualifying legs of '+count+' requested. No filler legs added.':'')+shorterNote:[result.fallbackReason,result.reason].filter(Boolean).join(' ');
+     message=result.available?(priceScreen?'Price-screened research: positive estimated individual EV, not verified parlay value. ':'Exact expected-profit search. ')+jointLabel+' '+percent(rates.allWinRate)+(mainOnly?' at confirmed main lines.':' at the suggested lines.')+(result.estimate?' Joint chance is estimated for Anytime TD legs; no simulated Anytime TD outcomes exist.':'')+profitText+' Pushes and void legs are not credited.'+(draft.length<count?' Found '+draft.length+' compatible qualifying legs of '+count+' requested. No filler legs added.':'')+shorterNote:[result.fallbackReason,result.reason].filter(Boolean).join(' ');
      render();if(!mainOnly&&!priceScreen)primeDraftPrices();resolve(result);return;
     }
     running=null;optimized=result.available===true;draft=result.legs.map(c=>({...byKey.get(c.key),offered:true,offerId:c.offerId,bookLine:c.bookLine,bookOdds:c.bookOdds,scenarioRate:c.scenarioRate,selectionReason:c.selectionReason}));offeredOutcomes=results;exclusions=result.exclusions||[];objective=result.objective||null;estimated=result.estimate===true;
