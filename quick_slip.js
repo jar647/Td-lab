@@ -142,4 +142,4 @@
  root.CookItUpQuickSlip=api;
  if(root.document)mount();
 })(typeof window!=='undefined'?window:globalThis);
-
+(function(){if(typeof document==='undefined'||typeof window==='undefined')return;const load=()=>{if(document.getElementById('hit-rate-records-loader'))return;const core=document.createElement('script');core.id='hit-rate-records-loader';core.async=false;core.src='./hit_rate_records.js?v=hit-rate-records-v1';core.onload=()=>{const ui=document.createElement('script');ui.src='./hit_rate_records_ui.js?v=hit-rate-records-v1';document.head.appendChild(ui);};document.head.appendChild(core);};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();})();
