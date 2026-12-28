@@ -6,7 +6,7 @@ const stamp=new Date(now-60000).toISOString();
 const gameDate=gameId=>new Date(now+(3+Number(String(gameId).replace(/\D/g,'')))*3600000).toISOString();
 function prop(id,gameId,options={}){
  const n=String(gameId).replace(/\D/g,''),home='H'+n,away='A'+n;
- const samples=Array.from({length:1000},(_,i)=>i<600?20:10);
+ const samples=Array.from({length:1000},(_,i)=>(i<500||(i>=600&&i<700))?20:10);
  const game={id:gameId,home,away,date:gameDate(gameId),status:'STATUS_SCHEDULED'};
  const inputTimes={games:stamp,injuries:stamp,rosters:stamp};
  return {key:id+'|points',playerId:id,name:'Player '+id,gameId,game,team:away,opponent:home,market:'points',side:'over',
@@ -55,9 +55,13 @@ function fixture(){
   assert.deepEqual(loaded,['g1']);
   assert(result.legs.every(leg=>leg.gameId==='g1'));
   assert.equal(result.legs.length,2);
-  assert.equal(result.stake,25);assert.equal(result.payout,125);assert.equal(result.expectedProfit,50);
+  assert.equal(result.stake,25);assert.equal(result.payout,125);assert.ok(Math.abs(result.expectedProfit-32.29166666666667)<1e-9);
   assert.match(root.innerHTML,/Stake:<\/strong> \$25\.00/);assert.match(root.innerHTML,/Payout:<\/strong> \$125\.00/);
-  assert.match(root.innerHTML,/Expected profit:<\/strong> \+\$50\.00/);assert.match(root.innerHTML,/Joint win chance:<\/strong> 60\.0%/);
+  assert.match(root.innerHTML,/Expected profit:<\/strong> \+\$32\.29/);assert.match(root.innerHTML,/Joint win chance \(money math\):<\/strong> 45\.8%/);
+  assert.match(root.innerHTML,/Raw model joint chance:<\/strong> 50\.0%/);
+  assert.match(root.innerHTML,/model chance 60\.0%/);assert.match(root.innerHTML,/money-math chance 55\.0%/);
+  assert.match(root.innerHTML,/no-vig market 50\.0%/);
+  assert.match(root.innerHTML,/Same-game expected profit multiplies single-leg prices; real sportsbook same-game parlay prices differ\./);
   assert.match(root.innerHTML,/Hard Rock main \+150/);assert.match(root.innerHTML,/H1 moneyline/);assert.match(root.innerHTML,/OVER 14\.5 points/);
   assert.match(root.innerHTML,/Uncalibrated research · not proven picks/);
   assert.match(root.innerHTML,/Same-game legs are counted jointly/);
@@ -110,5 +114,5 @@ function fixture(){
   const nfl=await view.generate();assert.match(String(nfl),/NFL combined slips are on the NFL page/);assert.match(String(view.getState().result),/NFL combined slips are on the NFL page/);
   assert(calls>=1);view.destroy();
  }
- console.log('Cross-market best slip UI: chosen games, leg count, stake math, Joint label, same-game joint note, stale/missing quote blocking, NFL message and Quick Slip PASS');
+ console.log('Cross-market best slip UI: chosen games, leg count, conservative money math labels, same-game price note, stale/missing quote blocking, NFL message and Quick Slip PASS');
 })().catch(error=>{console.error(error);process.exit(1)});

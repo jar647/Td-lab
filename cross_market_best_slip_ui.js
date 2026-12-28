@@ -88,6 +88,8 @@
    return '<ol>'+legs.map(leg=>'<li><strong>'+esc(leg.selection)+'</strong> · '+esc(leg.game)+
     '<br><span class="muted">'+(leg.legType==='game'?'Full game':'Player prop')+' · '+esc(leg.marketLabel||leg.market)+
     ' · Hard Rock main '+americanText(leg.price)+' · model chance '+percent(leg.modelChance)+
+    ' · money-math chance '+percent(leg.moneyChance??leg.modelChance)+
+    (leg.legType==='game'&&Number.isFinite(leg.marketChance)?' (no-vig market '+percent(leg.marketChance)+', +5 pts cap)':'')+
     (Number.isFinite(leg.pushChance)&&leg.pushChance>0?' · push chance '+percent(leg.pushChance):'')+'</span></li>').join('')+'</ol>';
   }
   function renderResult(value){
@@ -107,9 +109,12 @@
    const summary='<div class="nba-best-slip-summary" data-best-slip-summary>'+
     '<p><strong>Sport:</strong> '+esc(value.sport||sport)+' · <strong>Stake:</strong> '+money(value.stake)+' · <strong>Payout:</strong> '+money(value.payout)+
     ' · <strong>Expected profit:</strong> '+signedMoney(value.expectedProfit)+'</p>'+
-    '<p><strong>Joint win chance:</strong> '+percent(value.jointWinProbability)+' <span class="muted">(model, uncalibrated)</span> · <strong>Total odds:</strong> '+americanText(value.americanOdds)+' ('+Number(value.totalDecimal).toFixed(2)+'x) · <strong>Legs:</strong> '+value.legs.length+'</p></div>';
+    '<p><strong>Joint win chance (money math):</strong> '+percent(value.jointWinProbability)+' <span class="muted">(conservative full-game chances; model, uncalibrated)</span>'+
+    (Number.isFinite(value.modelJointWinProbability)?' · <strong>Raw model joint chance:</strong> '+percent(value.modelJointWinProbability):'')+
+    ' · <strong>Total odds:</strong> '+americanText(value.americanOdds)+' ('+Number(value.totalDecimal).toFixed(2)+'x) · <strong>Legs:</strong> '+value.legs.length+'</p></div>';
+   const priceNote=value.sameGameGroups>0?'<p class="warn" data-same-game-price-note>'+esc(bestSlip.SAME_GAME_PRICE_NOTE||'Same-game expected profit multiplies single-leg prices; real sportsbook same-game parlay prices differ.')+'</p>':'';
    const add=options.quickSlip?.add?'<p><button type="button" data-slip-add>Add '+value.legs.length+' legs to Quick Slip</button></p>':'';
-   return summary+renderLegs(value.legs)+sameGame+independent+
+   return summary+priceNote+renderLegs(value.legs)+sameGame+independent+
     '<p class="muted">'+esc(value.reason)+'</p>'+add+renderExclusions(value.exclusions)+renderLimits(value.limits);
   }
   function renderControls(){
