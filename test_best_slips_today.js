@@ -8,7 +8,7 @@ const gameIds=['g1','g2','g3','g4'];
 const gameDate=gameId=>new Date(now+(3+Number(String(gameId).replace(/\D/g,'')))*3600000).toISOString();
 function prop(id,gameId,options={}){
  const n=String(gameId).replace(/\D/g,''),home='H'+n,away='A'+n,wins=options.wins??600,line=options.line??14.5,market=options.market??'points';
- const samples=Array.from({length:1000},(_,i)=>i<wins?20:10);
+ const samples=Array.from({length:1000},(_,i)=>(i<500||(i>=600&&i<700))?20:10);
  const game={id:gameId,home,away,date:gameDate(gameId),status:'STATUS_SCHEDULED'};
  const inputTimes={games:stamp,injuries:stamp,rosters:stamp};
  return {key:id+'|'+market,playerId:id,name:'Player '+id,gameId,game,team:away,opponent:home,market,side:'over',
@@ -65,8 +65,12 @@ function fixture(){
   }
  }
  const short=result.slips[0];
- near(short.totalDecimal,5);near(short.payout,50);near(short.expectedProfit,20);near(short.expectedProfitPerUnit,2);
- near(short.jointWinProbability,0.6);
+ const conservativeSameGame=.5*(.55/.6);
+ near(short.totalDecimal,5);near(short.payout,50);
+ near(short.expectedProfit,10*(conservativeSameGame*5-1));near(short.expectedProfitPerUnit,conservativeSameGame*5-1);
+ near(short.jointWinProbability,conservativeSameGame);near(short.modelJointWinProbability,0.5);
+ assert(short.legs.some(leg=>leg.legType==='game'&&Math.abs(leg.moneyChance-.55)<1e-12&&Math.abs(leg.modelChance-.6)<1e-12));
+ assert(short.limits.some(line=>/conservative chance/.test(line)));
  assert(result.slips.some(slip=>slip.legs.some(leg=>leg.legType==='game')),'Full-game main lines must be in the same pool');
  assert(result.slips.some(slip=>slip.legs.some(leg=>leg.legType==='prop')),'Player props must be in the same pool');
  assert(result.slips.some(slip=>slip.gameGroups.some(group=>group.legs>1)),'Same-game legs must be counted jointly');
@@ -116,4 +120,4 @@ function fixture(){
  assert.equal(result.available,false);assert.equal(result.slips.length,0);
  assert.match(result.reason,/not available for MLB/);
 }
-console.log('Best slips today core: short/medium/top selection, distinct slips, chosen games, stake math, same-game joint counting, mixed prop + game legs and stale/missing quote blocking PASS');
+console.log('Best slips today core: short/medium/top selection, distinct slips, chosen games, stake math, same-game joint counting, conservative full-game money math, mixed prop + game legs and stale/missing quote blocking PASS');

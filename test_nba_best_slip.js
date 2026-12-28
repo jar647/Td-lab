@@ -54,7 +54,7 @@ function generate(fixture,options={}){
 
 // Mixed prop + full-game legs in the same game use shared draws, not a product.
 {
- const fixture=setup({props:[{id:'a',game:'g1'},{id:'b',game:'g2'},{id:'c',game:'g3',american_odds:600}],
+ const fixture=setup({props:[{id:'a',game:'g1',winAt:i=>i<500||(i>=600&&i<700)},{id:'b',game:'g2'},{id:'c',game:'g3',american_odds:600}],
   games:[{gameId:'g1',quote:gameQuote({groups:['h2h']})},{gameId:'g2',quote:null},{gameId:'g3',quote:null}]});
  const result=generate(fixture,{gameIds:['g1','g2'],count:3,stake:25});
  assert.equal(result.available,true,result.reason);
@@ -64,30 +64,38 @@ function generate(fixture,options={}){
  const gameLeg=result.legs.find(leg=>leg.legType==='game');
  assert.equal(gameLeg.key,'game|g1|homeML');assert.equal(gameLeg.price,100);assert.equal(gameLeg.selection,'H1 moneyline');
  near(gameLeg.modelChance,.6);
+ near(gameLeg.marketChance,.5);
+ near(gameLeg.moneyChance,.55);
  // g1 prop and homeML win together in 600/1000 draws; g2 prop wins 600/1000 separately.
- near(result.jointFrequency,.6*.6);
- near(result.nonLossFrequency,.6*.6);
+ // Money math shrinks the full-game leg from 60% raw model chance to 55% conservative chance.
+ const rawSameGame=.5,conservativeSameGame=rawSameGame*(.55/.6);
+ near(result.jointFrequency,conservativeSameGame*.6);
+ near(result.jointWinProbability,conservativeSameGame*.6);
+ near(result.modelJointWinProbability,.5*.6);
+ near(result.nonLossFrequency,conservativeSameGame*.6);
  near(result.totalDecimal,8);
  assert.equal(result.americanOdds,700);
  near(result.payout,25*8);
- near(result.expectedProfit,25*(.36*8-1));
- near(result.expectedProfitPerUnit,.36*8-1);
+ near(result.expectedProfit,25*((conservativeSameGame*.6)*8-1));
+ near(result.expectedProfitPerUnit,(conservativeSameGame*.6)*8-1);
  assert.equal(result.stake,25);assert.equal(result.calibrated,false);assert.equal(result.play,false);assert.equal(result.researchOnly,true);
  assert.match(result.reason,/maximum model expected profit/);assert.match(result.limits.join(' '),/Uncalibrated model chances/);
  assert.match(result.limits.join(' '),/not proven picks/);
  const group=result.gameGroups.find(g=>g.gameId==='g1');
- assert.equal(group.legs,2);assert.equal(group.allWinCount,600);assert.equal(group.pushOnlyCount,0);
- near(group.allWinFrequency,.6,'same-game prop + moneyline joint is counted from aligned draws');
+ assert.equal(group.legs,2);assert.equal(group.allWinCount,500);assert.equal(group.pushOnlyCount,0);
+ near(group.allWinFrequency,.5,'same-game prop + moneyline joint is counted from aligned draws');
+ near(group.conservativeAllWinFrequency,.5*(.55/.6),'conservative full-game chance scales the same-game joint');
  assert.equal(result.sameGameGroups,1);assert.equal(result.independentGames,true);
 }
 // Same-game pair beats two independent games at equal leg count and prices.
 {
- const fixture=setup({props:[{id:'a',game:'g1'},{id:'b',game:'g2'}],
+ const fixture=setup({props:[{id:'a',game:'g1',winAt:i=>i<500||(i>=600&&i<700)},{id:'b',game:'g2'}],
   games:[{gameId:'g1',quote:gameQuote({groups:['h2h']})}]});
  const result=generate(fixture,{gameIds:['g1','g2'],count:2,stake:10});
  assert.equal(result.available,true,result.reason);assert.equal(result.legs.length,2);
  assert(result.legs.every(leg=>leg.gameId==='g1'));
- near(result.jointFrequency,.6);near(result.expectedProfitPerUnit,.6*4-1);
+ const conservativeSameGame=.5*(.55/.6);
+ near(result.jointFrequency,conservativeSameGame);near(result.modelJointWinProbability,.5);near(result.expectedProfitPerUnit,conservativeSameGame*4-1);
  assert.notEqual(result.jointFrequency,.36);
 }
 // Leg count controls the search result.
@@ -110,6 +118,62 @@ function generate(fixture,options={}){
  assert(result.legs.some(leg=>leg.selection==='H1 moneyline'));
  assert(result.legs.some(leg=>leg.selection==='H2 -3.5'));
  assert(result.legs.some(leg=>leg.selection==='Over 215.5'));
+}
+// Fault 1: full-game legs must beat their own break-even price with the conservative chance.
+{
+ const fixture=setup({props:[{id:'a',game:'g2'},{id:'b',game:'g3'}],
+  games:[{gameId:'g1',quote:gameQuote({groups:['h2h'],homeML:-125,awayML:-125})}]});
+ fixture.gameOutcomes.g1=outcomes('g1',{homeWins:549});
+ const pool=api.preparePool({propCandidates:fixture.rows,gameOutcomes:fixture.gameOutcomes,gameQuotes:fixture.gameQuotes,
+  getMainQuote:c=>fixture.quotes.get(c.key)||null,gameIds:['g1','g2','g3'],now,sport:'NBA'});
+ assert(!pool.gameLegs.some(leg=>leg.key==='game|g1|homeML'),'54.9% at -125 must be rejected: break-even is 55.6%');
+ assert(pool.exclusions.some(row=>row.key==='game|g1|homeML'&&/Conservative full-game chance is not above/.test(row.reason)));
+ const result=generate(fixture,{gameIds:['g1','g2','g3'],count:2,stake:10});
+ assert.equal(result.available,true,result.reason);
+ assert(result.legs.every(leg=>leg.legType==='prop'),'below-break-even full-game leg stays out of the pool and slip');
+}
+// Fault 2: nested same-game legs are never combined, including moneyline + same-team spread.
+{
+ const fixture=setup({props:[{id:'a',game:'g2'}],
+  games:[{gameId:'g1',quote:gameQuote({groups:['h2h','spreads'],homeML:100,awayML:100,homeATS:-110,awayATS:100,homeSpread:-3.5})}]});
+ const pool=api.preparePool({propCandidates:fixture.rows,gameOutcomes:fixture.gameOutcomes,gameQuotes:fixture.gameQuotes,
+  getMainQuote:c=>fixture.quotes.get(c.key)||null,gameIds:['g1','g2'],now,sport:'NBA'});
+ const homeML=pool.gameLegs.find(leg=>leg.key==='game|g1|homeML'),homeATS=pool.gameLegs.find(leg=>leg.key==='game|g1|homeATS');
+ assert(homeML&&homeATS,'both nested legs pass individual qualification');
+ assert.equal(api.isNestedPair(homeML,homeATS),true,'team moneyline + same-team spread is nested');
+ assert.equal(api.isNestedPair(homeATS,homeML),true,'nested check works in either direction');
+ const result=generate(fixture,{gameIds:['g1','g2'],count:2,stake:10});
+ assert.equal(result.available,true,result.reason);
+ assert(!(result.legs.some(leg=>leg.key==='game|g1|homeML')&&result.legs.some(leg=>leg.key==='game|g1|homeATS')),'nested pair must not be combined');
+ assert.equal(result.legs.filter(leg=>leg.gameId==='g1').length,1);assert(result.legs.some(leg=>leg.gameId==='g2'));
+ const bitsFor=(wins,start=0)=>{const bits=new Uint32Array(Math.ceil(1000/32));for(let i=0;i<wins;i++){const at=start+i;bits[at>>>5]|=1<<(at&31);}return bits;};
+ const base={legType:'prop',gameId:'g1',fixture:'f',source:'s',set:'batch'};
+ const broad={...base,winBits:bitsFor(600),settlement:{wins:600}};
+ assert.equal(api.isNestedPair(broad,{...base,winBits:bitsFor(590),settlement:{wins:590}}),true,'conditional chance at or above 0.95 blocks the pair');
+ assert.equal(api.isNestedPair(broad,{...base,winBits:bitsFor(560,100),settlement:{wins:560}}),false,'conditional chance below 0.95 is allowed');
+}
+// Fault 3: expected profit uses the conservative full-game chance, not the raw model chance.
+{
+ const fixture=setup({props:[{id:'a',game:'g2',american_odds:100}],
+  games:[{gameId:'g1',quote:gameQuote({groups:['totals'],total:221.5,under:-110,over:-110})}]});
+ const home=[],away=[];
+ for(let i=0;i<1000;i++){if(i<653){home.push(110);away.push(110);}else{home.push(120);away.push(120);}}
+ fixture.gameOutcomes.g1={...fixture.gameOutcomes.g1,home,away};
+ const pool=api.preparePool({propCandidates:fixture.rows,gameOutcomes:fixture.gameOutcomes,gameQuotes:fixture.gameQuotes,
+  getMainQuote:c=>fixture.quotes.get(c.key)||null,gameIds:['g1','g2'],now,sport:'NBA'});
+ const under=pool.gameLegs.find(leg=>leg.key==='game|g1|under');
+ assert(under,'under 221.5 qualifies');
+ near(under.probability,.653);near(under.marketChance,.5);near(under.moneyProbability,.55);
+ const result=generate(fixture,{gameIds:['g1','g2'],count:2,stake:10});
+ assert.equal(result.available,true,result.reason);
+ const leg=result.legs.find(row=>row.key==='game|g1|under');
+ assert(leg);near(leg.modelChance,.653);near(leg.marketChance,.5);near(leg.moneyChance,.55);
+ near(result.jointWinProbability,.55*.6);
+ near(result.modelJointWinProbability,.653*.6);
+ near(result.expectedProfitPerUnit,result.jointWinProbability*result.totalDecimal-1);
+ near(result.expectedProfit,10*result.expectedProfitPerUnit);
+ assert(result.expectedProfitPerUnit<((.653*.6)*result.totalDecimal-1),'conservative chance lowers expected profit versus the raw gap');
+ assert.match(result.objective.definition,/conservative chance/);
 }
 // Stale, missing, alternate and pre-start quotes are blocked.
 {
@@ -158,4 +222,4 @@ function generate(fixture,options={}){
  const other=api.generate({sport:'MLB',propCandidates:[],gameOutcomes:{},gameQuotes:{},gameIds:['x'],count:2,stake:10,now});
  assert.equal(other.available,false);assert.match(other.reason,/not available for MLB/);
 }
-console.log('Cross-market best slip: chosen games, leg count, stake math, same-game joint counting, mixed prop + game legs, full-game markets and stale/missing/ambiguous quote blocking PASS');
+console.log('Cross-market best slip: chosen games, leg count, stake math, same-game joint counting, mixed prop + game legs, full-game markets, below-break-even rejection, nested pair blocking, conservative money math and stale/missing/ambiguous quote blocking PASS');

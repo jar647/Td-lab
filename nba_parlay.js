@@ -190,8 +190,9 @@
   const sorted=[...rows].sort((a,b)=>b.probability*b.decimalOdds-a.probability*b.decimalOdds||a.key.localeCompare(b.key));
   if(maxLegs===1){
    let best=null;
-   for(const p of sorted){const option={legs:1,group:[p],jointWin:p.probability,oddsProduct:p.decimalOdds,
-    contribution:p.probability*p.decimalOdds,quality:tieQuality([p]),key:p.key};if(betterOption(option,best))best=option;}
+   for(const p of sorted){const chance=Number.isFinite(p.moneyProbability)?p.moneyProbability:p.probability;
+    const option={legs:1,group:[p],jointWin:chance,oddsProduct:p.decimalOdds,
+     contribution:chance*p.decimalOdds,quality:tieQuality([p]),key:p.key};if(betterOption(option,best))best=option;}
    return best?new Map([[1,best]]):new Map();
   }
   const candidates=sorted,options=new Map();
@@ -204,6 +205,7 @@
     if(group.length){
      const first=group[0];
      if(p.fixture!==first.fixture||p.source!==first.source||p.win.length!==first.win.length||!p.set||p.set!==first.set)continue;
+     if(typeof budget.compatible==='function'&&group.some(q=>!budget.compatible(q,p)))continue;
     }
     budget.remaining--;
     const count=p.win.length;
@@ -215,8 +217,13 @@
     }
     if(nextWins>0){
      const nextGroup=[...group,p],nextJoint=nextWins/count,nextOdds=odds*p.decimalOdds;
-     const option={legs:nextGroup.length,group:nextGroup,jointWin:nextJoint,oddsProduct:nextOdds,
-      contribution:nextJoint*nextOdds,quality:tieQuality(nextGroup),key:optionKey(nextGroup)};
+     const conservativeScale=nextGroup.reduce((value,leg)=>{
+      const raw=leg.probability,money=Number.isFinite(leg.moneyProbability)?leg.moneyProbability:raw;
+      return value*(raw>0?money/raw:1);
+     },1);
+     const pricedJoint=Math.min(1,nextJoint*conservativeScale);
+     const option={legs:nextGroup.length,group:nextGroup,jointWin:pricedJoint,rawJointWin:nextJoint,oddsProduct:nextOdds,
+      contribution:pricedJoint*nextOdds,quality:tieQuality(nextGroup),key:optionKey(nextGroup)};
      if(betterOption(option,options.get(option.legs)))options.set(option.legs,option);
      if(nextGroup.length<maxLegs&&budget.remaining>0){
       usedPlayers.add(p.playerId);usedNames.add(name);

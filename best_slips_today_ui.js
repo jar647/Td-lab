@@ -62,6 +62,8 @@
    return '<ol>'+legs.map(leg=>'<li><strong>'+esc(leg.selection)+'</strong> · '+esc(leg.game)+
     '<br><span class="muted">'+(leg.legType==='game'?'Full game':'Player prop')+' · '+esc(leg.marketLabel||leg.market)+
     ' · Hard Rock main '+americanText(leg.price)+' · model chance '+percent(leg.modelChance)+
+    ' · money-math chance '+percent(leg.moneyChance??leg.modelChance)+
+    (leg.legType==='game'&&Number.isFinite(leg.marketChance)?' (no-vig market '+percent(leg.marketChance)+', +5 pts cap)':'')+
     (Number.isFinite(leg.pushChance)&&leg.pushChance>0?' · push chance '+percent(leg.pushChance):'')+'</span></li>').join('')+'</ol>';
   }
   function currentAmount(slip){return validStake(stake)??(Number.isFinite(slip.stake)?slip.stake:null);}
@@ -75,8 +77,11 @@
     '<h3>'+esc(title)+' · '+slip.legs.length+' legs'+badge+'</h3>'+
     '<p class="muted">Hard Rock main lines only. Fresh quotes are required. Missing or stale quotes block a slip.</p>'+
     renderLegs(slip.legs)+
-    '<p><strong>Joint win chance:</strong> '+percent(slip.jointWinProbability)+' <span class="muted">(model, uncalibrated)</span> · <strong>Total odds:</strong> '+americanText(slip.americanOdds)+' ('+Number(slip.totalDecimal).toFixed(2)+'x)</p>'+
+    '<p><strong>Joint win chance (money math):</strong> '+percent(slip.jointWinProbability)+' <span class="muted">(conservative full-game chances; model, uncalibrated)</span>'+
+    (Number.isFinite(slip.modelJointWinProbability)?' · <strong>Raw model joint chance:</strong> '+percent(slip.modelJointWinProbability):'')+
+    ' · <strong>Total odds:</strong> '+americanText(slip.americanOdds)+' ('+Number(slip.totalDecimal).toFixed(2)+'x)</p>'+
     '<p><strong>Payout:</strong> '+money(payout)+' · <strong>Expected profit:</strong> '+signedMoney(expectedProfit)+' <span class="muted">on '+money(stakeValue)+'</span></p>'+
+    (slip.sameGameGroups>0?'<p class="warn" data-same-game-price-note>'+esc(bestSlip.SAME_GAME_PRICE_NOTE||'Same-game expected profit multiplies single-leg prices; real sportsbook same-game parlay prices differ.')+'</p>':'')+
     '<p><button type="button" data-best-slip-open="'+index+'">Open exact slip in builder</button></p>'+
     '</article>';
   }
