@@ -10,7 +10,7 @@ const engine=require('./nfl_game_engine.js');
 const goal1=require('./nfl_goal1.js');
 const topPlays=require('./nfl_top_plays.js');
 const html=fs.readFileSync('analyst.html','utf8');
-assert.match(html,/<script src="\.\/nfl_game_engine\.js\?v=20261227-passing-td-sim-v1"><\/script>/,
+assert.match(html,/<script src="\.\/nfl_game_engine\.js\?v=20261228-nfl-combined-slips-v1"><\/script>/,
   'The analyst must load the current game-first simulator');
 assert.ok(html.includes("nfl_game_worker.js"),'Long simulations must run off the page thread');
 assert.match(html,/<script src="\.\/nfl_top_plays\.js\?v=matchup-first-v2"><\/script>/,'The analyst loads the same selection helper as the game page and capture');

@@ -103,11 +103,12 @@ function fixture(){
   assert.match(root.innerHTML,/Sign in with your simulator account/);
   view.destroy();
   const root2=host();
-  view=ui.create({root:root2,now:()=>now,signedIn:()=>true,getCandidates:async()=>{calls++;return f.payload;}});
+  view=ui.create({root:root2,now:()=>now,signedIn:()=>true,getCandidates:async opts=>{calls++;return opts?.sport==='NFL'?{ready:false,reason:'NFL combined slips are on the NFL page (index.html).'}:f.payload;}});
   view.setSport('NFL');
-  assert.match(root2.innerHTML,/NFL player simulator does not produce final team scores aligned with player outcomes/);
-  const nfl=await view.generate();assert.equal(nfl.available,false);assert.match(nfl.reason,/NFL/);
-  assert.equal(calls,0);view.destroy();
+  await Promise.resolve();await Promise.resolve();
+  assert.match(root2.innerHTML,/NFL combined slips are on the NFL page/);
+  const nfl=await view.generate();assert.match(String(nfl),/NFL combined slips are on the NFL page/);assert.match(String(view.getState().result),/NFL combined slips are on the NFL page/);
+  assert(calls>=1);view.destroy();
  }
  console.log('Cross-market best slip UI: chosen games, leg count, stake math, Joint label, same-game joint note, stale/missing quote blocking, NFL message and Quick Slip PASS');
 })().catch(error=>{console.error(error);process.exit(1)});

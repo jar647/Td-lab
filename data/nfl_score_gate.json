@@ -1,0 +1,37 @@
+{
+ "generated_at": "2026-12-28T01:26:00.572Z",
+ "modelVersion": "game-first-volume-v7-drive-score-model",
+ "count": 4000,
+ "seed": 6472026,
+ "games": 109,
+ "gradedNonTieGames": 108,
+ "sources": {
+  "historyGames": 146,
+  "results": 230,
+  "forecasts": 132
+ },
+ "old": {
+  "marginMae": 9.655045871559631,
+  "totalMae": 10.781651376146787,
+  "winnerBrier": 0.21228688177473665
+ },
+ "new": {
+  "marginMae": 10.13502293577982,
+  "totalMae": 12.988885321100923,
+  "winnerBrier": 0.2232885865097292
+ },
+ "improvement": {
+  "margin": -0.049712561763588486,
+  "total": -0.20472132402995316,
+  "brier": -0.05182470364168214
+ },
+ "gate": {
+  "threshold": 0.05,
+  "requiresBothMarginAndTotal": true,
+  "marginPass": false,
+  "totalPass": false,
+  "pass": false
+ },
+ "decision": "KEEP_PUBLISHED_SCORE_OUTPUT",
+ "explanation": "New draw scores do not beat the old model by at least 5% on both margin error and total error, so published game projections stay on the old model while combined slips use the new draws internally."
+}

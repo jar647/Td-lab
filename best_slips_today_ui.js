@@ -15,6 +15,7 @@
  const validStake=raw=>{const text=String(raw??'').trim(),n=Number(text);return text!==''&&Number.isFinite(n)&&n>0&&n<=100000?n:null;};
  function create(options={}){
   const host=options.root,now=options.now||Date.now;
+  const sport=options.sport==='NFL'?'NFL':'NBA';
   let stake='10',pending=false,message='',result='',destroyed=false,operation=0;
   function gamesFromPayload(payload,at){
    const out=new Map();
@@ -97,7 +98,7 @@
     '<p class="warn"><strong>Uncalibrated research · not proven picks.</strong> Model chances and expected profit are estimates, not verified betting probabilities or a guaranteed edge. Confirm the exact Hard Rock price and availability in your app before placing a bet.</p>'+
     '<div class="nba-best-slip-controls"><label>Sample stake ($) <input type="number" min="0.01" step="0.01" inputmode="decimal" data-best-slips-stake value="'+esc(stake)+'"></label>'+
     '<p><button type="button" data-best-slips-refresh'+(pending?' disabled':'')+'>'+(pending?'Searching…':'Refresh today’s slips')+'</button></p></div>'+
-    '<p class="muted">Hard Rock main lines only. Missing or stale quotes block a slip. Same-game legs are counted jointly from one shared simulation; different games are assumed independent. NFL combined slips stay unavailable until the NFL simulator produces final team scores aligned with the same player draws.</p>'+
+    '<p class="muted">Hard Rock main lines only. Missing or stale quotes block a slip. Same-game legs are counted jointly from one shared simulation; different games are assumed independent. '+esc(sport)+' slips only: NBA and NFL legs are never mixed in one slip.</p>'+
     body+'</div>';
   }
   async function load(){
@@ -106,27 +107,27 @@
     result='Sign in with your simulator account to load fresh Hard Rock main lines. No public fallback odds are used.';message='';render();return result;
    }
    if(typeof options.getCandidates!=='function'){
-    result='The shared NBA simulation provider is unavailable.';render();return result;
+    result='The shared '+sport+' simulation provider is unavailable.';render();return result;
    }
    const id=++operation;pending=true;result='';message='';render();
    try{
-    const payload=await options.getCandidates({reuseFreshInputs:true,reuseFreshForMs:30000});
+    const payload=await options.getCandidates({reuseFreshInputs:true,reuseFreshForMs:30000,sport});
     if(destroyed||id!==operation)return result;
-    if(!payload?.ready)throw Error(payload?.reason||'Fresh NBA research is unavailable.');
+    if(!payload?.ready)throw Error(payload?.reason||'Fresh '+sport+' research is unavailable.');
     const games=gamesFromPayload(payload,now());
-    if(!games.length)throw Error('No upcoming NBA games remain today (Eastern).');
+    if(!games.length)throw Error('No upcoming '+sport+' games remain today (Eastern).');
     const ids=games.map(game=>game.id);
-    if(typeof options.preparePropQuotes==='function')await options.preparePropQuotes(payload.candidates||[]);
+    if(typeof options.preparePropQuotes==='function')await options.preparePropQuotes(payload.candidates||[],sport);
     if(destroyed||id!==operation)return result;
-    const loader=options.loadGameMarket||((game)=>root.PropShopPrivateOdds?.loadGameMarket?.('basketball_nba',game)||null);
+    const loader=options.loadGameMarket||((game,selectedSport)=>root.PropShopPrivateOdds?.loadGameMarket?.(selectedSport==='NFL'?'football_nfl':'basketball_nba',game)||null);
     const loaded=await Promise.all(ids.map(async gameId=>{
      const game=games.find(row=>row.id===gameId);if(!game)return null;
-     try{return await loader(game);}catch(_){return null;}
+     try{return await loader(game,sport);}catch(_){return null;}
     }));
     if(destroyed||id!==operation)return result;
     const gameQuotes={};for(let i=0;i<ids.length;i++)if(loaded[i])gameQuotes[ids[i]]=loaded[i];
     const amount=validStake(stake)??10;
-    result=bestSlip.generateToday({sport:'NBA',propCandidates:payload.candidates||[],gameOutcomes:payload.gameOutcomes||{},
+    result=bestSlip.generateToday({sport,propCandidates:payload.candidates||[],gameOutcomes:payload.gameOutcomes||{},
      gameQuotes,getMainQuote:candidate=>options.getMainQuote?.(candidate)||null,gameIds:ids,stake:amount,now:now()});
    }catch(error){if(destroyed||id!==operation)return result;result=error.message||'Today’s best slips could not be generated.';}
    pending=false;render();return result;
@@ -136,7 +137,7 @@
    if(!slip||typeof options.onOpenSlip!=='function')return false;
    const gameIds=[...new Set(slip.legs.map(leg=>String(leg.gameId||'')).filter(Boolean))];
    const amount=currentAmount(slip)??slip.stake;
-   const preset={sport:'NBA',gameMode:gameIds.length?'chosen':'all',gameIds,count:slip.legs.length,stake:amount,
+   const preset={sport:slip.sport||sport,gameMode:gameIds.length?'chosen':'all',gameIds,count:slip.legs.length,stake:amount,
     legKeys:slip.legs.map(leg=>leg.key)};
    return options.onOpenSlip(preset,slip);
   }

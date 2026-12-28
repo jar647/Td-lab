@@ -1,13 +1,15 @@
 /* THE PROP VAULT game-first research simulator.
    Generative team plays -> pass/rush attempts -> allocated targets/carries ->
-   catches, receiving/pass/rush yards. Never a calibrated sportsbook model.
+   catches, receiving/pass/rush yards, passing/rushing touchdowns, field goals,
+   extra points, turnovers and a simple drive/clock ledger. Final team scores
+   come from those same draws. Never a calibrated sportsbook model.
    UMD export for browser worker and Node test runner. No external dependencies.
 */
 (function(root){
 "use strict";
 const propWeather=typeof module==='object'&&module.exports?require('./nfl_prop_weather.js'):root.PropShopNFLPropWeather;
 const LEGACY_MODEL_VERSION='game-first-volume-v4-depth-chart-qb-passing-td';
-const MODEL_VERSION='game-first-volume-v6-passing-td-counts-catch';
+const MODEL_VERSION='game-first-volume-v7-drive-score-model';
 const DEFAULT_EFFICIENCY_PROFILE='sample_counts';
 const MARKETS={
  rushYards:[25,40,50,60,70,80,100],
@@ -338,11 +340,22 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
  let joint=0;
  let parlayAllWin=0,parlayNonLoss=0;
  const sumScores={};
+ const teamsPresent=new Set(model.teams.map(t=>t.team));
+ const homeTeam=fixture&&teamsPresent.has(fixture.home)&&teamsPresent.has(fixture.away)?fixture.home:
+  options.homeTeam&&teamsPresent.has(options.homeTeam)?options.homeTeam:model.teams[0].team;
+ const awayTeam=model.teams.find(t=>t.team!==homeTeam).team;
+ const scoreTotals={};
+ for(const t of model.teams)scoreTotals[t.team]={points:0,passingTds:0,rushingTds:0,fieldGoalAttempts:0,fieldGoalsMade:0,extraPointAttempts:0,extraPointsMade:0,turnovers:0,drives:0,timeOfPossession:0};
+ const finalHome=new Array(count),finalAway=new Array(count);
  for(let trial=0;trial<count;trial++){
   for(const p of model.players){p.output.passYards=0;p.output.rushYards=0;p.output.recYards=0;p.output.receptions=0;p.output.passTDs=0;}
   const paceShock=normal(random)*.11;
   const scriptShock=normal(random);
+  // Fixed number of clock shocks per trial keeps the random stream stable when
+  // only a scoring probability changes (same draw contract as player props).
+  const clockShocks=Array.from({length:32},()=>normal(random));
   const scoreMargins=scoreScript?scoreScriptMargins(scoreScript,scriptRandom):null;
+  const teamScore={};
   for(let ti=0;ti<model.teams.length;ti++){
    const t=model.teams[ti];
    const plays=clamp(Math.round(t.pace*Math.exp(paceShock+normal(random)*.07)),35,90);
@@ -385,9 +398,64 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
     const yards=clamp(p.ypcarry*p.rushMatch*teamRushFactor*rushingYardsFactor*Math.exp(normal(random)*.68-.68*.68/2),0,55);
     p.output.rushYards+=yards;
    }
+   // Score events are drawn in the same game draw as plays, carries and
+   // completions. Rushing TDs use the team rush factor and attempt volume;
+   // turnovers use pass attempts and rushes; field goals and extra points use
+   // simple fixed make rates. Final points are derived only from these draws.
+   const rushingTds=randCount(rushes,clamp(.046*teamRushFactor,.012,.16),random);
+   const interceptions=randCount(attempts,clamp(.022*(1.15-.25*((t.qb.passMatch??1)-1)),.012,.045),random);
+   const fumbles=randCount(rushes,.010,random);
+   const turnovers=interceptions+fumbles;
+   const fieldGoalAttempts=randCount(4,.50,random);
+   const fieldGoalRolls=randCount(4,.86,random);
+   const fieldGoalsMade=Math.min(fieldGoalAttempts,fieldGoalRolls);
+   const extraPointAttempts=qbPassTds+rushingTds;
+   const extraPointRolls=randCount(14,.94,random);
+   const extraPointsMade=Math.min(extraPointAttempts,extraPointRolls);
+   const points=6*(qbPassTds+rushingTds)+3*fieldGoalsMade+extraPointsMade;
+   let drives=clamp(Math.round(plays/6+normal(random)*.8),5,14);
+   drives=Math.max(drives,qbPassTds+rushingTds+fieldGoalAttempts+turnovers+1);
+   const punts=drives-(qbPassTds+rushingTds+fieldGoalAttempts+turnovers);
+   if(points!==6*(qbPassTds+rushingTds)+3*fieldGoalsMade+extraPointsMade)throw Error('Final score conservation failed');
+   teamScore[t.team]={points,passingTds:qbPassTds,rushingTds,fieldGoalAttempts,fieldGoalsMade,extraPointAttempts,extraPointsMade,turnovers,drives,punts};
    const scores=sumScores[t.team]||(sumScores[t.team]={plays:0,passes:0,rushes:0,passingYards:0,untrackedPassingYards:0,passingTds:0});
    scores.plays+=plays;scores.passes+=attempts;scores.rushes+=rushes;scores.passingYards+=qbYards;scores.untrackedPassingYards+=untrackedPassing;scores.passingTds+=qbPassTds;
   }
+  // Simple alternating drive/clock ledger built from this draw's scoring and
+  // turnover counts. Clock seconds are normalized to a 60-minute game.
+  const driveQueues=model.teams.map(t=>{
+   const s=teamScore[t.team],list=[];
+   for(let i=0;i<s.passingTds;i++)list.push('pass_td');
+   for(let i=0;i<s.rushingTds;i++)list.push('rush_td');
+   for(let i=0;i<s.fieldGoalAttempts;i++)list.push('field_goal');
+   for(let i=0;i<s.turnovers;i++)list.push('turnover');
+   for(let i=0;i<s.punts;i++)list.push('punt');
+   return {team:t.team,list};
+  });
+  const driveOrder=[];let driveTurn=0;
+  while(driveQueues[0].list.length||driveQueues[1].list.length){
+   const q=driveQueues[driveTurn%2],team=q.list.length?q.team:(q===driveQueues[0]?driveQueues[1].team:driveQueues[0].team);
+   const source=q.list.length?q:(q===driveQueues[0]?driveQueues[1]:driveQueues[0]);
+   const outcome=source.list.shift()||'punt';
+   const seconds=clamp(3600/Math.max(1,teamScore[driveQueues[0].team].drives+teamScore[driveQueues[1].team].drives)*(1+clockShocks[driveTurn%clockShocks.length]*.22),40,420);
+   driveOrder.push({team,outcome,seconds});driveTurn++;
+  }
+  const secondsTotal=driveOrder.reduce((sum,d)=>sum+d.seconds,0)||1;
+  let clock=3600;const possession={};
+  for(const t of model.teams)possession[t.team]=0;
+  for(const drive of driveOrder){
+   const elapsed=drive===driveOrder[driveOrder.length-1]?clock:Math.min(clock,Math.round(3600*drive.seconds/secondsTotal));
+   drive.startClock=clock;drive.endClock=clock-elapsed;possession[drive.team]+=elapsed;clock=drive.endClock;
+  }
+  if(clock!==0)throw Error('Drive clock conservation failed');
+  for(const t of model.teams){
+   const s=teamScore[t.team],totals=scoreTotals[t.team];
+   totals.points+=s.points;totals.passingTds+=s.passingTds;totals.rushingTds+=s.rushingTds;
+   totals.fieldGoalAttempts+=s.fieldGoalAttempts;totals.fieldGoalsMade+=s.fieldGoalsMade;
+   totals.extraPointAttempts+=s.extraPointAttempts;totals.extraPointsMade+=s.extraPointsMade;
+   totals.turnovers+=s.turnovers;totals.drives+=s.drives;totals.timeOfPossession+=possession[t.team];
+  }
+  finalHome[trial]=teamScore[homeTeam].points;finalAway[trial]=teamScore[awayTeam].points;
   for(const p of model.players){
    if(p.pos==='RB')p.output.rushRecYards=Math.floor(p.output.rushYards)+Math.floor(p.output.recYards);
    for(const [market,lines] of Object.entries(MARKETS)){
@@ -439,7 +507,15 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
  const summary=model.teams.map(t=>({
   ...t.outlook,  scenarioAvgPassYards:sumScores[t.team].passingYards/count,scenarioAvgUntrackedReceivingYards:sumScores[t.team].untrackedPassingYards/count,scenarioAvgPassTds:Math.round(sumScores[t.team].passingTds/count*10)/10,scenarioAvgPlays:Math.round(sumScores[t.team].plays/count*10)/10,
   scenarioAvgPasses:Math.round(sumScores[t.team].passes/count*10)/10,
-  scenarioAvgRushes:Math.round(sumScores[t.team].rushes/count*10)/10
+  scenarioAvgRushes:Math.round(sumScores[t.team].rushes/count*10)/10,
+  scenarioAvgPoints:Math.round(scoreTotals[t.team].points/count*10)/10,
+  scenarioAvgRushingTds:Math.round(scoreTotals[t.team].rushingTds/count*10)/10,
+  scenarioAvgFieldGoals:Math.round(scoreTotals[t.team].fieldGoalsMade/count*10)/10,
+  scenarioAvgFieldGoalAttempts:Math.round(scoreTotals[t.team].fieldGoalAttempts/count*10)/10,
+  scenarioAvgExtraPoints:Math.round(scoreTotals[t.team].extraPointsMade/count*10)/10,
+  scenarioAvgTurnovers:Math.round(scoreTotals[t.team].turnovers/count*10)/10,
+  scenarioAvgDrives:Math.round(scoreTotals[t.team].drives/count*10)/10,
+  scenarioAvgTimeOfPossession:Math.round(scoreTotals[t.team].timeOfPossession/count)
  }));
  const baseVersion=model.efficiencyProfile==='legacy'?LEGACY_MODEL_VERSION:MODEL_VERSION;
  const outputVersion=(model.players.some(p=>p.targetMatchup)?baseVersion+'-receiver-target-scenario-v2':baseVersion)+(weather?'-weather-v1':'')+(scoreScript?'-score-script-v1':'');
@@ -447,9 +523,10 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
  const evidence=(weather?JSON.stringify(weather):'')+(scoreScript?JSON.stringify(scoreScript):'')+ JSON.stringify(model.players.map(p=>[p.id,p.team,p.pos,p.pass,p.targets,p.carries,p.catchRate,p.ypc,p.ypcarry,p.passMatch,p.recMatch,p.rushMatch,p.passTdEligible,p.passTdRate,p.sourceAvailability,...(p.targetMatchup?[p.targetMatchup]:[])]));
  for(let i=0;i<evidence.length;i++)fingerprint=Math.imul(fingerprint^evidence.charCodeAt(i),16777619);
  const outcomeSetId=[outputVersion,seed,count,(fingerprint>>>0).toString(16)].join('|');
- return {status:'RESEARCH_ONLY_UNCALIBRATED',modelVersion:outputVersion,...(scoreScript?{scoreScript}:{}),...(weather?{weatherEffects:weather}:{}),efficiencyProfile:model.efficiencyProfile,inputAudit:model.players.map(p=>({id:p.id,name:p.name,team:p.team,games:p.gameCount,history:p.history,sourceAvailability:p.sourceAvailability,catchRate:p.catchRate,catchRateEvidence:p.catchRateEvidence,historicalPassingYards:p.historicalPassingYards,historicalPassAttempts:p.historicalPassAttempts,historicalPassTds:p.historicalPassTds,passingTdRate:p.passTdRate,passingTdEligible:p.passTdEligible,modeledPassAttempts:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?null:p.pass,...(p.targetMatchup?{targetMatchup:p.targetMatchup}:{}),passingMatchupFactor:p.passMatch,receivingMatchupFactor:p.recMatch,rushingMatchupFactor:p.rushMatch,participationAssumption:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?'Not selected as the modeled quarterback; named QB passing and rushing scenarios are unavailable. Game-day starting status is not confirmed.':'Assumes listed eligible player participates; game-day active status is not confirmed'})),audit:{passingReceivingConservation:true,passingTouchdownOutcomes:true},
-  count,seed,teams:summary,markets,unavailableMarkets,
-  ...(outcomeRows.size?{outcomeSetId,playerOutcomes:[...outcomeRows].map(([key,values])=>{const [id,market]=JSON.parse(key);return {id,market,values,outcomeSetId}})}:{}),
+   return {status:'RESEARCH_ONLY_UNCALIBRATED',modelVersion:outputVersion,...(scoreScript?{scoreScript}:{}),...(weather?{weatherEffects:weather}:{}),efficiencyProfile:model.efficiencyProfile,inputAudit:model.players.map(p=>({id:p.id,name:p.name,team:p.team,games:p.gameCount,history:p.history,sourceAvailability:p.sourceAvailability,catchRate:p.catchRate,catchRateEvidence:p.catchRateEvidence,historicalPassingYards:p.historicalPassingYards,historicalPassAttempts:p.historicalPassAttempts,historicalPassTds:p.historicalPassTds,passingTdRate:p.passTdRate,passingTdEligible:p.passTdEligible,modeledPassAttempts:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?null:p.pass,...(p.targetMatchup?{targetMatchup:p.targetMatchup}:{}),passingMatchupFactor:p.passMatch,receivingMatchupFactor:p.recMatch,rushingMatchupFactor:p.rushMatch,participationAssumption:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?'Not selected as the modeled quarterback; named QB passing and rushing scenarios are unavailable. Game-day starting status is not confirmed.':'Assumes listed eligible player participates; game-day active status is not confirmed'})),audit:{passingReceivingConservation:true,passingTouchdownOutcomes:true,rushingTouchdowns:true,fieldGoals:true,extraPoints:true,turnovers:true,driveClockModel:true,finalScoreOutcomes:true},
+  count,seed,outcomeSetId,teams:summary,markets,unavailableMarkets,
+  finalScores:{count,home:finalHome,away:finalAway,homeTeam,awayTeam,outcomeSetId},
+  ...(outcomeRows.size?{playerOutcomes:[...outcomeRows].map(([key,values])=>{const [id,market]=JSON.parse(key);return {id,market,values,outcomeSetId}})}:{}),
   ...(settlementBins?{settlements:[...settlementBins].map(([key,bins])=>{
    const [id,market]=JSON.parse(key);
    return {id,market,count,bins:[...bins].sort((a,b)=>a[0]-b[0])};
@@ -465,7 +542,10 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
   assumptions:['Generative team play volume and pass/rush split','Player targets and carries compete for team opportunities',
    'Receptions require target and completion','Quarterback passing yards derive from completed receiver outcomes',
    'Passing touchdowns are drawn on completed passes from verified passing-TD history using the same game pass attempts and passing matchup factor',
-   'Pace/game script drive within-game dependencies',...(scoreScript?['Projected score conditions uncertain quarter-level lead/trail play-calling; not a simulated drive-by-drive score']:[]),'Distribution parameters and correlations are NOT calibrated']};
+   'Rushing touchdowns, field goals, extra points and turnovers are drawn in the same game draw',
+   'Final team scores equal 6*(passing+rushing TDs)+3*field goals+made extra points from the draw',
+   'A simple alternating drive and 60-minute clock ledger is built from each draw; time of possession is summary-only',
+   'Pace/game script drive within-game dependencies',...(scoreScript?['Projected score conditions uncertain quarter-level lead/trail play-calling; final scores come from separate drive/clock draws']:[]),'Distribution parameters and correlations are NOT calibrated']};
 }
 const api={build,simulate,scoreScriptContext,scoreScriptPassDelta,receiverTargetBaseline,receiverOpportunity,quietReceiverTargets,
  tightEndTargetBaseline:records=>receiverTargetBaseline(records,'TE'),
