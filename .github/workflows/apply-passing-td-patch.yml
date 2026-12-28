@@ -1,0 +1,24 @@
+name: Apply passing TD patch
+on:
+  push:
+    paths:
+      - 'pass_td_part_*'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reassemble and apply patch
+        run: |
+          set -euo pipefail
+          ls -1 pass_td_part_* | sort > /tmp/parts.txt
+          cat $(cat /tmp/parts.txt) | tr -d '\n' | base64 -d | gunzip > /tmp/pass_td.patch
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git apply --index /tmp/pass_td.patch
+          git commit -m 'Apply NFL passing-TD simulation code changes'
+          git push
