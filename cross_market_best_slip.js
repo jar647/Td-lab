@@ -10,6 +10,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(parlay,pricing){
  'use strict';
  const MIN_SAMPLES=1000,MAX_SAMPLES=100000,QUOTE_AGE_MS=900000;
+ const NFL_FULL_GAME_PAUSED_REASON='Full-game legs paused until the score model is closer.';
  const SPORTS=['NBA','NFL'];
  const finite=value=>typeof value==='number'&&Number.isFinite(value);
  const validPrice=value=>Number.isSafeInteger(value)&&Math.abs(value)>=100&&Math.abs(value)<=100000;
@@ -30,7 +31,7 @@
   'NBA and NFL legs are never mixed in one slip; the selected sport sets one player and game-market pool.',
   'Expected profit equals the joint all-win probability times the product of the individual Hard Rock decimal prices minus 1, applied to the entered stake. Pushes and void legs are not credited.',
   'Total odds multiply the individual main-line prices; a sportsbook same-game price may differ. Model chances and the search do not change matchup scores or simulated outcomes.',
-  'NFL combined slips use the new shared-draw drive-score model internally. Published NFL game projections stay on the old model because the measured 5% gate on stored graded games did not pass.'
+  'NFL full-game legs (moneyline, spread, total) are paused until the score model is closer. NFL slips use player props only. Published NFL game projections stay on the old model because the measured 5% gate on stored graded games did not pass.'
  ];
  const sportLimits=sport=>sport==='NFL'?[...LIMITS]:LIMITS.filter(line=>!/^NFL combined slips use/.test(line));
  function fail(reason,{sport='NBA',requested=0,stake=null,legs=[],shortfall=requested,exclusions=[]}={}){
@@ -255,7 +256,10 @@
   const props=sport==='NFL'
    ?prepareNFLProps(input.propCandidates,{getMainQuote:input.getMainQuote,gameIds,now,exclude})
    :prepareProps(input.propCandidates,{getMainQuote:input.getMainQuote,gameIds,now,exclude});
-  const gameLegs=prepareGameLegs(input.gameOutcomes,input.gameQuotes,{sport,gameIds,now,exclude});
+  // NFL full-game legs stay paused until the calibrated score model is closer
+  // to real results. Keep the exclusion visible and keep prop-only slips.
+  const gameLegs=sport==='NFL'?[]:prepareGameLegs(input.gameOutcomes,input.gameQuotes,{sport,gameIds,now,exclude});
+  if(sport==='NFL')for(const gameId of [...gameIds].sort())exclude({key:'game|'+gameId,name:'Full-game markets',market:'game'},NFL_FULL_GAME_PAUSED_REASON);
   const unique=new Map();
   for(const leg of [...props,...gameLegs])if(!unique.has(leg.key))unique.set(leg.key,leg);
   const pool=[...unique.values()].sort((a,b)=>a.key.localeCompare(b.key));
@@ -371,5 +375,5 @@
    exclusions:prepared.exclusions,reason:'Best slips today: one exact best slip at each requested leg count from the same qualified pool, using fresh Hard Rock main lines. Different leg counts are shown so the slips are not copies.',
    calibrated:false,play:false,researchOnly:true,limits:sportLimits(sport)};
  }
- return {generate,generateToday,preparePool,freshPropQuote,freshGameSnapshot,LIMITS,SPORTS};
+ return {generate,generateToday,preparePool,freshPropQuote,freshGameSnapshot,LIMITS,SPORTS,NFL_FULL_GAME_PAUSED_REASON};
 });

@@ -1,0 +1,155 @@
+{
+ "generated_at": "2026-12-28T02:13:10.574Z",
+ "status": "RESEARCH_ONLY_UNCALIBRATED_PLAYER_PROPS",
+ "calibrationVersion": "nfl-drive-score-calibration-v1",
+ "before": {
+  "note": "Measured on the 109 stored graded games with 4000 draws, seed 6472026, before calibration.",
+  "metrics": {
+   "actual": {
+    "name": "actual",
+    "n": 109,
+    "totalMean": 46,
+    "totalSd": 14.472195564061607,
+    "marginMean": 1.2477064220183487,
+    "marginAbsMean": 11.119266055045872,
+    "marginSd": 13.906537207306469,
+    "homeMean": 23.623853211009173,
+    "awayMean": 22.376146788990827
+   },
+   "old": {
+    "totalMean": 46.16697247706422,
+    "totalSd": 3.5802455700451703,
+    "marginMean": 0.9302752293577984,
+    "marginAbsMean": 4.027522935779816,
+    "marginSd": 4.929869365468464,
+    "homeMean": 23.548623853211,
+    "awayMean": 22.618348623853205
+   },
+   "new": {
+    "totalMean": 48.89244954128438,
+    "totalSd": 7.825122896382851,
+    "marginMean": -1.0904174311926607,
+    "marginAbsMean": 6.217394495412845,
+    "marginSd": 7.6012724477744635,
+    "homeMean": 23.901016055045872,
+    "awayMean": 24.99143348623854
+   }
+  },
+  "simulatedWithinGameSd": {
+   "total": 16.906513252794905,
+   "margin": 16.414848473198028,
+   "home": 11.56785584078179,
+   "away": 11.85780091313432
+  },
+  "coverage": {
+   "p90": {
+    "total": 0.8990825688073395,
+    "margin": 0.9724770642201835,
+    "home": 0.9724770642201835,
+    "away": 0.926605504587156
+   },
+   "p80": {
+    "total": 0.8165137614678899,
+    "margin": 0.8990825688073395
+   },
+   "within1sd": {
+    "total": 0.6697247706422018,
+    "margin": 0.7798165137617679
+   }
+  },
+  "meanTotalBias": 2.892449541284404,
+  "meanMarginBias": -2.338123853211009,
+  "perTeamPerGame": {
+   "rushingTds": 1.3004587155963299,
+   "passTds": 1.3637614678899088,
+   "fieldGoalAttempts": 2,
+   "fieldGoalsMade": 1.9178899082568757,
+   "extraPointsMade": 2.662844036697248,
+   "drives": 10.176146788990824,
+   "plays": 60.39816513761468,
+   "passes": 32.53165137614679,
+   "rushes": 27.861926605504603
+  }
+ },
+ "after": {
+  "modelVersion": "game-first-volume-v8-calibrated-drive-score-model",
+  "count": 4000,
+  "seed": 6472026,
+  "n": 109,
+  "metrics": {
+   "actual": {
+    "name": "actual",
+    "n": 109,
+    "totalMean": 46,
+    "totalSd": 14.472195564061607,
+    "marginMean": 1.2477064220183487,
+    "marginAbsMean": 11.119266055045872,
+    "marginSd": 13.906537207306469,
+    "homeMean": 23.623853211009173,
+    "awayMean": 22.376146788990827
+   },
+   "old": {
+    "name": "old",
+    "n": 109,
+    "totalMean": 46.16697247706422,
+    "totalSd": 3.5802455700451703,
+    "marginMean": 0.9302752293577984,
+    "marginAbsMean": 4.027522935779816,
+    "marginSd": 4.929869365468464,
+    "homeMean": 23.548623853211,
+    "awayMean": 22.618348623853205
+   },
+   "new": {
+    "name": "new",
+    "n": 109,
+    "totalMean": 46.21488302752292,
+    "totalSd": 7.443692522912156,
+    "marginMean": 0.4069243119266053,
+    "marginAbsMean": 5.735860091743119,
+    "marginSd": 7.242673967590664,
+    "homeMean": 23.31090366972476,
+    "awayMean": 22.903979357798164
+   }
+  },
+  "simulatedWithinGameSd": {
+   "total": 14.747505268665723,
+   "margin": 14.329939325816873,
+   "home": 10.117829049630906,
+   "away": 10.282900256839577
+  },
+  "coverage": {
+   "p90": {
+    "total": 0.8715596330275229,
+    "margin": 0.9357798165137615,
+    "home": 0.9357798165137615,
+    "away": 0.8623853211009175
+   },
+   "p80": {
+    "total": 0.7981651376146789,
+    "margin": 0.8623853211009175
+   },
+   "within1sd": {
+    "total": 0.6330275229357798,
+    "margin": 0.7247706422018348
+   }
+  },
+  "meanTotalBias": 0.2148830275229359,
+  "meanMarginBias": -0.8407821100917429,
+  "perTeamPerGame": {
+   "scenarioAvgPoints": 23.1105504587156,
+   "scenarioAvgRushingTds": 1.0009174311926603,
+   "scenarioAvgPassTds": 1.3637614678899088,
+   "scenarioAvgOtherTouchdowns": 0.25,
+   "scenarioAvgFieldGoals": 1.7055045871559682,
+   "scenarioAvgFieldGoalAttempts": 2.052293577981644,
+   "scenarioAvgExtraPoints": 2.2697247706422026,
+   "scenarioAvgExtraPointAttempts": 2.362844036697247,
+   "scenarioAvgTurnovers": 1.1096330275229345,
+   "scenarioAvgDrives": 10.824770642201837,
+   "scenarioAvgTimeOfPossession": 1800,
+   "scenarioAvgPlays": 60.39816513761468,
+   "scenarioAvgPasses": 32.53165137614679,
+   "scenarioAvgRushes": 27.861926605504603
+  }
+ }
+}

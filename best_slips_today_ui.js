@@ -93,9 +93,10 @@
     body='<p class="warn">'+esc(result.reason||'No supported slips are available today.')+'</p>'+
      renderExclusions(result.exclusions)+renderLimits(result.limits);
    }
-   else{body='<p class="muted">'+esc(message||'Open today’s best slips across player props and full-game markets.')+'</p>';}
+   else{body='<p class="muted">'+esc(message||(sport==='NFL'?'Open today’s best NFL player-prop slips.':'Open today’s best slips across player props and full-game markets.'))+'</p>';}
    host.innerHTML='<div class="best-slips-today">'+
     '<p class="warn"><strong>Uncalibrated research · not proven picks.</strong> Model chances and expected profit are estimates, not verified betting probabilities or a guaranteed edge. Confirm the exact Hard Rock price and availability in your app before placing a bet.</p>'+
+    (sport==='NFL'?'<p class="warn" data-nfl-full-game-paused><strong>NFL full-game legs paused:</strong> '+esc(bestSlip.NFL_FULL_GAME_PAUSED_REASON)+' NFL slips use player props only.</p>':'')+
     '<div class="nba-best-slip-controls"><label>Sample stake ($) <input type="number" min="0.01" step="0.01" inputmode="decimal" data-best-slips-stake value="'+esc(stake)+'"></label>'+
     '<p><button type="button" data-best-slips-refresh'+(pending?' disabled':'')+'>'+(pending?'Searching…':'Refresh today’s slips')+'</button></p></div>'+
     '<p class="muted">Hard Rock main lines only. Missing or stale quotes block a slip. Same-game legs are counted jointly from one shared simulation; different games are assumed independent. '+esc(sport)+' slips only: NBA and NFL legs are never mixed in one slip.</p>'+
@@ -121,6 +122,7 @@
     if(destroyed||id!==operation)return result;
     const loader=options.loadGameMarket||((game,selectedSport)=>root.PropShopPrivateOdds?.loadGameMarket?.(selectedSport==='NFL'?'football_nfl':'basketball_nba',game)||null);
     const loaded=await Promise.all(ids.map(async gameId=>{
+     if(sport==='NFL')return null; // Full-game legs are paused; do not pull full-game quotes.
      const game=games.find(row=>row.id===gameId);if(!game)return null;
      try{return await loader(game,sport);}catch(_){return null;}
     }));

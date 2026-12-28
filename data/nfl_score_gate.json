@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-28T01:26:00.572Z",
- "modelVersion": "game-first-volume-v7-drive-score-model",
+ "generated_at": "2026-12-28T02:13:10.573Z",
+ "modelVersion": "game-first-volume-v8-calibrated-drive-score-model",
  "count": 4000,
  "seed": 6472026,
  "games": 109,
@@ -16,14 +16,14 @@
   "winnerBrier": 0.21228688177473665
  },
  "new": {
-  "marginMae": 10.13502293577982,
-  "totalMae": 12.988885321100923,
-  "winnerBrier": 0.2232885865097292
+  "marginMae": 9.857823394495416,
+  "totalMae": 12.542121559633037,
+  "winnerBrier": 0.22354658773217154
  },
  "improvement": {
-  "margin": -0.049712561763588486,
-  "total": -0.20472132402995316,
-  "brier": -0.05182470364168214
+  "margin": -0.02100223299125858,
+  "total": -0.1632839091218527,
+  "brier": -0.053040045919478286
  },
  "gate": {
   "threshold": 0.05,
@@ -33,5 +33,5 @@
   "pass": false
  },
  "decision": "KEEP_PUBLISHED_SCORE_OUTPUT",
- "explanation": "New draw scores do not beat the old model by at least 5% on both margin error and total error, so published game projections stay on the old model while combined slips use the new draws internally."
+ "explanation": "New draw scores do not beat the old model by at least 5% on both margin error and total error, so published game projections stay on the old model. Full-game legs (moneyline, spread, total) are paused in NFL combined slips until the score model is closer; prop-only NFL slips remain available."
 }
