@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-28T02:54:51.562Z",
- "modelVersion": "game-first-volume-v8-calibrated-drive-score-model",
+ "generated_at": "2026-12-28T03:50:42.092Z",
+ "modelVersion": "game-first-volume-v9-centered-drive-score-model",
  "count": 4000,
  "seed": 6472026,
  "games": 109,
@@ -16,16 +16,16 @@
   "winnerBrier": 0.21228688177473665
  },
  "new": {
-  "marginMae": 9.857823394495416,
-  "totalMae": 12.542121559633037,
-  "winnerBrier": 0.22354658773217154,
-  "marginCoverage90": 0.9357798165137615,
-  "totalCoverage90": 0.8715596330275229
+  "marginMae": 9.655045871559631,
+  "totalMae": 10.781651376146787,
+  "winnerBrier": 0.2174037114472616,
+  "marginCoverage90": 0.9541284403669725,
+  "totalCoverage90": 0.908256880733945
  },
  "improvement": {
-  "margin": -0.02100223299125858,
-  "total": -0.1632839091218527,
-  "brier": -0.053040045919478286
+  "margin": 0,
+  "total": 0,
+  "brier": -0.024103371954723743
  },
  "rule": {
   "version": "nfl-score-gate-v2-chance-error-coverage",
@@ -41,13 +41,90 @@
    "max": 0.95
   },
   "brierPass": false,
-  "marginErrorPass": false,
-  "totalErrorPass": false,
-  "marginCoveragePass": true,
+  "marginErrorPass": true,
+  "totalErrorPass": true,
+  "marginCoveragePass": false,
   "totalCoveragePass": true,
-  "coveragePass": true,
+  "coveragePass": false,
   "pass": false
  },
  "decision": "KEEP_PUBLISHED_SCORE_OUTPUT",
- "explanation": "New draw scores fail the NFL score gate: winner Brier score is not at least 2% better than the old model; margin MAE is worse than the old model or unavailable; total MAE is worse than the old model or unavailable, so published game projections stay on the old model. Full-game legs (moneyline, spread, total) are paused in NFL combined slips until the gate passes; prop-only NFL slips remain available."
+ "explanation": "New draw scores fail the NFL score gate: winner Brier score is not at least 2% better than the old model; margin 90% interval coverage is outside 85% to 95% or unavailable, so published game projections stay on the old model. Full-game legs (moneyline, spread, total) are paused in NFL combined slips until the gate passes; prop-only NFL slips remain available.",
+ "evaluation": {
+  "method": "chronological holdout; first 60% learning set, last 40% holdout by kickoff_at; no new constants fitted against the gate",
+  "learningSet": {
+   "games": 65,
+   "gradedNonTieGames": 65,
+   "old": {
+    "marginMae": 10.093846153846155,
+    "totalMae": 10.998461538461537,
+    "winnerBrier": 0.28529425113275825
+   },
+   "new": {
+    "marginMae": 10.093846153846155,
+    "totalMae": 10.998461538461537,
+    "winnerBrier": 0.2977533114187188,
+    "marginCoverage90": 0.9846153846153847,
+    "totalCoverage90": 0.9230769230769231
+   },
+   "improvement": {
+    "margin": 0,
+    "total": 0,
+    "brier": -0.04367091252800212
+   },
+   "gate": {
+    "version": "nfl-score-gate-v2-chance-error-coverage",
+    "brierRelativeImprovement": 0.02,
+    "coverage90": {
+     "min": 0.85,
+     "max": 0.95
+    },
+    "brierPass": false,
+    "marginErrorPass": true,
+    "totalErrorPass": true,
+    "marginCoveragePass": false,
+    "totalCoveragePass": true,
+    "coveragePass": false,
+    "pass": false
+   },
+   "decision": "KEEP_PUBLISHED_SCORE_OUTPUT"
+  },
+  "holdoutSet": {
+   "games": 44,
+   "gradedNonTieGames": 43,
+   "old": {
+    "marginMae": 9.006818181818183,
+    "totalMae": 10.461363636363636,
+    "winnerBrier": 0.2920655380942022
+   },
+   "new": {
+    "marginMae": 9.006818181818183,
+    "totalMae": 10.461363636363638,
+    "winnerBrier": 0.297103720512413,
+    "marginCoverage90": 0.9090909090909091,
+    "totalCoverage90": 0.8863636363636364
+   },
+   "improvement": {
+    "margin": 0,
+    "total": -1.6980165312537697e-16,
+    "brier": -0.01725017765220146
+   },
+   "gate": {
+    "version": "nfl-score-gate-v2-chance-error-coverage",
+    "brierRelativeImprovement": 0.02,
+    "coverage90": {
+     "min": 0.85,
+     "max": 0.95
+    },
+    "brierPass": false,
+    "marginErrorPass": true,
+    "totalErrorPass": true,
+    "marginCoveragePass": true,
+    "totalCoveragePass": true,
+    "coveragePass": true,
+    "pass": false
+   },
+   "decision": "KEEP_PUBLISHED_SCORE_OUTPUT"
+  }
+ }
 }

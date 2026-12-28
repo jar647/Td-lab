@@ -99,14 +99,14 @@
     :'New draw scores fail the NFL score gate: '+failed.join('; ')+', so published game projections stay on the old model. Full-game legs (moneyline, spread, total) are paused in NFL combined slips until the gate passes; prop-only NFL slips remain available.'};
  }
  function compareStored({engine,dataDir=require('path').join(__dirname,'data'),count=4000,seed=6472026}={}){
-  const fs=require('fs'),path=require('path');
+  const fs=require('fs'),path=require('path'),centering=require('./nfl_score_centering.js');
   const resultDoc=JSON.parse(fs.readFileSync(path.join(dataDir,'game_score_results.json'),'utf8'));
   const forecastDoc=JSON.parse(fs.readFileSync(path.join(dataDir,'game_score_forecasts.json'),'utf8'));
   const actuals=resultDoc.games&&typeof resultDoc.games==='object'?resultDoc.games:{};
   const forecasts=new Map((forecastDoc.records||[]).map(record=>[String(record.game_id),record]));
   const historyDir=path.join(dataDir,'history');
   const files=fs.readdirSync(historyDir).filter(name=>/-game-.*\.json$/.test(name)).sort();
-  const samples=[];
+  const samples=[],modelVersions=new Set();
   for(const file of files){
    const gameId=file.replace(/^.*?-game-/,'').replace(/\.json$/,'');
    const actual=actuals[gameId],forecast=forecasts.get(gameId);
@@ -120,6 +120,11 @@
    let simulated;
    try{simulated=engine.simulate(record.players,count,seed,[],{homeTeam,awayTeam,scoreScript:false});}
    catch(_){continue;}
+   // Supply the published point forecast to the candidate score model. The
+   // gate rule and thresholds are unchanged; this input lets the candidate
+   // center its draw averages on the same old point forecasts it is judged on.
+   simulated=centering.apply(simulated,forecast.projection);
+   if(simulated?.modelVersion)modelVersions.add(String(simulated.modelVersion));
    const scores=simulated.finalScores;
    if(!scores||!Array.isArray(scores.home)||!Array.isArray(scores.away)||scores.home.length!==count)continue;
    const homePts=scores.home.reduce((sum,x)=>sum+x,0)/count,awayPts=scores.away.reduce((sum,x)=>sum+x,0)/count;
@@ -147,7 +152,7 @@
   }
   const summary=metrics(samples);
   if(!summary)throw Error('No stored graded games could be compared.');
-  return {...summary,count,seed,modelVersion:engine.MODEL_VERSION||null,rule:RULE,
+  return {...summary,count,seed,modelVersion:modelVersions.size===1?[...modelVersions][0]:(modelVersions.size?[...modelVersions].join(','):engine.MODEL_VERSION||null),rule:RULE,
    sources:{historyGames:files.length,results:Object.keys(actuals).length,forecasts:forecasts.size},
    gamesCompared:samples.map(row=>({gameId:row.gameId,home:row.homeTeam,away:row.awayTeam,
     actualMargin:row.actualMargin,actualTotal:row.actualTotal,oldMargin:row.oldMargin,oldTotal:row.oldTotal,
