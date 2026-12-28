@@ -132,11 +132,15 @@
     gameRows+chosenHint+
     '<p><button type="button" data-slip-generate'+(pending?' disabled':'')+'>'+(pending?'Searching fresh lines…':'Find best slip')+'</button> '+
     '<button type="button" class="smallbtn" data-slip-refresh-games'+(loadingGames||pending?' disabled':'')+'>'+(games.length?'Refresh games':'Load today’s games')+'</button></p>'+
-    '<p class="muted" role="status" aria-live="polite">'+(message?esc(message):'Fresh Hard Rock main lines only. Player props and full-game spread, total and moneyline are searched together. NBA and NFL legs are never mixed.')+'</p>';
+    '<p class="muted" role="status" aria-live="polite">'+(message?esc(message):sport==='NFL'
+     ?'Fresh Hard Rock main lines only. NFL full-game legs are paused until the score model is closer, so NFL slips use player props only. NBA and NFL legs are never mixed.'
+     :'Fresh Hard Rock main lines only. Player props and full-game spread, total and moneyline are searched together. NBA and NFL legs are never mixed.')+'</p>';
   }
   function render(){
    if(destroyed)return;
-   host.innerHTML='<p class="warn"><strong>Uncalibrated research · not proven picks.</strong> Model chances and expected profit are estimates, not verified betting probabilities or a guaranteed edge. Confirm the exact Hard Rock price and availability in your app before placing a bet.</p>'+renderControls()+renderResult(result);
+   host.innerHTML='<p class="warn"><strong>Uncalibrated research · not proven picks.</strong> Model chances and expected profit are estimates, not verified betting probabilities or a guaranteed edge. Confirm the exact Hard Rock price and availability in your app before placing a bet.</p>'+
+    (sport==='NFL'?'<p class="warn" data-nfl-full-game-paused><strong>NFL full-game legs paused:</strong> '+esc(bestSlip.NFL_FULL_GAME_PAUSED_REASON)+' NFL slips use player props only.</p>':'')+
+    renderControls()+renderResult(result);
   }
   function selectedIds(){
    if(gameMode==='all')return games.map(game=>game.id);
@@ -178,6 +182,7 @@
     if(destroyed||id!==operation||pendingSport!==sport)return null;
     const loader=options.loadGameMarket||((game,selectedSport)=>root.PropShopPrivateOdds?.loadGameMarket?.(selectedSport==='NFL'?'football_nfl':'basketball_nba',game)||null);
     const loaded=await Promise.all(ids.map(async gameId=>{
+     if(pendingSport==='NFL')return null; // Full-game legs are paused; do not pull full-game quotes.
      const game=gameMap.get(gameId);if(!game)return null;
      try{return await loader(game,pendingSport);}catch(_){return null;}
     }));

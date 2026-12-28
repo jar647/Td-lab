@@ -137,9 +137,9 @@ function fixture(){
   const source=fs.readFileSync(path.join(__dirname,'nba.html'),'utf8');
   assert(source.includes('id="nba-best-slips-today"')&&source.includes('id="nba-best-slips-today-builder"'));
   assert(source.includes('id="nba-best-slip"'));
-  assert(source.includes('best_slips_today_ui.js?v=20261228-nfl-combined-slips-v1'));
-  assert(source.includes('cross_market_best_slip.js?v=20261228-nfl-combined-slips-v1'));
-  assert(source.includes('cross_market_best_slip_ui.js?v=20261228-nfl-combined-slips-v1'));
+  assert(source.includes('best_slips_today_ui.js?v=20261228-nfl-score-calibration-v1'));
+  assert(source.includes('cross_market_best_slip.js?v=20261228-nfl-score-calibration-v1'));
+  assert(source.includes('cross_market_best_slip_ui.js?v=20261228-nfl-score-calibration-v1'));
   assert(source.indexOf('cross_market_best_slip.js')<source.indexOf('best_slips_today_ui.js'));
   const inline=source.indexOf('<script>');
   assert(inline>0&&source.indexOf('best_slips_today_ui.js')<inline);

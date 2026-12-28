@@ -28,6 +28,7 @@ on:
       - 'test_player_probability.js'
       - 'test_market_odds.js'
       - 'nfl_game_engine.js'
+      - 'nfl_score_calibration.js'
       - 'nfl_goal1.js'
       - 'nfl_td_matchup.js'
       - 'nfl_player_board.js'
@@ -81,6 +82,7 @@ on:
       - 'nfl_score_gate.js'
       - 'test_nfl_combined_slips.js'
       - 'test_nfl_score_gate.js'
+      - 'test_nfl_score_calibration.js'
       - '.github/workflows/test-nfl-analyst.yml'
   workflow_dispatch:
 jobs:
@@ -111,6 +113,7 @@ jobs:
       - run: node test_nfl_passing_td_simulation.js
       - run: node test_nfl_combined_slips.js
       - run: node test_nfl_score_gate.js
+      - run: node test_nfl_score_calibration.js
       - run: node test_nfl_goal1.js
       - run: node test_nfl_td_matchup.js
       - run: node test_nfl_player_board.js

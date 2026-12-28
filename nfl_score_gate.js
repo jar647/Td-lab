@@ -44,7 +44,7 @@
    decision:pass?'REPLACE_PUBLISHED_SCORE_OUTPUT':'KEEP_PUBLISHED_SCORE_OUTPUT',
    explanation:pass
     ?'New draw scores beat the old model by at least 5% on both margin error and total error, so the published score output may switch.'
-    :'New draw scores do not beat the old model by at least 5% on both margin error and total error, so published game projections stay on the old model while combined slips use the new draws internally.'};
+    :'New draw scores do not beat the old model by at least 5% on both margin error and total error, so published game projections stay on the old model. Full-game legs (moneyline, spread, total) are paused in NFL combined slips until the score model is closer; prop-only NFL slips remain available.'};
  }
  function compareStored({engine,dataDir=require('path').join(__dirname,'data'),count=4000,seed=6472026}={}){
   const fs=require('fs'),path=require('path');
