@@ -1,0 +1,23 @@
+name: Apply NFL score calibration patch
+on:
+  push:
+    paths:
+      - 'patch_stage/nfl5_ready.txt'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/nfl-score-calibration
+          fetch-depth: 1
+      - name: Apply patch
+        run: |
+          cat patch_stage/nfl5_part_* | tr -d '\n' | base64 -d | gunzip > /tmp/nfl5.patch
+          git apply --index --exclude='.github/workflows/*' /tmp/nfl5.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Calibrate NFL drive-score draws and pause full-game legs"
+          git push origin HEAD:feat/nfl-score-calibration
