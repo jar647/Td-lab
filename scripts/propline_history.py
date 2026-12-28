@@ -244,7 +244,8 @@ def collect(store,api,per_sport=2,now=None,targets=None,forward_ids=None):
         summary={"sport":sport,"events_saved":0,"events_skipped":0,"events_failed":0,
                  "closing_quotes":0,"graded_outcomes":0,
                  "targeted_games_selected":0,"dual_coverage_games_selected":0,
-                 "forward_entries_selected":0}
+                 "forward_entries_selected":0,"recent_unseen":0,"recent_saved":0,
+                 "recent_remaining":0,"older_unseen":0}
         try:
             scores=api.get("/sports/"+sport+"/scores",days_from=30)
             if not isinstance(scores,list): raise ProviderUnavailable("Malformed score history")
@@ -254,9 +255,13 @@ def collect(store,api,per_sport=2,now=None,targets=None,forward_ids=None):
             continue
         ids={str(x["provider_event_id"]) for x in known if x["sport"]==sport}
         fids=(forward_ids or {}).get(sport,set())
+        eligible=eligible_events(scores,now)
+        unseen=[e for e in eligible if str(e["id"]) not in ids]
+        recent_cutoff=now-dt.timedelta(hours=48)
+        recent_unseen=[e for e in unseen if stamp(e["commence_time"])>=recent_cutoff]
         new=choose_events(scores,ids,now,per_sport,targets,sport,fids)
-        priorities=prioritize(eligible_events(scores,now),targets or {},sport,fids)
-        saved=skipped=failed=quotes=grades=0
+        priorities=prioritize(eligible,targets or {},sport,fids)
+        saved=skipped=failed=quotes=grades=0;saved_ids=set()
         errors={}
         for event in new:
             eid=str(event["id"]); start=stamp(event["commence_time"])
@@ -289,12 +294,16 @@ def collect(store,api,per_sport=2,now=None,targets=None,forward_ids=None):
                 "retrieved_at":dt.datetime.now(UTC).isoformat(),
                 "closing_quote_count":len(closing),"graded_outcome_count":len(actual),
                 "closing":closing,"grades":actual},upsert=True)
-            saved+=1;quotes+=len(closing);grades+=len(actual)
+            saved+=1;saved_ids.add(eid);quotes+=len(closing);grades+=len(actual)
         summary.update({"events_saved":saved,"events_skipped":skipped,"events_failed":failed,
                        "closing_quotes":quotes,"graded_outcomes":grades,
                        "targeted_games_selected":sum(bool(priorities.get(str(e["id"]))) for e in new),
                        "dual_coverage_games_selected":sum(len(priorities.get(str(e["id"]),set()))==2 for e in new),
-                       "forward_entries_selected":sum(bool(priorities.get(str(e["id"]),set()) & {"forward_entry"}) for e in new)})
+                       "forward_entries_selected":sum(bool(priorities.get(str(e["id"]),set()) & {"forward_entry"}) for e in new),
+                       "recent_unseen":len(recent_unseen),
+                       "recent_saved":sum(str(e["id"]) in saved_ids for e in recent_unseen),
+                       "recent_remaining":sum(str(e["id"]) not in saved_ids for e in recent_unseen),
+                       "older_unseen":len(unseen)-len(recent_unseen)})
         if errors: summary["errors"]=errors
         report.append(summary)
     return report
@@ -324,6 +333,12 @@ def main():
         summary={"report":report,"provider_requests":api.calls,"quota":api.quota}
         if failed: summary["status"]="PARTIAL_FAILURE"
         print("PRIVATE_HISTORY_SUMMARY:",json.dumps(summary))
+        recent_saved=sum(int(r.get("recent_saved",0)) for r in report)
+        recent_remaining=sum(int(r.get("recent_remaining",0)) for r in report)
+        if recent_saved:
+            print("HISTORY_CATCHUP_FILLED:",json.dumps({"recent_events_saved":recent_saved,"events_saved":sum(int(r.get("events_saved",0)) for r in report)},separators=(",",":")))
+        if recent_remaining:
+            print("HISTORY_CATCHUP_UNRECOVERABLE:",json.dumps({"recent_events_remaining":recent_remaining,"provider_failures":failed,"status":"needs_next_run_or_manual_capture"},separators=(",",":")))
         if failed:
             raise ProviderUnavailable("History capture had provider failures; partial results saved")
 

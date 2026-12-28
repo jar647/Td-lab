@@ -27,11 +27,13 @@ class ScheduleGateTests(unittest.TestCase):
         summer = dt.datetime(2026, 7, 15, 19, 7, tzinfo=EASTERN)
         self.assertEqual(schedule.slot_sports(winter, set())[0], ["NBA"])
         self.assertEqual(schedule.slot_sports(summer, set())[0], ["NBA"])
-        # 20:07 EDT is now an NBA slot; 22:07 EDT is outside it.
+        # 20:07 EDT is an NBA slot; 22:07 EDT is the late catch-up slot.
         evening = dt.datetime(2026, 7, 16, 0, 7, tzinfo=UTC)
         self.assertEqual(schedule.slot_sports(evening, set())[0], ["NBA"])
         late = dt.datetime(2026, 7, 16, 2, 7, tzinfo=UTC)
-        self.assertEqual(schedule.slot_sports(late, set())[0], [])
+        sports, detail = schedule.slot_sports(late, set())
+        self.assertEqual(sports, ["NBA"])
+        self.assertIn("nba_catchup_slot", detail["reasons"])
 
     def test_expanded_slots_have_more_nba_and_nfl_capture_hours(self):
         self.assertEqual(len(schedule.NBA_SLOT_HOURS), 14)
@@ -46,7 +48,11 @@ class ScheduleGateTests(unittest.TestCase):
             self.assertEqual(sports, ["NBA", "NFL"])
             self.assertIn("nfl_eastern_game_day", detail["reasons"])
         self.assertEqual(schedule.slot_sports(dt.datetime(2026, 12, 27, 7, 7, tzinfo=EASTERN), {game_day})[0], [])
-        self.assertEqual(schedule.slot_sports(dt.datetime(2026, 12, 27, 22, 7, tzinfo=EASTERN), {game_day})[0], [])
+        late_sports, late_detail = schedule.slot_sports(dt.datetime(2026, 12, 27, 22, 7, tzinfo=EASTERN), {game_day})
+        self.assertEqual(late_sports, ["NBA"])
+        self.assertIn("nba_catchup_slot", late_detail["reasons"])
+        self.assertEqual(len(schedule.NBA_CATCHUP_HOURS), 1)
+        self.assertTrue(schedule.gate("schedule", dt.datetime(2026, 12, 27, 22, 7, tzinfo=EASTERN), set())["catchup"])
         day_before = dt.datetime(2026, 12, 26, 10, 7, tzinfo=EASTERN)
         sports, detail = schedule.slot_sports(day_before, {game_day})
         self.assertEqual(sports, ["NBA", "NFL"])
@@ -78,6 +84,7 @@ class ScheduleGateTests(unittest.TestCase):
         manual = schedule.gate("workflow_dispatch", dt.datetime(2026, 12, 27, 5, 0, tzinfo=EASTERN), set())
         self.assertTrue(manual["run"])
         self.assertEqual(manual["sports"], "NBA,NFL")
+        self.assertTrue(manual["catchup"])
         upcoming = schedule.next_slots(dt.datetime(2026, 12, 27, 6, 0, tzinfo=EASTERN), {dt.date(2026, 12, 27)}, limit=5)
         self.assertTrue(upcoming)
         for slot in upcoming:
@@ -240,11 +247,19 @@ class WorkflowAndMigrationTests(unittest.TestCase):
         self.assertIn("id: fresh_targets", shadow)
         self.assertIn("has_targets", shadow)
         self.assertEqual(shadow.count("steps.fresh_targets.outputs.has_targets == 'true'"), 2)
+        self.assertIn("scripts.scheduled_catchup", shadow)
+        self.assertIn("--shadow-before", shadow)
+        self.assertIn("--shadow-after", shadow)
+        self.assertIn("catchup: ${{ steps.gate.outputs.catchup }}", shadow)
         self.assertNotIn("propline_store", shadow)
         evidence = (ROOT / ".github/workflows/propline-forward-evidence.yml").read_text()
         self.assertIn("'Betting opportunity shadow main-line capture (research)'", evidence)
         self.assertIn("always() &&", evidence)
         self.assertIn("contains(fromJSON('[\"PropLine private historical capture\",\"Betting opportunity shadow main-line capture (research)\"]')", evidence)
+        self.assertIn("propline_forward_grades --catchup", evidence)
+        weekly = (ROOT / ".github/workflows/betting-opportunity-shadow.yml").read_text()
+        self.assertIn("propline_forward_grades --catchup", weekly)
+        self.assertIn("WEEKLY_REPORT_CATCHUP", weekly)
 
     def test_constraint_migration_keeps_old_values_and_adds_scheduled_values(self):
         sql = (ROOT / "supabase/migrations/20261227193000_prop_shop_game_forward_assist_scope_scheduled.sql").read_text()
