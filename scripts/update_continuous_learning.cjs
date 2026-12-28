@@ -23,3 +23,4 @@ for(const [name,value] of [['calibration_state.json',advanced.state],['calibrati
 console.log('Prospective calibration:',JSON.stringify({usableRows:advanced.report.usableRows,groups:advanced.report.groups.length,frozen:advanced.state.forecasts.length,review:advanced.report.groups.filter(g=>g.status==='REVIEW_CANDIDATE').length}));
 
 require('./update_hit_rate_records.cjs');
+require('./update_closing_price_value.cjs');
