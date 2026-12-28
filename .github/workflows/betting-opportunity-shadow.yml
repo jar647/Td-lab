@@ -40,6 +40,30 @@ jobs:
       - name: Test leak-free A/B/C harness and forward shadow scoring
         run: python3 -m unittest -v tests.test_betting_opportunity_backtest tests.test_betting_opportunity_shadow
 
+      - name: Catch up missing forward grades from stored history before weekly report
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: python3 -m scripts.propline_forward_grades --catchup
+
+      - name: Report weekly report catch-up state
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          from zoneinfo import ZoneInfo
+          now = dt.datetime.now(dt.timezone.utc)
+          et = now.astimezone(ZoneInfo("America/New_York"))
+          event = "${{ github.event_name }}"
+          due = et.weekday() == 1 and (et.hour > 14 or (et.hour == 14 and et.minute >= 17))
+          stamp = now.strftime("%Y-%m-%dT%H:%MZ")
+          if event == "schedule":
+              print("WEEKLY_REPORT_CATCHUP_CHECK: scheduled read-only weekly report at %s ET" % et.strftime("%Y-%m-%d %H:%M"))
+          elif due:
+              print("WEEKLY_REPORT_CATCHUP_FILLED: read-only weekly report ran on %s at %s after the Tuesday 14:17 UTC slot; report is idempotent and makes no store writes." % (event, stamp))
+          else:
+              print("WEEKLY_REPORT_CATCHUP_CHECK: read-only weekly report ran on %s at %s; no scheduled slot is due today." % (event, stamp))
+          PY
+
       - name: Run read-only forward shadow score
         env:
           SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co

@@ -17,6 +17,8 @@ UTC = dt.timezone.utc
 MINUTE = 7
 # Hourly NBA slots use the existing saved board snapshots only.
 NBA_SLOT_HOURS = tuple(range(8, 22))
+# A late catch-up slot covers West Coast games when an earlier hourly run was missed.
+NBA_CATCHUP_HOURS = (22,)
 # Day-before and game-day slots cover more of the NFL pregame window.
 NFL_PREGAME_HOURS = (10, 12, 16, 18)
 NFL_GAMEDAY_HOURS = tuple(range(8, 22))
@@ -54,6 +56,9 @@ def slot_sports(now=None, game_dates=None):
     if east.hour in NBA_SLOT_HOURS:
         sports.append("NBA")
         reasons.append("nba_daily_slot")
+    elif east.hour in NBA_CATCHUP_HOURS:
+        sports.append("NBA")
+        reasons.append("nba_catchup_slot")
     if today in game_dates and east.hour in NFL_GAMEDAY_HOURS:
         sports.append("NFL")
         reasons.append("nfl_eastern_game_day")
@@ -101,6 +106,7 @@ def gate(event_name="schedule", now=None, game_dates=None):
             "run": True,
             "sports": "NBA,NFL",
             "slot": "manual",
+            "catchup": True,
             "eastern_date": east.date().isoformat(),
             "eastern_time": east.strftime("%H:%M ET"),
             "reasons": ["manual_dispatch"],
@@ -110,6 +116,7 @@ def gate(event_name="schedule", now=None, game_dates=None):
         "run": bool(sports),
         "sports": ",".join(sports),
         "slot": "+".join(sports) if sports else "none",
+        "catchup": bool(sports) and "nba_catchup_slot" in detail["reasons"],
         **detail,
     }
 
@@ -131,6 +138,7 @@ def main(argv=None):
             out.write("run=%s\n" % ("true" if result["run"] else "false"))
             out.write("sports=%s\n" % result["sports"])
             out.write("slot=%s\n" % result["slot"])
+            out.write("catchup=%s\n" % ("true" if result.get("catchup") else "false"))
     print("SHADOW_CAPTURE_SCHEDULE:", json.dumps(result, separators=(",", ":")))
     return 0
 

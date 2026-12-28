@@ -3,6 +3,7 @@ import collections
 import datetime as dt
 import json
 import os
+import sys
 import urllib.parse
 from scripts.propline_forward_entries import TABLE,entry_key,load_forecasts,read_pages
 from scripts.propline_price_benchmark import SPORT,first_forecasts,market_identity,player_name,summarize,calibration_holdout
@@ -201,9 +202,54 @@ def grade(store,rows,now=None):
             "ungraded_breakdown":ungraded_breakdown(ungraded),**report(entries,receipts,pairs)}
 
 
+def catchup_grades(store,rows=None,now=None):
+    """Fill missing forward grades from stored history only; repeat runs are safe."""
+    now=now or dt.datetime.now(UTC)
+    if rows is None:rows,_=load_forecasts()
+    by_key={entry_key(r):r for r in first_forecasts(rows) if r.get("gameId")}
+    entries=list(read_pages(store,TABLE,{"select":"*","order":"entry_key.asc"},limit=200))
+    receipts=list(read_pages(store,GRADES,{"select":"entry_key,grade,resolved_at","order":"entry_key.asc"},limit=500))
+    known={g["entry_key"] for g in receipts}
+    cutoff=now-dt.timedelta(hours=48)
+    pending=[e for e in entries if e["entry_key"] not in known and cutoff<=stamp(e["tipoff"])<now]
+    recent_pending=pending
+    needed=collections.defaultdict(list);reasons=collections.Counter();new=[]
+    for e in pending:needed[SPORT[e["sport"]],e["provider_event_id"]].append(e)
+    for (sport,event_id),group in needed.items():
+        query=urllib.parse.urlencode({"select":"sport,provider_event_id,commence_time,grades","sport":"eq."+sport,"provider_event_id":"eq."+event_id})
+        r=store._request("prop_shop_odds_history_events?"+query)
+        if not isinstance(r,list) or len(r)>1:raise StoreUnavailable("Invalid settlement response")
+        event=r[0] if r else None
+        for e in group:
+            g,reason=grade_entry(e,by_key.get(e["entry_key"]),event,now);reasons[reason]+=1
+            if g:new.append(g)
+    written=[]
+    for i in range(0,len(new),100):
+        batch=new[i:i+100]
+        result=store._request(GRADES+"?on_conflict=entry_key&select=entry_key,grade,resolved_at",batch,ignore_duplicates=True)
+        if not isinstance(result,list) or not {r.get("entry_key") for r in result}<={r["entry_key"] for r in batch}:
+            raise StoreUnavailable("Invalid forward settlement receipt")
+        written.extend(result)
+    new_keys={r["entry_key"] for r in written}
+    recent_saved={e["entry_key"] for e in recent_pending if e["entry_key"] in new_keys}
+    return {"new_grades":len(written),"recent_grades_recovered":len(recent_saved),
+            "recent_pending_before":len(recent_pending),
+            "recent_pending_after":len(recent_pending)-len(recent_saved),
+            "pending_before":len(pending),"pending_after":len(pending)-len(written),
+            "reasons":dict(reasons)}
+
+
 def main():
     store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY",""))
     rows,_=load_forecasts()
+    if "--catchup" in sys.argv[1:]:
+        result=catchup_grades(store,rows)
+        print("FORWARD_GRADE_CATCHUP:",json.dumps(result,separators=(",",":")))
+        if result["new_grades"]:
+            print("FORWARD_GRADE_CATCHUP_FILLED: recovered %d missing grades (%d from the last 48h)."%(result["new_grades"],result["recent_grades_recovered"]))
+        if result["recent_pending_after"]:
+            print("FORWARD_GRADE_CATCHUP_UNRECOVERABLE: %d recent entry(ies) remain ungraded after catch-up."%result["recent_pending_after"])
+        return
     print("PRIVATE_FORWARD_GRADE_SUMMARY:",json.dumps(grade(store,rows),allow_nan=False,separators=(",",":")))
 
 if __name__=="__main__":

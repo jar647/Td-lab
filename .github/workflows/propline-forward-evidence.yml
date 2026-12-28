@@ -68,6 +68,12 @@ jobs:
           SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
         run: python3 -m scripts.propline_forward_entries
+      - name: Catch up missing forward grades from stored history (no provider calls)
+        if: always()
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: python3 -m scripts.propline_forward_grades --catchup
       - name: Grade frozen entries and report aggregate diagnostics
         if: >-
           always() && (
