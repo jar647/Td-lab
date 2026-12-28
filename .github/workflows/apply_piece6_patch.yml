@@ -1,0 +1,25 @@
+name: Apply best-slip honesty patch
+on:
+  push:
+    paths:
+      - 'patch_stage/piece6_ready.txt'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/nba-best-slip-honest
+          fetch-depth: 1
+      - name: Apply patch
+        run: |
+          cat patch_stage/piece6_part_* | tr -d '\n' > /tmp/piece6.b64
+          echo '85ad1ee5fe5fcefd054a913d2d41929c08abad5cb3c9ddeb0098ff0b1d82a50a  /tmp/piece6.b64' | sha256sum -c -
+          base64 -d /tmp/piece6.b64 | gunzip > /tmp/piece6.patch
+          git apply --index /tmp/piece6.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Use conservative full-game chances and block nested same-game legs in best slips"
+          git push origin HEAD:feat/nba-best-slip-honest
