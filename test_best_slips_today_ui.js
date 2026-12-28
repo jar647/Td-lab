@@ -136,18 +136,19 @@ function fixture(){
   assert.match(root.innerHTML,/Fresh Hard Rock main game markets are required/);
   view.destroy();
  }
- // Page home section, cache tags and script order are present.
+ // Best slips today is hidden on the NBA page; the existing best slip builder stays.
  {
   const source=fs.readFileSync(path.join(__dirname,'nba.html'),'utf8');
-  assert(source.includes('id="nba-best-slips-today"')&&source.includes('id="nba-best-slips-today-builder"'));
+  assert(!source.includes('id="nba-best-slips-today"'));
+  assert(!source.includes('id="nba-best-slips-today-builder"'));
+  assert(!source.includes('best_slips_today_ui.js'));
+  assert(!source.includes('PropShopBestSlipsTodayUI.create'));
   assert(source.includes('id="nba-best-slip"'));
-  assert(source.includes('best_slips_today_ui.js?v=20261228-nba-best-slip-honest-v1'));
   assert(source.includes('cross_market_best_slip.js?v=20261228-nba-best-slip-honest-v1'));
   assert(source.includes('cross_market_best_slip_ui.js?v=20261228-nba-best-slip-honest-v1'));
-  assert(source.indexOf('cross_market_best_slip.js')<source.indexOf('best_slips_today_ui.js'));
+  assert(source.indexOf('cross_market_best_slip.js')<source.indexOf('cross_market_best_slip_ui.js'));
   const inline=source.indexOf('<script>');
-  assert(inline>0&&source.indexOf('best_slips_today_ui.js')<inline);
-  assert(source.indexOf('PropShopBestSlipsTodayUI.create')>inline);
+  assert(inline>0&&source.indexOf('cross_market_best_slip_ui.js')<inline);
  }
  console.log('Best slips today UI: home selection cards, distinct slips, conservative money math, sample stake math, one-tap builder prefill/open, stale/missing quote blocking and page cache tags PASS');
 })().catch(error=>{console.error(error);process.exit(1)});

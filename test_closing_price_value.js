@@ -142,9 +142,9 @@ const ui=fs.readFileSync('closing_price_value_ui.js','utf8');
 assert.match(ui,/analyst/);
 assert.match(ui,/hit-rate-records/);
 const learning=fs.readFileSync('learning.html','utf8');
-assert.match(learning,/data-closing-price-value=/);
-assert.match(learning,/closing_price_value_ui\.js/);
-assert.match(learning,/closing_price_value\.js/);
+assert.doesNotMatch(learning,/data-closing-price-value=/);
+assert.doesNotMatch(learning,/closing_price_value_ui\.js/);
+assert.doesNotMatch(learning,/closing_price_value\.js/);
 
 // Workflow applies stored closing prices to picks and rebuilds the summary artifact.
 const update=fs.readFileSync('scripts/update_recommendation_results.cjs','utf8');
