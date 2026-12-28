@@ -1,6 +1,7 @@
-/* Cross-market NBA best-slip search on one aligned game simulation.
+/* Cross-market best-slip search on one aligned game simulation.
  * Adds full-game main-line markets (moneyline, spread, total) to the same
  * qualified player-prop pool and reuses the exact expected-profit search.
+ * Supports NBA and NFL separately; sports are never mixed in one slip.
  * Research only: model chances are uncalibrated and pushes are not credited. */
 (function(root,factory){
  const common=typeof module==='object'&&module.exports;
@@ -9,6 +10,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(parlay,pricing){
  'use strict';
  const MIN_SAMPLES=1000,MAX_SAMPLES=100000,QUOTE_AGE_MS=900000;
+ const SPORTS=['NBA','NFL'];
  const finite=value=>typeof value==='number'&&Number.isFinite(value);
  const validPrice=value=>Number.isSafeInteger(value)&&Math.abs(value)>=100&&Math.abs(value)<=100000;
  const validLine=(value,min,max)=>finite(value)&&Number.isInteger(value*2)&&value>=min&&value<=max;
@@ -19,20 +21,23 @@
   if(!(decimal>1)||!Number.isFinite(decimal))return null;
   return decimal>=2?Math.round((decimal-1)*100):-Math.round(100/(decimal-1));
  };
- const bitCount=bits=>{bits-=(bits>>>1)&0x55555555;bits=(bits&0x33333333)+((bits>>>2)&0x33333333);return Math.imul((bits+(bits>>>4))&0x0f0f0f0f,0x01010101)>>>24;};
  const PROP_LABELS={points:'points',rebounds:'rebounds',assists:'assists',threes:'three-pointers',pr:'points + rebounds',pa:'points + assists',ra:'rebounds + assists',pra:'points + rebounds + assists',steals:'steals',blocks:'blocks',stocks:'steals + blocks'};
+ const NFL_PROP_LABELS={passYards:'passing yards',passTDs:'passing touchdowns',rushYards:'rushing yards',rushRecYards:'rushing + receiving yards',recYards:'receiving yards',receptions:'receptions'};
  const LIMITS=[
   'Uncalibrated model chances and expected profit only; these are not proven picks or a verified betting edge.',
   'Only fresh Hard Rock main lines are used: one agreed line and price, integer American odds of at least 100, before game start. Alternate lines are excluded.',
   'Same-game player and full-game legs are counted together from the same simulated game draws. Different games are combined under an explicit independence assumption.',
+  'NBA and NFL legs are never mixed in one slip; the selected sport sets one player and game-market pool.',
   'Expected profit equals the joint all-win probability times the product of the individual Hard Rock decimal prices minus 1, applied to the entered stake. Pushes and void legs are not credited.',
-  'Total odds multiply the individual main-line prices; a sportsbook same-game price may differ. Model chances and the search do not change matchup scores or simulated outcomes.'
+  'Total odds multiply the individual main-line prices; a sportsbook same-game price may differ. Model chances and the search do not change matchup scores or simulated outcomes.',
+  'NFL combined slips use the new shared-draw drive-score model internally. Published NFL game projections stay on the old model because the measured 5% gate on stored graded games did not pass.'
  ];
- function fail(reason,{requested=0,stake=null,legs=[],shortfall=requested,exclusions=[]}={}){
-  return {available:false,status:'PASS',sport:'NBA',requested,legs,shortfall,reason,exclusions,
+ const sportLimits=sport=>sport==='NFL'?[...LIMITS]:LIMITS.filter(line=>!/^NFL combined slips use/.test(line));
+ function fail(reason,{sport='NBA',requested=0,stake=null,legs=[],shortfall=requested,exclusions=[]}={}){
+  return {available:false,status:'PASS',sport,requested,legs,shortfall,reason,exclusions,
    jointFrequency:null,jointWinProbability:null,nonLossFrequency:null,pushFrequency:null,
    totalDecimal:null,americanOdds:null,stake:finite(stake)?stake:null,payout:null,expectedProfit:null,
-   expectedProfitPerUnit:null,gameGroups:[],independentGames:false,calibrated:false,play:false,researchOnly:true,limits:[...LIMITS]};
+   expectedProfitPerUnit:null,gameGroups:[],independentGames:false,calibrated:false,play:false,researchOnly:true,limits:sportLimits(sport)};
  }
  function freshPropQuote(q,candidate,now){
   if(!q||q.line_type!=='main'||!validPrice(q.american_odds))return false;
@@ -92,7 +97,80 @@
   }
   return prepared;
  }
- function prepareGameLegs(gameOutcomes,gameQuotes,{gameIds,now,exclude}){
+ function prepareNFLProps(propCandidates,{getMainQuote,gameIds,now,exclude}){
+  const prepared=[],keys=new Set();
+  for(const original of Array.isArray(propCandidates)?propCandidates:[]){
+   if(!original||typeof original!=='object')continue;
+   const fixture=original.fixture&&typeof original.fixture==='object'?original.fixture:null;
+   const gameId=id(original.gameId??original.game?.id??fixture?.game_id??fixture?.id);
+   if(!gameId||!gameIds.has(gameId))continue;
+   const market=String(original.market||'');
+   const pRecord=original.p&&typeof original.p==='object'?original.p:{};
+   const playerId=id(original.playerId??pRecord.player_id);
+   const name=String(original.name||pRecord.player||'').trim();
+   if(!NFL_PROP_LABELS[market]){
+    exclude(original,market==='anytime_td'
+     ?'Anytime TD is not settled from the shared NFL game draws. Only passing, rushing, receiving yards, receptions and passing touchdowns are settled from the shared draws.'
+     :'This NFL market is not settled from the shared NFL game draws. Only passing, rushing, receiving yards, receptions and passing touchdowns are supported.');
+    continue;
+   }
+   const game=original.game&&typeof original.game==='object'&&original.game.id!==undefined
+    ?{id:String(original.game.id),home:String(original.game.home||''),away:String(original.game.away||''),date:original.game.date,status:original.game.status||'STATUS_SCHEDULED'}
+    :fixture?{id:gameId,home:String(fixture.home||''),away:String(fixture.away||''),date:fixture.date??fixture.kickoff_at,status:fixture.status||'STATUS_SCHEDULED'}:null;
+   if(!game||!game.home||!game.away||game.home===game.away||!Number.isFinite(time(game.date))||time(game.date)<=now){
+    exclude(original,'The fixture is not a supported upcoming game.');continue;
+   }
+   if(!playerId||!name||!pRecord||typeof pRecord!=='object'){
+    exclude(original,'The NFL player identity could not be verified.');continue;
+   }
+   const samples=original.samples;
+   if(!Array.isArray(samples)||samples.length<MIN_SAMPLES||samples.length>MAX_SAMPLES||
+      samples.some(value=>!Number.isSafeInteger(value)||value<0)){
+    exclude(original,original.unavailableReason||'Aligned shared-draw outcomes are unavailable for this leg, so it cannot be settled from the simulation.');continue;
+   }
+   const outcomeSetId=id(original.outcomeSetId),sourceStamp=sourceKey(original.inputTimes);
+   if(!outcomeSetId||!sourceStamp){
+    exclude(original,'The shared draw batch identity or input timestamps are missing.');continue;
+   }
+   const q=getMainQuote?.(original);
+   if(!freshPropQuote(q,{game},now)){exclude(original,'Fresh Hard Rock main-line quote is required.');continue;}
+   const price=priceOf(q.american_odds);
+   if(!price){exclude(original,'Invalid Hard Rock main-line price.');continue;}
+   const line=Number(q.line),side=String(original.side||'over').toLowerCase()==='under'||String(q.side||'').toLowerCase()==='under'?'under':'over';
+   const count=samples.length;
+   const win=new Uint8Array(count),nonLoss=new Uint8Array(count);
+   const winBits=new Uint32Array(Math.ceil(count/32)),nonLossBits=new Uint32Array(winBits.length);
+   let wins=0,pushes=0;
+   for(let i=0;i<count;i++){
+    const value=samples[i];
+    const won=side==='under'?value<line:value>line,notLost=side==='under'?value<=line:value>=line;
+    if(won){wins++;win[i]=1;winBits[i>>>5]|=1<<(i&31);}
+    else if(value===line)pushes++;
+    if(notLost){nonLoss[i]=1;nonLossBits[i>>>5]|=1<<(i&31);}
+   }
+   if(!wins){exclude(original,'No simulated winning outcomes at this main line.');continue;}
+   const winFrequency=wins/count,pushFrequency=pushes/count;
+   const need=(1-pushFrequency)/price.decimal;
+   if(!(winFrequency>need)){exclude(original,'Model chance is not above the Hard Rock main-line price chance.');continue;}
+   const key=String(original.key||[gameId,playerId,market,side].join('|'));
+   if(keys.has(key))continue;
+   keys.add(key);
+   const raw={...original,game,line,mainOdds:q.american_odds,mainLine:line,side,name,team:String(original.team||pRecord.team||'')};
+   prepared.push({
+    key,gameId,playerId,legType:'prop',sport:'NFL',market,marketKey:market,line,side,
+    marketLabel:NFL_PROP_LABELS[market],
+    selectionLabel:(side==='under'?'UNDER ':'OVER ')+line+' '+NFL_PROP_LABELS[market],
+    gameLabel:game.away+' @ '+game.home,displayName:name,
+    raw,fixture:JSON.stringify([game.home,game.away,time(game.date)]),source:sourceStamp,set:outcomeSetId,
+    win,nonLoss,winBits,nonLossBits,probability:winFrequency,
+    settlement:{available:true,count,wins,pushes,losses:count-wins-pushes,winFrequency,pushFrequency,lossFrequency:(count-wins-pushes)/count},
+    components:{matchup:0,stability:0,consistency:0,reliability:0},decimalOdds:price.decimal,actualPrice:true,
+    quote:{american:price.american,decimal:price.decimal,implied:price.implied,observedAt:q.observed_at,line}
+   });
+  }
+  return prepared;
+ }
+ function prepareGameLegs(gameOutcomes,gameQuotes,{sport='NBA',gameIds,now,exclude}){
   const prepared=[];
   const outcomesList=Array.isArray(gameOutcomes)?gameOutcomes:Object.entries(gameOutcomes&&typeof gameOutcomes==='object'?gameOutcomes:{}).map(([key,value])=>value&&typeof value==='object'?{...value,gameId:value.gameId??key}:null);
   const quotes=gameQuotes instanceof Map?Object.fromEntries(gameQuotes):gameQuotes&&typeof gameQuotes==='object'?gameQuotes:{};
@@ -135,7 +213,7 @@
     const winFrequency=wins/count,pushFrequency=pushes/count;
     const key='game|'+gameId+'|'+marketKey;
     prepared.push({
-     key,gameId,playerId:key,legType:'game',sport:'NBA',market,marketKey,line,side,marketLabel:market,
+     key,gameId,playerId:key,legType:'game',sport,market,marketKey,line,side,marketLabel:market,
      selectionLabel:label,gameLabel:awayTeam+' @ '+homeTeam,displayName:label,
      raw:{team:'__game__',name:gameId+'|'+marketKey},fixture,source:sourceStamp,set:outcomeSetId,
      win,nonLoss,winBits,nonLossBits,probability:winFrequency,
@@ -162,7 +240,7 @@
   return prepared;
  }
  function preparePool(input={}){
-  const now=input.now;
+  const now=input.now,sport=SPORTS.includes(input.sport)?input.sport:'NBA';
   const gameIds=new Set((Array.isArray(input.gameIds)?input.gameIds:[]).map(String).filter(Boolean));
   const exclusions=[],excluded=new Set();
   const exclude=(item,reason)=>{
@@ -174,15 +252,17 @@
   };
   if(!finite(now))return {props:[],gameLegs:[],pool:[],exclusions,gameIds,error:'Current simulation time is unavailable.'};
   if(!gameIds.size)return {props:[],gameLegs:[],pool:[],exclusions,gameIds,error:'Select at least one game.'};
-  const props=prepareProps(input.propCandidates,{getMainQuote:input.getMainQuote,gameIds,now,exclude});
-  const gameLegs=prepareGameLegs(input.gameOutcomes,input.gameQuotes,{gameIds,now,exclude});
+  const props=sport==='NFL'
+   ?prepareNFLProps(input.propCandidates,{getMainQuote:input.getMainQuote,gameIds,now,exclude})
+   :prepareProps(input.propCandidates,{getMainQuote:input.getMainQuote,gameIds,now,exclude});
+  const gameLegs=prepareGameLegs(input.gameOutcomes,input.gameQuotes,{sport,gameIds,now,exclude});
   const unique=new Map();
   for(const leg of [...props,...gameLegs])if(!unique.has(leg.key))unique.set(leg.key,leg);
   const pool=[...unique.values()].sort((a,b)=>a.key.localeCompare(b.key));
   return {props,gameLegs,pool,exclusions,gameIds,error:null};
  }
  function displayLeg(p){
-  return {key:p.key,legType:p.legType,sport:'NBA',gameId:p.gameId,game:p.gameLabel,
+  return {key:p.key,legType:p.legType,sport:p.sport||'NBA',gameId:p.gameId,game:p.gameLabel,
    playerId:p.legType==='prop'?p.playerId:null,name:p.displayName,
    market:p.legType==='game'?p.market:(p.marketKey||p.market),marketKey:p.marketKey||p.market,
    marketLabel:p.marketLabel||p.market,side:p.side,line:p.line,selection:p.selectionLabel,
@@ -215,9 +295,9 @@
    pushFrequency:nonLossFrequency-jointFrequency,lossFrequency:1-nonLossFrequency,
    independentGames:summaries.length>1,sameGameGroups:summaries.filter(group=>group.legs>1).length};
  }
- function finalizeSlip(prepared,requested,stake,best){
+ function finalizeSlip(prepared,requested,stake,best,sport='NBA'){
   const metrics=ticketMetrics(best.group);
-  if(metrics.error)return fail(metrics.error,{requested,stake,exclusions:prepared.exclusions});
+  if(metrics.error)return fail(metrics.error,{sport,requested,stake,exclusions:prepared.exclusions});
   const ordered=best.group;
   const totalDecimal=ordered.reduce((value,leg)=>value*leg.decimalOdds,1);
   const americanOdds=americanFromDecimal(totalDecimal);
@@ -233,36 +313,36 @@
   const objective=complete?{expectedProfit:expectedProfitPerUnit,expectedProfitOnStake:expectedProfit,jointWinProbability:metrics.jointFrequency,
    jointFrequency:metrics.jointFrequency,score:expectedProfitPerUnit,actualPrices:true,priceSource:'hardrock',
    definition:'Model expected profit on a 1-unit stake equals the joint all-win probability times the product of actual Hard Rock decimal prices minus 1. Selection is the exact maximum for the qualified pool; ties go to the higher joint all-win probability. Pushes and void legs are not credited.'}:null;
-  return {available:complete,status:complete?'READY':'PASS',sport:'NBA',requested,legs,shortfall,reason,
+  return {available:complete,status:complete?'READY':'PASS',sport,requested,legs,shortfall,reason,limits:sportLimits(sport),
    exclusions:prepared.exclusions,jointFrequency:complete?metrics.jointFrequency:null,jointWinProbability:complete?metrics.jointFrequency:null,
    nonLossFrequency:complete?metrics.nonLossFrequency:null,pushFrequency:complete?metrics.pushFrequency:null,lossFrequency:complete?metrics.lossFrequency:null,
    totalDecimal:complete?totalDecimal:null,americanOdds:complete?americanOdds:null,stake,payout:complete?payout:null,
    expectedProfit:complete?expectedProfit:null,expectedProfitPerUnit:complete?expectedProfitPerUnit:null,objective,
    gameGroups:complete?metrics.gameGroups:[],independentGames:complete?metrics.independentGames:false,sameGameGroups:complete?metrics.sameGameGroups:0,
    caseCount:complete&&metrics.gameGroups.length?Math.min(...metrics.gameGroups.map(group=>group.count)):null,
-   calibrated:false,play:false,researchOnly:true,limits:[...LIMITS]};
+   calibrated:false,play:false,researchOnly:true,limits:sportLimits(sport)};
  }
  function generate(input={}){
-  const requested=input.count,stake=Number(input.stake);
-  if(input.sport&&input.sport!=='NBA')return fail('Cross-market slips are not available for '+input.sport+' yet. The NFL player simulator does not produce final team scores aligned with player outcomes.',{requested:Number.isInteger(requested)?requested:0,stake:finite(stake)?stake:null});
-  if(!Number.isInteger(requested)||requested<2||requested>10)return fail('Choose two to ten legs.',{requested:Number.isInteger(requested)?requested:0,stake:finite(stake)?stake:null});
-  if(!finite(stake)||stake<=0||stake>100000)return fail('Enter a stake greater than $0 and no more than $100,000.',{requested,stake:null});
+  const sport=input.sport||'NBA',requested=input.count,stake=Number(input.stake);
+  if(!SPORTS.includes(sport))return fail('Cross-market slips are not available for '+sport+'. Supported sports are NBA and NFL.',{sport:String(sport),requested:Number.isInteger(requested)?requested:0,stake:finite(stake)?stake:null});
+  if(!Number.isInteger(requested)||requested<2||requested>10)return fail('Choose two to ten legs.',{sport,requested:Number.isInteger(requested)?requested:0,stake:finite(stake)?stake:null});
+  if(!finite(stake)||stake<=0||stake>100000)return fail('Enter a stake greater than $0 and no more than $100,000.',{sport,requested,stake:null});
   const prepared=preparePool(input);
-  if(prepared.error)return fail(prepared.error,{requested,stake,exclusions:prepared.exclusions});
-  if(!prepared.pool.length)return fail('No qualified player props or fresh Hard Rock main full-game markets are available in the selected games.',{requested,stake,exclusions:prepared.exclusions});
+  if(prepared.error)return fail(prepared.error,{sport,requested,stake,exclusions:prepared.exclusions});
+  if(!prepared.pool.length)return fail('No qualified player props or fresh Hard Rock main full-game markets are available in the selected games.',{sport,requested,stake,exclusions:prepared.exclusions});
   const byGame=new Map();
   for(const leg of prepared.pool){if(!byGame.has(leg.gameId))byGame.set(leg.gameId,[]);byGame.get(leg.gameId).push(leg);}
   const groups=[...byGame.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
   const best=parlay.exactSearch(groups,'any',requested,{remaining:parlay.MAX_SUBSET_BUDGET});
-  if(!best||!best.group.length)return fail('No compatible qualified legs can form a supported slip from the selected games. No filler legs were added.',{requested,stake,exclusions:prepared.exclusions});
-  return finalizeSlip(prepared,requested,stake,best);
+  if(!best||!best.group.length)return fail('No compatible qualified legs can form a supported slip from the selected games. No filler legs were added.',{sport,requested,stake,exclusions:prepared.exclusions});
+  return finalizeSlip(prepared,requested,stake,best,sport);
  }
  function generateToday(input={}){
-  const stake=Number(input.stake);
-  const prepared=preparePool(input);
-  const unavailable=(reason,exclusions=prepared.exclusions||[])=>({available:false,status:'PASS',sport:'NBA',slips:[],stake:finite(stake)?stake:null,reason,
-   exclusions,calibrated:false,play:false,researchOnly:true,limits:[...LIMITS]});
-  if(input.sport&&input.sport!=='NBA')return unavailable('Cross-market slips are not available for '+input.sport+' yet. The NFL player simulator does not produce final team scores aligned with player outcomes.');
+  const sport=input.sport||'NBA',stake=Number(input.stake);
+  const prepared=sport&&SPORTS.includes(sport)?preparePool(input):{exclusions:[]};
+  const unavailable=(reason,exclusions=prepared.exclusions||[])=>({available:false,status:'PASS',sport,slips:[],stake:finite(stake)?stake:null,reason,
+   exclusions,calibrated:false,play:false,researchOnly:true,limits:sportLimits(sport)});
+  if(!SPORTS.includes(sport))return unavailable('Cross-market slips are not available for '+sport+'. Supported sports are NBA and NFL.');
   if(!finite(stake)||stake<=0||stake>100000)return unavailable('Enter a stake greater than $0 and no more than $100,000.');
   if(prepared.error)return unavailable(prepared.error);
   if(!prepared.pool.length)return unavailable('No qualified player props or fresh Hard Rock main full-game markets are available in the selected games.');
@@ -275,7 +355,7 @@
   for(const count of counts){
    const best=parlay.exactSearch(groups,'any',count,{remaining:parlay.MAX_SUBSET_BUDGET});
    if(!best||best.group.length!==count)continue;
-   const slip=finalizeSlip(prepared,count,stake,best);
+   const slip=finalizeSlip(prepared,count,stake,best,sport);
    if(!slip.available)continue;
    const signature=slip.legs.map(leg=>leg.key).sort().join('|');
    if(signatures.has(signature))continue;
@@ -287,9 +367,9 @@
   let topIndex=0;
   for(let i=1;i<slips.length;i++)if(slips[i].expectedProfitPerUnit>slips[topIndex].expectedProfitPerUnit)topIndex=i;
   slips.forEach((slip,index)=>{slip.highestExpectedProfit=index===topIndex;});
-  return {available:true,status:'READY',sport:'NBA',stake,slips,topExpectedProfitIndex:topIndex,
+  return {available:true,status:'READY',sport,stake,slips,topExpectedProfitIndex:topIndex,
    exclusions:prepared.exclusions,reason:'Best slips today: one exact best slip at each requested leg count from the same qualified pool, using fresh Hard Rock main lines. Different leg counts are shown so the slips are not copies.',
-   calibrated:false,play:false,researchOnly:true,limits:[...LIMITS]};
+   calibrated:false,play:false,researchOnly:true,limits:sportLimits(sport)};
  }
- return {generate,generateToday,preparePool,freshPropQuote,freshGameSnapshot,LIMITS};
+ return {generate,generateToday,preparePool,freshPropQuote,freshGameSnapshot,LIMITS,SPORTS};
 });

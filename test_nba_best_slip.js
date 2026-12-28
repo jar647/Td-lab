@@ -149,10 +149,13 @@ function generate(fixture,options={}){
  assert.equal(result.available,false,'misaligned same-game bids cannot form a complete ticket');
  assert.equal(result.legs.length,1);
 }
-// NFL is reported clearly: its player simulation has no aligned final scores.
+// NFL is supported (tested with shared score draws in test_nfl_combined_slips.js);
+// an empty NFL pool and an unsupported sport are both blocked clearly.
 {
- const result=api.generate({sport:'NFL',propCandidates:[],gameOutcomes:{},gameQuotes:{},gameIds:['x'],count:2,stake:10,now});
- assert.equal(result.available,false);
- assert.match(result.reason,/NFL/);assert.match(result.reason,/final team scores aligned with player outcomes/);
+ const nfl=api.generate({sport:'NFL',propCandidates:[],gameOutcomes:{},gameQuotes:{},gameIds:['x'],count:2,stake:10,now});
+ assert.equal(nfl.available,false);assert.equal(nfl.sport,'NFL');
+ assert.match(nfl.reason,/No qualified player props or fresh Hard Rock main full-game markets/);
+ const other=api.generate({sport:'MLB',propCandidates:[],gameOutcomes:{},gameQuotes:{},gameIds:['x'],count:2,stake:10,now});
+ assert.equal(other.available,false);assert.match(other.reason,/not available for MLB/);
 }
 console.log('Cross-market best slip: chosen games, leg count, stake math, same-game joint counting, mixed prop + game legs, full-game markets and stale/missing/ambiguous quote blocking PASS');

@@ -111,9 +111,9 @@ function fixture(){
  assert(result.exclusions.some(row=>/Fresh Hard Rock main game markets are required/.test(row.reason)));
 }
 {
- // NFL stays out of combined slips.
- const result=api.generateToday({sport:'NFL',stake:10,now});
+ // An unsupported sport stays out of combined slips with a clear reason.
+ const result=api.generateToday({sport:'MLB',stake:10,now});
  assert.equal(result.available,false);assert.equal(result.slips.length,0);
- assert.match(result.reason,/NFL player simulator does not produce final team scores/);
+ assert.match(result.reason,/not available for MLB/);
 }
 console.log('Best slips today core: short/medium/top selection, distinct slips, chosen games, stake math, same-game joint counting, mixed prop + game legs and stale/missing quote blocking PASS');

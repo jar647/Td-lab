@@ -32,7 +32,7 @@ const run=engine.simulate(lineup,4000,123,legs,{
  collectPlayerOutcomes:[{id:'A-qb',market:'passTDs'},{id:'A-wr',market:'receptions'}],
  parlayLegs:[{id:'A-qb',market:'passTDs',line:1.5,side:'over'},{id:'A-wr',market:'receptions',line:5.5,side:'over'}]
 });
-assert.equal(run.modelVersion,'game-first-volume-v6-passing-td-counts-catch');
+assert.equal(run.modelVersion,'game-first-volume-v7-drive-score-model');
 assert.equal(run.audit.passingTouchdownOutcomes,true);
 assert.deepEqual(run,engine.simulate(lineup,4000,123,legs,{
  collectSettlements:true,
