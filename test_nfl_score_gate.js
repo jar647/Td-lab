@@ -58,7 +58,7 @@ function passingRows(){
  assert.equal(misses.gate.pass,false);
  assert.equal(misses.decision,'KEEP_PUBLISHED_SCORE_OUTPUT');
  assert(misses.explanation.includes('winner Brier score is not at least 2% better'));
- assert(misses.explanation.includes('90% interval coverage'));
+ assert(misses.explanation.includes('stay on the old model'));
 }
 {
  // Brier failure alone: new model is no better at winners while point error and coverage pass.
