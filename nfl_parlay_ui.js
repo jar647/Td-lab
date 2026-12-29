@@ -44,8 +44,9 @@
   const eligibleC=c=>c.market==='passTDs'?parlay.eligiblePassTds(c,now()):parlay.eligible(c,now());
   function currentMain(c){const q=options.getMainQuote?.(c,c.fixture);return q?.line_type==='main'&&book.parseLine(q.line)!==null&&typeof q.line==='number'&&Number.isSafeInteger(q.american_odds)&&Math.abs(q.american_odds)>=100?q:null;}
   function sameMain(c){const q=currentMain(c);return !!q&&q.line===c.mainLine&&q.american_odds===c.mainOdds;}
+  const eligibleBeforeQuote=c=>c.market==='passTDs'?eligibleC(c):parlay.eligibleMainResearch(c,now());
   function mainCandidate(c,s,counts,priceScreen){
-   if(!eligibleC(c))return null;
+   if(!eligibleBeforeQuote(c))return null;
    const q=currentMain(c);if(!q||c.market==='passTDs'&&q.line<.5)return null;
    counts.matched++;
    const rows=s.simulations?.get(gameId(c))?.settlements?.filter(r=>r.id===playerId(c)&&r.market===c.market);
@@ -312,7 +313,7 @@
    if(!s.ready||!optimizer){message=s.reason||'Offered-line comparison is unavailable. Refresh and retry.';render();return Promise.resolve(null)}
    if(replaceKey){const old=draft.find(c=>c.key===replaceKey);if(old)excludedLegs.add(old.key)}else if(!keepExclusions)excludedLegs.clear();
    standardResearch=research&&options.uniqueResearch===true;
-   const basePool=(research&&!priceScreen&&!mainOnly?draftPool(s):researchPool(s)).filter(c=>!excludedLegs.has(c.key)&&inScope(c)&&(!research||eligibleC(c)));
+   const basePool=(research&&!priceScreen&&!mainOnly?draftPool(s):researchPool(s)).filter(c=>!excludedLegs.has(c.key)&&inScope(c)&&(!research||(mainOnly?eligibleBeforeQuote(c):eligibleC(c))));
    const counts={matched:0,line:0,price:0,value:0};
    const pool=mainOnly?basePool.map(c=>mainCandidate(c,s,counts,priceScreen)).filter(Boolean):priceScreen?basePool.map(c=>pricedCandidate(c,counts)).filter(Boolean):basePool;
    const byKey=new Map(pool.map(c=>[c.key,c]));
