@@ -99,6 +99,30 @@ const old={key:'late|player|rebounds',game:late,gameId:'late',playerId:'player',
 
  context.refreshed=refreshed;context.currentMain={...context.currentMain,american_odds:-400};evaluate('nbaGameFirstResult={qualifying:[{...old,line:11.5,mainOdds:-400,priceScreened:true}]};nbaGameFirstPick(old.key)');assert.equal(saved.length,1,'Exact quote with negative EV cannot be added even when displayed previously');delete context.window;
 
+ // Game Analyzer cards use the same unranked treatment as NBA Top Plays when
+ // no fresh Hard Rock main line is available.
+ const analyzerRow={...refreshed,key:'late|player|rebounds',playerId:'player',market:'rebounds',side:'over',score:90,eligible:true,reviewRequired:false,
+  matchupRating:{score:90,factors:[{label:'Opponent weakness',points:25,max:35},{label:'Player exploitation ability',points:30,max:30}]},
+  matchupEvidence:[{market:'rebounds',opponent:'Away',position:'PG',scheduleAdjustedAllowed:6.5,scheduleAdjustedLeagueAverage:5.9,shrunkNormalizedAllowed:6.2,shrinkage:10/18}]};
+ context.analyzerRow=analyzerRow;
+ context.CookNBAGameFirst={markets:['points','rebounds'],analyze:()=>({rows:[analyzerRow]}),build:()=>({qualifying:[analyzerRow],picks:[],disclaimer:'Research only'})};
+ evaluate('nbaGameFirstCache.clear();nbaDeepResult=null;nbaGameFirstResult=null');
+ context.currentMain=null;evaluate('renderNBAGameFirst(late)');
+ let gameFirstHTML=element('nba-game-first').innerHTML;
+ assert.equal((gameFirstHTML.match(/data-nba-no-main-rank/g)||[]).length,1,'A Game Analyzer card without a fresh main line gets the no-rank pill');
+ assert.doesNotMatch(gameFirstHTML,/data-nba-score-rank|<strong class="score|class="bar"/,'Unranked Game Analyzer cards hide the matchup rank and score bar');
+ assert.equal((gameFirstHTML.match(/data-nba-score-factors/g)||[]).length,1,'Game Analyzer card keeps its score factors');
+ assert.equal((gameFirstHTML.match(/RESEARCH ONLY/g)||[]).length,1,'Unranked Game Analyzer card uses the research-only badge');
+ assert.match(gameFirstHTML,/Hard Rock main line unavailable/);
+ assert.equal((gameFirstHTML.match(/<button class="primary" disabled /g)||[]).length,1,'Add button stays disabled without a fresh main line');
+ context.currentMain={line:11.5,american_odds:-110};evaluate('nbaGameFirstCache.clear();renderNBAGameFirst(late)');
+ gameFirstHTML=element('nba-game-first').innerHTML;
+ assert.equal((gameFirstHTML.match(/data-nba-score-rank="90"/g)||[]).length,1,'A fresh main line restores the matchup rank');
+ assert.equal((gameFirstHTML.match(/class="bar"/g)||[]).length,1,'A fresh main line restores the score bar');
+ assert(!gameFirstHTML.includes('NO CONFIRMED MAIN LINE'));
+ assert.doesNotMatch(gameFirstHTML,/BEST SINGLE/,'Negative-EV analyzer cards are not price-screened best singles');assert.match(gameFirstHTML,/MATCHUP RESEARCH/);assert.match(gameFirstHTML,/Hard Rock main OVER 11\.5/);
+ assert.equal((gameFirstHTML.match(/<button class="primary" disabled /g)||[]).length,1,'Add button stays disabled until the fresh main line has positive estimated value');
+
  // Matchup research remains available internally, but the retired historical
  // "Where to look" panel is not mounted in the game explorer.
  const weakness={team:'Away',attacking:'Home',position:'SG',market:'rebounds',side:'over',allowed:6,leagueAverage:7.5,games:10,excess:.066,
@@ -116,6 +140,13 @@ const old={key:'late|player|rebounds',game:late,gameId:'late',playerId:'player',
  const main=source.slice(0,source.indexOf('<script'));
  assert(main.includes('id="nba-slate"')&&main.includes('id="nba-first-basket-slate"'));
  assert(!main.includes('id="open-nba-parlay"')&&!main.includes('id="nba-parlay"'));
+ // On mobile (portrait phones and short landscape screens) the header and
+ // bottom navigation frame a single scroll area, and the bottom ADD button
+ // owns Quick Slip instead of a floating overlay.
+ assert(source.includes('@media(max-width:600px),(max-height:500px) and (max-width:960px){body{height:100vh;height:100dvh;overflow:hidden;padding-bottom:0;display:flex;flex-direction:column}'));
+ assert(source.includes('main.wrap{flex:1 1 auto;min-height:0;width:100%;margin:0 auto;overflow-y:auto;-webkit-overflow-scrolling:touch}'));
+ assert(source.includes('#nba-market-nav{position:static}body .foot{position:static;flex:0 0 auto}body .quick-slip-launcher{display:none!important}}'));
+ assert(source.includes('<script src="./nba_selection_ui.js?v=20261229-all-team-exact-ui-v1"></script>'),'The selection UI script must use the updated cache version');
  const scripts=[...source.matchAll(/<script src="\.\/([^"?]+)(?:\?[^\"]*)?"/g)].map(match=>match[1]);
  const before=(a,b)=>assert(scripts.includes(a)&&scripts.includes(b)&&scripts.indexOf(a)<scripts.indexOf(b),a+' must load before '+b);
  before('nba_prop_evidence.js','nba_matchup_discovery.js');before('nba_prop_lines.js','nba_matchup_discovery.js');
