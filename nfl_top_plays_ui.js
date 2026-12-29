@@ -31,7 +31,7 @@
    const fixtures=Array.isArray(state.fixtures)?state.fixtures:[];
    const fixture=fixtures.find(g=>fixturePair(g)===selected);
    return {state,selected,fixture,buildOptions:{now:now(),fixtures,feedGeneratedAt:state.feedGeneratedAt,
-    fixturesGeneratedAt:state.fixturesGeneratedAt,excluded:state.excluded}};
+    fixturesGeneratedAt:state.fixturesGeneratedAt,excluded:state.excluded,mainOnly:typeof options.getMainQuote==='function'}};
   }
   const fixtureId=g=>String(g?.game_id??g?.id??'');
   function snapshot(){
@@ -67,10 +67,11 @@
      scenarioRate:exact?.winRate??null,pushRate:exact?.pushRate??null,blockedReason:blocked?.reason||null};
    }
    if(!q||q.line_type!=='main'||!finite(q.line))return {line:null,quote:null};
-   const settlement=cache.get(fixtureId(fixture))?.settlements?.find(r=>r.id===String(row.p.player_id)&&r.market===row.market);
+   const matches=cache.get(fixtureId(fixture))?.settlements?.filter(r=>String(r.id)===String(row.p.player_id)&&r.market===row.market)||[];
+   const settlement=matches.length===1?matches[0]:null;
    const exact=book.settleLine(settlement,q.line,side(row));
    const actual=(row.p.last5GameStats||[]).filter(g=>g&&g.didNotPlay!==true&&g.played!==false&&finite(g[row.market])).map(g=>g[row.market]);
-   return {line:q.line,quote:q,hits:actual.filter(v=>side(row)==='under'?v<q.line:v>q.line).length,sample:actual.length,scenarioRate:exact?.winRate??null,pushRate:exact?.pushRate??null};
+   return {line:q.line,quote:q,hits:actual.filter(v=>side(row)==='under'?v<q.line:v>q.line).length,sample:actual.length,scenarioRate:exact?.winRate??null,pushRate:exact?.pushRate??null,modeledMean:exact&&exact.count>0?settlement.bins.reduce((sum,[v,count])=>sum+v*count,0)/exact.count:null};
   }
   function displayLine(row,alt){
    return options.getMainQuote?(finite(alt.line)?side(row).toUpperCase()+' '+alt.line:side(row).toUpperCase()):label(row,alt.line);
@@ -107,6 +108,14 @@
    const value=options.reviewLiveQuote?.(row,alt,fixture,alt.quote);
    if(!finite(value?.estimatedEv)||!finite(value?.probabilityEdge))return {allowed:false,label:'HOLD · exact-line value unavailable'};
    if(value.estimatedEv<=0||value.probabilityEdge<=0)return {allowed:false,label:'PASS · non-positive estimated value'};
+   if(row.mainResearch){
+    const threshold=side(row)==='under'?alt.line:Math.floor(alt.line)+1;
+    const floor=top.mainFloor(row.market,side(row));
+    // Keep the former OVER/UNDER numerical gates, but evaluate the book's
+    // actual line instead of requiring some unrelated ladder rung to pass.
+    const frequencyOK=side(row)==='under'?alt.scenarioRate>=.5&&alt.scenarioRate<=.75:alt.scenarioRate>=.57;
+    if(!finite(floor)||threshold<floor||!frequencyOK||!finite(alt.modeledMean)||alt.modeledMean<=0||side(row)!=='under'&&threshold>alt.modeledMean*1.04)return {allowed:false,label:'PASS · exact line fails simulation rules'};
+   }
    return {allowed:true,label:'PRICE-SCREENED RESEARCH · uncalibrated'};
   }
   function selectionReasons(row,alt){
