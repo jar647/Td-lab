@@ -29,7 +29,7 @@
   if(['assists','pa','ra','pra'].includes(m)&&finite(v.assistsPer36))parts.push(v.assistsPer36.toFixed(1)+' observed AST/36');
   return 'Workload: '+(parts.length?parts.join(' · '):'Unavailable')+'.';
  }
- function defenseRankText(e){const r=e?.defenseRank;return r&&Number.isInteger(r.rank)&&Number.isInteger(r.total)&&r.rank>=1&&r.rank<=r.total&&r.total>=2?'Defensive rank #'+r.rank+'/'+r.total+(r.tied>1?' (tied)':'')+' vs '+e.position+' · last '+r.games+' covered games (1 = fewest allowed'+(r.total!==30?'; not league-wide':'')+')':'Defensive rank unavailable';}
+ function defenseRankText(e){const r=e?.defenseRank;return r&&Number.isInteger(r.rank)&&Number.isInteger(r.total)&&r.rank>=1&&r.rank<=r.total&&r.total>=2?'Defensive rank #'+r.rank+'/'+r.total+(r.tied>1?' (tied)':'')+' vs '+e.position+' · full season ('+r.games+' games; 1 = fewest allowed'+(r.total!==30?'; not league-wide':'')+')':'Defensive rank unavailable';}
  function lead(c,line,{badge='MATCHUP RESEARCH',frequency=null,alternateOnly=false}={}){
   const e=(c.matchupEvidence||[]).find(x=>policy.canonical(x.market)===policy.canonical(c.market)&&finite(x.allowed)&&finite(x.leagueAverage));
   const pos=c.position||e?.position||'Position unavailable',score=finite(c.score)?Math.max(0,Math.min(100,c.score)):0;
@@ -165,7 +165,7 @@
      cards.html(data,{line,historyGames:role.historyGames,caveats:c.availabilitySensitivity?.players?.length?['Uncertain teammate participation: '+c.availabilitySensitivity.players.join(', ')+'.']:[]})+
      (bookComparison?.render?.({...c,line:primary},{context:'nba-auto',expanded:false})||'<details><summary>Optional sportsbook odds for this line</summary><input data-auto-odds="'+esc(c.key)+'" aria-label="Optional American odds for '+esc(c.name)+'" placeholder="-110 or +150"><p data-auto-price="'+esc(c.key)+'">Unpriced research only. No EV or priced PLAY.</p></details>')+
      '<button class="primary" data-auto-add="'+esc(c.key)+'">Add to Quick Slip</button>'+
-     '<details><summary>Why this play?</summary><p>'+factors+'</p>'+evidence.map(e=>'<p>'+esc(e.opponent)+' allows '+Number(e.allowed).toFixed(1)+' '+esc(e.market)+' vs '+Number(e.leagueAverage).toFixed(1)+' league position average; '+e.opponentGames+' opponent games.</p>').join('')+'<p>'+esc(c.reason)+'</p><p>Sources: '+esc(JSON.stringify(c.inputTimes))+'</p></details>'+opportunity+'</article>';
+     '<details><summary>Why this play?</summary><p>'+factors+'</p>'+evidence.map(e=>'<p>'+esc(e.opponent)+' allows '+Number(e.allowed).toFixed(1)+' '+esc(e.market)+' vs '+Number(e.leagueAverage).toFixed(1)+' league position average; '+e.opponentGames+' full-season games.</p>').join('')+'<p>'+esc(c.reason)+'</p><p>Sources: '+esc(JSON.stringify(c.inputTimes))+'</p></details>'+opportunity+'</article>';
     (data.competitive?competitive:alternates).push(card);
    }
    const main=competitive.join('')||(alternates.length?'<p>No competitive model lines qualified. Matchup-qualified research is shown below.</p>':'');

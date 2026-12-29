@@ -244,7 +244,7 @@ console.log('NFL game-first top plays: score boundaries, supported lines, unique
 console.log('NFL full-board top plays: cross-game category rankings, own-matchup metadata, partial simulation safeguards and frozen capture coverage passed');
 
 const underFixture={...fixture,model_version:'score-baseline-trust-v3',projected_home_points:31,projected_away_points:17};
-const underPlayer=player('verified-under','WR','A',{recent3RecYards:42,recent3Targets:6,defenseOpponentRatio:{REC:.82},defenseLeagueRanks:{REC:{rank:3,total:32,tied:1,games:5,lookback:5,value:130}}});
+const underPlayer=player('verified-under','WR','A',{recent3RecYards:42,recent3Targets:6,defenseOpponentRatio:{REC:.82},defenseLeagueRanks:{REC:{rank:3,total:32,tied:1,games:5,lookback:17,scope:'full_season',value:130}}});
 const underSimulation={markets:simulation([underPlayer]).markets,settlements:[{id:underPlayer.player_id,market:'recYards',count:1000,bins:[[20,600],[85,400]]}]};
 const underBoard=api.build([underPlayer],underFixture,underSimulation,{...options,fixtures:[underFixture]});
 assert(underBoard.ready);

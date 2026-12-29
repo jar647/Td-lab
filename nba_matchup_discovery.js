@@ -137,7 +137,7 @@ function defensiveEvidence(records,metadata={}){
   // A prior tipoff alone does not prove its box score was available. Use the
   // same conservative completion buffer as the chronological NBA audit.
   const earlier=samples.filter(row=>Date.parse(row.date)+COMPLETION_BUFFER_MS<=Date.parse(sample.date));
-  const previous=earlier.filter(row=>row.attacking===sample.attacking).slice(0,10);
+  const previous=earlier.filter(row=>row.attacking===sample.attacking);
   for(const p of positions){sample.scheduleAdjusted[p]={};sample.opponentStrength[p]={};
    for(const market of markets){
     const prior=previous.map(r=>r.normalized[p][market]).filter(Number.isFinite);
@@ -152,11 +152,13 @@ function defensiveEvidence(records,metadata={}){
    }
   }
  }
- const defense=new Map();for(const sample of samples){const rows=defense.get(sample.team)||[];if(rows.length<10)rows.push(sample);defense.set(sample.team,rows)}
+ // Full-season defense sample: keep every completed regular-season game before
+ // tipoff for each team. Player form/history windows remain separate above.
+ const defense=new Map();for(const sample of samples){const rows=defense.get(sample.team)||[];rows.push(sample);defense.set(sample.team,rows)}
  return {defense,coverage,samples};
 }
 
-// Raw positional allowance rank, using the same completed-game sample shown on cards.
+// Raw positional allowance rank, using the full-season completed-game sample shown on cards.
 function defenseRank(defense,team,position,market){
  const values=[];
  for(const [name,rows] of defense){
@@ -315,7 +317,7 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
  const reason=!pregame?'Historical view: recommendations close at tipoff.':!inputsFresh?'Fresh game, injury and roster data are required for player recommendations.':roleEvidence.ready!==true?roleEvidence.reason||'Supported rotation and opportunity evidence is unavailable; player picks are withheld.':!weaknesses.length?'Position-level samples are incomplete or no above-average allowances qualify yet.':!topThree.length?'PASS · No supported OVER matchup meets 80/100.':null;
  return {game,weaknesses:weaknesses.sort((a,b)=>b.excess-a.excess),scoreBands,candidates:candidates.filter(qualifies),...(options.includeResearchCandidates===true?{researchCandidates:candidates}:{}),topThree,bestSingle:topThree[0]||null,coverage,ready,reason,
   roleSummary:{ready:roleEvidence.ready===true,reason:roleEvidence.reason||null,heldPlayers:Object.values(roles).filter(r=>r.eligible!==true).length},roleEvidence,
-  method:'ESPN primary positions with verified box-score possessions and positional minutes. Defensive rates are normalized per 100 possessions and 48 positional minutes, adjusted for supported earlier opponent production and shrunk toward league average. Raw per-game totals remain descriptive. Shared rotation evidence supplies minutes and observed opportunity proxies; unknown official tracking is not invented. Recorded hit rates are historical; role-adjusted line samples are not observed hits or calibrated probabilities.'};
+  method:'ESPN primary positions with verified box-score possessions and positional minutes. Defensive rates use all completed regular-season games before tipoff, normalized per 100 possessions and 48 positional minutes, adjusted for supported earlier opponent production and shrunk toward league average. Raw per-game totals remain descriptive. Shared rotation evidence supplies minutes and observed opportunity proxies; unknown official tracking is not invented. Recorded hit rates are historical; role-adjusted line samples are not observed hits or calibrated probabilities.'};
 }
 return {underMatchupScore,overMatchupScore,matchupFirstScore,nflStyleScore,productionProjection,matchupProjection,dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence,defenseRank};
 });

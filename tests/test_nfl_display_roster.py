@@ -84,13 +84,13 @@ class AnytimeTouchdownSourceTests(unittest.TestCase):
     def test_td_audit_preserves_old_feeds_and_blocks_inconsistent_new_fields(self):
         from tests.test_feed_totals import FeedTotalsTests
         row,defense=FeedTotalsTests().fixture()
-        self.assertEqual(audit([row],{'rows':[defense]})['players_checked'],1)
+        self.assertEqual(audit([row],{'scope':'full_season','rows':[defense]})['players_checked'],1)
         row.update(seasonGameStats=[{'rushTDs':1,'recTDs':0,'passTDs':4}],
             playerRushTDs=1,playerRecTDs=0,playerAnytimeTDs=1,recent3AnytimeTDs=1)
-        self.assertEqual(audit([row],{'rows':[defense]})['players_checked'],1)
+        self.assertEqual(audit([row],{'scope':'full_season','rows':[defense]})['players_checked'],1)
         row['playerAnytimeTDs']=5
         with self.assertRaisesRegex(RuntimeError,'playerAnytimeTDs differs'):
-            audit([row],{'rows':[defense]})
+            audit([row],{'scope':'full_season','rows':[defense]})
 
 
 if __name__=='__main__':unittest.main()

@@ -79,7 +79,7 @@ const listeners={};const nodes=Object.fromEntries(['[data-nba-primary-line]','[d
  const fakeDoc={addEventListener:(k,fn)=>{listeners[k]=fn},querySelectorAll:k=>k==='.auto-nba-prop'?[article]:[]};
  const interactive=auto.create({getCandidates:async()=>({ready:true,candidates:[actual]}),quickSlip:{},document:fakeDoc,now:()=>now});
  const actualMarkup=interactive.render([actual],{limit:1});
- assert.match(actualMarkup,/BEST SINGLE/);assert.match(actualMarkup,/Defensive rank #27\/30 vs PF/);assert.match(actualMarkup,/B allows 28.0 points per game vs PF/);assert.match(actualMarkup,/Recent clears 2\/5 at OVER 22.5/);assert.match(actualMarkup,/17.0 projected FGA/);
+ assert.match(actualMarkup,/BEST SINGLE/);assert.match(actualMarkup,/Defensive rank #27\/30 vs PF · full season \(10 games/);assert.match(actualMarkup,/B allows 28.0 points per game vs PF/);assert.match(actualMarkup,/Recent clears 2\/5 at OVER 22.5/);assert.match(actualMarkup,/17.0 projected FGA/);
  listeners.change({target:{dataset:{autoLine:actual.key},value:'19.5'}});
  assert.equal(nodes['[data-nba-primary-line]'].textContent,'OVER 19.5 points');assert.match(nodes['[data-nba-recent-clears]'].textContent,/Recent clears 4\/5 at OVER 19.5/);
  assert.match(nodes['[data-nba-lead-frequency]'].textContent,/100.0% simulated at OVER 19.5/);

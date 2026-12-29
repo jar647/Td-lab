@@ -4,7 +4,7 @@ from scripts.audit_feed_totals import audit
 
 class FeedTotalsTests(unittest.TestCase):
     def fixture(self):
-        d={'defense':'PHI','position':'QB','games':1,
+        d={'defense':'PHI','position':'QB','games':1,'scope':'full_season','lookback_games':1,
            'pass_yards_total':250,'pass_yards_per_game':250,
            'pass_attempts_total':30,'pass_attempts_per_game':30,
            'rush_yards_total':12,'rush_yards_per_game':12,
@@ -23,7 +23,10 @@ class FeedTotalsTests(unittest.TestCase):
         return p,d
     def test_consistent_totals_pass(self):
         p,d=self.fixture()
-        self.assertEqual(audit([p],{'rows':[d]})['players_checked'],1)
+        self.assertEqual(audit([p],{'scope':'full_season','rows':[d]})['players_checked'],1)
+    def test_last_five_defense_scope_blocks(self):
+        p,d=self.fixture();d.pop('scope')
+        with self.assertRaises(RuntimeError):audit([p],{'rows':[d]})
     def test_player_discrepancy_blocks(self):
         p,d=self.fixture();p['playerPassYards']=292.8
         with self.assertRaises(RuntimeError):audit([p],{'rows':[d]})

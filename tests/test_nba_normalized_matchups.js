@@ -5,19 +5,21 @@ const roster={generated_at:new Date(now).toISOString(),teams:{},players:{}},inju
 function player(team,pos,index,bench=false){const id=team+pos+(bench?'bench':'');return{id,name:id,team,position:pos,starter:!bench,stats:{MIN:'40',PTS:'20',FG:'10-20','3PT':'0-0',FT:'0-0',OREB:'2',DREB:String(team==='A'&&pos==='C'&&!bench?20+index%2:6),REB:String(team==='A'&&pos==='C'&&!bench?22+index%2:8),AST:String(team==='A'&&pos==='PG'?10:3),TO:'2'}}}
 function players(team,index){return[...positions.map(p=>player(team,p,index)),player(team,'C',index,true)]}
 for(const team of teams){const rows=players(team,0);roster.teams[team]=rows.map(p=>p.id);for(const p of rows)roster.players[p.id]={name:p.name,team,position:p.position};}
-const historical=[];for(let n=0;n<10;n++)for(let i=0;i<3;i++)historical.push({id:'prior-'+n+'-'+i,date:new Date(now-(11-n)*86400000).toISOString(),season_type:2,status:'STATUS_FINAL',home:teams[i*2],away:teams[i*2+1],players:[...players(teams[i*2],n),...players(teams[i*2+1],n)]});
+const historical=[];for(let n=0;n<12;n++)for(let i=0;i<3;i++)historical.push({id:'prior-'+n+'-'+i,date:new Date(now-(13-n)*86400000).toISOString(),season_type:2,status:'STATUS_FINAL',home:teams[i*2],away:teams[i*2+1],players:[...players(teams[i*2],n),...players(teams[i*2+1],n)]});
 const feed={generated_at:new Date(now).toISOString(),games:historical},game={id:'target',home:'A',away:'B',status:'STATUS_SCHEDULED',date:new Date(now+6*3600000).toISOString()};
 // Explicit synthetic projected lineups exercise the starter-only policy.
 const lineupContext={generated_at:new Date(now).toISOString(),sources:{lineups:{retrieved_at:new Date(now).toISOString()}},games:{[game.id]:{tipoff:game.date,observed_at:new Date(now).toISOString(),teams:Object.fromEntries([game.home,game.away].map(team=>[team,{status:'PROJECTED',starters:positions.map(pos=>({name:roster.players[team+pos].name}))}]))}}};
 const analyze=(g,f,r,i,n)=>engine.analyze(g,f,r,i,n,{context:lineupContext});
 const records=boxes.records(feed,now),evidence=engine.defensiveEvidence(records,roster.players);
-assert.equal(records.length,30);assert(records.every(r=>r.poss===120),'Existing FG/FT pair parser supplies real possession estimates without FGA/FTA fields');
+assert.equal(records.length,36);assert(records.every(r=>r.poss===120),'Existing FG/FT pair parser supplies real possession estimates without FGA/FTA fields');
 assert(historical.every(g=>g.players.every(p=>!Object.hasOwn(p.stats,'FGA')&&!Object.hasOwn(p.stats,'FTA'))));
 const researched=analyze(game,feed,roster,injuries,now),candidate=researched.candidates.find(r=>r.playerId==='AC'&&r.market==='rebounds');
 assert(candidate,'Supported opportunity and strong normalized defense should retain an 85+ candidate');assert.equal(candidate.paceEstimate,120);
 assert.equal(researched.roleEvidence.players[candidate.playerId],candidate.roleEvidence,'Game-first consumers retain the same role evidence even when another market is held');
 assert(candidate.weakness.normalizedAllowed>candidate.weakness.normalizedLeagueAverage);assert(candidate.weakness.shrunkNormalizedAllowed<candidate.weakness.scheduleAdjustedAllowed);
-assert.equal(candidate.weakness.shrinkage,10/18);assert.equal(candidate.weakness.priorGames,8);assert.equal(candidate.weakness.allowanceBasis,'per_100_possessions_per_48_position_minutes');
+assert.equal(engine.defensiveEvidence(records,roster.players).defense.get('B').length,12,'Defense samples include the full season, not ten games');
+assert.equal(candidate.weakness.games,12);assert.equal(candidate.weakness.defenseRank.games,12);assert.equal(candidate.weakness.defenseRank.total,6);
+assert.equal(candidate.weakness.shrinkage,12/20);assert.equal(candidate.weakness.priorGames,8);assert.equal(candidate.weakness.allowanceBasis,'per_100_possessions_per_48_position_minutes');
 // Restored matchup-first ranking uses four bounded factors; no trend or role score bonuses.
 const rating=candidate.matchupRating;
 assert.equal(rating.method,'matchup_first_over_v3');
