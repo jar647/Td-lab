@@ -1,7 +1,7 @@
 {
   "season": 2026,
   "week": 17,
-  "generated_at": "2026-12-29T03:36:46.971499+00:00",
+  "generated_at": "2026-12-29T03:45:07.631120+00:00",
   "model_status": "AUDITED_BASELINE_UNCALIBRATED",
   "model_version": "score-baseline-trust-v3",
   "note": "Historical scoring research baseline; independently recomputed source rates; QB-led history separated; no unvalidated EPA point correction or verified betting recommendation.",
@@ -664,8 +664,8 @@
                   "player": "Joe Burrow",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/4/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:03+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:23+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Joe Burrow starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -919,7 +919,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -1074,8 +1074,8 @@
                   "player": "Jacoby Brissett",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/33/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:10+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:23+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Jacoby Brissett starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -1329,7 +1329,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -1360,7 +1360,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:38.325441+00:00",
+            "retrieved_at": "2026-12-29T03:44:57.786394+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -1401,7 +1401,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -1645,7 +1645,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:38.325810+00:00",
+          "generated_at": "2026-12-29T03:44:57.786832+00:00",
           "available": true,
           "quarterbacks": {
             "CIN": {
@@ -1653,8 +1653,8 @@
               "player": "Joe Burrow",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/4/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:03+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:23+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Joe Burrow starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -1664,8 +1664,8 @@
               "player": "Jacoby Brissett",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/33/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:10+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:23+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Jacoby Brissett starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -1683,7 +1683,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -1723,7 +1723,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -2472,8 +2472,8 @@
                   "player": "Daniel Jones",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/1/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:09+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:36+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Daniel Jones starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -2727,7 +2727,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -2882,8 +2882,8 @@
                   "player": "Tyler Shough",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/18/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:32:40+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:10+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Tyler Shough starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -3137,7 +3137,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -3168,7 +3168,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:38.949738+00:00",
+            "retrieved_at": "2026-12-29T03:44:58.405523+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -3209,7 +3209,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -3453,7 +3453,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:38.950136+00:00",
+          "generated_at": "2026-12-29T03:44:58.405987+00:00",
           "available": true,
           "quarterbacks": {
             "ATL": {
@@ -3461,8 +3461,8 @@
               "player": "Daniel Jones",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/1/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:09+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:36+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Daniel Jones starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -3472,8 +3472,8 @@
               "player": "Tyler Shough",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/18/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:32:40+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:10+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Tyler Shough starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -3491,7 +3491,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -3531,7 +3531,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -4280,8 +4280,8 @@
                   "player": "Bryce Young",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/29/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:09+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:36+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Bryce Young starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -4535,7 +4535,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -4690,8 +4690,8 @@
                   "player": "Sam Darnold",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/26/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:10+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:37+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Sam Darnold starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -4945,7 +4945,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -4976,7 +4976,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:39.468754+00:00",
+            "retrieved_at": "2026-12-29T03:44:59.036579+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -5017,7 +5017,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -5261,7 +5261,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:39.469122+00:00",
+          "generated_at": "2026-12-29T03:44:59.037040+00:00",
           "available": true,
           "quarterbacks": {
             "CAR": {
@@ -5269,8 +5269,8 @@
               "player": "Bryce Young",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/29/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:09+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:36+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Bryce Young starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -5280,8 +5280,8 @@
               "player": "Sam Darnold",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/26/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:10+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:37+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Sam Darnold starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -5299,7 +5299,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -5339,7 +5339,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -6088,8 +6088,8 @@
                   "player": "Shedeur Sanders",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/5/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:09+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:36+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Shedeur Sanders starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -6343,7 +6343,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -6498,8 +6498,8 @@
                   "player": "Anthony Richardson",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/11/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:32:40+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:10+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Anthony Richardson starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -6753,7 +6753,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -6784,7 +6784,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:39.983997+00:00",
+            "retrieved_at": "2026-12-29T03:44:59.712137+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -6825,7 +6825,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -7069,7 +7069,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:39.984334+00:00",
+          "generated_at": "2026-12-29T03:44:59.712573+00:00",
           "available": true,
           "quarterbacks": {
             "CLE": {
@@ -7077,8 +7077,8 @@
               "player": "Shedeur Sanders",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/5/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:09+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:36+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Shedeur Sanders starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -7088,8 +7088,8 @@
               "player": "Anthony Richardson",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/11/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:32:40+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:10+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Anthony Richardson starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -7107,7 +7107,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -7147,7 +7147,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -7896,8 +7896,8 @@
                   "player": "Dak Prescott",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/6/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:09+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:10+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Dak Prescott starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -8151,7 +8151,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -8306,8 +8306,8 @@
                   "player": "J.J. McCarthy",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/19/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:34:57+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:40:00+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes J.J. McCarthy starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -8553,7 +8553,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -8584,7 +8584,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:40.589937+00:00",
+            "retrieved_at": "2026-12-29T03:45:00.355223+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -8625,7 +8625,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -8868,7 +8868,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:40.590321+00:00",
+          "generated_at": "2026-12-29T03:45:00.355662+00:00",
           "available": true,
           "quarterbacks": {
             "DAL": {
@@ -8876,8 +8876,8 @@
               "player": "Dak Prescott",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/6/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:09+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:10+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Dak Prescott starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -8887,8 +8887,8 @@
               "player": "J.J. McCarthy",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/19/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:34:57+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:40:00+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes J.J. McCarthy starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -8906,7 +8906,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -8946,7 +8946,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -9695,8 +9695,8 @@
                   "player": "Trevor Lawrence",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/30/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:09+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:36+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Trevor Lawrence starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -9950,7 +9950,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -10105,8 +10105,8 @@
                   "player": "Jayden Daniels",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/28/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:10+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:37+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Jayden Daniels starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -10360,7 +10360,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -10391,7 +10391,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:41.157181+00:00",
+            "retrieved_at": "2026-12-29T03:45:00.975935+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -10432,7 +10432,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -10676,7 +10676,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:41.157561+00:00",
+          "generated_at": "2026-12-29T03:45:00.976389+00:00",
           "available": true,
           "quarterbacks": {
             "JAX": {
@@ -10684,8 +10684,8 @@
               "player": "Trevor Lawrence",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/30/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:09+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:36+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Trevor Lawrence starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -10695,8 +10695,8 @@
               "player": "Jayden Daniels",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/28/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:10+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:37+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Jayden Daniels starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -10714,7 +10714,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -10754,7 +10754,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -11503,8 +11503,8 @@
                   "player": "Justin Herbert",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/24/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:32:40+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:11+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Justin Herbert starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -11758,7 +11758,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -11913,8 +11913,8 @@
                   "player": "Patrick Mahomes",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/12/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:10+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:36+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Patrick Mahomes starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -12168,7 +12168,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -12195,7 +12195,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:41.574053+00:00",
+            "retrieved_at": "2026-12-29T03:45:01.512885+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -12229,7 +12229,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -12473,7 +12473,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:41.574410+00:00",
+          "generated_at": "2026-12-29T03:45:01.513338+00:00",
           "available": true,
           "quarterbacks": {
             "LAC": {
@@ -12481,8 +12481,8 @@
               "player": "Justin Herbert",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/24/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:32:40+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:11+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Justin Herbert starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -12492,8 +12492,8 @@
               "player": "Patrick Mahomes",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/12/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:10+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:36+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Patrick Mahomes starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -12511,7 +12511,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -12551,7 +12551,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -13300,8 +13300,8 @@
                   "player": "Kyle McCord",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/15/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:32:40+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:10+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Kyle McCord starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -13555,7 +13555,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -13710,8 +13710,8 @@
                   "player": "Josh Allen",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/2/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:09+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:33+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Josh Allen starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -13965,7 +13965,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -13996,7 +13996,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:42.141406+00:00",
+            "retrieved_at": "2026-12-29T03:45:02.164989+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -14037,7 +14037,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -14281,7 +14281,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:42.141811+00:00",
+          "generated_at": "2026-12-29T03:45:02.165429+00:00",
           "available": true,
           "quarterbacks": {
             "MIA": {
@@ -14289,8 +14289,8 @@
               "player": "Kyle McCord",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/15/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:32:40+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:10+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Kyle McCord starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -14300,8 +14300,8 @@
               "player": "Josh Allen",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/2/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:09+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:33+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Josh Allen starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -14319,7 +14319,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -14359,7 +14359,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -15108,8 +15108,8 @@
                   "player": "Drake Maye",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/17/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:32:40+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:11+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Drake Maye starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -15363,7 +15363,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -15518,8 +15518,8 @@
                   "player": "Bo Nix",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/7/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:10+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:36+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Bo Nix starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -15773,7 +15773,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -15804,7 +15804,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:42.675883+00:00",
+            "retrieved_at": "2026-12-29T03:45:02.827910+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -15845,7 +15845,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -16089,7 +16089,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:42.676233+00:00",
+          "generated_at": "2026-12-29T03:45:02.828365+00:00",
           "available": true,
           "quarterbacks": {
             "NE": {
@@ -16097,8 +16097,8 @@
               "player": "Drake Maye",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/17/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:32:40+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:11+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Drake Maye starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -16108,8 +16108,8 @@
               "player": "Bo Nix",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/7/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:10+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:36+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Bo Nix starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -16127,7 +16127,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -16167,7 +16167,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -16916,8 +16916,8 @@
                   "player": "Geno Smith",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/20/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:02+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:36+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Geno Smith starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -17171,7 +17171,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -17326,8 +17326,8 @@
                   "player": "Kirk Cousins",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/16/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:32:40+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:10+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Kirk Cousins starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -17581,7 +17581,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -17612,7 +17612,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:43.328796+00:00",
+            "retrieved_at": "2026-12-29T03:45:03.478770+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -17653,7 +17653,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -17897,7 +17897,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:43.329195+00:00",
+          "generated_at": "2026-12-29T03:45:03.479230+00:00",
           "available": true,
           "quarterbacks": {
             "NYJ": {
@@ -17905,8 +17905,8 @@
               "player": "Geno Smith",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/20/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:02+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:36+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Geno Smith starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -17916,8 +17916,8 @@
               "player": "Kirk Cousins",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/16/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:32:40+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:10+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Kirk Cousins starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -17935,7 +17935,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -17975,7 +17975,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -18724,8 +18724,8 @@
                   "player": "Baker Mayfield",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/27/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:09+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:37+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Baker Mayfield starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -18979,7 +18979,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -19134,8 +19134,8 @@
                   "player": "Matthew Stafford",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/14/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:32:40+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:10+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Matthew Stafford starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -19389,7 +19389,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -19420,7 +19420,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:43.866144+00:00",
+            "retrieved_at": "2026-12-29T03:45:04.120847+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -19461,7 +19461,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -19705,7 +19705,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:43.866500+00:00",
+          "generated_at": "2026-12-29T03:45:04.121301+00:00",
           "available": true,
           "quarterbacks": {
             "TB": {
@@ -19713,8 +19713,8 @@
               "player": "Baker Mayfield",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/27/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:09+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:37+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Baker Mayfield starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -19724,8 +19724,8 @@
               "player": "Matthew Stafford",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/14/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:32:40+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:10+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Matthew Stafford starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -19743,7 +19743,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -19783,7 +19783,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -20532,8 +20532,8 @@
                   "player": "Cam Ward",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/10/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:10+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:37+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Cam Ward starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -20787,7 +20787,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -20942,8 +20942,8 @@
                   "player": "Drew Allar",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/23/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:05+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:37+00:00",
                   "effect_available": false,
                   "assumption": "Depth-chart first unit; assumes Drew Allar starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -21197,7 +21197,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -21228,7 +21228,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:44.408769+00:00",
+            "retrieved_at": "2026-12-29T03:45:04.786771+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -21269,7 +21269,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -21513,7 +21513,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:44.409121+00:00",
+          "generated_at": "2026-12-29T03:45:04.787238+00:00",
           "available": false,
           "quarterbacks": {
             "TEN": {
@@ -21521,8 +21521,8 @@
               "player": "Cam Ward",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/10/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:10+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:37+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Cam Ward starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -21532,8 +21532,8 @@
               "player": "Drew Allar",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/23/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:05+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:37+00:00",
               "effect_available": false,
               "assumption": "Depth-chart first unit; assumes Drew Allar starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -22253,8 +22253,8 @@
                   "player": "Carson Beck",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/22/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:09+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:36+00:00",
                   "effect_available": false,
                   "assumption": "Depth-chart first unit; assumes Carson Beck starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -22508,7 +22508,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -22663,8 +22663,8 @@
                   "player": "Fernando Mendoza",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/13/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:10+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:36+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Fernando Mendoza starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -22918,7 +22918,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -22949,7 +22949,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:44.998353+00:00",
+            "retrieved_at": "2026-12-29T03:45:05.431335+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -22990,7 +22990,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -23234,7 +23234,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:44.998745+00:00",
+          "generated_at": "2026-12-29T03:45:05.431756+00:00",
           "available": false,
           "quarterbacks": {
             "ARI": {
@@ -23242,8 +23242,8 @@
               "player": "Carson Beck",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/22/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:09+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:36+00:00",
               "effect_available": false,
               "assumption": "Depth-chart first unit; assumes Carson Beck starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -23253,8 +23253,8 @@
               "player": "Fernando Mendoza",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/13/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:10+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:36+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Fernando Mendoza starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -23974,8 +23974,8 @@
                   "player": "Caleb Williams",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/3/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:07+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:36+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Caleb Williams starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -24229,7 +24229,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -24384,8 +24384,8 @@
                   "player": "Jared Goff",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/8/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:02+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:10+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Jared Goff starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -24631,7 +24631,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -24662,7 +24662,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:45.532698+00:00",
+            "retrieved_at": "2026-12-29T03:45:06.015842+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -24703,7 +24703,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -24946,7 +24946,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:45.533055+00:00",
+          "generated_at": "2026-12-29T03:45:06.016257+00:00",
           "available": true,
           "quarterbacks": {
             "CHI": {
@@ -24954,8 +24954,8 @@
               "player": "Caleb Williams",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/3/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:07+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:36+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Caleb Williams starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -24965,8 +24965,8 @@
               "player": "Jared Goff",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/8/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:02+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:10+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Jared Goff starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -24984,7 +24984,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -25024,7 +25024,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -25773,8 +25773,8 @@
                   "player": "Brock Purdy",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/25/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:10+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:37+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Brock Purdy starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -26028,7 +26028,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -26183,8 +26183,8 @@
                   "player": "Tanner McKee",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/21/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:32:40+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:10+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Tanner McKee starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -26438,7 +26438,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -26459,7 +26459,7 @@
             "wind_direction": "SSE",
             "precipitation_probability": 75,
             "weather_condition": "Light Rain",
-            "weather_updated_at": "2026-12-28T22:52:01+00:00"
+            "weather_updated_at": "2026-12-29T02:52:16+00:00"
           },
           "travel": {
             "available": true,
@@ -26469,7 +26469,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:46.077041+00:00",
+            "retrieved_at": "2026-12-29T03:45:06.644531+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -26498,7 +26498,7 @@
             "available": true,
             "source": "National Weather Service hourly forecast",
             "forecast_time": "2027-01-03T13:00:00-08:00",
-            "updated_at": "2026-12-28T22:52:01+00:00",
+            "updated_at": "2026-12-29T02:52:16+00:00",
             "source_timestamp_field": "updateTime",
             "temperature_f": 58,
             "wind_mph": 20.0,
@@ -26510,7 +26510,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -26754,7 +26754,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:46.077437+00:00",
+          "generated_at": "2026-12-29T03:45:06.644929+00:00",
           "available": true,
           "quarterbacks": {
             "SF": {
@@ -26762,8 +26762,8 @@
               "player": "Brock Purdy",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/25/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:10+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:37+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Brock Purdy starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -26773,8 +26773,8 @@
               "player": "Tanner McKee",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/21/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:32:40+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:10+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Tanner McKee starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -26792,7 +26792,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -26832,7 +26832,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -27581,8 +27581,8 @@
                   "player": "Jordan Love",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/9/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:10+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:36+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes Jordan Love starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -27836,7 +27836,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -27991,8 +27991,8 @@
                   "player": "C.J. Stroud",
                   "source": "SOURCED_DEPTH_CHART",
                   "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/34/depthcharts",
-                  "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-                  "source_updated_at": "2026-12-29T03:33:09+00:00",
+                  "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+                  "source_updated_at": "2026-12-29T03:43:36+00:00",
                   "effect_available": true,
                   "assumption": "Depth-chart first unit; assumes C.J. Stroud starts. Game-day starting status is not confirmed.",
                   "availability": "NOT_REPORTED"
@@ -28246,7 +28246,7 @@
                 "live_source": {
                   "status": "ok",
                   "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                  "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                  "observed_at": "2026-12-29T03:44:10.882912+00:00",
                   "accepted_reports": 0,
                   "rejected_rows": 0
                 }
@@ -28273,7 +28273,7 @@
           },
           "source_note": "Team/player statistics, injury report fields, coach labels and venue fields are taken from the published nflverse feeds; source coverage and status freshness are shown separately.",
           "research": {
-            "retrieved_at": "2026-12-29T03:36:46.587391+00:00",
+            "retrieved_at": "2026-12-29T03:45:07.207219+00:00",
             "season": 2026,
             "through_week": 16,
             "sources": [
@@ -28310,7 +28310,7 @@
         "trust": {
           "source_status": "RECONCILED",
           "source_sha256": "81e512a0b260b27aeb6c7f32d1428e9a67417beb93a3f20e5127be3e42a67e88",
-          "checked_at": "2026-12-29T03:36:37.906016+00:00",
+          "checked_at": "2026-12-29T03:44:57.331586+00:00",
           "through_week": 16,
           "epa_missing_plays": 0,
           "external_verification": false,
@@ -28554,7 +28554,7 @@
         "lineup_scenario": {
           "version": "nfl-qb-lineup-scenario-v3-conservative-injury",
           "base_version": "opponent-score-ridge-v1",
-          "generated_at": "2026-12-29T03:36:46.587740+00:00",
+          "generated_at": "2026-12-29T03:45:07.207618+00:00",
           "available": true,
           "quarterbacks": {
             "GB": {
@@ -28562,8 +28562,8 @@
               "player": "Jordan Love",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/9/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:10+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:36+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes Jordan Love starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -28573,8 +28573,8 @@
               "player": "C.J. Stroud",
               "source": "SOURCED_DEPTH_CHART",
               "source_url": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/34/depthcharts",
-              "source_observed_at": "2026-12-29T03:36:12.537838+00:00",
-              "source_updated_at": "2026-12-29T03:33:09+00:00",
+              "source_observed_at": "2026-12-29T03:44:10.882912+00:00",
+              "source_updated_at": "2026-12-29T03:43:36+00:00",
               "effect_available": true,
               "assumption": "Depth-chart first unit; assumes C.J. Stroud starts. Game-day starting status is not confirmed.",
               "availability": "NOT_REPORTED"
@@ -28592,7 +28592,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
@@ -28632,7 +28632,7 @@
               "live_source": {
                 "status": "ok",
                 "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries?limit=1000",
-                "observed_at": "2026-12-29T03:36:12.537838+00:00",
+                "observed_at": "2026-12-29T03:44:10.882912+00:00",
                 "accepted_reports": 0,
                 "rejected_rows": 0
               },
