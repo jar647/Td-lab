@@ -31,6 +31,12 @@ PASS, never an invented score. The score is a heuristic matchup rank, not a
 calibrated win probability. Odds, EV, implied probability, selected thresholds,
 and simulated hit frequency never enter it.
 
+Top Plays cards show the four score factors and the same pace- and
+opponent-adjusted opponent allowance, pulled toward the league average, that
+drives the opponent factor. Cards without a fresh matching Hard Rock main line
+show their research factors but no headline rank, score bar, or ranked-play
+label.
+
 Combo recommendations use the minimum rating across their constituent markets;
 a strong points matchup cannot hide weak rebound or assist evidence. Existing
 workload review, direction-supported matchup adjustment and shared-outcome correlation gates

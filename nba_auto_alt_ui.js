@@ -29,18 +29,33 @@
   if(['assists','pa','ra','pra'].includes(m)&&finite(v.assistsPer36))parts.push(v.assistsPer36.toFixed(1)+' observed AST/36');
   return 'Workload: '+(parts.length?parts.join(' · '):'Unavailable')+'.';
  }
- function defenseRankText(e){const r=e?.defenseRank;return r&&Number.isInteger(r.rank)&&Number.isInteger(r.total)&&r.rank>=1&&r.rank<=r.total&&r.total>=2?'Defensive rank #'+r.rank+'/'+r.total+(r.tied>1?' (tied)':'')+' vs '+e.position+' · full season ('+r.games+' games; 1 = fewest allowed'+(r.total!==30?'; not league-wide':'')+')':'Defensive rank unavailable';}
- function lead(c,line,{badge='MATCHUP RESEARCH',frequency=null,alternateOnly=false}={}){
-  const e=(c.matchupEvidence||[]).find(x=>policy.canonical(x.market)===policy.canonical(c.market)&&finite(x.allowed)&&finite(x.leagueAverage));
+ function adjustedDefenseText(e){
+  if(!e||!finite(e.shrunkNormalizedAllowed)||!finite(e.scheduleAdjustedLeagueAverage))return 'Adjusted opponent defense unavailable';
+  const weight=finite(e.shrinkage)?' ('+(100*Math.max(0,Math.min(1,e.shrinkage))).toFixed(0)+'% weight on this opponent sample)':'';
+  return (e.opponent?e.opponent+': ':'')+e.shrunkNormalizedAllowed.toFixed(1)+' allowed vs '+e.scheduleAdjustedLeagueAverage.toFixed(1)+' league reference per 100 possessions and 48 position minutes. Adjusted for pace and opponent strength, then pulled toward league average'+weight+'.';
+ }
+ function scoreFactorsHTML(c,showRank){
+  const factors=(Array.isArray(c.matchupRating?.factors)?c.matchupRating.factors:[]).filter(f=>f&&finite(f.points)&&finite(f.max));
+  if(!factors.length)return '';
+  const points=n=>String(Math.round(n*10)/10);
+  return '<div class="nba-score-factors" data-nba-score-factors><span class="nba-evidence-label">Score factors</span><ul class="nba-score-factor-list">'+
+   factors.map(f=>'<li data-nba-score-factor><span>'+esc(f.label)+'</span><strong>'+points(f.points)+'/'+points(f.max)+'</strong></li>').join('')+'</ul>'+
+   '<p class="statsline">'+(showRank?'Matchup rank only · not win probability.':'Research score only · no confirmed Hard Rock main line, so this card is not ranked.')+'</p></div>';
+ }
+ function lead(c,line,{badge='MATCHUP RESEARCH',frequency=null,alternateOnly=false,showRank=true}={}){
+  const candidates=(c.matchupEvidence||[]).filter(x=>policy.canonical(x.market)===policy.canonical(c.market));
+  const e=candidates.find(x=>finite(x.shrunkNormalizedAllowed)&&finite(x.scheduleAdjustedLeagueAverage))||candidates[0]||null;
   const pos=c.position||e?.position||'Position unavailable',score=finite(c.score)?Math.max(0,Math.min(100,c.score)):0;
-  const opposing=e?e.opponent+' allows '+e.allowed.toFixed(1)+' '+label(policy.canonical(c.market)||c.market)+' per game vs '+e.position+' position group (league '+e.leagueAverage.toFixed(1)+')':'Opponent position allowance unavailable';
+  const opposing=adjustedDefenseText(e);
   const projection=[finite(c.forecast)?'Simulated mean '+c.forecast.toFixed(1):null,finite(c.median)?'Simulated median '+c.median.toFixed(1):null].filter(Boolean).join(' · ');
-  return '<div class="row"><span class="pill">'+esc(alternateOnly?'ALTERNATE ONLY':badge)+'</span><strong class="score mono">'+score+'<small>/100 matchup rank</small></strong></div>'+
+  const header=showRank?'<strong class="score mono" data-nba-score-rank="'+score+'">'+score+'<small>/100 matchup rank</small></strong>':'<span class="pill" data-nba-no-main-rank>NO CONFIRMED MAIN LINE</span>';
+  return '<div class="row"><span class="pill">'+esc(alternateOnly?'ALTERNATE ONLY':badge)+'</span>'+header+'</div>'+
    '<h3>'+esc(c.name)+' <span class="pill">'+esc((c.team||'')+' · '+pos)+'</span></h3>'+
    '<p class="statsline">'+esc((c.game?.away||'')+' @ '+(c.game?.home||''))+'</p>'+
-   '<p class="nba-top-selection" data-nba-primary-line>'+esc(selectionText(c,line))+'</p><div class="bar"><div style="width:'+score+'%"></div></div>'+
+   '<p class="nba-top-selection" data-nba-primary-line>'+esc(selectionText(c,line))+'</p>'+(showRank?'<div class="bar"><div style="width:'+score+'%"></div></div>':'')+
+   scoreFactorsHTML(c,showRank)+
    '<div class="nba-evidence-grid">'+
-   '<div><span class="nba-evidence-label">Opponent defense</span><p class="statsline">'+esc(opposing)+'</p><p class="statsline opponent-defense-rank"><strong>'+esc(defenseRankText(e))+'</strong></p></div>'+
+   '<div><span class="nba-evidence-label">Adjusted opponent defense</span><p class="statsline" data-nba-adjusted-defense>'+esc(opposing)+'</p></div>'+
    '<div><span class="nba-evidence-label">Player opportunities</span><p class="statsline">'+esc(workloadText(c))+'</p></div>'+
    '<div><span class="nba-evidence-label">Last five appearances</span><p class="statsline" data-nba-recent-clears>'+esc(recentText(c,line))+'</p></div>'+
    (projection?'<div><span class="nba-evidence-label">Model projection</span><p class="statsline">'+esc(projection)+'</p></div>':'')+'</div>'+
@@ -149,10 +164,10 @@
     const {state,q,e,review}=reviews.get(c.key),line=q?.line??null;
     chosen.set(c.key,line);
     if(e)selectedExact.set(c.key,e.exact);
-    const available=review.allowed;
+    const available=review.allowed,hasMain=state.status==='fresh'&&Number.isFinite(line);
     displayedMain.set(c.key,q?.american_odds);
     return '<article class="player auto-nba-prop nba-nfl-style-card" data-auto-key="'+esc(c.key)+'">'+
-     lead(c,line,{badge:review.label,frequency:e?.exact.probability})+
+     lead(c,line,{badge:review.label,showRank:hasMain,frequency:hasMain?e?.exact.probability:null})+
      '<p class="statsline" data-auto-live-price="'+esc(c.key)+'">'+esc(state.status==='fresh'&&q?liveText(c,line,e?.exact):mainPriceText(state))+'</p>'+
      (state.status==='fresh'?'':'<p class="notice" data-auto-main-note>'+esc(mainNote(state))+'</p>')+
      '<button class="primary" data-auto-add="'+esc(c.key)+'"'+(!available?' disabled':'')+'>Add to Quick Slip</button>'+
@@ -182,7 +197,7 @@
      cards.html(data,{line,historyGames:role.historyGames,caveats:c.availabilitySensitivity?.players?.length?['Uncertain teammate participation: '+c.availabilitySensitivity.players.join(', ')+'.']:[]})+
      (bookComparison?.render?.({...c,line:primary},{context:'nba-auto',expanded:false})||'<details><summary>Optional sportsbook odds for this line</summary><input data-auto-odds="'+esc(c.key)+'" aria-label="Optional American odds for '+esc(c.name)+'" placeholder="-110 or +150"><p data-auto-price="'+esc(c.key)+'">Unpriced research only. No EV or priced PLAY.</p></details>')+
      '<button class="primary" data-auto-add="'+esc(c.key)+'">Add to Quick Slip</button>'+
-     '<details><summary>Why this play?</summary><p>'+factors+'</p>'+evidence.map(e=>'<p>'+esc(e.opponent)+' allows '+Number(e.allowed).toFixed(1)+' '+esc(e.market)+' vs '+Number(e.leagueAverage).toFixed(1)+' league position average; '+e.opponentGames+' opponent games.</p>').join('')+'<p>'+esc(c.reason)+'</p><p>Sources: '+esc(JSON.stringify(c.inputTimes))+'</p></details>'+opportunity+'</article>';
+     '<details><summary>Why this play?</summary><p>'+factors+'</p>'+evidence.map(e=>'<p>'+esc(adjustedDefenseText(e))+'</p>').join('')+'<p>'+esc(c.reason)+'</p><p>Sources: '+esc(JSON.stringify(c.inputTimes))+'</p></details>'+opportunity+'</article>';
     (data.competitive?competitive:alternates).push(card);
    }
    const main=competitive.join('')||(alternates.length?'<p>No competitive model lines qualified. Matchup-qualified research is shown below.</p>':'');

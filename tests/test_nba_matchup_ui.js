@@ -31,7 +31,7 @@ function fixture(){
  const candidates=comps.map(c=>({
    playerId:'P1',market:c.market,side:'over',researchScore:c.score,
    matchupRating:{side:'over',score:c.score,factors:factors(c.score)},
-   position:'SG',opponent:'B',weakness:{allowed:c.allowed,leagueAverage:c.leagueAverage,games:8,normalizedAllowed:30,normalizedLeagueAverage:24,allowanceBasis:'per_100_possessions_per_48_position_minutes',shrinkage:.5},
+   position:'SG',opponent:'B',weakness:{allowed:c.allowed,leagueAverage:c.leagueAverage,games:8,normalizedAllowed:30,normalizedLeagueAverage:24,scheduleAdjustedAllowed:27,scheduleAdjustedLeagueAverage:24,shrunkNormalizedAllowed:25.5,standardizedAdvantage:1.1,opponentStrengthAdjustedGames:8,allowanceBasis:'per_100_possessions_per_48_position_minutes',shrinkage:.5},
    playerAverage:c.playerAverage,peerAverage:c.peerAverage,history:Array(8).fill(c.playerAverage),
    baseline:c.baseline,last5:{hits:4,games:5,rate:.8},last10:{hits:7,games:8,rate:.875},roleEvidence:role,
    selectedLineEvidence:propLines.select({market:c.market,samples:selectionSamples[c.market],sampleKind:role.sampleKind})
@@ -67,6 +67,10 @@ test('direct combined-market evidence independently supports combo ratings and f
     assert(x.allowed>x.leagueAverage);assert(x.playerAverage>x.peerAverage);
     assert(Number.isFinite(x.baseline));assert.equal(x.last5.hits,4);assert.equal(x.last5.games,5);
     assert.equal(x.allowanceBasis,'per_100_possessions_per_48_position_minutes');assert.equal(x.shrinkage,.5);
+    assert.equal(x.scheduleAdjustedAllowed,27,'Card receives the pace- and opponent-adjusted allowance');
+    assert.equal(x.scheduleAdjustedLeagueAverage,24,'Card receives the matching adjusted league reference');
+    assert.equal(x.shrunkNormalizedAllowed,25.5,'Card receives the shrunk value that drives the score');
+    assert.equal(x.standardizedAdvantage,1.1);assert.equal(x.opponentStrengthAdjustedGames,8);
    }
    assert.equal(r.weakness.allowed,limiting.allowed,'Frozen weakness must use the same limiting stat as the rating');
   }

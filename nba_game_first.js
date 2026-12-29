@@ -226,7 +226,9 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
       opponentGames:r.weakness.games,playerAverage:r.playerAverage,
       peerAverage:r.peerAverage,projectedProduction:r.projectedProduction,matchupEstimateApplied:false,peerProduction:r.peerProduction,productionBasis:r.productionBasis,playerGames:r.history.length,baseline:r.baseline,
       last5:r.last5,last10:r.last10,normalizedAllowed:r.weakness.normalizedAllowed,normalizedLeagueAverage:r.weakness.normalizedLeagueAverage,
-      allowanceBasis:r.weakness.allowanceBasis,shrinkage:r.weakness.shrinkage
+      scheduleAdjustedAllowed:r.weakness.scheduleAdjustedAllowed,scheduleAdjustedLeagueAverage:r.weakness.scheduleAdjustedLeagueAverage,
+      shrunkNormalizedAllowed:r.weakness.shrunkNormalizedAllowed,standardizedAdvantage:r.weakness.standardizedAdvantage,
+      opponentStrengthAdjustedGames:r.weakness.opponentStrengthAdjustedGames,allowanceBasis:r.weakness.allowanceBasis,shrinkage:r.weakness.shrinkage
      })):[];
      const selectedLineEvidence=options.mainOnly?null:direct?.selectedLineEvidence||(roleEvidence?propLines?.select?.({market:canonical(market),samples:roleEvidence.selectionSamples?.[canonical(market)],sampleKind:roleEvidence.sampleKind,side}):null);
      rows.push({side,...(options.mainOnly&&direct?.mainResearch?{mainResearch:true}:{}),matchupRating,matchupEvidence,weakness:limiting?.weakness,roleEvidence,selectedLineEvidence,linePolicy:selectedLineEvidence?.policy,

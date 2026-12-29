@@ -27,7 +27,7 @@ const competitiveMarkup=auto.create({getCandidates:async()=>payload,quickSlip:{}
  assert.match(competitiveMarkup,/Competitive model line · book availability unverified/);
  assert.match(competitiveMarkup,/<option value="22.5" selected>/);
  assert(!competitiveMarkup.includes('ALTERNATE ONLY'));
- assert.match(competitiveMarkup,/Opponent position allowance unavailable/,'Missing source evidence must be labeled, not fabricated');
+ assert.match(competitiveMarkup,/Adjusted opponent defense unavailable/,'Missing source evidence must be labeled, not fabricated');
 const competing={...candidate(),key:'competitive-same-player',score:80,samples:competitiveSamples};
 assert.equal(auto.shortlist([candidate(),competing])[0].key,competing.key,'a qualifying competitive line takes precedence for the same player');
 assert.equal(auto.shortlist([{...candidate(),market:'Steals + Blocks',score:100}]).length,0);
@@ -74,12 +74,12 @@ assert.match(assistMarkup,/50.8% simulated at OVER 7.5/);
 assert.doesNotMatch(assistMarkup,/Player 0|<details[^>]*class="nba-alternate-only"/);
 
 const listeners={};const nodes=Object.fromEntries(['[data-nba-primary-line]','[data-nba-recent-clears]','[data-nba-lead-frequency]','.auto-alt-evidence > p'].map(k=>[k,{textContent:'',innerHTML:''}]));
- const actual={...candidate(),samples:competitiveSamples,position:'PF',roleEvidence:{...candidate().roleEvidence,attempts:{fga:17,freeThrows:4},observedHistory:[{points:25},{points:22},{points:18},{points:26},{points:20}]},matchupEvidence:[{market:'points',position:'PF',opponent:'B',allowed:28,leagueAverage:24,defenseRank:{rank:27,total:30,tied:1,games:10}}],forecast:23.1,median:23};
+ const actual={...candidate(),samples:competitiveSamples,position:'PF',roleEvidence:{...candidate().roleEvidence,attempts:{fga:17,freeThrows:4},observedHistory:[{points:25},{points:22},{points:18},{points:26},{points:20}]},matchupEvidence:[{market:'points',position:'PF',opponent:'B',allowed:28,leagueAverage:24,defenseRank:{rank:27,total:30,tied:1,games:10},scheduleAdjustedAllowed:27.1,scheduleAdjustedLeagueAverage:24.8,shrunkNormalizedAllowed:26.5,shrinkage:10/18}],forecast:23.1,median:23};
  const article={dataset:{autoKey:actual.key},querySelector:k=>nodes[k]};
  const fakeDoc={addEventListener:(k,fn)=>{listeners[k]=fn},querySelectorAll:k=>k==='.auto-nba-prop'?[article]:[]};
  const interactive=auto.create({getCandidates:async()=>({ready:true,candidates:[actual]}),quickSlip:{},document:fakeDoc,now:()=>now});
  const actualMarkup=interactive.render([actual],{limit:1});
- assert.match(actualMarkup,/BEST SINGLE/);assert.match(actualMarkup,/Defensive rank #27\/30 vs PF · full season \(10 games/);assert.match(actualMarkup,/B allows 28.0 points per game vs PF/);assert.match(actualMarkup,/Recent clears 2\/5 at OVER 22.5/);assert.match(actualMarkup,/17.0 projected FGA/);
+ assert.match(actualMarkup,/BEST SINGLE/);assert.match(actualMarkup,/data-nba-score-factors/);assert.match(actualMarkup,/<span>Role<\/span><strong>89\/100<\/strong>/);assert.match(actualMarkup,/B: 26\.5 allowed vs 24\.8 league reference per 100 possessions and 48 position minutes/);assert.match(actualMarkup,/56% weight on this opponent sample/);assert(!actualMarkup.includes('Defensive rank'));assert(!actualMarkup.includes('B allows 28.0'));assert.match(actualMarkup,/Recent clears 2\/5 at OVER 22.5/);assert.match(actualMarkup,/17.0 projected FGA/);
  listeners.change({target:{dataset:{autoLine:actual.key},value:'19.5'}});
  assert.equal(nodes['[data-nba-primary-line]'].textContent,'OVER 19.5 points');assert.match(nodes['[data-nba-recent-clears]'].textContent,/Recent clears 4\/5 at OVER 19.5/);
  assert.match(nodes['[data-nba-lead-frequency]'].textContent,/100.0% simulated at OVER 19.5/);

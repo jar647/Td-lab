@@ -126,14 +126,17 @@ assert(!api.compare({line:'30.5',projection:32.4,samples:Array(1000).fill(32)}).
 
  // NFL-style NBA card: opponent, workload and actual exact-line clear counts are visible.
  const nbaCards=require('./nba_auto_alt_ui.js');
- const cardRow={name:'Example Forward',market:'pa',team:'ATL',position:'PF',score:98,game:{home:'ATL',away:'PHI'},forecast:32.4,median:32,minutes:35,roleEvidence:{projectedMinutes:35,attempts:{fga:18,freeThrows:5},observedHistory:[{points:25,assists:7},{points:18,assists:5},{points:28,assists:6},{points:24,assists:8},{points:19,assists:8}]},volumeEvidence:{meanMinutes:34.5,assistsPer36:6.2},matchupEvidence:[{market:'pa',opponent:'PHI',position:'PF',allowed:37,leagueAverage:32}]};
+ const cardRow={name:'Example Forward',market:'pa',team:'ATL',position:'PF',score:98,game:{home:'ATL',away:'PHI'},forecast:32.4,median:32,minutes:35,roleEvidence:{projectedMinutes:35,attempts:{fga:18,freeThrows:5},observedHistory:[{points:25,assists:7},{points:18,assists:5},{points:28,assists:6},{points:24,assists:8},{points:19,assists:8}]},volumeEvidence:{meanMinutes:34.5,assistsPer36:6.2},matchupRating:{score:98,factors:[{label:'Opponent weakness',points:34.2,max:35},{label:'Player exploitation ability',points:30,max:30},{label:'Minutes and opportunities',points:18.8,max:20},{label:'Game context',points:15,max:15}]},matchupEvidence:[{market:'pa',opponent:'PHI',position:'PF',allowed:37,leagueAverage:32,defenseRank:{rank:5,total:30,tied:1,games:10},scheduleAdjustedAllowed:34.6,scheduleAdjustedLeagueAverage:31.2,shrunkNormalizedAllowed:34.1,shrinkage:10/18}]};
  assert.deepEqual(nbaCards.recentClears(cardRow,29.5),{hits:3,games:5,totals:[32,23,34,32,27],mean:29.6,median:32});
  assert.equal(nbaCards.recentClears(cardRow,32).hits,1,'Integer line pushes do not count as clears');
  assert.equal(nbaCards.recentClears({...cardRow,roleEvidence:{observedHistory:[{points:20,assists:null}]}},29.5),null);
  const lead=nbaCards.lead(cardRow,29.5,{badge:'BEST SINGLE',frequency:.76});
- for(const phrase of ['BEST SINGLE','98<small>/100','ATL · PF','OVER 29.5 points + assists','PHI allows 37.0','35.0 projected MIN','18.0 projected FGA','5.0 projected FTA','6.2 observed AST/36','Recent clears 3/5 at OVER 29.5','Recent mean 29.6','Recent median 32.0','Simulated mean 32.4','76.0% simulated'])assert(lead.includes(phrase),phrase);
+ for(const phrase of ['BEST SINGLE','98<small>/100','ATL · PF','OVER 29.5 points + assists','PHI: 34.1 allowed vs 31.2 league reference per 100 possessions and 48 position minutes','56% weight on this opponent sample','35.0 projected MIN','18.0 projected FGA','5.0 projected FTA','6.2 observed AST/36','Recent clears 3/5 at OVER 29.5','Recent mean 29.6','Recent median 32.0','Simulated mean 32.4','76.0% simulated','Score factors','Opponent weakness','34.2/35','Player exploitation ability','30/30','Minutes and opportunities','18.8/20','Game context','15/15'])assert(lead.includes(phrase),phrase);
+ assert(!lead.includes('Defensive rank'));assert(!lead.includes('PHI allows 37.0'));
  assert.match(nbaCards.lead(cardRow,29.5,{badge:'BEST SINGLE',alternateOnly:true}),/ALTERNATE ONLY/);
- assert.match(nbaCards.lead({...cardRow,matchupEvidence:[]},29.5),/Opponent position allowance unavailable/);
+ assert.match(nbaCards.lead({...cardRow,matchupEvidence:[]},29.5),/Adjusted opponent defense unavailable/);
+ const unranked=nbaCards.lead(cardRow,29.5,{badge:'RESEARCH ONLY',showRank:false});
+ assert.match(unranked,/NO CONFIRMED MAIN LINE/);assert.match(unranked,/data-nba-score-factors/);assert(!unranked.includes('matchup rank'));assert(!unranked.includes('data-nba-score-rank'));assert(!unranked.includes('class="bar"'));assert(unranked.includes('34.2/35'));assert(unranked.includes('PHI: 34.1 allowed vs 31.2 league reference'));
  console.log('NBA NFL-style visible card: position allowance, workload, exact recent clears, rating and projection PASS');
 
  // The actual-line input and number must be outside any collapsed details.
