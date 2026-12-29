@@ -126,16 +126,31 @@
    const data=cards.nba(c,[q.line],{now:clock,sourceUpdatedAt:times.injuries,startsAt:c.game?.date,maxAgeMs:12*3600000,stale:!valid('games',12)||!valid('rosters',72)||!valid('injuries',12)});
    return data.status==='research-only'?{data,exact:data.lines[0]}:null;
   }
+  function mainReview(c,q,e,state){
+   if(state.status!=='fresh'||!q)return {allowed:false,label:'HOLD · main quote unavailable'};
+   if(!e)return {allowed:false,label:'HOLD · exact-line simulation unavailable'};
+   const v=reviewLiveQuote?.(c,q.line,e.exact,q);
+   if(!finite(v?.estimatedEv)||!finite(v?.probabilityEdge))return {allowed:false,label:'HOLD · exact-line value unavailable'};
+   if(v.estimatedEv<=0||v.probabilityEdge<=0)return {allowed:false,label:'PASS · non-positive estimated value'};
+   return {allowed:true,label:'PRICE-SCREENED RESEARCH · uncalibrated'};
+  }
+  const displayedMain=new Map();
   function renderMain(candidates,filters){
-   rows.clear();chosen.clear();selectedExact.clear();
-   return shortlist(candidates,{...filters,mainOnly:true}).map(c=>{
+   rows.clear();chosen.clear();selectedExact.clear();displayedMain.clear();
+   const matched=shortlist(candidates,{...filters,mainOnly:true,allQualified:true});
+   const reviews=new Map(matched.map(c=>{const q=getMainQuote(c),state=quoteState(c),e=mainEvidence(c,q);return [c.key,{q,state,e,review:mainReview(c,q,e,state)}]}));
+   const positive=matched.filter(c=>reviews.get(c.key).review.allowed);
+   const positiveGames=new Set(positive.map(c=>String(c.gameId)));
+   const pool=filters?.allQualified?matched:matched.filter(c=>!positiveGames.has(String(c.gameId))||positive.includes(c));
+   return shortlist(pool,{...filters,mainOnly:true}).map(c=>{
     rows.set(c.key,c);
-    const state=quoteState(c),q=getMainQuote(c),line=q?.line??null,e=mainEvidence(c,q);
+    const {state,q,e,review}=reviews.get(c.key),line=q?.line??null;
     chosen.set(c.key,line);
     if(e)selectedExact.set(c.key,e.exact);
-    const available=state.status==='fresh'&&!!e;
+    const available=review.allowed;
+    displayedMain.set(c.key,q?.american_odds);
     return '<article class="player auto-nba-prop nba-nfl-style-card" data-auto-key="'+esc(c.key)+'">'+
-     lead(c,line,{badge:'MATCHUP RESEARCH',frequency:e?.exact.probability})+
+     lead(c,line,{badge:review.label,frequency:e?.exact.probability})+
      '<p class="statsline" data-auto-live-price="'+esc(c.key)+'">'+esc(state.status==='fresh'&&q?liveText(c,line,e?.exact):mainPriceText(state))+'</p>'+
      (state.status==='fresh'?'':'<p class="notice" data-auto-main-note>'+esc(mainNote(state))+'</p>')+
      '<button class="primary" data-auto-add="'+esc(c.key)+'"'+(!available?' disabled':'')+'>Add to Quick Slip</button>'+
@@ -173,7 +188,7 @@
   }
   async function add(key){const original=rows.get(key),line=chosen.get(key);if(!original)return false;const payload=await getCandidates();sourceKey=payload.signature||'';const fresh=payload.ready&&payload.candidates.find(r=>r.key===key);if(!fresh||!policy.recommendationSupported(fresh)||!policy.qualifiesScore(fresh.score,fresh.market,fresh.side))return false;if(getMainQuote){
     const q=getMainQuote(fresh),e=mainEvidence(fresh,q);
-    if(!e||q.line!==line||fresh.eligible!==true||fresh.reviewRequired)return false;
+    if(!e||q.line!==line||q.american_odds!==displayedMain.get(key)||fresh.eligible!==true||fresh.reviewRequired||!mainReview(fresh,q,e,quoteState(fresh)).allowed)return false;
     quickSlip.add({sport:'NBA',game:fresh.game.away+' @ '+fresh.game.home,gameId:fresh.gameId,playerId:String(fresh.playerId),player:fresh.name,team:fresh.team,opponent:fresh.opponent,position:fresh.position,market:fresh.market,line,side:fresh.side,recommendation:selectionText(fresh,line),researchMethod:'unpriced-side-alt-v2',researchScore:fresh.score,matchupConfidence:fresh.score,scenarioRate:e.exact.probability,probabilityCalibrated:false,sourceUpdatedAt:e.data.sourceUpdatedAt,startsAt:fresh.game.date,sourceSignature:sourceKey,sportsbookAvailable:true,sampleSize:e.data.sampleSize,notes:'Exact Hard Rock main line; model frequency is uncalibrated.'});return true;
    }
    const data=researchWithOffers(fresh),exact=data.lines.find(r=>r.line===line);if(data.status!=='research-only'||!exact)return false;
