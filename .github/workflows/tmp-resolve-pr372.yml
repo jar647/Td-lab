@@ -1,0 +1,83 @@
+name: Temporary resolve PR 372 conflicts
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-resolve-pr372.yml'
+permissions:
+  contents: write
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/full-season-defense-averages
+          fetch-depth: 0
+      - name: Resolve conflicts with main
+        run: |
+          set -euo pipefail
+          git config user.name jar647
+          git config user.email jar647@gmail.com
+          git fetch origin main
+          git merge --no-commit --no-ff origin/main || true
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          files='build_feed.py index.html nba.html nba_matchup_discovery.js nfl_player_board.js tests/test_nba_matchup_discovery.js'.split()
+          pat=re.compile(r'<<<<<<< HEAD\n(.*?)\n=======\n(.*?)\n>>>>>>> origin/main', re.S)
+
+          def resolve(path, chooser):
+              p=Path(path); s=p.read_text()
+              s2,n=pat.subn(lambda m: chooser(m.group(1),m.group(2)),s)
+              assert n>0, path
+              p.write_text(s2)
+              print(path,'resolved',n)
+
+          def build(a,b):
+              if a.startswith('    # Full-season sample:'):
+                  return "    # Full-season sample: every official regular-season play completed before\n    # this week, plus same-week games only when final and complete. Recent-form\n    # fields slice this same sample below.\n    eligible,plays=completed_season_matchup_plays(pbp,schedules,week,now)"
+              if a.startswith('    audit='):
+                  return ("    audit={'season':SEASON,'week':week,'scope':'full_season','sample_basis':'season_to_date','lookback_games':max(defense_games.values()) if defense_games else 0,\n"
+                          "           'source':'nflverse PBP','independent_external_source_verified':False,\n"
+                          "           'verification':'INTERNAL_RECONCILIATION_ONLY',\n"
+                          "           'definitions':'Defensive rates use each defense\\'s full regular season (completed season-to-date games before this week); positional receiving/rushing rates aggregate players at the listed position.',")
+              if a.startswith("                    'notes'"):
+                  return a
+              if a.startswith("                    'lookback_games'"):
+                  return a.replace("'defense_scope':'full_season','availability_diagnostics'", "'defense_scope':'full_season','sample_basis':'season_to_date','availability_diagnostics'")
+              raise RuntimeError('unexpected build_feed conflict: '+a[:80])
+
+          def board(a,b):
+              if a.startswith('  for(const [team,row]'):
+                  return a.replace("scope:'full_season'}", "scope:'full_season',...(audit.sample_basis==='season_to_date'?{sampleBasis:'season_to_date'}:{})}")
+              if a.startswith(' const defensiveRankLabel'):
+                  return a
+              raise RuntimeError('unexpected board conflict: '+a[:80])
+
+          def discovery(a,b):
+              if a.startswith('  // A prior tipoff'):
+                  return b
+              return a
+
+          resolve('build_feed.py',build)
+          resolve('index.html',lambda a,b:a)
+          resolve('nba.html',lambda a,b:a)
+          resolve('nba_matchup_discovery.js',discovery)
+          resolve('nfl_player_board.js',board)
+
+          p=Path('tests/test_nba_matchup_discovery.js'); s=p.read_text()
+          s=s.replace("assert.equal(seasonEvidence.defense.get('A').length,11);","assert.equal(seasonEvidence.defense.get('A').length,13);")
+          s=s.replace("assert.equal(engine.defenseRank(seasonEvidence.defense,'A','C','rebounds').games,11);","assert.equal(engine.defenseRank(seasonEvidence.defense,'A','C','rebounds').games,13);")
+          s=s.replace("assert.equal(seasonWeakness.games,11);","assert.equal(seasonWeakness.games,13);")
+          p.write_text(s)
+          for f in files:
+              assert '<<<<<<<' not in Path(f).read_text(), f
+          PY
+          mkdir -p /tmp/resolved
+          for f in build_feed.py index.html nba.html nba_matchup_discovery.js nfl_player_board.js tests/test_nba_matchup_discovery.js; do mkdir -p "/tmp/resolved/$(dirname "$f")"; cp "$f" "/tmp/resolved/$f"; done
+          git merge --abort
+          for f in build_feed.py index.html nba.html nba_matchup_discovery.js nfl_player_board.js tests/test_nba_matchup_discovery.js; do cp "/tmp/resolved/$f" "$f"; done
+          git add build_feed.py index.html nba.html nba_matchup_discovery.js nfl_player_board.js tests/test_nba_matchup_discovery.js
+          git commit -m "Resolve PR 372 conflicts with main"
+          git push origin HEAD:feat/full-season-defense-averages
