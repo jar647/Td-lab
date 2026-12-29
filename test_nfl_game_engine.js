@@ -326,3 +326,14 @@ run();
   assert(engine.scoreScriptPassDelta(14,3)<0);
   console.log('NFL score-conditioned script: favorite/underdog workload direction, repeatability, joint frequency, legacy fallback and conservation PASS');
  }
+{
+ const original=lineup[3],history=original.seasonGameStats.map((g,i)=>({...g,gameId:'tr'+i,team:i<3?'C':'A',targets:i<3?2:6,receptions:i<3?1:4}));
+ const moved={...original,seasonHistoryScope:'all_teams_verified_appearances',currentTeamGamesPlayed:5,seasonGameStats:history};
+ const model=engine.build(lineup.map(p=>p.player_id===moved.player_id?moved:p));
+ const te=model.players.find(p=>p.id===moved.player_id);assert(te);
+ assert.equal(te.gameCount,8);assert.equal(te.currentTeamGameCount,5);
+ assert(Math.abs(te.targets-(.65*(3*2+5*6)/8+.35*6))<1e-9);
+ const limited={...moved,currentTeamGamesPlayed:2,seasonGameStats:history.map((g,i)=>({...g,team:i<6?'C':'A'}))};
+ assert.throws(()=>engine.build(lineup.map(p=>p.player_id===limited.player_id?limited:p)),/Not enough position-verified offensive players/,'Former-team games cannot satisfy simulation minimum');
+}
+console.log('NFL simulator uses full-season production and current-team role history independently PASS');
