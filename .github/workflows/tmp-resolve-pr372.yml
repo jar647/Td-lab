@@ -88,4 +88,22 @@ jobs:
           PY
           git add build_feed.py index.html nba.html nba_matchup_discovery.js nfl_player_board.js tests/test_nba_matchup_discovery.js
           git commit -m "Resolve PR 372 conflicts with main"
-          git push origin HEAD:feat/full-season-defense-averages
+          git read-tree origin/main
+          for f in $(git diff --name-only "$BASE" HEAD); do
+            info=$(git ls-tree HEAD -- "$f")
+            [ -z "$info" ] && continue
+            mode=$(echo "$info" | awk '{print $1}')
+            sha=$(echo "$info" | awk '{print $3}')
+            git update-index --add --cacheinfo "$mode" "$sha" "$f"
+          done
+          for f in .github/workflows/tmp-resolve-pr372.yml .github/workflows/nba-feed.yml; do
+            info=$(git ls-tree HEAD -- "$f")
+            [ -z "$info" ] && continue
+            mode=$(echo "$info" | awk '{print $1}')
+            sha=$(echo "$info" | awk '{print $3}')
+            git update-index --add --cacheinfo "$mode" "$sha" "$f"
+          done
+          TREE=$(git write-tree)
+          MERGE=$(git commit-tree "$TREE" -p HEAD -p origin/main -m "Merge main into PR 372")
+          echo "merge=$MERGE"
+          git push origin "$MERGE:refs/heads/feat/full-season-defense-averages"
