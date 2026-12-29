@@ -26,12 +26,13 @@ jobs:
           from pathlib import Path
           src=Path('build_feed.py').read_text()
           ui=Path('index.html').read_text()
-          fields=['defenseRecent5','defenseOpponentRatio','defenseYardsPerAttempt','defenseYardsPerTarget']
+          fields=['defenseOpponentRatio','defenseYardsPerAttempt','defenseYardsPerTarget']
           for field in fields:
               assert field in src, f'Missing feed field: {field}'
               assert field in ui, f'Missing UI field: {field}'
-          assert 'not yet used in projection' in ui
-          print('PASS: metric fields, display, and projection isolation')
+          assert 'defenseRecent5' in src, 'Missing recent-form diagnostic field'
+          assert 'Defense breakdown' in ui and 'Full season allowed' in ui
+          print('PASS: full-season defensive display and recent-form isolation')
           PY
       - name: Rebuild NFL data with defensive metrics
         run: python build_feed.py
@@ -42,6 +43,9 @@ jobs:
           import math
           from pathlib import Path
           rows=json.loads(Path('data/matchups.json').read_text())
+          audit=json.loads(Path('data/defense_stats_audit.json').read_text())
+          assert audit.get('scope')=='full_season', 'Defense audit must use full-season scope'
+          assert audit.get('lookback_games',0)>0, 'Missing full-season game count'
           assert rows, 'No player records'
           fields=['defenseRecent5','defenseOpponentRatio','defenseYardsPerAttempt','defenseYardsPerTarget']
           for field in fields:

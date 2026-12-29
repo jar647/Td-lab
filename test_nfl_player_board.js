@@ -154,10 +154,11 @@ assert.equal(browser.PropShopNFLBoard.rows([ratingRow],'RUSH')[0].score,goal.mat
 console.log('NFL complete boards retain all players, enforce recommendations separately, identify sourced roles and rank position matchups correctly');
 
 // Full league rank is independent of which games are on the slate.
-{const audit={season:2026,week:13,lookback_games:5,source:'nflverse PBP',rows:Array.from({length:32},(_,i)=>({defense:'D'+i,position:'WR',games:5,rec_yards_per_game:80+i}))};
+{const audit={season:2026,week:13,scope:'full_season',lookback_games:17,source:'nflverse PBP',rows:Array.from({length:32},(_,i)=>({defense:'D'+i,position:'WR',games:17,rec_yards_per_game:80+i}))};
 const r={...player('ranked','WR'),opp:'D26',defRecYardsAllowed:106};
 const [ranked]=board.attachDefenseRanks([r],audit,{season:2026,week:13});
 const ctx=board.opponentContext([ranked],ranked,'REC');
-assert.equal(ctx.leagueRank.rank,27);assert.match(ctx.defensiveRankLabel,/#27\/32/);
+assert.equal(ctx.leagueRank.rank,27);assert.equal(ctx.leagueRank.scope,'full_season');assert.match(ctx.defensiveRankLabel,/#27\/32/);assert.match(ctx.defensiveRankLabel,/full season \(17 games/);
 assert.equal(board.attachDefenseRanks([r],audit,{season:2026,week:14})[0].defenseLeagueRanks.REC,undefined);
-assert.equal(board.attachDefenseRanks([r],{...audit,rows:audit.rows.slice(1)},{season:2026,week:13})[0].defenseLeagueRanks.REC,undefined);}
+assert.equal(board.attachDefenseRanks([r],{...audit,rows:audit.rows.slice(1)},{season:2026,week:13})[0].defenseLeagueRanks.REC,undefined);
+assert.equal(board.attachDefenseRanks([r],{...audit,scope:'last_five'},{season:2026,week:13})[0].defenseLeagueRanks.REC,undefined,'last-five audit cannot supply full-season ranks');}

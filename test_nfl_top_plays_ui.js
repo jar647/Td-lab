@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ui=require('./nfl_top_plays_ui.js'),top=require('./nfl_top_plays.js');
 const html=fs.readFileSync('index.html','utf8');
-assert(html.includes('src="./nfl_top_plays_ui.js?v=20261228-exact-value-gates-v1"'));
+assert(html.includes('src="./nfl_top_plays_ui.js?v=20261227-passing-td-sim-v1"'));
 for(const [rate,text]of [[0,'0.0%'],[.12345,'12.3%'],[1,'100.0%']])assert.equal(ui.simulationPercent(rate),text);
 for(const rate of [null,undefined,'0.8','',NaN,Infinity,-.1,1.01,false])assert.equal(ui.simulationPercent(rate),null,'missing or malformed rates are never displayed as zero');
 assert.match(html,/<button class="chip active" onclick="setMainCategory\('ALL',this\)">TOP PLAYS/);
@@ -27,7 +27,7 @@ function player(id,team='A',pos='RB',extra={}){
 const records=[player('rb'),player('wr','B','WR'),player('third','A','TE'),
  player('low','B','RB',{playerRushYards:44,playerCarries:5,defRushAttemptsAllowed:10,recent3Carries:5,
   playerTargets:0,playerRecYards:0,playerReceptions:0,defRecYardsAllowed:0,defReceptionsAllowed:0,defTargetsAllowed:0}),
- player('out','A','WR',{availability:'OUT'}),player('other','C','RB',{injuryReportStatus:'ACTIVE',defenseOpponentRatio:{RUSH:1.3},defenseLeagueRanks:{RUSH:{rank:32,total:32,tied:1,games:5,lookback:5,value:100}},playerTargets:0,playerRecYards:0,playerReceptions:0})];
+ player('out','A','WR',{availability:'OUT'}),player('other','C','RB',{injuryReportStatus:'ACTIVE',defenseOpponentRatio:{RUSH:1.3},defenseLeagueRanks:{RUSH:{rank:32,total:32,tied:1,games:5,lookback:17,scope:'full_season',value:100}},playerTargets:0,playerRecYards:0,playerReceptions:0})];
 function simulation(players){return {markets:players.flatMap(p=>top.defs.filter(d=>d.positions.includes(p.pos)).flatMap(d=>d.steps.map(line=>{const rate=.9-line*.0005;return {id:p.player_id,market:d.key,line,modeledMean:d.key==='receptions'?8:110,scenarioRate:rate,hits:Math.round(rate*10000)}}))),
   ...(players.some(p=>p.pos==='QB')?{settlements:players.filter(p=>p.pos==='QB').map(p=>({id:p.player_id,market:'passTDs',count:10000,bins:[[0,3000],[1,2000],[2,3000],[3,2000]]}))}:{})}}
 function node(){return {innerHTML:'',textContent:'',listeners:{},addEventListener(e,f){this.listeners[e]=f},removeEventListener(e){delete this.listeners[e]}}}
@@ -124,23 +124,20 @@ function mount(priceOptions={}){
   playerPassTDs:2,recent3PassTDs:2,defPassTDsAllowed:1.5,defPassAttemptsAllowed:40,
   last5GameStats:[2,1,3,2,1].map(passTDs=>({passTDs,passYards:250}))});
  const passing=mount({getMainQuote:()=>passState.status==='fresh'?passQuote:null,
-  getMainQuoteState:()=>passState.status==='fresh'?{status:'fresh',quote:passQuote}:passState,getLiveQuote:()=>null,
-  reviewLiveQuote:(_row,alt,_fixture,q)=>{const p=alt.scenarioRate,be=q.american_odds>0?100/(100+q.american_odds):-q.american_odds/(100-q.american_odds);return {estimatedEv:p/be-1,probabilityEdge:p-be}}});
+  getMainQuoteState:()=>passState.status==='fresh'?{status:'fresh',quote:passQuote}:passState,getLiveQuote:()=>null});
  passing.state.records=[passQb];passing.state.fixtures=[{...fixtures[0],game_id:'AB'}];
  const passWork=passing.controller.setCategory('PTD');
  assert(passing.jobs.length>=1,'passing TD simulation worker starts');
  assert(passing.jobs.some(job=>job.message.options?.optionalPlayerOutcomes===true&&job.message.options.collectPlayerOutcomes?.some(r=>r.market==='passTDs'&&r.id==='pass-qb')),'shared game worker requests passing-TD outcomes');
  passing.jobs.forEach(job=>passing.finish(job));await passWork;
- assert.match(passing.heading.textContent,/Matchup research/);
+ assert.match(passing.heading.textContent,/Best passing TD plays/);
  assert.match(passing.host.innerHTML,/Projection: 2\.00 passing touchdowns\./);
  assert.match(passing.host.innerHTML,/At OVER 1\.5: 50\.0% simulated hit frequency/);
  assert.match(passing.host.innerHTML,/data-scenario-rate="0\.5"/);
  assert.doesNotMatch(passing.host.innerHTML,/No passing-TD simulation frequency is available|cannot simulate/);
  assert.match(passing.host.innerHTML,/OVER 1\.5 passing touchdowns/);assert.match(passing.host.innerHTML,/Hard Rock: over 1\.5 -120/);
  const passRow=top.select(passing.controller.getResult(),'PTD')[0];assert(passRow);
- assert.match(passing.host.innerHTML,/PASS · non-positive estimated value/);assert.equal(passing.controller.add(passRow.key),false,'50% at -120 is negative EV');
- passQuote={...passQuote,american_odds:120};passing.controller.refreshPrices();assert.match(passing.host.innerHTML,/PRICE-SCREENED RESEARCH/);
- assert(passing.controller.add(passRow.key),'positive exact-price research can be added to a draft');
+ assert(passing.controller.add(passRow.key),'fresh Hard Rock main quote and shared simulation make the passing-TD card actionable');
  assert.equal(passing.picks[0].marketKey,'passTDs');assert.equal(passing.picks[0].line,1.5);assert.equal(passing.picks[0].side,'over');
  assert.equal(passing.picks[0].scenarioRate,.5);assert.equal(passing.picks[0].researchMethod,'passing-td-simulation');
  passState={status:'stale',ageMinutes:18};await passing.controller.refresh();

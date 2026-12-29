@@ -13,6 +13,8 @@ from nfl_live_injuries import fetch_live_injuries
 from nfl_weather import kickoff_utc
 
 SEASON = int(os.getenv('TDLAB_SEASON', datetime.now(timezone.utc).year))
+# Recent-form window for game charts and usage trends. Season averages,
+# including every defensive allowance and league rank, use all completed games.
 WINDOW = int(os.getenv('TDLAB_WINDOW', '5'))
 OUT = Path(__file__).resolve().parent / 'data'
 OUT.mkdir(exist_ok=True)
@@ -348,7 +350,7 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
     # An opportunity is a documented red-zone rush or an intended target inside the 20.
     # Exclude penalties/no-plays and pass plays without a recorded intended receiver.
     rz = plays[pd.to_numeric(plays.yardline_100,errors='coerce').between(1,20)].copy()
-    if rz.empty: raise RuntimeError('No valid red-zone plays in current lookback')
+    if rz.empty: raise RuntimeError('No valid red-zone plays in the completed season')
     rows=[]
     for _,p in rz.iterrows():
         rush = pd.to_numeric(p.rush_attempt,errors='coerce')==1
@@ -369,8 +371,8 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
     # Each team's sample denominator counts actual played games, not weeks on the calendar.
     played=plays[['game_id','posteam','defteam']].drop_duplicates()
     offense_games=played.groupby('posteam').game_id.nunique().to_dict()
-    # Team-level REAL passing attempts, averaged over jointly completed
-    # offensive games. Used only when an individual QB has insufficient
+    # Team-level REAL passing attempts, averaged over all completed offensive
+    # games this season. Used only when an individual QB has insufficient
     # verified history. This never supplies an invented quarterback identity.
     prior_passes=official_pass_attempts(plays)
     team_pass_attempts=prior_passes.groupby('posteam').size().to_dict()
@@ -547,10 +549,10 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
             audit_rows.append(record)
     if len(defense_games)!=32 or len(audit_rows)!=128:
         raise RuntimeError(f'Incomplete defense coverage: {len(defense_games)} teams / {len(audit_rows)} position records; refusing publication')
-    audit={'season':SEASON,'week':week,'lookback_games':max(defense_games.values()),'sample_basis':'season_to_date',
+    audit={'season':SEASON,'week':week,'scope':'full_season','sample_basis':'season_to_date','lookback_games':max(defense_games.values()) if defense_games else 0,
            'source':'nflverse PBP','independent_external_source_verified':False,
            'verification':'INTERNAL_RECONCILIATION_ONLY',
-           'definitions':'Defensive rates use each defense\'s completed season-to-date regular-season games; positional receiving/rushing rates aggregate players at the listed position.',
+           'definitions':'Defensive rates use each defense\'s full regular season (completed season-to-date games before this week); positional receiving/rushing rates aggregate players at the listed position.',
            'classification_exclusions':{'receiver_targets':int(len(unknown_targets)),'rushes':int(len(unknown_rushes))},
            'rows':audit_rows}
     # Last-three-team-games usage, sourced from the same completed PBP.
@@ -585,8 +587,8 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
         sums=subset.groupby('posteam')[col].sum().to_dict()
         values=[sums.get(t,0)/offense_games[t] for t in foes if offense_games.get(t)]
         return mean(sum(values)/len(values)) if values else None
-    # Experimental defensive context. Uses only games already in the feed's
-    # completed-game window; do not apply as a live projection weight yet.
+    # Defensive context uses all completed games this season. Recent five games
+    # remain a separate diagnostic; opponent adjustments use the full season.
     defense_recent={}
     defense_efficiency={}
     defense_opponent_adjusted={}
@@ -627,7 +629,7 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
         required(snap_counts,['season','week','team','pfr_player_id','offense_pct'],'snap counts')
         snap=snap_counts.copy()
         snap=snap[(pd.to_numeric(snap.season,errors='coerce')==SEASON)&
-                  pd.to_numeric(snap.week,errors='coerce').between(max(1,week-WINDOW),week-1)]
+                  pd.to_numeric(snap.week,errors='coerce').between(1,week-1)]
         snap['offense_pct']=pd.to_numeric(snap.offense_pct,errors='coerce')
         snap=snap[snap.offense_pct.between(0,100)]
         mapping=roster[['gsis_id','pfr_id']].dropna().copy()
@@ -900,7 +902,7 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
                     'recentRz2':mean(recent_player_events.get((team,pid),0)/recent_offense_games[team]) if recent_offense_games.get(team,0)>0 else None,
                     'recentRz2Games':int(recent_offense_games.get(team,0)),
                     'odds':'','prob':'','market':'ATD',
-                    'notes':f'Availability: {health} (ROSTER_ACTIVE means listed on active roster, NOT cleared for game day; UNVERIFIED does not mean active). nflverse play-by-play; {SEASON} season-to-date completed games; red-zone rushes + intended targets; position verified by roster; no odds or calibrated TD probability. Player RZ share is share of recorded team red-zone rushes and intended targets (not all plays). Goal-line metric counts recorded rushes and intended targets from opponent 5 or closer per played team game; informational only, not part of the ranking score.'})
+                    'notes':f'Availability: {health} (ROSTER_ACTIVE means listed on active roster, NOT cleared for game day; UNVERIFIED does not mean active). nflverse play-by-play; {SEASON} weeks 1-{week-1} for season averages, with recent form limited to last {WINDOW} recorded games; red-zone rushes + intended targets; position verified by roster; no odds or calibrated TD probability. Player RZ share is share of recorded team red-zone rushes and intended targets (not all plays). Goal-line metric counts recorded rushes and intended targets from opponent 5 or closer per player appearance; informational only, not part of the ranking score.'})
     if not result: raise RuntimeError('No matchup records passed source and sample validation')
     apply_starter_context(result,SEASON,week)
     roster_players=display_roster_players(roster,weekly_rosters,slate,SEASON,week,now,
@@ -930,7 +932,7 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
                     'rosterPlayers':roster_players,'display_roster_count':len(roster_players),
                     'depthChartDiagnostics':depth_diagnostics,
                     'odds_source':None,'probability_model':None,
-                    'lookback_games':max(defense_games.values()),'sample_basis':'season_to_date','availability_diagnostics':{'injuries':injury_diagnostics,'weekly_rosters':weekly_diagnostics,'excluded':excluded,'unverified_output':sum(r['availability']=='UNVERIFIED' for r in result)},'injury_policy':'Exact GSIS ID and current team required; official OUT excluded; questionable/doubtful and practice LIMITED/DNP flagged separately. No game designation can mean report not yet published. Weekly ACT is roster membership only, never game-day clearance. Official inactives are unverified.','status':'ready'}
+                    'lookback_games':max(defense_games.values()) if defense_games else 0,'defense_scope':'full_season','sample_basis':'season_to_date','availability_diagnostics':{'injuries':injury_diagnostics,'weekly_rosters':weekly_diagnostics,'excluded':excluded,'unverified_output':sum(r['availability']=='UNVERIFIED' for r in result)},'injury_policy':'Exact GSIS ID and current team required; official OUT excluded; questionable/doubtful and practice LIMITED/DNP flagged separately. No game designation can mean report not yet published. Weekly ACT is roster membership only, never game-day clearance. Official inactives are unverified.','status':'ready'}
 
 def main():
     now = datetime.now(timezone.utc)

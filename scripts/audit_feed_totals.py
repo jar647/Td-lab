@@ -14,6 +14,8 @@ def close(a, b):
     return a is not None and b is not None and abs(float(a)-float(b)) <= 0.002
 def audit(records, defense):
     errors=[]
+    if defense.get("scope") != "full_season":
+        errors.append("defense audit is not full-season scope")
     rows={(x["defense"],x["position"]):x for x in defense["rows"]}
     player_metrics={
         "playerPassYards":"passYards",

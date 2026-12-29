@@ -34,7 +34,7 @@ function matchupRating(r,category,context={}){
  if(!r||!cfg||[cfg.def,cfg.volume,cfg.player,cfg.usage].some(key=>finite(r[key])===null||Number(r[key])<0))return null;
  const cap=(v,m)=>bounded(Number(v)/m);
  const rank=r.defenseLeagueRanks?.[category],ratio=finite(r.defenseOpponentRatio?.[category]);
- const fullRank=rank?.total===32&&Number.isInteger(rank.rank)&&rank.rank>=1&&rank.rank<=32&&Number.isInteger(rank.tied)&&rank.tied>=1&&rank.rank+rank.tied<=33&&Number.isInteger(rank.games)&&rank.games>=1&&Number.isInteger(rank.lookback)&&rank.lookback>=rank.games&&finite(rank.value)!==null&&Math.abs(rank.value-Number(r[cfg.def]))<=.05;
+ const fullRank=rank?.scope==='full_season'&&rank?.total===32&&Number.isInteger(rank.rank)&&rank.rank>=1&&rank.rank<=32&&Number.isInteger(rank.tied)&&rank.tied>=1&&rank.rank+rank.tied<=33&&Number.isInteger(rank.games)&&rank.games>=1&&Number.isInteger(rank.lookback)&&rank.lookback>=rank.games&&finite(rank.value)!==null&&Math.abs(rank.value-Number(r[cfg.def]))<=.05;
  const adjusted=ratio!==null&&ratio>=0?bounded((ratio-.8)/.4):null;
  // Rank 1 is toughest. Mid-rank handles ties. Short samples shrink toward neutral.
  const percentile=fullRank?(rank.rank-1+(rank.tied-1)/2)/31:null;
@@ -67,7 +67,7 @@ function matchupRating(r,category,context={}){
  const points={defense:35*defense,ability:30*ability,workload:20*workload,context:15*contextFit};
  const score=Math.round(Object.values(points).reduce((x,y)=>x+y,0));
  const label=score>=80&&defense>=.6?'🔥 PRIME MATCHUP':score>=70&&defense>=.45?'STRONG MATCHUP':score>=MIN_SCORE?'LEAN':'LOW PRIORITY';
- return {score,version:MATCHUP_SCORE_VERSION,trendRatio,defense,offense:ability,opponentScore:Math.round(100*defense),performanceScore:Math.round(100*ability),points,weights:MATCHUP_WEIGHTS,rankBasis:fullRank?'full league positional rank + supported opponent adjustment':'limited defensive evidence; no full league rank',defensiveRank:fullRank?rank.rank:null,rankSampleGames:fullRank?rank.games:null,opponentRatio:adjusted===null?null:ratio,contextEvidence:{scoreSupported,margin,weatherApplied:!!weather,injuryPenalty},label};
+ return {score,version:MATCHUP_SCORE_VERSION,trendRatio,defense,offense:ability,opponentScore:Math.round(100*defense),performanceScore:Math.round(100*ability),points,weights:MATCHUP_WEIGHTS,rankBasis:fullRank?'full-season league positional rank + supported opponent adjustment':'limited defensive evidence; no full league rank',defensiveRank:fullRank?rank.rank:null,rankSampleGames:fullRank?rank.games:null,opponentRatio:adjusted===null?null:ratio,contextEvidence:{scoreSupported,margin,weatherApplied:!!weather,injuryPenalty},label};
 }
 // UNDER research uses the player's own established role, not a low absolute
 // production total or an inverted OVER score. Injury uncertainty is not upside.
@@ -89,7 +89,7 @@ function underMatchupRating(r,category,context={}){
  const defense=1-over.defense,ability=fit(efficiencyRatio,.5),workload=fit(usageRatio,.5),contextFit=bounded(.5+script+weatherFit);
  const points={defense:35*defense,ability:30*ability,workload:20*workload,context:15*contextFit};
  const score=Math.round(Object.values(points).reduce((x,y)=>x+y,0));
- return {...over,side:'under',score,version:'nfl-matchup-under-v1',defense,offense:ability,opponentScore:Math.round(100*defense),performanceScore:Math.round(100*ability),points,rankBasis:'Verified league positional rank and opponent suppression; own role and efficiency',label:score>=80?'PRIME UNDER MATCHUP':score>=70?'STRONG UNDER MATCHUP':score>=MIN_SCORE?'UNDER LEAN':'LOW PRIORITY'};
+ return {...over,side:'under',score,version:'nfl-matchup-under-v1',defense,offense:ability,opponentScore:Math.round(100*defense),performanceScore:Math.round(100*ability),points,rankBasis:'Verified full-season league positional rank and opponent suppression; own role and efficiency',label:score>=80?'PRIME UNDER MATCHUP':score>=70?'STRONG UNDER MATCHUP':score>=MIN_SCORE?'UNDER LEAN':'LOW PRIORITY'};
 }
 function propProjection(record,category){
  const cfg=SPECS[category];

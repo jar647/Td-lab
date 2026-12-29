@@ -194,7 +194,7 @@
     '<p class="muted" data-nba-parlay-status role="status">'+esc(message||'Distinct players, supported minutes and no filler legs.')+'</p>'+
     (draft.length>0?'<button type="button" class="primary" data-nba-parlay-add-research'+(pending?' disabled':'')+'>＋ '+(draft.length===1?'Add 1 pick':'Add all '+draft.length+' picks')+' to Quick Slip</button>':'')+'<div data-nba-parlay-legs>'+draft.map((c,index)=>{
      const evidence=(c.matchupEvidence||[]).find(e=>e.defenseRank),dr=evidence?.defenseRank;
-     const rankText=dr?'Defensive rank #'+dr.rank+'/'+dr.total+(dr.tied>1?' (tied)':'')+' vs '+evidence.position+' · last '+dr.games+' covered games (1 = fewest allowed'+(dr.total!==30?'; not league-wide':'')+')':'Defensive rank unavailable';
+     const rankText=dr?'Defensive rank #'+dr.rank+'/'+dr.total+(dr.tied>1?' (tied)':'')+' vs '+evidence.position+' · full season ('+dr.games+' games; 1 = fewest allowed'+(dr.total!==30?'; not league-wide':'')+')':'Defensive rank unavailable';
      const q=quote(c),role=c.roleEvidence||{},range=Number.isFinite(role.minutesLow)&&Number.isFinite(role.minutesHigh)?role.minutesLow.toFixed(1)+'–'+role.minutesHigh.toFixed(1):'unavailable';
      return '<section class="nfl-parlay-leg nba-parlay-leg" data-nba-parlay-key="'+esc(c.key)+'"><div class="row"><strong>Leg '+(index+1)+' · '+esc(name(c))+'</strong><span class="pill">'+score(c)+'/100</span></div>'+
       '<p class="muted">'+esc(gameLabel(c))+' · '+esc(label(c))+' · supported minutes '+esc(range)+'.</p><p class="muted opponent-defense-rank"><strong>'+esc(rankText)+'</strong></p>'+
