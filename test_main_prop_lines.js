@@ -15,6 +15,12 @@ assert.equal(api.mainNBAQuoteState(c,[{...quote,line_type:'alternate'}],now).sta
 assert.deepEqual(api.mainNBAQuoteState(c,[{...quote,observed_at:'2026-12-22T18:00:00Z'}],now),{status:'stale',ageMinutes:60});
 assert.equal(api.mainNBAQuoteState(c,[quote],now).status,'fresh');
 assert.equal(api.mainNBAQuoteState(c,[quote,{...quote,line:30.5}],now).status,'ambiguous');
+const raQuote={...quote,market:'ra',line:16.5,american_odds:-120},raCandidate={...c,key:'g|p|ra',market:'Rebounds + Assists'};
+assert.equal(api.mainNBAQuote(raCandidate,[raQuote],now).line,16.5);
+assert.equal(api.mainNBAQuoteState(raCandidate,[raQuote],now).status,'fresh');
+assert.equal(api.exactNBAQuote(raCandidate,16.5,[raQuote],now).line,16.5);
+assert.equal(api.mainNBAQuote({...raCandidate,market:'Points + Rebounds'},[{...raQuote,market:'pr'}],now).line,16.5);
+assert.equal(api.mainNBAQuote({...raCandidate,market:'Points + Assists'},[{...raQuote,market:'pa'}],now).line,16.5);
 const nfl={market:'recYards',side:'under',p:{player:'Test Player'}},nq={...quote,player_name:'Test Player',market:'rec_yds',side:'Under',line:56.5};
 assert.equal(api.mainNFLQuote(nfl,[nq],now).line,56.5);
 assert.equal(api.mainNFLQuote(nfl,[{...nq,line_type:'alternate'}],now),null);
