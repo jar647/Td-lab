@@ -35,7 +35,7 @@ jobs:
           from pathlib import Path
 
           files='build_feed.py index.html nba.html nba_matchup_discovery.js nfl_player_board.js tests/test_nba_matchup_discovery.js'.split()
-          pat=re.compile(r'<<<<<<< HEAD\n(.*?)\n=======\n(.*?)\n>>>>>>> origin/main', re.S)
+          pat=re.compile(r'<<<<<<< HEAD\n(.*?)\n=======\n(.*?)\n?>>>>>>> origin/main', re.S)
 
           def resolve(path, chooser):
               p=Path(path); s=p.read_text()
@@ -45,8 +45,10 @@ jobs:
               print(path,'resolved',n)
 
           def build(a,b):
-              if a.startswith('    # Full-season sample:'):
-                  return "    # Full-season sample: every official regular-season play completed before\n    # this week, plus same-week games only when final and complete. Recent-form\n    # fields slice this same sample below.\n    eligible,plays=completed_season_matchup_plays(pbp,schedules,week,now)"
+              if a.startswith('def build('):
+                  return b
+              if a.startswith('    plays = eligible.copy()'):
+                  return b
               if a.startswith('    audit='):
                   return ("    audit={'season':SEASON,'week':week,'scope':'full_season','sample_basis':'season_to_date','lookback_games':max(defense_games.values()) if defense_games else 0,\n"
                           "           'source':'nflverse PBP','independent_external_source_verified':False,\n"
