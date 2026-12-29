@@ -51,14 +51,18 @@ function chance(row,line){if(!Number.isFinite(line)||line<.5||!row.samples?.leng
  function candidate(row,excluded=[],lines={},options={}){
  if(row)row={...row,side:String(row.side||'over').toLowerCase()};
  if(row?.matchupRating?.side&&row.matchupRating.side!==row.side)return null;
- if(!row)return null;
+ if(!row||row.mainResearch===true&&options.mainOnly!==true)return null;
  // Reject unsupported scores before touching large outcome arrays.
  const matchupQuality=row.matchupRating?.score;if(!Number.isFinite(matchupQuality)||matchupQuality<propLines.minimumScore(row.market,row.side)||matchupQuality>100)return null;
  if(row?.roleEvidence&&!supportedRole(row.roleEvidence,row.playerId,row.team))return null;
- if(!row||!propLines.recommendationAllowed(row.market,row.side)||row.side==='under'&&(options.includeUnderResearch===false||!propLines.underEvidence(row))||excluded.includes(row.market)||row.reviewRequired||row.eligible!==true||!(Number(row.matchupGames)>=3)||!Number.isFinite(row.forecast)||row.forecast<0||!Array.isArray(row.samples)||!row.samples.length||!row.samples.every(x=>Number.isFinite(x)&&x>=0)||!Number.isFinite(row.matchupBoost))return null;
+ if(!row||!propLines.recommendationAllowed(row.market,row.side)||row.side==='under'&&(options.includeUnderResearch===false||!(options.mainOnly?propLines.mainResearchSupported(row):propLines.underEvidence(row)))||excluded.includes(row.market)||row.reviewRequired||row.eligible!==true||!(Number(row.matchupGames)>=3)||!Number.isFinite(row.forecast)||row.forecast<0||!Array.isArray(row.samples)||!row.samples.length||!row.samples.every(x=>Number.isFinite(x)&&x>=0)||!Number.isFinite(row.matchupBoost))return null;
  // A negative defensive/projection boost is already priced into the forecast; only non-finite boosts are invalid.
  const minimum=row.side==='under'?0:({points:8,rebounds:3,assists:3,threes:1,steals:.2,blocks:.2,stocks:.3,ra:5}[canonical(row.market)]??10);if(row.forecast<minimum)return null;
  const lineSamples=row.roleEvidence?.selectionSamples?.[canonical(row.market)]||row.selectionSamples||row.samples;
+ if(options.mainOnly===true){
+  if(!propLines.mainResearchSupported(row)||!supportedRole(row.roleEvidence,row.playerId,row.team)||!Array.isArray(lineSamples)||lineSamples.length<propLines.MIN_SAMPLES||Array.from(lineSamples).some(x=>!Number.isFinite(x)||x<0))return null;
+  return {...row,line:null,probability:null,lineConfidence:null,score:matchupQuality,matchupQuality,researchOnly:true,selectedLineEvidence:null,defaultLineEvidence:null,riskEvidence:{}};
+ }
  const target=row.selectedLineEvidence||propLines?.select?.({market:canonical(row.market),samples:lineSamples,sampleKind:row.roleEvidence?.sampleKind||'simulation_outcomes',side:row.side});
  const override=lines[row.key];if(target?.side&&target.side!==row.side)return null;if(override===undefined&&target?.available!==true)return null;
  // A history-selected default must also survive the independent game simulation.
@@ -109,7 +113,7 @@ function build(rows,options={}){
  const rank=(a,b)=>b.score-a.score||b.matchupBoost-a.matchupBoost||a.key.localeCompare(b.key);
  const ranked=(rows||[]).map(raw=>{
   const original=candidate(raw,excluded,options.lines||{},options);
-  if(!original||!options.competitivePrimary)return original;
+  if(!original||options.mainOnly||!options.competitivePrimary)return original;
   if(Object.prototype.hasOwnProperty.call(options.lines||{},raw.key))return {...original,primaryLineKind:'manual'};
   const competitive=propLines.competitive(original);
   if(!competitive||competitive.line<propLines.minimum(original.market)-.5)return {...original,primaryLineKind:'alternate_only'};
@@ -119,6 +123,7 @@ function build(rows,options={}){
  }).filter(r=>r&&r.score>=minScore).sort(rank);
  // A conservative milestone is not a competitive primary recommendation.
  // Keep it visible for explicit research; never silently promote it.
+ if(options.mainOnly)return {picks:[],qualifying:ranked,bestSingle:null,topThree:[],minScore,correlations:[],jointHitRate:null,excludedMarkets:excluded,disclaimer:'Matchup research only until the exact Hard Rock main quote is evaluated.'};
  const primaryRanked=options.competitivePrimary?ranked.filter(r=>r.primaryLineKind==='competitive'):ranked;
  const picks=[],seen=new Set(),correlations=[],acceptedMasks=[];let wins=null;
  for(const row of primaryRanked){
@@ -150,7 +155,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
   const model=possessions.build(game,feed,injuries,rosters,now,{context,propRecentRates:true,propLongRunRates:true,propRecentWorkloadWithAbsences:true});
   const simulation=possessions.draws(model,options.count||1000,6472026,{collectPlayerOutcomes:true,playerWorkloadVariation:true,onProgress:options.onProgress});
   const outcomeSetId=[simulation.model,game.id,now,options.count||1000,6472026,JSON.stringify(model.inputTimes),context?.generated_at||''].join('|');
-  const positional=matchups.analyze(game,feed,rosters,injuries,now,{model,simulation,context,reuseHistory:true,includeResearchCandidates:true,includeUnderResearch:options.includeUnderResearch!==false});
+  const positional=matchups.analyze(game,feed,rosters,injuries,now,{model,simulation,context,reuseHistory:true,includeResearchCandidates:true,mainOnly:options.mainOnly===true,includeUnderResearch:options.includeUnderResearch!==false});
   const ratings=new Map((positional.researchCandidates||positional.candidates).map(r=>[r.playerId+'|'+r.market+'|'+(r.side||'over'),r]));
   const rows=[],playerReviews=new Map();
   for(const team of [game.away,game.home]){
@@ -223,8 +228,8 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
       last5:r.last5,last10:r.last10,normalizedAllowed:r.weakness.normalizedAllowed,normalizedLeagueAverage:r.weakness.normalizedLeagueAverage,
       allowanceBasis:r.weakness.allowanceBasis,shrinkage:r.weakness.shrinkage
      })):[];
-     const selectedLineEvidence=direct?.selectedLineEvidence||(roleEvidence?propLines?.select?.({market:canonical(market),samples:roleEvidence.selectionSamples?.[canonical(market)],sampleKind:roleEvidence.sampleKind,side}):null);
-     rows.push({side,matchupRating,matchupEvidence,weakness:limiting?.weakness,roleEvidence,selectedLineEvidence,linePolicy:selectedLineEvidence?.policy,
+     const selectedLineEvidence=options.mainOnly?null:direct?.selectedLineEvidence||(roleEvidence?propLines?.select?.({market:canonical(market),samples:roleEvidence.selectionSamples?.[canonical(market)],sampleKind:roleEvidence.sampleKind,side}):null);
+     rows.push({side,...(options.mainOnly&&direct?.mainResearch?{mainResearch:true}:{}),matchupRating,matchupEvidence,weakness:limiting?.weakness,roleEvidence,selectedLineEvidence,linePolicy:selectedLineEvidence?.policy,
       inputTimes:{...model.inputTimes},outcomeSetId,
       availabilitySensitivity:model.uncertain?.length?{type:'equal_weight_in_out',players:model.uncertain.slice(),probabilityValidated:false}:null,
       position:supported?limiting.position:null,key:[game.id,player.id,market,...(side==='under'?['under']:[])].join('|'),gameId:String(game.id),game,playerId:player.id,name:player.name,team,opponent,market,forecast,median:distribution.median,distribution,volumeEvidence,efficiencyEvidence,teammateSplit:player.teammateSplit??null,baseline,observedMax,reviewRequired:reviewReasons.length>0,reviewReasons,minutes:projected.minutes,matchupGames:def.games,matchupBoost:boost,samples:values,reason:reason+' '+(model.context?.tracking==='fresh'&&Object.keys(player.defenderExposure||{}).length?'Fresh defender tracking incorporated; historical exposure '+Number(player.matchupSample||0).toFixed(0)+' possessions, not a confirmed assignment.':'Individual defender tracking unavailable or stale; that adjustment is omitted.'),eligible:supported});
@@ -267,3 +272,4 @@ function expandedOpportunity(row,line,feed,injuries,rosters,context,now){
 }
 return {BOARD_RUNS,minimumScore:propLines.minimumScore,chance,marketValue,priceMovement,candidate,build,analyze,opportunityEvidence,expandedOpportunity,markets};
 });
+

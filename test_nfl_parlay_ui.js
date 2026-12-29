@@ -142,5 +142,12 @@ async function complete(view,counts={}){const pending=view.controller.simulate()
  assert.doesNotMatch(diagnostics.host.innerHTML,/Sign in or retry/);
  assert.equal(diagnostics.jobs.length,0);
  diagnostics.controller.destroy();
+ // Main candidates can reach price review without any hidden alternate line/rate.
+ const main=mount({uniqueResearch:true,canUseLiveOdds:()=>true,prepareLiveOdds:async()=>{},
+  getMainQuote:c=>({line:c.p.player_id==='c'?39.5:53.5,line_type:'main',american_odds:c.p.player_id==='b'?-200:110,bookmaker:'hardrockbet',observed_at:stamp,commence_time:c.fixture.kickoff_at})});
+ main.state.candidates=[...main.state.candidates.slice(0,3),{...main.state.candidates[4],researchScore:69}].map(c=>({...c,mainResearch:true,line:null,scenarioRate:null,alternatives:[]}));
+ assert.equal(await main.controller.generatePriceScreened(),null);assert.equal(main.jobs.length,0);assert.equal(main.controller.getDraft().length,0);
+ assert.match(main.host.innerHTML,/3 fresh Hard Rock main-line quotes matched\. 1 failed the simulation rules, 0 failed the price rules, and 1 lacked positive model value/);
+ main.controller.destroy();
  console.log('NFL parlay UI: full-pool drafts, exact quoted lines, joint game outcomes, bounded workers, price/push handling, saved legs, input persistence and stale-result guards PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});
