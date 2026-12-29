@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime
 import pandas as pd
-from build_feed import SEASON, official_pass_attempts, official_rush_attempts, official_stat_plays, upcoming_regular_games
+from build_feed import SEASON, official_pass_attempts, official_rush_attempts, official_stat_plays, upcoming_regular_games, completed_season_matchup_plays
 
 class OfficialAttemptsTests(unittest.TestCase):
     def test_upcoming_slate_uses_kickoff_across_utc_midnight(self):
@@ -45,3 +45,16 @@ class OfficialAttemptsTests(unittest.TestCase):
         self.assertNotIn('two-point-pass',kept.name.tolist())
         source.loc[source.name.eq('completion'),'no_play']=1
         self.assertNotIn('completion',official_stat_plays(source).name.tolist())
+
+    def test_season_matchup_baseline_includes_early_games_not_live(self):
+        plays=[]
+        for week in range(1,10):
+            for offense, defense in [('NYG','DET'),('DET','NYG')]:
+                plays.append(dict(season=SEASON,season_type='REG',week=week,game_id=f'g{week}',posteam=offense,defteam=defense,qb_spike=0,qb_kneel=0,two_point_attempt=0))
+        # Unfinished same-week game and a one-sided prior-week fragment.
+        plays.extend([dict(plays[0],week=9,game_id='live'),dict(plays[0],week=2,game_id='fragment')])
+        schedules=pd.DataFrame([dict(season=SEASON,week=9,game_type='REG',game_id='g9',home_team='DET',away_team='NYG',home_score=24,away_score=17,gameday=f'{SEASON}-11-01',gametime='13:00'),dict(season=SEASON,week=9,game_type='REG',game_id='live',home_team='DET',away_team='NYG',home_score=None,away_score=None,gameday=f'{SEASON}-11-02',gametime='20:15')])
+        prior,baseline=completed_season_matchup_plays(pd.DataFrame(plays),schedules,9,datetime.fromisoformat(f'{SEASON}-11-02T23:00:00+00:00'))
+        self.assertEqual(set(baseline.game_id), {f'g{i}' for i in range(1,10)})
+        self.assertNotIn('g9',set(prior.game_id))
+        self.assertEqual(baseline.groupby('defteam').game_id.nunique().to_dict(),{'DET':9,'NYG':9})

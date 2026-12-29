@@ -16,9 +16,14 @@ scoreboards_ok=0
 failed_dates=[]
 invalid_active=[]
 reused=0
+season_start_day=datetime.date(today.year-(today.month<10),10,1)
 previous={}
+covered_dates=set()
 if OUT.exists():
- try:previous={str(g["id"]):g for g in json.loads(OUT.read_text()).get("games",[]) if g.get("id")}
+ try:
+  prior=json.loads(OUT.read_text())
+  previous={str(g["id"]):g for g in prior.get("games",[]) if g.get("id")}
+  if prior.get("season_start")==season_start_day.isoformat():covered_dates=set(prior.get("covered_scoreboard_dates",[]))
  except (OSError,ValueError,TypeError) as e:print("previous feed unavailable",str(e))
 def tip_date(game):
  try:return datetime.datetime.fromisoformat(game["date"].replace("Z","+00:00")).date()
@@ -31,11 +36,14 @@ def complete_final(game):
 def same_fixture(a,b):
  return all(a.get(k)==b.get(k) for k in ("id","date","home","away","season_type"))
 
-for delta in range(-35,4):
+season_offset=(season_start_day-today).days
+for delta in range(season_offset,4):
  date=(today+datetime.timedelta(days=delta)).strftime("%Y%m%d")
+ if delta < -35 and date in covered_dates:continue
  try: board=get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates="+date)
  except Exception as e: print("scoreboard",date,str(e));failed_dates.append(delta);continue
  scoreboards_ok+=1
+ if delta<=-3:covered_dates.add(date)
  for event in board.get("events",[]):
   if event.get("id") in seen_events:continue
   competition=(event.get("competitions") or [{}])[0]
@@ -104,7 +112,7 @@ if OUT.exists():
 # A missing recent scoreboard cannot establish freshness. Do not replace the
 # published feed when an overdue scheduled event is unresolved or a new final
 # lacks a usable box score. Older complete finals survive scoreboard omissions.
-window_start=today-datetime.timedelta(days=35)
+window_start=season_start_day
 for old in previous.values():
  day=tip_date(old)
  if str(old.get("id")) not in seen_events and day is not None and window_start<=day<=today and complete_final(old):
@@ -117,27 +125,27 @@ for old in previous.values():
  if old.get("status")!="STATUS_SCHEDULED":continue
  try:tip=datetime.datetime.fromisoformat(old["date"].replace("Z","+00:00"))
  except (ValueError,KeyError,AttributeError,TypeError):continue
- if now-datetime.timedelta(days=35)<=tip<=now-datetime.timedelta(hours=4):
+ if tip.date()>=season_start_day and tip<=now-datetime.timedelta(hours=4):
   new=current.get(str(old["id"]))
   if not new or new.get("status") in ("STATUS_SCHEDULED","STATUS_IN_PROGRESS") or (new.get("status")=="STATUS_FINAL" and not complete_final(new)):
    unresolved.append(str(old["id"]))
 incomplete=[str(g["id"]) for g in games if g.get("status")=="STATUS_FINAL" and g.get("season_type")==2 and not complete_final(g)]
 print("Reused complete historical finals",reused,"recent scoreboard failures",[x for x in failed_dates if x>=-2],"unresolved overdue games",unresolved,"incomplete finals",incomplete)
-if any(x>=-2 for x in failed_dates) or unresolved or incomplete or invalid_active:
+if failed_dates or unresolved or incomplete or invalid_active:
  print("NBA feed incomplete: retaining last published feed instead of stamping stale or incomplete data as fresh",file=sys.stderr)
  sys.exit(1)
 if scoreboards_ok==0 or not games:
  print("NBA feed failure: no valid scoreboards or games; refusing to publish empty feed",file=sys.stderr)
  sys.exit(1)
 OUT.parent.mkdir(parents=True,exist_ok=True)
-OUT.write_text(json.dumps({"generated_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"source":"ESPN public NBA scoreboard/summary","games":games},separators=(",",":")))
+OUT.write_text(json.dumps({"generated_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"source":"ESPN public NBA scoreboard/summary","season_start":season_start_day.isoformat(),"covered_scoreboard_dates":sorted(covered_dates),"games":games},separators=(",",":")))
 print("Wrote",len(games),"games",sum(len(g["players"]) for g in games),"player records")
 # Season-to-date pregame averages from completed ESPN box scores.
 # Avoid unverified athlete endpoint shapes and publish only observed stats.
 season_start=datetime.datetime(today.year-(today.month<10),10,1,tzinfo=datetime.timezone.utc)
 season_rows={}
 for game in games:
- if game["status"]!="STATUS_FINAL":continue
+ if game["status"]!="STATUS_FINAL" or game.get("season_type")!=2:continue
  try:game_date=datetime.datetime.fromisoformat(game["date"].replace("Z","+00:00"))
  except (ValueError,AttributeError):continue
  if game_date<season_start:continue
@@ -156,7 +164,7 @@ for game in games:
   raw=stats.get("3PM",stats.get("3PT"))
   try:values["avgThreePointFieldGoalsMade"]=float(str(raw).split("-")[0])
   except (TypeError,ValueError):pass
-  if len(values)<4:continue
+  if len(values)<4 or values.get('avgMinutes',0)<=0:continue
   season_rows.setdefault(str(player["id"]),[]).append(values)
 season_players={}
 for pid,rows in season_rows.items():

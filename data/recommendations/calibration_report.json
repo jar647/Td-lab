@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "method": "logistic-game-balanced-v1",
-  "generatedAt": "2026-12-29T02:29:02.002Z",
+  "generatedAt": "2026-12-29T04:02:00.731Z",
   "mode": "SHADOW_ONLY",
   "automaticPromotion": false,
   "thresholds": {
@@ -16,14 +16,14 @@
     "bootstrapReplicates": 1000
   },
   "inventory": {
-    "public": 8011,
-    "candidates": 40274,
+    "public": 8461,
+    "candidates": 40425,
     "invalid": 0,
-    "unsupported": 4032,
+    "unsupported": 4115,
     "held": 28435,
     "duplicate": 0
   },
-  "usableRows": 15818,
+  "usableRows": 16336,
   "groups": [
     {
       "key": "[\"NFL\",\"public\",\"Game analyst (top 3/default ticket)\",\"nfl-analyst-2f3343b893f3\",\"receptions\",\"at_least\",null]",
@@ -12197,10 +12197,10 @@
       "key": "[\"NBA\",\"public\",\"Competitive NBA Props\",\"nba-competitive-alt-v1-1ec9dbb63421\",\"Rebounds + Assists\",\"over\",null]",
       "tracked": 2,
       "training": {
-        "rows": 1,
-        "games": 1,
-        "days": 1,
-        "wins": 0,
+        "rows": 2,
+        "games": 2,
+        "days": 2,
+        "wins": 1,
         "losses": 1
       },
       "trainingReady": false,
@@ -12585,7 +12585,7 @@
     },
     {
       "key": "[\"NFL\",\"public\",\"Game analyst (top 3/default ticket)\",\"nfl-analyst-bb4df1f716b7\",\"rushYards\",\"at_least\",null]",
-      "tracked": 1,
+      "tracked": 20,
       "training": {
         "rows": 0,
         "games": 0,
@@ -12624,7 +12624,7 @@
     },
     {
       "key": "[\"NFL\",\"public\",\"Game analyst (top 3/default ticket)\",\"nfl-analyst-bb4df1f716b7\",\"receptions\",\"at_least\",null]",
-      "tracked": 2,
+      "tracked": 22,
       "training": {
         "rows": 0,
         "games": 0,
@@ -12663,7 +12663,7 @@
     },
     {
       "key": "[\"NFL\",\"public\",\"Game analyst (top 3/default ticket)\",\"nfl-analyst-bb4df1f716b7\",\"passYards\",\"at_least\",null]",
-      "tracked": 1,
+      "tracked": 16,
       "training": {
         "rows": 0,
         "games": 0,
@@ -12702,7 +12702,7 @@
     },
     {
       "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-02b29bfd8f2b\",\"rushYards\",\"at_least\",null]",
-      "tracked": 1,
+      "tracked": 19,
       "training": {
         "rows": 0,
         "games": 0,
@@ -12741,7 +12741,7 @@
     },
     {
       "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-02b29bfd8f2b\",\"rushRecYards\",\"at_least\",null]",
-      "tracked": 2,
+      "tracked": 21,
       "training": {
         "rows": 0,
         "games": 0,
@@ -12780,7 +12780,7 @@
     },
     {
       "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-02b29bfd8f2b\",\"receptions\",\"at_least\",null]",
-      "tracked": 3,
+      "tracked": 28,
       "training": {
         "rows": 0,
         "games": 0,
@@ -12819,7 +12819,7 @@
     },
     {
       "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-02b29bfd8f2b\",\"passYards\",\"at_least\",null]",
-      "tracked": 1,
+      "tracked": 15,
       "training": {
         "rows": 0,
         "games": 0,
@@ -12858,7 +12858,7 @@
     },
     {
       "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-02b29bfd8f2b\",\"recYards\",\"under\",null]",
-      "tracked": 1,
+      "tracked": 14,
       "training": {
         "rows": 0,
         "games": 0,
@@ -12897,7 +12897,7 @@
     },
     {
       "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-02b29bfd8f2b\",\"recYards\",\"at_least\",null]",
-      "tracked": 2,
+      "tracked": 27,
       "training": {
         "rows": 0,
         "games": 0,
@@ -12976,6 +12976,552 @@
     {
       "key": "[\"NBA\",\"public\",\"Game-first recommendations\",\"nba-game-first-28971d72df3b\",\"PRA\",\"over\",null]",
       "tracked": 1,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"public\",\"Game analyst (top 3/default ticket)\",\"nfl-analyst-bb4df1f716b7\",\"recYards\",\"at_least\",null]",
+      "tracked": 21,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-02b29bfd8f2b\",\"receptions\",\"under\",null]",
+      "tracked": 15,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-02b29bfd8f2b\",\"rushYards\",\"under\",null]",
+      "tracked": 8,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"public\",\"Game analyst (top 3/default ticket)\",\"nfl-analyst-bb4df1f716b7\",\"rushRecYards\",\"at_least\",null]",
+      "tracked": 14,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-02b29bfd8f2b\",\"passYards\",\"under\",null]",
+      "tracked": 3,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-bd28fdfbfbd7\",\"passYards\",\"at_least\",null]",
+      "tracked": 11,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-bd28fdfbfbd7\",\"rushYards\",\"under\",null]",
+      "tracked": 6,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-bd28fdfbfbd7\",\"recYards\",\"at_least\",null]",
+      "tracked": 20,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-bd28fdfbfbd7\",\"receptions\",\"at_least\",null]",
+      "tracked": 25,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-bd28fdfbfbd7\",\"rushRecYards\",\"at_least\",null]",
+      "tracked": 20,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-bd28fdfbfbd7\",\"rushYards\",\"at_least\",null]",
+      "tracked": 20,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-bd28fdfbfbd7\",\"recYards\",\"under\",null]",
+      "tracked": 17,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-bd28fdfbfbd7\",\"passYards\",\"under\",null]",
+      "tracked": 5,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"public\",\"Game top plays\",\"nfl-top-plays-bd28fdfbfbd7\",\"receptions\",\"under\",null]",
+      "tracked": 14,
       "training": {
         "rows": 0,
         "games": 0,
@@ -20738,11 +21284,11 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"stocks\",\"over\",1000]",
       "tracked": 11,
       "training": {
-        "rows": 8,
-        "games": 5,
-        "days": 1,
+        "rows": 9,
+        "games": 6,
+        "days": 2,
         "wins": 6,
-        "losses": 2
+        "losses": 3
       },
       "trainingReady": false,
       "frozen": 0,
@@ -20777,10 +21323,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"points_rebounds\",\"over\",1000]",
       "tracked": 9,
       "training": {
-        "rows": 7,
-        "games": 3,
-        "days": 1,
-        "wins": 5,
+        "rows": 8,
+        "games": 4,
+        "days": 2,
+        "wins": 6,
         "losses": 2
       },
       "trainingReady": false,
@@ -20816,10 +21362,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"points_assists\",\"over\",1000]",
       "tracked": 3,
       "training": {
-        "rows": 1,
-        "games": 1,
-        "days": 1,
-        "wins": 1,
+        "rows": 2,
+        "games": 2,
+        "days": 2,
+        "wins": 2,
         "losses": 0
       },
       "trainingReady": false,
@@ -20855,10 +21401,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"pra\",\"over\",1000]",
       "tracked": 6,
       "training": {
-        "rows": 3,
-        "games": 2,
-        "days": 1,
-        "wins": 2,
+        "rows": 4,
+        "games": 3,
+        "days": 2,
+        "wins": 3,
         "losses": 1
       },
       "trainingReady": false,
@@ -20894,10 +21440,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"assists\",\"under\",1000]",
       "tracked": 9,
       "training": {
-        "rows": 7,
-        "games": 3,
-        "days": 1,
-        "wins": 6,
+        "rows": 8,
+        "games": 4,
+        "days": 2,
+        "wins": 7,
         "losses": 1
       },
       "trainingReady": false,
@@ -20933,11 +21479,11 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"steals\",\"under\",1000]",
       "tracked": 16,
       "training": {
-        "rows": 7,
-        "games": 4,
-        "days": 1,
-        "wins": 5,
-        "losses": 2
+        "rows": 10,
+        "games": 6,
+        "days": 2,
+        "wins": 7,
+        "losses": 3
       },
       "trainingReady": false,
       "frozen": 0,
@@ -20972,10 +21518,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"stocks\",\"under\",1000]",
       "tracked": 14,
       "training": {
-        "rows": 7,
-        "games": 5,
-        "days": 1,
-        "wins": 6,
+        "rows": 10,
+        "games": 6,
+        "days": 2,
+        "wins": 9,
         "losses": 1
       },
       "trainingReady": false,
@@ -21011,10 +21557,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"rebounds_assists\",\"under\",1000]",
       "tracked": 12,
       "training": {
-        "rows": 5,
-        "games": 4,
-        "days": 1,
-        "wins": 3,
+        "rows": 8,
+        "games": 6,
+        "days": 2,
+        "wins": 6,
         "losses": 2
       },
       "trainingReady": false,
@@ -21050,10 +21596,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"points\",\"over\",1000]",
       "tracked": 5,
       "training": {
-        "rows": 3,
-        "games": 3,
-        "days": 1,
-        "wins": 3,
+        "rows": 4,
+        "games": 4,
+        "days": 2,
+        "wins": 4,
         "losses": 0
       },
       "trainingReady": false,
@@ -21128,10 +21674,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"steals\",\"over\",1000]",
       "tracked": 8,
       "training": {
-        "rows": 5,
-        "games": 4,
-        "days": 1,
-        "wins": 2,
+        "rows": 6,
+        "games": 5,
+        "days": 2,
+        "wins": 3,
         "losses": 3
       },
       "trainingReady": false,
@@ -21167,10 +21713,10 @@
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-28971d72df3b\",\"rebounds\",\"at_least\",1000]",
       "tracked": 9,
       "training": {
-        "rows": 5,
-        "games": 4,
-        "days": 1,
-        "wins": 2,
+        "rows": 8,
+        "games": 5,
+        "days": 2,
+        "wins": 5,
         "losses": 3
       },
       "trainingReady": false,
@@ -21206,10 +21752,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"rebounds_assists\",\"over\",1000]",
       "tracked": 7,
       "training": {
-        "rows": 3,
-        "games": 2,
-        "days": 1,
-        "wins": 2,
+        "rows": 4,
+        "games": 3,
+        "days": 2,
+        "wins": 3,
         "losses": 1
       },
       "trainingReady": false,
@@ -21245,10 +21791,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"points_assists\",\"under\",1000]",
       "tracked": 12,
       "training": {
-        "rows": 8,
-        "games": 6,
-        "days": 1,
-        "wins": 5,
+        "rows": 10,
+        "games": 7,
+        "days": 2,
+        "wins": 7,
         "losses": 3
       },
       "trainingReady": false,
@@ -21284,10 +21830,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"points\",\"under\",1000]",
       "tracked": 7,
       "training": {
-        "rows": 4,
-        "games": 3,
-        "days": 1,
-        "wins": 3,
+        "rows": 5,
+        "games": 4,
+        "days": 2,
+        "wins": 4,
         "losses": 1
       },
       "trainingReady": false,
@@ -21323,11 +21869,11 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"blocks\",\"under\",1000]",
       "tracked": 10,
       "training": {
-        "rows": 5,
-        "games": 2,
-        "days": 1,
-        "wins": 5,
-        "losses": 0
+        "rows": 9,
+        "games": 4,
+        "days": 2,
+        "wins": 8,
+        "losses": 1
       },
       "trainingReady": false,
       "frozen": 0,
@@ -21362,10 +21908,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"points_rebounds\",\"under\",1000]",
       "tracked": 9,
       "training": {
-        "rows": 5,
-        "games": 3,
-        "days": 1,
-        "wins": 3,
+        "rows": 6,
+        "games": 4,
+        "days": 2,
+        "wins": 4,
         "losses": 2
       },
       "trainingReady": false,
@@ -21401,10 +21947,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"pra\",\"under\",1000]",
       "tracked": 12,
       "training": {
-        "rows": 6,
-        "games": 4,
-        "days": 1,
-        "wins": 3,
+        "rows": 9,
+        "games": 6,
+        "days": 2,
+        "wins": 6,
         "losses": 3
       },
       "trainingReady": false,
@@ -21440,11 +21986,11 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"threes\",\"over\",1000]",
       "tracked": 8,
       "training": {
-        "rows": 4,
-        "games": 3,
-        "days": 1,
-        "wins": 2,
-        "losses": 2
+        "rows": 7,
+        "games": 5,
+        "days": 2,
+        "wins": 3,
+        "losses": 4
       },
       "trainingReady": false,
       "frozen": 0,
@@ -21479,10 +22025,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"rebounds\",\"under\",1000]",
       "tracked": 14,
       "training": {
-        "rows": 6,
-        "games": 4,
-        "days": 1,
-        "wins": 3,
+        "rows": 9,
+        "games": 5,
+        "days": 2,
+        "wins": 6,
         "losses": 3
       },
       "trainingReady": false,
@@ -21752,10 +22298,10 @@
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-28971d72df3b\",\"rebounds_assists\",\"at_least\",1000]",
       "tracked": 4,
       "training": {
-        "rows": 2,
-        "games": 2,
-        "days": 1,
-        "wins": 0,
+        "rows": 3,
+        "games": 3,
+        "days": 2,
+        "wins": 1,
         "losses": 2
       },
       "trainingReady": false,
@@ -21830,10 +22376,10 @@
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-28971d72df3b\",\"rebounds_assists\",\"over\",1000]",
       "tracked": 3,
       "training": {
-        "rows": 2,
-        "games": 2,
-        "days": 1,
-        "wins": 0,
+        "rows": 3,
+        "games": 3,
+        "days": 2,
+        "wins": 1,
         "losses": 2
       },
       "trainingReady": false,
@@ -21986,11 +22532,11 @@
       "key": "[\"NBA\",\"candidate\",\"issued\",\"nba-game-first-28971d72df3b\",\"rebounds\",\"over\",1000]",
       "tracked": 3,
       "training": {
-        "rows": 2,
-        "games": 2,
-        "days": 1,
+        "rows": 3,
+        "games": 3,
+        "days": 2,
         "wins": 1,
-        "losses": 1
+        "losses": 2
       },
       "trainingReady": false,
       "frozen": 0,
@@ -22025,10 +22571,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"rebounds\",\"over\",1000]",
       "tracked": 2,
       "training": {
-        "rows": 0,
-        "games": 0,
-        "days": 0,
-        "wins": 0,
+        "rows": 1,
+        "games": 1,
+        "days": 1,
+        "wins": 1,
         "losses": 0
       },
       "trainingReady": false,
@@ -22064,10 +22610,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b\",\"blocks\",\"over\",1000]",
       "tracked": 1,
       "training": {
-        "rows": 0,
-        "games": 0,
-        "days": 0,
-        "wins": 0,
+        "rows": 1,
+        "games": 1,
+        "days": 1,
+        "wins": 1,
         "losses": 0
       },
       "trainingReady": false,
@@ -24792,7 +25338,7 @@
     },
     {
       "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-02b29bfd8f2b\",\"rushYards\",\"at_least\",10000]",
-      "tracked": 1,
+      "tracked": 11,
       "training": {
         "rows": 0,
         "games": 0,
@@ -24831,7 +25377,7 @@
     },
     {
       "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-02b29bfd8f2b\",\"rushRecYards\",\"at_least\",10000]",
-      "tracked": 1,
+      "tracked": 5,
       "training": {
         "rows": 0,
         "games": 0,
@@ -24870,7 +25416,7 @@
     },
     {
       "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-02b29bfd8f2b\",\"receptions\",\"at_least\",10000]",
-      "tracked": 2,
+      "tracked": 11,
       "training": {
         "rows": 0,
         "games": 0,
@@ -24909,7 +25455,7 @@
     },
     {
       "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-02b29bfd8f2b\",\"passYards\",\"at_least\",10000]",
-      "tracked": 1,
+      "tracked": 10,
       "training": {
         "rows": 0,
         "games": 0,
@@ -24948,7 +25494,7 @@
     },
     {
       "key": "[\"NFL\",\"candidate\",\"unissued\",\"nfl-top-plays-02b29bfd8f2b\",\"passYards\",\"at_least\",10000]",
-      "tracked": 1,
+      "tracked": 2,
       "training": {
         "rows": 0,
         "games": 0,
@@ -24987,7 +25533,748 @@
     },
     {
       "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-02b29bfd8f2b\",\"recYards\",\"under\",10000]",
+      "tracked": 9,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-02b29bfd8f2b\",\"recYards\",\"at_least\",10000]",
+      "tracked": 10,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-02b29bfd8f2b\",\"receptions\",\"under\",10000]",
+      "tracked": 8,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-02b29bfd8f2b\",\"rushYards\",\"under\",10000]",
+      "tracked": 4,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"unissued\",\"nfl-top-plays-02b29bfd8f2b\",\"receptions\",\"at_least\",10000]",
+      "tracked": 2,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-02b29bfd8f2b\",\"passYards\",\"under\",10000]",
+      "tracked": 2,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-bd28fdfbfbd7\",\"recYards\",\"at_least\",10000]",
+      "tracked": 16,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-bd28fdfbfbd7\",\"receptions\",\"at_least\",10000]",
+      "tracked": 14,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-bd28fdfbfbd7\",\"passYards\",\"at_least\",10000]",
+      "tracked": 8,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-bd28fdfbfbd7\",\"rushYards\",\"under\",10000]",
+      "tracked": 4,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"unissued\",\"nfl-top-plays-bd28fdfbfbd7\",\"passYards\",\"at_least\",10000]",
       "tracked": 1,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-bd28fdfbfbd7\",\"recYards\",\"under\",10000]",
+      "tracked": 11,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-bd28fdfbfbd7\",\"rushYards\",\"at_least\",10000]",
+      "tracked": 8,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"unissued\",\"nfl-top-plays-bd28fdfbfbd7\",\"rushRecYards\",\"at_least\",10000]",
+      "tracked": 1,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-bd28fdfbfbd7\",\"rushRecYards\",\"at_least\",10000]",
+      "tracked": 5,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-bd28fdfbfbd7\",\"receptions\",\"under\",10000]",
+      "tracked": 8,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"unissued\",\"nfl-top-plays-bd28fdfbfbd7\",\"recYards\",\"at_least\",10000]",
+      "tracked": 1,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"unissued\",\"nfl-top-plays-bd28fdfbfbd7\",\"receptions\",\"at_least\",10000]",
+      "tracked": 4,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"unissued\",\"nfl-top-plays-bd28fdfbfbd7\",\"recYards\",\"under\",10000]",
+      "tracked": 1,
+      "training": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "trainingReady": false,
+      "frozen": 0,
+      "validation": {
+        "rows": 0,
+        "games": 0,
+        "days": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "raw": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "adjusted": {
+        "brier": null,
+        "logLoss": null,
+        "ece": null,
+        "gameBrier": null,
+        "gameLogLoss": null,
+        "bins": []
+      },
+      "relativeGameBrierGain": null,
+      "slateBootstrapBrierGain95": null,
+      "status": "COLLECTING_EVIDENCE"
+    },
+    {
+      "key": "[\"NFL\",\"candidate\",\"issued\",\"nfl-top-plays-bd28fdfbfbd7\",\"passYards\",\"under\",10000]",
+      "tracked": 2,
       "training": {
         "rows": 0,
         "games": 0,
@@ -28850,10 +30137,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b-full-scale-v1\",\"assists\",\"under\",100000]",
       "tracked": 2,
       "training": {
-        "rows": 0,
-        "games": 0,
-        "days": 0,
-        "wins": 0,
+        "rows": 1,
+        "games": 1,
+        "days": 1,
+        "wins": 1,
         "losses": 0
       },
       "trainingReady": false,
@@ -28889,10 +30176,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b-full-scale-v1\",\"points_assists\",\"under\",100000]",
       "tracked": 4,
       "training": {
-        "rows": 0,
-        "games": 0,
-        "days": 0,
-        "wins": 0,
+        "rows": 2,
+        "games": 1,
+        "days": 1,
+        "wins": 2,
         "losses": 0
       },
       "trainingReady": false,
@@ -28928,10 +30215,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b-full-scale-v1\",\"rebounds_assists\",\"under\",100000]",
       "tracked": 6,
       "training": {
-        "rows": 0,
-        "games": 0,
-        "days": 0,
-        "wins": 0,
+        "rows": 2,
+        "games": 1,
+        "days": 1,
+        "wins": 2,
         "losses": 0
       },
       "trainingReady": false,
@@ -28967,10 +30254,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b-full-scale-v1\",\"pra\",\"under\",100000]",
       "tracked": 5,
       "training": {
-        "rows": 0,
-        "games": 0,
-        "days": 0,
-        "wins": 0,
+        "rows": 2,
+        "games": 1,
+        "days": 1,
+        "wins": 2,
         "losses": 0
       },
       "trainingReady": false,
@@ -29006,10 +30293,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b-full-scale-v1\",\"points\",\"under\",100000]",
       "tracked": 4,
       "training": {
-        "rows": 0,
-        "games": 0,
-        "days": 0,
-        "wins": 0,
+        "rows": 1,
+        "games": 1,
+        "days": 1,
+        "wins": 1,
         "losses": 0
       },
       "trainingReady": false,
@@ -29045,10 +30332,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b-full-scale-v1\",\"points_rebounds\",\"under\",100000]",
       "tracked": 3,
       "training": {
-        "rows": 0,
-        "games": 0,
-        "days": 0,
-        "wins": 0,
+        "rows": 1,
+        "games": 1,
+        "days": 1,
+        "wins": 1,
         "losses": 0
       },
       "trainingReady": false,
@@ -29084,10 +30371,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b-full-scale-v1\",\"points_rebounds\",\"over\",100000]",
       "tracked": 1,
       "training": {
-        "rows": 0,
-        "games": 0,
-        "days": 0,
-        "wins": 0,
+        "rows": 1,
+        "games": 1,
+        "days": 1,
+        "wins": 1,
         "losses": 0
       },
       "trainingReady": false,
@@ -29123,10 +30410,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b-full-scale-v1\",\"points_assists\",\"over\",100000]",
       "tracked": 4,
       "training": {
-        "rows": 0,
-        "games": 0,
-        "days": 0,
-        "wins": 0,
+        "rows": 1,
+        "games": 1,
+        "days": 1,
+        "wins": 1,
         "losses": 0
       },
       "trainingReady": false,
@@ -29162,10 +30449,10 @@
       "key": "[\"NBA\",\"candidate\",\"unissued\",\"nba-game-first-28971d72df3b-full-scale-v1\",\"pra\",\"over\",100000]",
       "tracked": 3,
       "training": {
-        "rows": 0,
-        "games": 0,
-        "days": 0,
-        "wins": 0,
+        "rows": 1,
+        "games": 1,
+        "days": 1,
+        "wins": 1,
         "losses": 0
       },
       "trainingReady": false,
