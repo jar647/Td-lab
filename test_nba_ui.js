@@ -37,7 +37,7 @@ assert.equal(vm.runInContext('nbaPlayerTitle("Sample Guard",{id:"42"})',sandbox)
 assert.equal(vm.runInContext('nbaPlayerTitle("Broad Guard",{id:"43"})',sandbox),'Broad Guard');
 assert.equal(vm.runInContext('nbaPlayerTitle("Known Center",{playerId:"no-roster",position:"C"})',sandbox),'Known Center · C');
 assert.equal(vm.runInContext('nbaPlayerTitle("Missing Position",{playerId:"none"})',sandbox),'Missing Position');
-assert.ok(match[1].includes("compactLead(result.bestSingle,'BEST SINGLE')")&&match[1].includes('compactLead(r,')&&match[1].includes('position:nbaPlayerPosition('), 'Best single, top three and ticket must use shared sourced-position cards');
+assert.ok(match[1].includes("compactLead(result.bestSingle,'PRICE-SCREENED RESEARCH')")&&match[1].includes('compactLead(r,')&&match[1].includes('position:nbaPlayerPosition('), 'Best single, top three and ticket must use shared sourced-position cards');
 assert.ok(match[1].includes('esc(nbaPlayerTitle(p.name,p))'), 'Projected starters and first basket must show sourced positions');
 console.log('NBA sourced player position display: PASS');
 
