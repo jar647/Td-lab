@@ -61,30 +61,31 @@ function choose(p,d,scenarioLookup,options={}){
  if(last.length<3)return null;
  const ratio=n(p.defenseOpponentRatio?.[d.ratio]);
  const id=identity(p),floor=goal.MIN_ALT[d.key];
- const viable=d.steps.map(line=>{
+ const viable=(options.mainOnly?[]:d.steps).map(line=>{
   const scenario=scenarioLookup.get(id+'|'+d.key+'|'+line);
   return {line,hits:last.filter(v=>v>=line).length,scenarioRate:n(scenario?.scenarioRate),modeledMean:n(scenario?.modeledMean)};
  }).filter(x=>x.line>=floor&&x.scenarioRate!==null&&x.scenarioRate>=(options.forParlay?.01:.57)&&x.scenarioRate<=1&&x.modeledMean>0&&(options.forParlay||x.line<=x.modeledMean*1.04));
- if(!viable.length)return null;
+ if(!options.mainOnly&&!viable.length)return null;
  // The target is a balanced threshold preference, not a calibrated chance
  // requirement or a matchup score. Do not reward the easiest high-rate line.
  const ranked=viable.map(x=>({...x,utility:x.scenarioRate*65+x.line/Math.max(1,x.modeledMean)*38+9}))
   .sort((a,b)=>Math.abs(a.scenarioRate-.75)-Math.abs(b.scenarioRate-.75)||b.line-a.line);
- const best=ranked[0];
+ const best=options.mainOnly?null:ranked[0];
  const status=String(p.injuryReportStatus||'NOT_REPORTED').toUpperCase(),availability=String(p.availability||'UNVERIFIED').toUpperCase();
  if(!['ROSTER_ACTIVE','QUESTIONABLE'].includes(availability)||/OUT|IR|PUP|SUSPENDED|INACTIVE|DOUBTFUL/.test(status+' '+availability))return null;
  const practice=String(p.injuryPracticeStatus||'NOT_REPORTED').toUpperCase(),practiceFlag=/DNP_PRACTICE|LIMITED_PRACTICE/.test(practice);
  const injuryFlag=/QUESTIONABLE|DOUBTFUL|LIMITED|UNVERIFIED|NOT_REPORTED/.test(status+' '+availability)||practiceFlag;
  const score=researchScore; // No frequency, price, or threshold contributes to player ranking.
- const reasons=[`Game-first scenario frequency: ${(best.scenarioRate*100).toFixed(1)}% at this line (UNCALIBRATED).`,`Recent form: ${recent.toFixed(d.key==='receptions'?1:0)} ${d.label}/game over the latest three recorded games versus ${season.toFixed(d.key==='receptions'?1:0)} season average.`,`Cleared ${best.line}+ in ${best.hits} of the last ${last.length} recorded games.`,`Workload: ${volume.toFixed(1)} ${d.volumeLabel}.`];
+ const reasons=[`Recent form: ${recent.toFixed(d.key==='receptions'?1:0)} ${d.label}/game over the latest three recorded games versus ${season.toFixed(d.key==='receptions'?1:0)} season average.`,`Workload: ${volume.toFixed(1)} ${d.volumeLabel}.`];
  reasons.push(ratio!==null?`Opponent matchup factor: ${ratio.toFixed(2)}× its opponents' baseline in this category (${ratio>1.04?'favorable':ratio<.96?'challenging':'roughly neutral'}).`:'Opponent-adjusted category data unavailable; selection relies on production and workload.');
- reasons.push('Balanced alternate: supported meaningful line closest to 75% simulated frequency. Book availability and price require verification.');
+ if(best)reasons.push(`Game-first scenario frequency: ${(best.scenarioRate*100).toFixed(1)}% at this line (UNCALIBRATED).`,`Cleared ${best.line}+ in ${best.hits} of the last ${last.length} recorded games.`,'Balanced alternate: supported meaningful line closest to 75% simulated frequency. Book availability and price require verification.');
+ else reasons.push('Matchup-qualified research. Evaluate the actual main line using the shared game settlement, not a preset ladder.');
  const risks=[];
  if(injuryFlag)risks.push(`Game-day status not confirmed (${status}; roster: ${availability}).`);
  if(practiceFlag)risks.push(`Practice report: ${practice.replace('_PRACTICE','')}. This is NOT an official game-day OUT designation.`);
  if(p.pos==='RB'&&Array.isArray(p.possibleReturningTeammates)&&p.possibleReturningTeammates.length)risks.push('Potential returning teammates could alter workload.');
  if(last.length<5)risks.push('Limited recent sample.');
- return {p,d,line:best.line,score,researchScore,rating,reasons,risks,hits:best.hits,sample,injuryFlag,scenarioRate:best.scenarioRate,modeledMean:best.modeledMean};
+ return {p,d,line:best?.line??null,score,researchScore,rating,reasons,risks,hits:best?.hits??null,sample,injuryFlag,scenarioRate:best?.scenarioRate??null,modeledMean:best?.modeledMean??null,...(options.mainOnly?{mainResearch:true}:{})};
 }
 function order(a,b){return (b.weatherRank??b.researchScore)-(a.weatherRank??a.researchScore)||b.score-a.score||String(a.key).localeCompare(String(b.key));}
 function selectionLimit(category){return category==='TD'?10:3}
@@ -120,26 +121,26 @@ function alternatives(candidate,lookup){
 // Opt-in research only until direction-aware cards, generator and ledger are validated.
  function underResearch(records,fixture,simulation,options={}){
   const reviewer=book||globalThis.PropShopNFLBookReview;
-  if(!reviewer?.settleLine||!Array.isArray(simulation?.settlements))return [];
+  if(!options.mainOnly&&(!reviewer?.settleLine||!Array.isArray(simulation?.settlements)))return [];
   const result=[];
   for(const d of defs){
    const rows=board.rows(d.key==='rushRecYards'?records.map(withRushRec):records,d.ratio,{game:gameKey(fixture),ratingFor:p=>goal.underMatchupRating(p,d.ratio,{fixture,now:options.now}),excluded:p=>excluded(options,p,d.ratio,'',d.key)});
    for(const row of rows.filter(r=>r.recommendable)){
     const p=row.record,id=identity(p),key=[fixtureId(fixture),p.team,id,d.key,'under'].join('|');
     if(excluded(options,p,d.ratio,key,d.key)||!d.positions.includes(p.pos))continue;
-    const matching=simulation.settlements.filter(x=>x.id===id&&x.market===d.key);
-    if(matching.length!==1)continue;
+    const matching=simulation?.settlements?.filter(x=>x.id===id&&x.market===d.key)||[];
+    if(!options.mainOnly&&matching.length!==1)continue;
     const history=(Array.isArray(p.last5GameStats)?p.last5GameStats:[]).filter(x=>x&&x.didNotPlay!==true&&x.played!==false).map(x=>n(x?.[d.key])).filter(x=>x!==null&&x>=0);
     if(history.length<3)continue;
-    const alternatives=d.steps.filter(x=>x>=goal.MIN_ALT[d.key]).map(x=>{
+    const alternatives=(options.mainOnly?[]:d.steps).filter(x=>x>=goal.MIN_ALT[d.key]).map(x=>{
      const line=x-.5,settled=reviewer.settleLine(matching[0],line,'under');
      if(!settled)return null;
      const modeledMean=matching[0].bins.reduce((sum,[value,count])=>sum+value*count,0)/settled.count;
      return {line,hits:history.filter(v=>v<line).length,sample:history.length,scenarioRate:settled.winRate,pushRate:settled.pushRate,modeledMean};
     }).filter(x=>x&&x.modeledMean>0&&x.scenarioRate>=.5&&x.scenarioRate<=.75);
     const best=[...alternatives].sort((a,b)=>Math.abs(a.scenarioRate-.65)-Math.abs(b.scenarioRate-.65)||a.line-b.line)[0];
-    if(!best)continue;
-    result.push({...best,p,d,key,market:d.key,category:d.ratio,side:'under',score:row.score,researchScore:row.score,rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives,researchOnly:true,priceVerified:false,reasons:['Verified opponent suppression and player role/efficiency; simulated outcomes evaluated strictly below the research line.'],risks:['Actual sportsbook line and price not verified.']});
+    if(!best&&!options.mainOnly)continue;
+    result.push({...best,...(options.mainOnly?{mainResearch:true,line:null,scenarioRate:null,hits:null,sample:history.length}:{}),p,d,key,market:d.key,category:d.ratio,side:'under',score:row.score,researchScore:row.score,rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives,researchOnly:true,priceVerified:false,reasons:['Verified opponent suppression and player role/efficiency; simulated outcomes evaluated strictly below the research line.'],risks:['Actual sportsbook line and price not verified.']});
    }
   }
   return result.sort(order);
@@ -171,11 +172,11 @@ function alternatives(candidate,lookup){
   for(const d of defs){
    const rows=board.rows(d.key==='rushRecYards'?records.map(withRushRec):records,d.ratio,{game:gameKey(verified),ratingFor:(p,c)=>goal.matchupRating(p,c,{fixture:verified,now}),excluded:p=>excluded(options,p,d.ratio,'',d.key)});
    for(const row of rows.filter(r=>r.recommendable)){
-    const c=choose(row.record,d,lookup,{fixture:verified,now}),option=c||choose(row.record,d,lookup,{forParlay:true,fixture:verified,now});
-    if(option){const key=[fixtureId(verified),option.p.team,identity(option.p),d.key].join('|');if(!excluded(options,option.p,d.ratio,key,d.key))parlayCandidates.push({...option,key,market:d.key,category:d.ratio,side:'at_least',rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives:alternatives(option,lookup)});}
+    const c=choose(row.record,d,lookup,{fixture:verified,now,mainOnly:options.mainOnly}),option=c||choose(row.record,d,lookup,{forParlay:true,fixture:verified,now,mainOnly:options.mainOnly});
+    if(option){const key=[fixtureId(verified),option.p.team,identity(option.p),d.key].join('|');if(!excluded(options,option.p,d.ratio,key,d.key))parlayCandidates.push({...option,key,market:d.key,category:d.ratio,side:'at_least',rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives:options.mainOnly?[]:alternatives(option,lookup)});}
     if(!c)continue;
     const key=[fixtureId(verified),c.p.team,identity(c.p),d.key].join('|');if(excluded(options,c.p,d.ratio,key,d.key))continue;
-    candidates.push({...c,key,market:d.key,category:d.ratio,side:'at_least',rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives:alternatives(c,lookup)});
+    candidates.push({...c,key,market:d.key,category:d.ratio,side:'at_least',rating:row.rating,roleLabel:row.roleLabel,opponentContext:row.opponentContext,alternatives:options.mainOnly?[]:alternatives(c,lookup)});
    }
   }
   for(const row of board.rows(records,'TD',{game:gameKey(verified),excluded:p=>excluded(options,p,'TD','','anytime_td')}).filter(r=>r.recommendable)){
@@ -250,5 +251,5 @@ function slate(records,fixtures,simulations,options={}){
  else result.reason='No supported OVER, UNDER or anytime-TD play meets the score, usage and availability requirements.';
  return result;
 }
-return {defs,choose,build,slate,select,selectionLimit,categories,mergeRecords};
+return {defs,choose,build,slate,select,selectionLimit,categories,mergeRecords,mainFloor:(market,side)=>Number.isFinite(goal.MIN_ALT[market])?goal.MIN_ALT[market]-(side==='under'?.5:0):null};
 });
