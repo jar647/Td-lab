@@ -14,7 +14,7 @@
  let gameAuthEpoch=0;
  const gameSessionEpoch=()=>gameAuthEpoch;
  root.addEventListener?.('prop-shop-auth-change',()=>{gameAuthEpoch++;});
- const LABELS={h2h:'Moneyline',spreads:'Spread',totals:'Game total',points:'Points',rebounds:'Rebounds',assists:'Assists',pra:'PTS + REB + AST',threes:'3-pointers',steals:'Steals',blocks:'Blocks',stocks:'Steals + Blocks',pass_yds:'Passing yards',pass_tds:'Passing TDs',rush_yds:'Rushing yards',rec_yds:'Receiving yards',receptions:'Receptions',anytime_td:'Anytime TD',first_td:'First TD'};
+ const LABELS={h2h:'Moneyline',spreads:'Spread',totals:'Game total',points:'Points',rebounds:'Rebounds',assists:'Assists',pra:'PTS + REB + AST',pr:'Points + rebounds',pa:'Points + assists',ra:'Rebounds + assists',threes:'3-pointers',steals:'Steals',blocks:'Blocks',stocks:'Steals + Blocks',pass_yds:'Passing yards',pass_tds:'Passing TDs',rush_yds:'Rushing yards',rec_yds:'Receiving yards',receptions:'Receptions',anytime_td:'Anytime TD',first_td:'First TD'};
  const isFresh=(q,now)=>q&&Number.isFinite(Date.parse(q.observed_at))&&Date.parse(q.observed_at)<=now&&now-Date.parse(q.observed_at)<=900000&&Date.parse(q.commence_time)>now&&Number.isSafeInteger(q.american_odds)&&Math.abs(q.american_odds)>=100;
  const nameKey=v=>String(v||'').split(',').reverse().map(s=>s.trim()).join(' ').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\b(jr|sr|ii|iii|iv)\b/g,'').replace(/\s+/g,' ').trim();
  const normalizeTeam=v=>String(v||'').toLowerCase().replace('los angeles','la').replace(/[^a-z0-9]/g,'');
@@ -61,6 +61,22 @@
    return rows.filter(q=>String(q.provider_event_id)===String(eventId)&&(!q.bookmaker||q.bookmaker==='hardrockbet')&&isFresh(q,clock())).map(q=>({...q,sport,provider:'PropLine',bookmaker:'hardrockbet'}));
   }
   return {events,board,clear:()=>{revision++;cache.clear();}};
+ }
+ // Per-game, request-ordered cache. A failed refresh preserves only display
+ // evidence; it never supplies an actionable quote. A successful empty result
+ // immediately removes the old board. Clearing invalidates outstanding work.
+ function createNBAQuoteCache(){
+  let serial=0;const active=new Map(),boards=new Map();
+  function begin(ids){const token=++serial;for(const id of ids)active.set(String(id),token);return token;}
+  function finish(token,id,rows){
+   id=String(id);if(active.get(id)!==token)return false;
+   if(Array.isArray(rows))boards.set(id,rows.filter(q=>String(q.game_id)===id).map(q=>({...q,refresh_failed:false})));
+   else if(boards.has(id))boards.set(id,boards.get(id).map(q=>({...q,refresh_failed:true})));
+   return true;
+  }
+  function snapshot(now=Date.now()){return [...boards.values()].flat().filter(q=>Date.parse(q.commence_time)>now);}
+  function clear(){serial++;active.clear();boards.clear();}
+  return {begin,finish,snapshot,clear};
  }
  function matchEvent(game,events){
   const starts=Date.parse(game.date||game.kickoff_at||game.commence_time);
@@ -111,7 +127,7 @@
   const suffix=' Matchup research does not require sportsbook odds.';
   if(!signedIn)return 'Hard Rock private odds: sign in to check current prices.'+suffix;
   const selected=gameId!=null&&String(gameId)!=='';
-  const matches=(propQuotes||[]).filter(q=>q.bookmaker==='hardrockbet'&&isFresh(q,now)&&(!selected||String(q.game_id)===String(gameId)));
+  const matches=(propQuotes||[]).filter(q=>!q.refresh_failed&&q.bookmaker==='hardrockbet'&&isFresh(q,now)&&(!selected||String(q.game_id)===String(gameId)));
   const details=[];
   const stamp=Date.parse(gameSnapshot?.observedAt),tip=Date.parse(gameSnapshot?.tipoff);
   const groups=(gameSnapshot?.groups||[]).filter(k=>['h2h','spreads','totals'].includes(k));
@@ -120,6 +136,7 @@
    details.push('Selected game: '+[...new Set(groups)].map(k=>labels[k]).join(', ')+' · oldest paired quote '+Math.floor((now-stamp)/60000)+' min old.');
   }
   if(matches.length)details.push(matches.length+' fresh matched player quotes '+(selected?'for the selected game.':'across loaded games.'));
+  if((propQuotes||[]).some(q=>q.refresh_failed&&isFresh(q,now)&&(!selected||String(q.game_id)===String(gameId))))details.push('Some prices are last confirmed only; refresh failed.');
   if(!details.length)details.push('No fresh prices confirmed '+(selected?'for the selected game.':'yet.')+' Open the private odds board or run a simulation with automatic odds to check.');
   return 'Hard Rock private odds: '+details.join(' ')+suffix;
  }
@@ -150,13 +167,17 @@
  // milestone is equivalent to a half-point over for integer-valued statistics.
  // A main quote is accepted only when all fresh rows agree on exact line and price.
  function uniqueMain(rows,now=Date.now()){
-  const matches=rows.filter(q=>q.bookmaker==='hardrockbet'&&q.line_type==='main'&&isFresh(q,now)&&Math.abs(q.american_odds)<=100000);
+  const matches=rows.filter(q=>!q.refresh_failed&&q.bookmaker==='hardrockbet'&&q.line_type==='main'&&isFresh(q,now)&&Math.abs(q.american_odds)<=100000);
   if(!matches.length||new Set(matches.map(q=>JSON.stringify([q.line,q.american_odds]))).size!==1)return null;
   return matches.sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0];
  }
  function mainState(matches,now){
   if(!matches.length)return {status:'missing'};
   const fresh=matches.filter(q=>isFresh(q,now)&&Math.abs(q.american_odds)<=100000);
+  if(fresh.length&&fresh.every(q=>q.refresh_failed)){
+   if(new Set(fresh.map(q=>JSON.stringify([q.line,q.american_odds]))).size!==1)return {status:'ambiguous'};
+   const quote=fresh.sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0];return {status:'held',quote,ageMinutes:Math.max(0,Math.floor((now-Date.parse(quote.observed_at))/60000))};
+  }
   if(fresh.length){
    if(new Set(fresh.map(q=>JSON.stringify([q.line,q.american_odds]))).size!==1)return {status:'ambiguous'};
    return {status:'fresh',quote:fresh.sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0]};
@@ -188,7 +209,7 @@
  }
  function exactNBAQuote(candidate,line,quotes,now=Date.now()){
   const market=({'Steals + Blocks':'stocks','PRA':'pra'})[candidate.market]||candidate.market;
-  const matches=(quotes||[]).filter(q=>q.game_id===String(candidate.gameId)&&q.player_id===String(candidate.playerId)&&q.market===market&&q.side===candidate.side&&q.line===line&&q.bookmaker==='hardrockbet'&&isFresh(q,now));
+  const matches=(quotes||[]).filter(q=>!q.refresh_failed&&q.game_id===String(candidate.gameId)&&q.player_id===String(candidate.playerId)&&q.market===market&&q.side===candidate.side&&q.line===line&&q.bookmaker==='hardrockbet'&&isFresh(q,now));
   if(!matches.length)return null;
   const order={main:0,alternate:1,milestone:2};
   const rank=q=>order[q.line_type]??1;
@@ -295,6 +316,6 @@
   root.setInterval?.(()=>{if(!auth()?.signedIn?.()){if(eventRows.length||boardRows.length)clear();return}if(details.open){render();load()}},60000);
   root.addEventListener('pagehide',()=>client.clear());
  }
- return {createClient,matchEvent,nbaBridge,mainNBAQuote,mainNBAQuoteState,mainNFLQuote,mainNFLQuoteState,exactNBAQuote,exactNFLQuote,isFresh,gameMarket,loadGameMarket,gameMarketNote,nbaExplorerStatus,gameSessionEpoch,mount};
+ return {createClient,createNBAQuoteCache,matchEvent,nbaBridge,mainNBAQuote,mainNBAQuoteState,mainNFLQuote,mainNFLQuoteState,exactNBAQuote,exactNFLQuote,isFresh,gameMarket,loadGameMarket,gameMarketNote,nbaExplorerStatus,gameSessionEpoch,mount};
 });
 

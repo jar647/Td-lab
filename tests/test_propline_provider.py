@@ -48,6 +48,17 @@ class AdapterTests(unittest.TestCase):
         self.assertNotEqual(milestone["observed_at"], NOW.isoformat())
         self.assertEqual(sum(r["market"] == "points" for r in rows), 3)
 
+    def test_exact_combined_markets_requested_and_normalized(self):
+        data = board()
+        base = data[0]["bookmakers"][0]["markets"][0]
+        combo = {"player_points_rebounds": "pr", "player_points_assists": "pa", "player_rebounds_assists": "ra"}
+        data[0]["bookmakers"][0]["markets"] = [{**base, "key": code} for code in combo]
+        rows = normalize(SPORT, data, NOW)
+        self.assertEqual({r["market"] for r in rows}, set(combo.values()))
+        self.assertEqual(len(rows), 6)
+        self.assertTrue(all(r["line_type"] == "main" and r["line"] == 23.5 for r in rows))
+        self.assertEqual({r["provider_market"] for r in rows}, set(combo))
+
     def test_no_live_stale_future_partial_or_suspended_quotes(self):
         for change in (
             {"last_update": (NOW-dt.timedelta(minutes=16)).isoformat()},
@@ -90,6 +101,8 @@ class AdapterTests(unittest.TestCase):
         params = urllib.parse.parse_qs(urllib.parse.urlparse(req.full_url).query)
         self.assertEqual(params["bookmakers"], ["hardrock"])
         self.assertIn("player_points", params["markets"][0])
+        for key in ("player_points_rebounds", "player_points_assists", "player_rebounds_assists"):
+            self.assertIn(key, params["markets"][0].split(","))
         self.assertEqual(params["max_age"], ["900"])
         self.assertEqual(result["quota"]["remaining"], 991)
         self.assertNotIn("private-secret", json.dumps(result))
