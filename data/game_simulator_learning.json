@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-29T19:11:55.472Z",
+  "generated_at": "2026-12-29T22:38:28.041Z",
   "mode": "GAME_ONLY_SHADOW_REVIEW",
   "runs": 100000,
   "coverage": {
     "NBA": {
-      "scheduled": 16,
-      "captured": 0,
+      "scheduled": 20,
+      "captured": 8,
       "existing": 32,
       "held": 0
     },
     "NFL": {
       "scheduled": 16,
-      "captured": 2,
-      "existing": 14,
+      "captured": 0,
+      "existing": 16,
       "held": 0
     }
   },
@@ -5546,8 +5546,8 @@
         "minimum_prospective_days": 8,
         "limits": "Exact source mode and engine; only grades available before capture; retrospective replay capped at the most recent 120 graded fixtures by capture time; total unchanged; no probability adjustment or ATS eligibility. Market comparison required separately before production."
       },
-      "frozen": 16,
-      "unique_games": 16,
+      "frozen": 20,
+      "unique_games": 20,
       "graded": 0,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -5785,8 +5785,8 @@
         "minimum_prospective_days": 8,
         "limits": "Exact source mode and engine; only grades available before capture; retrospective replay capped at the most recent 120 graded fixtures by capture time; total unchanged; no probability adjustment or ATS eligibility. Market comparison required separately before production."
       },
-      "frozen": 16,
-      "unique_games": 16,
+      "frozen": 20,
+      "unique_games": 20,
       "graded": 0,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -72163,6 +72163,514 @@
         "feed": "2026-12-29T19:06:18.465342+00:00"
       },
       "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|ui-strength|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401910227\",\"2026-12-31T20:00Z\"]",
+      "group": "NBA|ui-strength|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "ui-strength",
+      "engine_version": "79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401910227",
+      "starts_at": "2026-12-31T20:00Z",
+      "captured_at": "2026-12-29T22:33:19.208Z",
+      "home_team": "Atlanta Hawks",
+      "away_team": "Milwaukee Bucks",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 117.9,
+        "away": 106.1,
+        "margin": 11.8,
+        "total": 224,
+        "simulated_home": 117.9,
+        "simulated_away": 106.1,
+        "underlying_projection": {
+          "home": 117.9,
+          "away": 106.1,
+          "margin": 11.8,
+          "total": 224
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.75229,
+          "away": 0.24771,
+          "tie": 0
+        },
+        "pace": 99.57660849522529,
+        "margin_interval": {
+          "p10": -11,
+          "p25": 1,
+          "median": 12,
+          "p75": 24,
+          "p90": 34
+        },
+        "total_interval": {
+          "p10": 199,
+          "p25": 211,
+          "median": 224,
+          "p75": 237,
+          "p90": 249
+        }
+      },
+      "input_timestamps": {
+        "games": "2026-12-29T17:55:01.815388+00:00",
+        "injuries": "2026-12-29T22:20:11.973764+00:00",
+        "rosters": "2026-12-29T17:55:06.171835+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|candidate-shadow|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401910227\",\"2026-12-31T20:00Z\"]",
+      "group": "NBA|candidate-shadow|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "candidate-shadow",
+      "engine_version": "79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401910227",
+      "starts_at": "2026-12-31T20:00Z",
+      "captured_at": "2026-12-29T22:34:03.239Z",
+      "home_team": "Atlanta Hawks",
+      "away_team": "Milwaukee Bucks",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 119,
+        "away": 106.9,
+        "margin": 12.1,
+        "total": 225.9,
+        "simulated_home": 119,
+        "simulated_away": 106.9,
+        "underlying_projection": {
+          "home": 119,
+          "away": 106.9,
+          "margin": 12.1,
+          "total": 226
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.7578,
+          "away": 0.2422,
+          "tie": 0
+        },
+        "pace": 100.18380257995531,
+        "margin_interval": {
+          "p10": -10,
+          "p25": 1,
+          "median": 12,
+          "p75": 24,
+          "p90": 34
+        },
+        "total_interval": {
+          "p10": 201,
+          "p25": 213,
+          "median": 226,
+          "p75": 239,
+          "p90": 251
+        }
+      },
+      "input_timestamps": {
+        "games": "2026-12-29T17:55:01.815388+00:00",
+        "injuries": "2026-12-29T22:20:11.973764+00:00",
+        "rosters": "2026-12-29T17:55:06.171835+00:00"
+      },
+      "candidate_diagnostics": {
+        "mode": "SHADOW_ONLY",
+        "priorGames": 482,
+        "paceChange": 0.6071940847300255,
+        "shotTarget": 88.18750000000001,
+        "baselineRegFGA": 87.65254290171606,
+        "rotationPreserved": true
+      },
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|ui-strength|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401910228\",\"2026-12-31T20:00Z\"]",
+      "group": "NBA|ui-strength|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "ui-strength",
+      "engine_version": "79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401910228",
+      "starts_at": "2026-12-31T20:00Z",
+      "captured_at": "2026-12-29T22:34:52.133Z",
+      "home_team": "Cleveland Cavaliers",
+      "away_team": "LA Clippers",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 115.4,
+        "away": 107.7,
+        "margin": 7.7,
+        "total": 223.1,
+        "simulated_home": 115.4,
+        "simulated_away": 107.7,
+        "underlying_projection": {
+          "home": 115.4,
+          "away": 107.7,
+          "margin": 7.7,
+          "total": 223.1
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.66993,
+          "away": 0.33007,
+          "tie": 0
+        },
+        "pace": 99.9945494593021,
+        "margin_interval": {
+          "p10": -14,
+          "p25": -4,
+          "median": 8,
+          "p75": 19,
+          "p90": 30
+        },
+        "total_interval": {
+          "p10": 198,
+          "p25": 210,
+          "median": 223,
+          "p75": 236,
+          "p90": 248
+        }
+      },
+      "input_timestamps": {
+        "games": "2026-12-29T17:55:01.815388+00:00",
+        "injuries": "2026-12-29T22:20:11.973764+00:00",
+        "rosters": "2026-12-29T17:55:06.171835+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|candidate-shadow|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401910228\",\"2026-12-31T20:00Z\"]",
+      "group": "NBA|candidate-shadow|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "candidate-shadow",
+      "engine_version": "79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401910228",
+      "starts_at": "2026-12-31T20:00Z",
+      "captured_at": "2026-12-29T22:35:42.584Z",
+      "home_team": "Cleveland Cavaliers",
+      "away_team": "LA Clippers",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 118.6,
+        "away": 110.4,
+        "margin": 8.2,
+        "total": 229,
+        "simulated_home": 118.6,
+        "simulated_away": 110.4,
+        "underlying_projection": {
+          "home": 118.6,
+          "away": 110.4,
+          "margin": 8.2,
+          "total": 229
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.6807,
+          "away": 0.3193,
+          "tie": 0
+        },
+        "pace": 102.6900750061732,
+        "margin_interval": {
+          "p10": -14,
+          "p25": -4,
+          "median": 8,
+          "p75": 20,
+          "p90": 31
+        },
+        "total_interval": {
+          "p10": 204,
+          "p25": 215,
+          "median": 229,
+          "p75": 242,
+          "p90": 255
+        }
+      },
+      "input_timestamps": {
+        "games": "2026-12-29T17:55:01.815388+00:00",
+        "injuries": "2026-12-29T22:20:11.973764+00:00",
+        "rosters": "2026-12-29T17:55:06.171835+00:00"
+      },
+      "candidate_diagnostics": {
+        "mode": "SHADOW_ONLY",
+        "priorGames": 482,
+        "paceChange": 2.695525546871096,
+        "shotTarget": 86.02908805031447,
+        "baselineRegFGA": 83.76873768281298,
+        "rotationPreserved": true
+      },
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|ui-strength|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401910229\",\"2026-12-31T20:00Z\"]",
+      "group": "NBA|ui-strength|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "ui-strength",
+      "engine_version": "79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401910229",
+      "starts_at": "2026-12-31T20:00Z",
+      "captured_at": "2026-12-29T22:36:26.776Z",
+      "home_team": "Indiana Pacers",
+      "away_team": "Orlando Magic",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 111.1,
+        "away": 107.8,
+        "margin": 3.3,
+        "total": 218.9,
+        "simulated_home": 111.1,
+        "simulated_away": 107.8,
+        "underlying_projection": {
+          "home": 111.1,
+          "away": 107.8,
+          "margin": 3.3,
+          "total": 219
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.57912,
+          "away": 0.42088,
+          "tie": 0
+        },
+        "pace": 98.79615942638891,
+        "margin_interval": {
+          "p10": -19,
+          "p25": -8,
+          "median": 4,
+          "p75": 15,
+          "p90": 25
+        },
+        "total_interval": {
+          "p10": 194,
+          "p25": 206,
+          "median": 219,
+          "p75": 232,
+          "p90": 244
+        }
+      },
+      "input_timestamps": {
+        "games": "2026-12-29T17:55:01.815388+00:00",
+        "injuries": "2026-12-29T22:20:11.973764+00:00",
+        "rosters": "2026-12-29T17:55:06.171835+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|candidate-shadow|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401910229\",\"2026-12-31T20:00Z\"]",
+      "group": "NBA|candidate-shadow|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "candidate-shadow",
+      "engine_version": "79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401910229",
+      "starts_at": "2026-12-31T20:00Z",
+      "captured_at": "2026-12-29T22:37:12.098Z",
+      "home_team": "Indiana Pacers",
+      "away_team": "Orlando Magic",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 112.1,
+        "away": 108.5,
+        "margin": 3.6,
+        "total": 220.6,
+        "simulated_home": 112.1,
+        "simulated_away": 108.5,
+        "underlying_projection": {
+          "home": 112.1,
+          "away": 108.5,
+          "margin": 3.6,
+          "total": 220.6
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.58209,
+          "away": 0.41791,
+          "tie": 0
+        },
+        "pace": 99.76830059352615,
+        "margin_interval": {
+          "p10": -19,
+          "p25": -8,
+          "median": 4,
+          "p75": 15,
+          "p90": 26
+        },
+        "total_interval": {
+          "p10": 196,
+          "p25": 207,
+          "median": 220,
+          "p75": 234,
+          "p90": 246
+        }
+      },
+      "input_timestamps": {
+        "games": "2026-12-29T17:55:01.815388+00:00",
+        "injuries": "2026-12-29T22:20:11.973764+00:00",
+        "rosters": "2026-12-29T17:55:06.171835+00:00"
+      },
+      "candidate_diagnostics": {
+        "mode": "SHADOW_ONLY",
+        "priorGames": 482,
+        "paceChange": 0.972141167137238,
+        "shotTarget": 85.66666666666666,
+        "baselineRegFGA": 84.83121951219513,
+        "rotationPreserved": true
+      },
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|ui-strength|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401910230\",\"2026-12-31T21:00Z\"]",
+      "group": "NBA|ui-strength|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "ui-strength",
+      "engine_version": "79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401910230",
+      "starts_at": "2026-12-31T21:00Z",
+      "captured_at": "2026-12-29T22:37:48.511Z",
+      "home_team": "Minnesota Timberwolves",
+      "away_team": "Denver Nuggets",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 112.4,
+        "away": 109.9,
+        "margin": 2.5,
+        "total": 222.3,
+        "simulated_home": 112.4,
+        "simulated_away": 109.9,
+        "underlying_projection": {
+          "home": 112.4,
+          "away": 109.9,
+          "margin": 2.4,
+          "total": 222.3
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.55634,
+          "away": 0.44366,
+          "tie": 0
+        },
+        "pace": 101.10657787948793,
+        "margin_interval": {
+          "p10": -19,
+          "p25": -9,
+          "median": 3,
+          "p75": 14,
+          "p90": 24
+        },
+        "total_interval": {
+          "p10": 198,
+          "p25": 209,
+          "median": 222,
+          "p75": 235,
+          "p90": 247
+        }
+      },
+      "input_timestamps": {
+        "games": "2026-12-29T17:55:01.815388+00:00",
+        "injuries": "2026-12-29T22:20:11.973764+00:00",
+        "rosters": "2026-12-29T17:55:06.171835+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|candidate-shadow|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401910230\",\"2026-12-31T21:00Z\"]",
+      "group": "NBA|candidate-shadow|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "candidate-shadow",
+      "engine_version": "79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401910230",
+      "starts_at": "2026-12-31T21:00Z",
+      "captured_at": "2026-12-29T22:38:27.935Z",
+      "home_team": "Minnesota Timberwolves",
+      "away_team": "Denver Nuggets",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 115.5,
+        "away": 112,
+        "margin": 3.5,
+        "total": 227.5,
+        "simulated_home": 115.5,
+        "simulated_away": 112,
+        "underlying_projection": {
+          "home": 115.5,
+          "away": 112,
+          "margin": 3.5,
+          "total": 227.5
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.58193,
+          "away": 0.41807,
+          "tie": 0
+        },
+        "pace": 103.56260433084597,
+        "margin_interval": {
+          "p10": -18,
+          "p25": -8,
+          "median": 4,
+          "p75": 15,
+          "p90": 25
+        },
+        "total_interval": {
+          "p10": 203,
+          "p25": 214,
+          "median": 227,
+          "p75": 240,
+          "p90": 252
+        }
+      },
+      "input_timestamps": {
+        "games": "2026-12-29T17:55:01.815388+00:00",
+        "injuries": "2026-12-29T22:20:11.973764+00:00",
+        "rosters": "2026-12-29T17:55:06.171835+00:00"
+      },
+      "candidate_diagnostics": {
+        "mode": "SHADOW_ONLY",
+        "priorGames": 482,
+        "paceChange": 2.456026451358042,
+        "shotTarget": 88.25,
+        "baselineRegFGA": 86.15755560174601,
+        "rotationPreserved": true
+      },
       "strength_error": null,
       "grade": null,
       "shadow": null,
