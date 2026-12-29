@@ -254,6 +254,47 @@ def live_injury_reports(payload, roster_team, slate, season, week):
     return reports
 
 
+def completed_season_matchup_plays(pbp,schedules,week,now):
+    # All completed regular-season games before the upcoming week are the
+    # matchup baseline. Include same-week games only when the schedule has
+    # both final scores and two-sided recorded PBP; never include live games.
+    eligible = pbp[(pd.to_numeric(pbp.season,errors='coerce') == SEASON) &
+                   (pd.to_numeric(pbp.week,errors='coerce') < week)].copy()
+    if 'season_type' in eligible:eligible=eligible[eligible.season_type.astype(str).str.upper().eq('REG')]
+    eligible = official_stat_plays(eligible[eligible.posteam.notna() & eligible.defteam.notna()])
+    completed = eligible[['defteam','game_id','week']].drop_duplicates()
+    completed['week'] = pd.to_numeric(completed.week,errors='coerce')
+    completed = completed.dropna(subset=['week']).sort_values(['week','game_id'])
+    selected_pairs = set(zip(completed.defteam.astype(str),completed.game_id.astype(str)))
+    matchup_teams = eligible[['game_id','posteam','defteam']].drop_duplicates()
+    complete_games = set(matchup_teams.loc[
+        matchup_teams.apply(lambda row:
+            (str(row.defteam),str(row.game_id)) in selected_pairs and
+            (str(row.posteam),str(row.game_id)) in selected_pairs,axis=1),
+        'game_id'].astype(str))
+    plays = eligible[eligible.game_id.astype(str).isin(complete_games)].copy()
+    if {'game_id','home_score','away_score'}.issubset(schedules.columns):
+        final = schedules[(pd.to_numeric(schedules.season,errors='coerce')==SEASON) &
+                          schedules.game_type.astype(str).str.upper().eq('REG') &
+                          (pd.to_numeric(schedules.week,errors='coerce')==week) &
+                          pd.to_numeric(schedules.home_score,errors='coerce').notna() &
+                          pd.to_numeric(schedules.away_score,errors='coerce').notna()]
+        same_week = pbp[(pd.to_numeric(pbp.season,errors='coerce')==SEASON) &
+                        pbp.game_id.astype(str).isin(final.game_id.astype(str))].copy()
+        same_week = official_stat_plays(same_week[same_week.posteam.notna() & same_week.defteam.notna()])
+        for game_id, rows in same_week.groupby('game_id'):
+            fixture=final[final.game_id.astype(str)==str(game_id)]
+            if len(fixture)!=1:continue
+            f=fixture.iloc[0]
+            kickoff=kickoff_utc(f,f.home_team)
+            if kickoff is None or pd.isna(kickoff) or pd.Timestamp(kickoff)+pd.Timedelta(hours=4)>pd.Timestamp(now):continue
+            expected={str(f.home_team),str(f.away_team)}
+            if set(rows.posteam.astype(str))==expected and set(rows.defteam.astype(str))==expected:
+                plays=pd.concat([plays,rows],ignore_index=True)
+    if plays.empty: raise RuntimeError('No jointly complete games in season-to-date window')
+    return eligible,plays
+
+
 def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None, snap_counts=None, depth_charts=None, live_injuries=None):
     now = now or datetime.now(timezone.utc)
     required(pbp, ['season','week','game_id','posteam','defteam','yardline_100','play_type',
@@ -266,27 +307,7 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
     week = int(upcoming.iloc[0].week)
     slate = upcoming[upcoming.week == week]
     if slate.empty: raise RuntimeError('No games in upcoming week')
-    # One shared, complete-game selection: use only games in BOTH clubs'
-    # most recent WINDOW games. This prevents offensive totals including
-    # games outside the window used for their game-by-game charts.
-    eligible = pbp[(pd.to_numeric(pbp.season,errors='coerce') == SEASON) &
-                   (pd.to_numeric(pbp.week,errors='coerce') < week)].copy()
-    eligible = official_stat_plays(eligible[eligible.posteam.notna() & eligible.defteam.notna()])
-    completed = eligible[['defteam','game_id','week']].drop_duplicates()
-    completed['week'] = pd.to_numeric(completed.week,errors='coerce')
-    completed = completed.dropna(subset=['week']).sort_values(['week','game_id'])
-    selected = completed.groupby('defteam',sort=False).tail(WINDOW)
-    # For any game, both teams must include it in their last-five windows.
-    selected_pairs = set(zip(selected.defteam.astype(str),selected.game_id.astype(str)))
-    matchup_teams = eligible[['game_id','posteam','defteam']].drop_duplicates()
-    complete_games = set(matchup_teams.loc[
-        matchup_teams.apply(lambda row:
-            (str(row.defteam),str(row.game_id)) in selected_pairs and
-            (str(row.posteam),str(row.game_id)) in selected_pairs,axis=1),
-        'game_id'].astype(str))
-    plays = eligible[eligible.game_id.astype(str).isin(complete_games)].copy()
-    if plays.empty: raise RuntimeError('No jointly complete games in five-game window')
-    # A game contributes to both sides or neither; no asymmetric windows.
+    eligible,plays=completed_season_matchup_plays(pbp,schedules,week,now)
     roster = rosters.copy()
     if 'season' in roster: roster=roster[pd.to_numeric(roster.season,errors='coerce')==SEASON]
     if 'week' in roster: roster=roster.sort_values('week')
@@ -526,10 +547,10 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
             audit_rows.append(record)
     if len(defense_games)!=32 or len(audit_rows)!=128:
         raise RuntimeError(f'Incomplete defense coverage: {len(defense_games)} teams / {len(audit_rows)} position records; refusing publication')
-    audit={'season':SEASON,'week':week,'lookback_games':WINDOW,
+    audit={'season':SEASON,'week':week,'lookback_games':max(defense_games.values()),'sample_basis':'season_to_date',
            'source':'nflverse PBP','independent_external_source_verified':False,
            'verification':'INTERNAL_RECONCILIATION_ONLY',
-           'definitions':'Defensive rates use each defense\'s last five completed games (or fewer if not yet played); positional receiving/rushing rates aggregate players at the listed position.',
+           'definitions':'Defensive rates use each defense\'s completed season-to-date regular-season games; positional receiving/rushing rates aggregate players at the listed position.',
            'classification_exclusions':{'receiver_targets':int(len(unknown_targets)),'rushes':int(len(unknown_rushes))},
            'rows':audit_rows}
     # Last-three-team-games usage, sourced from the same completed PBP.
@@ -879,7 +900,7 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
                     'recentRz2':mean(recent_player_events.get((team,pid),0)/recent_offense_games[team]) if recent_offense_games.get(team,0)>0 else None,
                     'recentRz2Games':int(recent_offense_games.get(team,0)),
                     'odds':'','prob':'','market':'ATD',
-                    'notes':f'Availability: {health} (ROSTER_ACTIVE means listed on active roster, NOT cleared for game day; UNVERIFIED does not mean active). nflverse play-by-play; {SEASON} weeks {max(1,week-WINDOW)}-{week-1}; red-zone rushes + intended targets; position verified by roster; no odds or calibrated TD probability. Player RZ share is share of recorded team red-zone rushes and intended targets (not all plays). Goal-line metric counts recorded rushes and intended targets from opponent 5 or closer per played team game; informational only, not part of the ranking score.'})
+                    'notes':f'Availability: {health} (ROSTER_ACTIVE means listed on active roster, NOT cleared for game day; UNVERIFIED does not mean active). nflverse play-by-play; {SEASON} season-to-date completed games; red-zone rushes + intended targets; position verified by roster; no odds or calibrated TD probability. Player RZ share is share of recorded team red-zone rushes and intended targets (not all plays). Goal-line metric counts recorded rushes and intended targets from opponent 5 or closer per played team game; informational only, not part of the ranking score.'})
     if not result: raise RuntimeError('No matchup records passed source and sample validation')
     apply_starter_context(result,SEASON,week)
     roster_players=display_roster_players(roster,weekly_rosters,slate,SEASON,week,now,
@@ -909,7 +930,7 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
                     'rosterPlayers':roster_players,'display_roster_count':len(roster_players),
                     'depthChartDiagnostics':depth_diagnostics,
                     'odds_source':None,'probability_model':None,
-                    'lookback_games':WINDOW,'availability_diagnostics':{'injuries':injury_diagnostics,'weekly_rosters':weekly_diagnostics,'excluded':excluded,'unverified_output':sum(r['availability']=='UNVERIFIED' for r in result)},'injury_policy':'Exact GSIS ID and current team required; official OUT excluded; questionable/doubtful and practice LIMITED/DNP flagged separately. No game designation can mean report not yet published. Weekly ACT is roster membership only, never game-day clearance. Official inactives are unverified.','status':'ready'}
+                    'lookback_games':max(defense_games.values()),'sample_basis':'season_to_date','availability_diagnostics':{'injuries':injury_diagnostics,'weekly_rosters':weekly_diagnostics,'excluded':excluded,'unverified_output':sum(r['availability']=='UNVERIFIED' for r in result)},'injury_policy':'Exact GSIS ID and current team required; official OUT excluded; questionable/doubtful and practice LIMITED/DNP flagged separately. No game designation can mean report not yet published. Weekly ACT is roster membership only, never game-day clearance. Official inactives are unverified.','status':'ready'}
 
 def main():
     now = datetime.now(timezone.utc)

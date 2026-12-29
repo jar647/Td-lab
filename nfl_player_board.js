@@ -40,7 +40,7 @@ function attachDefenseRanks(records,audit,meta){
   }
   for(const t of duplicates)teams.delete(t);
   if(teams.size!==32)continue;
-  for(const [team,row] of teams){const values=[...teams.values()];table.set([team,pos,category].join('|'),{rank:1+values.filter(v=>v.value<row.value).length,total:32,tied:values.filter(v=>v.value===row.value).length,value:row.value,games:row.games,lookback:audit.lookback_games});}
+  for(const [team,row] of teams){const values=[...teams.values()];table.set([team,pos,category].join('|'),{rank:1+values.filter(v=>v.value<row.value).length,total:32,tied:values.filter(v=>v.value===row.value).length,value:row.value,games:row.games,lookback:audit.lookback_games,...(audit.sample_basis==='season_to_date'?{sampleBasis:'season_to_date'}:{})});}
  }
  return records.map(r=>({...r,defenseLeagueRanks:Object.fromEntries(Object.keys(AUDIT_FIELDS).map(k=>[k,table.get([r.opp,r.pos,k].join('|'))]).filter(([,v])=>v))}));
 }
@@ -59,7 +59,7 @@ function opponentContext(records,record,category){
  const higher=values.filter(v=>v>value).length,tied=values.filter(v=>v===value).length,rank=1+higher;
  const easeScore=total===1?50:Math.round(100*(values.filter(v=>v<value).length+(tied-1)/2)/(total-1));
  const leagueRank=record.defenseLeagueRanks?.[category]??null;
- const defensiveRankLabel=leagueRank?'Defensive rank #'+leagueRank.rank+'/32'+(leagueRank.tied>1?' (tied)':'')+' vs '+record.pos+' · last '+leagueRank.games+' completed games (1 = fewest allowed)':total>1?'Defensive rank #'+(1+values.filter(v=>v<value).length)+'/'+total+' covered teams'+(tied>1?' (tied)':'')+' vs '+record.pos+' (1 = fewest allowed; not league-wide)':'Defensive rank unavailable';
+ const defensiveRankLabel=leagueRank?'Defensive rank #'+leagueRank.rank+'/32'+(leagueRank.tied>1?' (tied)':'')+' vs '+record.pos+' · '+(leagueRank.sampleBasis==='season_to_date'?'season to date: ':'last ')+leagueRank.games+' completed games (1 = fewest allowed)':total>1?'Defensive rank #'+(1+values.filter(v=>v<value).length)+'/'+total+' covered teams'+(tied>1?' (tied)':'')+' vs '+record.pos+' (1 = fewest allowed; not league-wide)':'Defensive rank unavailable';
  return {field,value,rank,total,easeScore,tied,leagueRank,defensiveRankLabel,label:'#'+rank+(tied>1?' (tied)':'')+' of '+total+' feed defenses vs '+record.pos+' by allowance (1 = most allowed)'};
 }
 function defaultRating(record,category){
