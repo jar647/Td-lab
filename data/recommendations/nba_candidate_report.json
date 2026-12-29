@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-29T11:45:42.145Z",
+  "generatedAt": "2026-12-29T12:25:13.823Z",
   "mode": "RESEARCH_ONLY",
-  "tracked": 30263,
-  "issued": 3408,
-  "unissued": 26855,
+  "tracked": 31675,
+  "issued": 3470,
+  "unissued": 28205,
   "settled": 28071,
   "coverage": [
     {
       "gameId": "401910211",
-      "rows": 110,
-      "missingLine": 8,
+      "rows": 198,
+      "missingLine": 21,
       "missingSamples": 0,
       "duplicate": 0
     },
@@ -24,7 +24,7 @@
     {
       "gameId": "401910213",
       "rows": 176,
-      "missingLine": 43,
+      "missingLine": 38,
       "missingSamples": 0,
       "duplicate": 0
     },
@@ -37,15 +37,15 @@
     },
     {
       "gameId": "401910215",
-      "rows": 220,
-      "missingLine": 48,
+      "rows": 198,
+      "missingLine": 40,
       "missingSamples": 0,
       "duplicate": 0
     },
     {
       "gameId": "401910216",
       "rows": 220,
-      "missingLine": 19,
+      "missingLine": 27,
       "missingSamples": 0,
       "duplicate": 0
     },
@@ -58,15 +58,15 @@
     },
     {
       "gameId": "401910218",
-      "rows": 110,
-      "missingLine": 11,
+      "rows": 176,
+      "missingLine": 15,
       "missingSamples": 0,
       "duplicate": 0
     },
     {
       "gameId": "401910219",
-      "rows": 220,
-      "missingLine": 29,
+      "rows": 198,
+      "missingLine": 26,
       "missingSamples": 0,
       "duplicate": 0
     }
@@ -3085,6 +3085,386 @@
     {
       "key": "[\"nba-game-first-4355dd035396\",\"points\",\"over\",\"issued\",1000]",
       "tracked": 2,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"points\",\"under\",\"not issued\",1000]",
+      "tracked": 68,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"rebounds\",\"under\",\"issued\",1000]",
+      "tracked": 3,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"assists\",\"under\",\"not issued\",1000]",
+      "tracked": 71,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"threes\",\"over\",\"not issued\",1000]",
+      "tracked": 58,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"threes\",\"under\",\"not issued\",1000]",
+      "tracked": 71,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"steals\",\"over\",\"not issued\",1000]",
+      "tracked": 54,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"steals\",\"under\",\"not issued\",1000]",
+      "tracked": 71,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"blocks\",\"under\",\"not issued\",1000]",
+      "tracked": 71,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"stocks\",\"over\",\"not issued\",1000]",
+      "tracked": 64,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"stocks\",\"under\",\"not issued\",1000]",
+      "tracked": 71,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"points_rebounds\",\"under\",\"not issued\",1000]",
+      "tracked": 70,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"points_assists\",\"over\",\"not issued\",1000]",
+      "tracked": 65,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"points_assists\",\"under\",\"not issued\",1000]",
+      "tracked": 71,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"rebounds_assists\",\"under\",\"not issued\",1000]",
+      "tracked": 69,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"pra\",\"under\",\"not issued\",1000]",
+      "tracked": 71,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"points\",\"over\",\"not issued\",1000]",
+      "tracked": 52,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"rebounds\",\"over\",\"not issued\",1000]",
+      "tracked": 41,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"rebounds\",\"under\",\"not issued\",1000]",
+      "tracked": 68,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"assists\",\"over\",\"not issued\",1000]",
+      "tracked": 36,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"blocks\",\"over\",\"not issued\",1000]",
+      "tracked": 22,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"points_rebounds\",\"over\",\"not issued\",1000]",
+      "tracked": 66,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"rebounds_assists\",\"over\",\"not issued\",1000]",
+      "tracked": 58,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"pra\",\"over\",\"not issued\",1000]",
+      "tracked": 62,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"rebounds\",\"at_least\",\"issued\",1000]",
+      "tracked": 8,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"rebounds_assists\",\"under\",\"issued\",1000]",
+      "tracked": 3,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"points_rebounds\",\"under\",\"issued\",1000]",
+      "tracked": 2,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"rebounds_assists\",\"at_least\",\"issued\",1000]",
+      "tracked": 7,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"rebounds_assists\",\"over\",\"issued\",1000]",
+      "tracked": 9,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"assists\",\"at_least\",\"issued\",1000]",
+      "tracked": 5,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"assists\",\"over\",\"issued\",1000]",
+      "tracked": 1,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"pra\",\"at_least\",\"issued\",1000]",
+      "tracked": 4,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"pra\",\"over\",\"issued\",1000]",
+      "tracked": 3,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"points\",\"under\",\"issued\",1000]",
+      "tracked": 5,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"points\",\"at_least\",\"issued\",1000]",
+      "tracked": 3,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"points_assists\",\"at_least\",\"issued\",1000]",
+      "tracked": 3,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"points_rebounds\",\"at_least\",\"issued\",1000]",
+      "tracked": 3,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"points_rebounds\",\"over\",\"issued\",1000]",
+      "tracked": 2,
+      "settled": 0,
+      "games": 0,
+      "meanEstimate": null,
+      "observedWinFrequency": null,
+      "brier": null,
+      "pushes": 0
+    },
+    {
+      "key": "[\"nba-game-first-2058281fd7f5\",\"points_assists\",\"over\",\"issued\",1000]",
+      "tracked": 1,
       "settled": 0,
       "games": 0,
       "meanEstimate": null,
