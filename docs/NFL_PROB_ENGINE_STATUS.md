@@ -1,6 +1,6 @@
 # THE PROP VAULT NFL probability engine: implementation status
 
-Updated 2026-10-28. The NFL analyst is a research product. **It is NOT a calibrated sportsbook probability or guaranteed betting system.**
+Updated 2026-10-28. Forward review of model v2 (2026-12-29): [NFL_PROP_FORWARD_REVIEW_2026.md](NFL_PROP_FORWARD_REVIEW_2026.md). Model v2 meets the research-review sample and stays research-only. The NFL analyst is a research product. **It is NOT a calibrated sportsbook probability or guaranteed betting system.**
 
 ## Verified work
 
