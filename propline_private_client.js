@@ -29,11 +29,19 @@
    if(!token?.accessToken||!token?.publishableKey)throw Error('Sign in for private odds');
    const headers={apikey:token.publishableKey,Authorization:'Bearer '+token.accessToken,Accept:'application/json'};
    if(payload)headers['Content-Type']='application/json';
-   const response=await fetchImpl(base+'/rest/v1/'+path,{headers,method:payload?'POST':'GET',body:payload?JSON.stringify(payload):undefined,cache:'no-store'});
-   if(!response.ok)throw Error('Private odds temporarily unavailable');
-   const data=await response.json();
-   if(!Array.isArray(data))throw Error('Invalid odds response');
-   return data;
+   const controller=typeof AbortController==='function'?new AbortController():null;
+   let timer;
+   try{
+    const request=(async()=>{
+     const response=await fetchImpl(base+'/rest/v1/'+path,{headers,method:payload?'POST':'GET',body:payload?JSON.stringify(payload):undefined,cache:'no-store',...(controller?{signal:controller.signal}:{})});
+     if(!response.ok)throw Error('Private odds temporarily unavailable');
+     const data=await response.json();
+     if(!Array.isArray(data))throw Error('Invalid odds response');
+     return data;
+    })();
+    const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller?.abort();reject(Error('Private odds request timed out'));},12000);});
+    return await Promise.race([request,timeout]);
+   }finally{clearTimeout(timer);}
   }
   async function cached(key,loader){
    let entry=cache.get(key);
