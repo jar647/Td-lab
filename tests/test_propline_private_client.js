@@ -197,3 +197,25 @@ test('NBA explorer page wires status to private market checks, not legacy status
  assert.doesNotMatch(status.textContent,/Selected game: spread/);
  assert.ok(page.includes("rememberNBAGameOdds(game,snapshot)"));
 });
+
+test('NBA quote refresh is per-game, request ordered, held prices never actionable',()=>{
+ const {createNBAQuoteCache,mainNBAQuote,mainNBAQuoteState,exactNBAQuote}=require('../propline_private_client');
+ const cache=createNBAQuoteCache(),a={...q,game_id:'a',player_id:'p',market:'ra',side:'over',bookmaker:'hardrockbet',display_selection:'Over 15.5',line:15.5},b={...a,game_id:'b'};
+ const c={gameId:'a',playerId:'p',market:'ra',side:'over'};
+ let token=cache.begin(['a','b']);cache.finish(token,'a',[a]);cache.finish(token,'b',[b]);
+ assert.equal(mainNBAQuote(c,cache.snapshot(now),now).line,15.5);
+ const old=cache.begin(['a']),newer=cache.begin(['a']);
+ cache.finish(newer,'a',null);assert.equal(cache.finish(old,'a',[a]),false);
+ const held=cache.snapshot(now);assert.equal(held.length,2);
+ assert.equal(mainNBAQuote(c,held,now),null);
+ assert.equal(exactNBAQuote(c,15.5,held,now),null);
+ assert.equal(mainNBAQuoteState(c,held,now).status,'held');
+ assert.equal(mainNBAQuoteState(c,held,now+16*60000).status,'stale');
+ assert.equal(mainNBAQuote({...c,gameId:'b'},held,now).line,15.5);
+ token=cache.begin(['a']);cache.finish(token,'a',[{...a,line:16.5}]);
+ assert.equal(mainNBAQuote(c,cache.snapshot(now),now).line,16.5);
+ token=cache.begin(['a']);cache.finish(token,'a',[]);
+ assert.equal(mainNBAQuoteState(c,cache.snapshot(now),now).status,'missing');
+ assert.equal(cache.snapshot(now).length,1);
+ token=cache.begin(['b']);cache.clear();assert.equal(cache.finish(token,'b',[b]),false);assert.deepEqual(cache.snapshot(now),[]);
+});

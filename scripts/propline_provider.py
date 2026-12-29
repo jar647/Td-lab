@@ -21,6 +21,8 @@ MARKETS = {
     "basketball_nba": {
         "player_points": "points", "player_rebounds": "rebounds",
         "player_assists": "assists", "player_points_rebounds_assists": "pra",
+        "player_points_rebounds": "pr", "player_points_assists": "pa",
+        "player_rebounds_assists": "ra",
         "player_threes": "threes", "player_steals": "steals",
         "player_blocks": "blocks", "player_blocks_steals": "stocks",
     },

@@ -97,6 +97,7 @@
   }
   function mainPriceText(state){
    if(state?.status==='signed_out')return 'Sign in to see saved Hard Rock prices.';
+   if(state?.status==='held'){const q=state.quote;return 'Last confirmed Hard Rock: '+q.display_selection+' '+(q.american_odds>0?'+':'')+q.american_odds+' · '+ageText(state)+' old · refresh failed.';}
    if(state?.status==='stale'){
     const age=ageText(state);
     return age?'Saved Hard Rock price is '+age+' old.':'Saved Hard Rock price is out of date.';
@@ -106,6 +107,7 @@
   }
   function mainNote(state){
    if(state?.status==='signed_out')return 'Hard Rock prices need a signed-in session. Sign in to check the price and add this pick.';
+   if(state?.status==='held')return 'Refresh temporarily failed. Last confirmed price is shown for reference only; this pick cannot be added until reconfirmed.';
    if(state?.status==='stale'){
     const age=ageText(state);
     return (age?'The saved Hard Rock price is '+age+' old, so it is out of date.':'The saved Hard Rock price is out of date.')+' This pick cannot be added yet.';

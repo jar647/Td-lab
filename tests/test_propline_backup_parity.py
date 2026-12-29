@@ -25,6 +25,10 @@ class BackupParity(unittest.TestCase):
         cases=[]
         def add(data,sport=SPORT):cases.append(dict(data=data,sport=sport,now=int(NOW.timestamp()*1000)))
         add(board())
+        data=board();base=data[0]["bookmakers"][0]["markets"][0]
+        data[0]["bookmakers"][0]["markets"]=[{**base,"key":key} for key in ("player_points_rebounds","player_points_assists","player_rebounds_assists")]
+        self.assertEqual({r['market'] for r in normalize(SPORT,data,NOW)},{'pr','pa','ra'})
+        add(data)
         for change in ({"last_update":(NOW-dt.timedelta(minutes=16)).isoformat()},
                        {"last_update":(NOW+dt.timedelta(seconds=1)).isoformat()},
                        {"last_update":None},{"period":"1st_half"},{"suspended_at":NOW.isoformat()}):
