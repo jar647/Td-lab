@@ -132,23 +132,34 @@ function defensiveEvidence(records,metadata={}){
  samples.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||a.game.localeCompare(b.game)||a.team.localeCompare(b.team));
  // Opponent-strength offsets see only observations before each historical tip.
  // A future/target game cannot improve its own opponent's comparison baseline.
- for(const sample of samples){
+ // Accumulate strictly earlier completed samples in chronological order.
+ // This avoids rescanning the entire season for every position and market.
+ const chronological=[...samples].reverse(),leagueTotals=new Map(),teamTotals=new Map();
+ let cursor=0;
+ function addObserved(map,key,value){
+  if(!Number.isFinite(value))return;
+  const stat=map.get(key)||{sum:0,count:0};stat.sum+=value;stat.count++;map.set(key,stat);
+ }
+ for(const sample of chronological){
   sample.scheduleAdjusted={};sample.opponentStrength={};
-  // A prior tipoff alone does not prove its box score was available. Use the
-  // same conservative completion buffer as the chronological NBA audit.
-  const earlier=samples.filter(row=>Date.parse(row.date)+COMPLETION_BUFFER_MS<=Date.parse(sample.date));
-  const previous=earlier.filter(row=>row.attacking===sample.attacking);
+  while(cursor<chronological.length&&Date.parse(chronological[cursor].date)+COMPLETION_BUFFER_MS<=Date.parse(sample.date)){
+   const prior=chronological[cursor++];
+   for(const p of positions)for(const market of markets){
+    const key=p+'|'+market,value=prior.normalized[p][market];
+    addObserved(leagueTotals,key,value);addObserved(teamTotals,prior.attacking+'|'+key,value);
+   }
+  }
   for(const p of positions){sample.scheduleAdjusted[p]={};sample.opponentStrength[p]={};
    for(const market of markets){
-    const prior=previous.map(r=>r.normalized[p][market]).filter(Number.isFinite);
-    const reference=earlier.map(r=>r.normalized[p][market]).filter(Number.isFinite);
-    const available=prior.length>=3&&reference.length>=30;
-    const league=available?avg(reference):null,opponent=available?avg(prior):null;
-    const reliability=available?prior.length/(prior.length+5):0;
+    const key=p+'|'+market,prior=teamTotals.get(sample.attacking+'|'+key),reference=leagueTotals.get(key);
+    const priorGames=prior?.count||0,priorLeagueGames=reference?.count||0;
+    const available=priorGames>=3&&priorLeagueGames>=30;
+    const league=available?reference.sum/priorLeagueGames:null,opponent=available?prior.sum/priorGames:null;
+    const reliability=available?priorGames/(priorGames+5):0;
     const adjustment=available&&league>0?clamp(opponent-league,-league*.5,league*.5)*reliability:0;
     const observed=sample.normalized[p][market];
     sample.scheduleAdjusted[p][market]=Number.isFinite(observed)?Math.max(0,observed-adjustment):null;
-    sample.opponentStrength[p][market]={available:available&&league>0,priorGames:prior.length,priorLeagueGames:reference.length,opponentRate:opponent,leagueRate:league,adjustment,reliability};
+    sample.opponentStrength[p][market]={available:available&&league>0,priorGames,priorLeagueGames,opponentRate:opponent,leagueRate:league,adjustment,reliability};
    }
   }
  }
@@ -199,7 +210,7 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
  const profiles=new Map(),teamHistory=new Map();
  for(const prior of recent){for(const team of [prior.home,prior.away]){if(!teamHistory.has(team))teamHistory.set(team,[]);teamHistory.get(team).push(prior)}
   for(const p of prior.players||[]){const stats=recorded(p),primary=pos(p);if(!stats||!primary||!Array.isArray(members[p.team])||!members[p.team].map(String).includes(String(p.id)))continue;
-   const id=String(p.id);if(!profiles.has(id))profiles.set(id,{id,name:p.name,team:p.team,position:primary,rows:[]});const row=profiles.get(id);if(row.team!==p.team||row.rows.length>=10)continue;row.rows.push({...stats,starter:p.starter===true,date:prior.date,home:p.team===prior.home});}}
+   const id=String(p.id);if(!profiles.has(id))profiles.set(id,{id,name:p.name,team:p.team,position:primary,rows:[]});const row=profiles.get(id);if(row.team!==p.team)continue;row.rows.push({...stats,starter:p.starter===true,date:prior.date,home:p.team===prior.home});}}
  const {evidence}=prepared,{defense,coverage}=evidence;
  const roleEvidence=roleAPI&&typeof roleAPI.analyze==='function'?roleAPI.analyze(game,feed,rosters,injuries,now,options):{ready:false,reason:'Supported rotation evidence is unavailable.',players:{}};
  const roles=roleEvidence.players||{};
@@ -235,25 +246,25 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
    const strengthRows=marketSample.filter(r=>r.opponentStrength[primary][market].available);
    const weakness={team:opponent,attacking,position:primary,market,allowed,leagueAverage:reference,games:marketSample.length,side:defensiveSide,defenseRank:defenseRank(defense,opponent,primary,market),
     normalizedAllowed,normalizedLeagueAverage:normalizedReference,scheduleAdjustedAllowed:adjusted,scheduleAdjustedLeagueAverage:adjustedReference,
-    shrunkNormalizedAllowed:shrunk,shrinkage,priorGames:8,allowanceBasis:'per_100_possessions_per_48_position_minutes',
+    shrunkNormalizedAllowed:shrunk,shrinkage,priorGames:8,sampleBasis:'season_to_date',allowanceBasis:'per_100_possessions_per_48_position_minutes',
     opponentStrengthAdjustedGames:strengthRows.length,opponentStrengthAdjustment:normalizedAllowed-adjusted,
     opponentStrengthMethod:'Earlier offensive position rates only with a four-hour completion buffer; at least three prior games and thirty earlier league samples. Missing schedule evidence applies no guessed correction.',
     excess:Math.abs(shrunk/adjustedReference-1),standardizedAdvantage,matchupError};
    if(Math.abs(shrunk-adjustedReference)>=1e-12)weaknesses.push(weakness);if(!pregame||!inputsFresh||roleEvidence.ready!==true)continue;
    const marketRows=p=>p.rows.filter(r=>total(r,market)!==null);
    const peers=peerProfiles.filter(p=>p.position===primary&&marketRows(p).length>=5);
-   const peerMinutes=avg(peers.map(p=>avg(marketRows(p).slice(0,5).map(r=>r.minutes))));
-   const peerAverage=avg(peers.map(p=>avg(marketRows(p).slice(0,5).map(r=>total(r,market)))));
-   const peerProduction=avg(peers.map(p=>{const rows=marketRows(p);return productionProjection(rows,market,avg(rows.slice(0,5).map(r=>r.minutes)));}));
+   const peerMinutes=avg(peers.map(p=>avg(marketRows(p).map(r=>r.minutes))));
+   const peerAverage=avg(peers.map(p=>avg(marketRows(p).map(r=>total(r,market)))));
+   const peerProduction=avg(peers.map(p=>{const rows=marketRows(p);return productionProjection(rows,market,avg(rows.map(r=>r.minutes)));}));
    if(peers.length<3||!(peerAverage>0))continue;
    // Compare current supported opportunity to observed position-peer volumes,
    // never invent a present-day rotation for players in other fixtures.
    const observedMetric=(row,component)=>component==='points'?Number.isFinite(row.fga)&&Number.isFinite(row.freeThrows)?row.fga+.44*row.freeThrows:null:component==='threes'?row.threeAttempts:total(row,component);
-   const peerMetrics=Object.fromEntries(components[market].map(k=>[k,avg(peers.map(p=>avg(p.rows.slice(0,5).map(row=>observedMetric(row,k)))))]));
+   const peerMetrics=Object.fromEntries(components[market].map(k=>[k,avg(peers.map(p=>avg(p.rows.map(row=>observedMetric(row,k)))))]));
    for(const player of peerProfiles.filter(p=>p.team===attacking&&p.position===primary)){
     const observedRows=marketRows(player),role=roles[player.id];
     if(observedRows.length<5||observedRows[0].minutes<15||role?.eligible!==true||!Number.isFinite(role.projectedMinutes)||role.projectedMinutes<20)continue;
-    const history=observedRows.map(r=>total(r,market)),playerAverage=avg(history.slice(0,5)),recentMinutes=avg(observedRows.slice(0,5).map(r=>r.minutes));
+    const history=observedRows.map(r=>total(r,market)),playerAverage=avg(history),recentMinutes=avg(observedRows.slice(0,5).map(r=>r.minutes));
     const injury=(injuries?.injuries||[]).find(p=>String(p.player_id||p.id||'')===player.id||norm(p.player||p.name)===norm(player.name));
     const status=String(role.status||injury?.status||'NOT LISTED').toUpperCase();if(!['NOT LISTED','ACTIVE','AVAILABLE','PROBABLE'].includes(status))continue;
     const samples=role.selectionSamples?.[market];

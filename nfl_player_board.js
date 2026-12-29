@@ -40,7 +40,7 @@ function attachDefenseRanks(records,audit,meta){
   }
   for(const t of duplicates)teams.delete(t);
   if(teams.size!==32)continue;
-  for(const [team,row] of teams){const values=[...teams.values()];table.set([team,pos,category].join('|'),{rank:1+values.filter(v=>v.value<row.value).length,total:32,tied:values.filter(v=>v.value===row.value).length,value:row.value,games:row.games,lookback:audit.lookback_games,scope:'full_season'});}
+  for(const [team,row] of teams){const values=[...teams.values()];table.set([team,pos,category].join('|'),{rank:1+values.filter(v=>v.value<row.value).length,total:32,tied:values.filter(v=>v.value===row.value).length,value:row.value,games:row.games,lookback:audit.lookback_games,scope:'full_season',...(audit.sample_basis==='season_to_date'?{sampleBasis:'season_to_date'}:{})});}
  }
  return records.map(r=>({...r,defenseLeagueRanks:Object.fromEntries(Object.keys(AUDIT_FIELDS).map(k=>[k,table.get([r.opp,r.pos,k].join('|'))]).filter(([,v])=>v))}));
 }
