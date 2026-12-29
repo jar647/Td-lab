@@ -12,18 +12,18 @@
   "summary": {
     "NFL|nfl-drive-strength-prospective-v1": {
       "frozen": 24,
-      "graded": 14,
+      "graded": 23,
       "baseline": {
-        "margin_mae": 6.7849642857142864,
-        "margin_bias": 2.8595928571428573,
-        "spread_brier": 0.14167263438775507,
-        "interval80_coverage": 1
+        "margin_mae": 8.656730434782608,
+        "margin_bias": -0.8870347826086954,
+        "spread_brier": 0.1609683111180124,
+        "interval80_coverage": 0.9130434782608695
       },
       "candidate": {
-        "margin_mae": 6.866132142857144,
-        "margin_bias": 3.7012250000000004,
-        "spread_brier": 0.14971841438775507,
-        "interval80_coverage": 0.9285714285714286
+        "margin_mae": 8.59276086956522,
+        "margin_bias": -0.14134347826086885,
+        "spread_brier": 0.16567639782608692,
+        "interval80_coverage": 0.8695652173913043
       }
     }
   },
@@ -694,7 +694,11 @@
           13.97195
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 9,
+        "away": 26,
+        "graded_at": "2026-12-29T00:49:52.011Z"
+      }
     },
     {
       "sport": "NFL",
@@ -738,7 +742,11 @@
           16.31485
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 23,
+        "away": 20,
+        "graded_at": "2026-12-29T00:49:52.011Z"
+      }
     },
     {
       "sport": "NFL",
@@ -782,7 +790,11 @@
           14.0213
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 20,
+        "away": 22,
+        "graded_at": "2026-12-29T00:49:52.011Z"
+      }
     },
     {
       "sport": "NFL",
@@ -874,7 +886,11 @@
           21.788700000000002
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 41,
+        "away": 16,
+        "graded_at": "2026-12-29T00:49:52.011Z"
+      }
     },
     {
       "sport": "NFL",
@@ -918,7 +934,11 @@
           13.061
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 34,
+        "away": 0,
+        "graded_at": "2026-12-29T00:49:52.011Z"
+      }
     },
     {
       "sport": "NFL",
@@ -962,7 +982,11 @@
           15.40825
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 6,
+        "away": 16,
+        "graded_at": "2026-12-29T00:49:52.011Z"
+      }
     },
     {
       "sport": "NFL",
@@ -1006,7 +1030,11 @@
           21.9048
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 16,
+        "away": 10,
+        "graded_at": "2026-12-29T00:49:52.011Z"
+      }
     },
     {
       "sport": "NFL",
@@ -1050,7 +1078,11 @@
           14.4406
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 20,
+        "away": 9,
+        "graded_at": "2026-12-29T00:49:52.011Z"
+      }
     },
     {
       "sport": "NFL",
@@ -1094,7 +1126,11 @@
           11.456600000000002
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 24,
+        "away": 30,
+        "graded_at": "2026-12-29T00:49:52.011Z"
+      }
     },
     {
       "sport": "NFL",
@@ -1142,6 +1178,6 @@
     }
   ],
   "latest_failures": [],
-  "updated_at": "2026-12-27T21:06:21.118Z",
+  "updated_at": "2026-12-29T00:49:52.011Z",
   "limits": "First paired pregame freeze per model version. Synthetic fixed thresholds, not sportsbook lines; no profitability or live promotion implied."
 }
