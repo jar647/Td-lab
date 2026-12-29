@@ -254,3 +254,18 @@ assert(underPick.researchScore>=60);assert.equal(underPick.rating.side,'under');
 assert(underBoard.parlayCandidates.some(c=>c.key===underPick.key));
 assert(api.select({candidates:[underPick]},'REC').some(c=>c.side==='under'));
 assert(!api.build([underPlayer],underFixture,underSimulation,{...options,fixtures:[underFixture],includeUnderResearch:false}).candidates.some(c=>c.side==='under'));
+
+// Exact-main-line discovery must never depend on any preset alternate rung.
+{
+ const noLadder={markets:[],settlements:[{id:boundary.player_id,market:'rushYards',count:100,bins:[[20,30],[48,70]]}]};
+ const legacy=api.build([boundary],fixture,noLadder,options);assert.equal(legacy.candidates.length,0);
+ const result=api.build([boundary],fixture,noLadder,{...options,mainOnly:true});
+ const research=result.candidates.find(c=>c.market==='rushYards');assert(research,'matchup-qualified candidate reaches exact-price review even without ladder');
+ assert.equal(research.researchScore,60);assert.equal(research.line,null);assert.equal(research.scenarioRate,null);assert.equal(research.mainResearch,true);assert.deepEqual(research.alternatives,[]);
+ const parlay=require('./nfl_parlay');assert.equal(parlay.eligibleMainResearch({...research,fixture},now),false,'70/100 parlay minimum unchanged');
+ const higher=api.build([full[0]],fixture,noLadder,{...options,mainOnly:true}).candidates.find(c=>c.market==='rushYards');assert(higher);const p={...higher,fixture};assert.equal(parlay.eligibleMainResearch(p,now),true);assert.equal(parlay.eligible(p,now),false,'unpriced candidate never passes final parlay eligibility');assert.equal(parlay.eligible({...p,line:40,scenarioRate:.7},now),true);
+ assert(!api.build([below],fixture,noLadder,{...options,mainOnly:true}).candidates.length,'60/100 floor unchanged');
+ const directUnder=api.build([underPlayer],underFixture,{markets:[],settlements:[]},{...options,fixtures:[underFixture],mainOnly:true}).candidates.find(c=>c.side==='under');
+ assert(directUnder,'directional matchup research remains visible when the exact forecast is unavailable');assert.equal(directUnder.line,null);assert.equal(directUnder.scenarioRate,null);
+ console.log('NFL exact-main discovery without alternate rungs, unchanged score/role gates and fail-closed final parlay eligibility PASS');
+}

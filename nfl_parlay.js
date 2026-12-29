@@ -35,11 +35,10 @@
   for(const value of values)if(finite(value)&&value>0&&value<=1)return value;
   return null;
  }
- function eligible(candidate,now){
+ function eligibleContext(candidate,now){
   const c=candidate,p=c?.p,g=c?.fixture,market=c?.market;
   if(!p||!g||!markets.has(market)||!['at_least','under'].includes(c.side)||c.side==='under'&&(c.rating?.side!=='under'||c.rating?.score!==c.researchScore)||!id(p.player_id)||p.playerAppearancesVerified!==true||
    !finite(c.researchScore)||c.researchScore<MIN_RESEARCH_SCORE||c.researchScore>100||!finite(c.score)||
-   !finite(c.line)||c.line<(goal?.MIN_ALT?.[market]??Infinity)-(c.side==='under'?.5:0)||!finite(c.scenarioRate)||c.scenarioRate<0||c.scenarioRate>1||
    !positions[market].includes(p.pos)||String(p.availability).toUpperCase()!=='ROSTER_ACTIVE'||String(p.qbRole).toUpperCase()==='BACKUP')return false;
   const injury=[p.injuryReportStatus,p.injuryPracticeStatus].map(s=>String(s||'').toUpperCase()).join(' ');
   if(/(?:^|[^A-Z])(?:OUT|DOUBTFUL|QUESTIONABLE|Q|IR|PUP|INACTIVE|SUSPENDED|DNP)(?:$|[^A-Z])|INJURED_RESERVE|DID[\s_]+NOT[\s_]+PARTICIPATE/.test(injury))return false;
@@ -50,6 +49,12 @@
   const kickoff=time(g.kickoff_at);
   return !!fixtureId(g)&&typeof g.home==='string'&&!!g.home.trim()&&typeof g.away==='string'&&!!g.away.trim()&&g.home!==g.away&&
    ((p.team===g.home&&p.opp===g.away)||(p.team===g.away&&p.opp===g.home))&&Number.isFinite(kickoff)&&kickoff>now&&kickoff-now<=7*86400000;
+ }
+ function eligible(c,now){
+  return eligibleContext(c,now)&&finite(c.line)&&c.line>=(goal?.MIN_ALT?.[c.market]??Infinity)-(c.side==='under'?.5:0)&&finite(c.scenarioRate)&&c.scenarioRate>=0&&c.scenarioRate<=1;
+ }
+ function eligibleMainResearch(c,now){
+  return c?.mainResearch===true?eligibleContext(c,now):eligible(c,now);
  }
  function draftCandidate(c,now){
   if(!eligible(c,now))return null;
@@ -503,6 +508,6 @@
   return {status:'ready',allWinRate,pushOnlyRate,lossRate,groups:[...groups],independentGames:groups.length>1,estimated,price,
    modelDifference:price&&!hasPushPath?allWinRate-price.implied:null,play:false,verifiedValue:false};
  }
- return {generate,generateAnytime,generatePassTds,combine,eligible,eligibleAnytime,eligiblePassTds,draftCandidate,exactSearch,groupSummary,groupEvaluation,summarizeTicket,
+ return {generate,generateAnytime,generatePassTds,combine,eligible,eligibleMainResearch,eligibleAnytime,eligiblePassTds,draftCandidate,exactSearch,groupSummary,groupEvaluation,summarizeTicket,
   modelProbability,actualQuote,buildExclusions,MAX_SUBSET_BUDGET,MIN_RESEARCH_SCORE,MIN_DRAFT_FREQUENCY,MAX_DRAFT_FREQUENCY};
 });
