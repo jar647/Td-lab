@@ -12,14 +12,24 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: feat/full-season-defense-averages
-          fetch-depth: 10
+          fetch-depth: 1
       - name: Resolve conflicts with main
         run: |
           set -euo pipefail
           git config user.name jar647
           git config user.email jar647@gmail.com
-          git fetch --depth=10 origin main
-          git merge --no-commit --no-ff origin/main || true
+          git fetch --depth=1 origin main
+          git fetch --depth=1 origin dc488c0e90cb42c2ef0f4067a725663d45a3f9b6
+          BASE=$(git rev-parse FETCH_HEAD)
+          echo "base=$BASE"
+          mkdir -p /tmp/mf
+          for f in build_feed.py index.html nba.html nba_matchup_discovery.js nfl_player_board.js tests/test_nba_matchup_discovery.js; do
+            git show "$BASE:$f" > /tmp/mf/base
+            cp "$f" /tmp/mf/ours
+            git show "origin/main:$f" > /tmp/mf/theirs
+            git merge-file -p -L HEAD -L base -L origin/main /tmp/mf/ours /tmp/mf/base /tmp/mf/theirs > /tmp/mf/out || true
+            cp /tmp/mf/out "$f"
+          done
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -74,10 +84,6 @@ jobs:
           for f in files:
               assert '<<<<<<<' not in Path(f).read_text(), f
           PY
-          mkdir -p /tmp/resolved
-          for f in build_feed.py index.html nba.html nba_matchup_discovery.js nfl_player_board.js tests/test_nba_matchup_discovery.js; do mkdir -p "/tmp/resolved/$(dirname "$f")"; cp "$f" "/tmp/resolved/$f"; done
-          git merge --abort
-          for f in build_feed.py index.html nba.html nba_matchup_discovery.js nfl_player_board.js tests/test_nba_matchup_discovery.js; do cp "/tmp/resolved/$f" "$f"; done
           git add build_feed.py index.html nba.html nba_matchup_discovery.js nfl_player_board.js tests/test_nba_matchup_discovery.js
           git commit -m "Resolve PR 372 conflicts with main"
           git push origin HEAD:feat/full-season-defense-averages
