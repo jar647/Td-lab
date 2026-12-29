@@ -100,3 +100,33 @@ vm.runInContext('renderPropMatchups();renderSimpleMatchups()',context);
 assert.match(el('propRankings').innerHTML,/No roster records/);
 assert.match(el('simpleRankings').innerHTML,/No roster records/);
 console.log('NFL full-player boards, supported OVER lines, verified pregame eligibility and TD recommendation gates passed');
+
+/* Game Picks must never qualify at a hidden alternate and then display
+   the main as if the model supported it. The visible panel is diagnostic. */
+{
+ const element=()=>({textContent:'',children:[],style:{},appendChild(x){this.children.push(x)},replaceChildren(){this.children=[]}});
+ const watch=element(),fixture={game_id:'test',home:'B',away:'A'},player={...high,player:'Example running back',playerRushYards:88.7};
+ let quote={line_type:'main',line:105.5,american_odds:-110};
+ let simulationAvailable=true,estimatedEv=-.4,edge=-.2,validatedValue=false;
+ const evalContext=vm.createContext({
+  document:{getElementById:id=>id==='gameFilter'?{value:'A|B'}:watch,createElement:element},
+  autoRecords:[player],nflTopPlaysView:{getBuilderState:()=>({simulations:new Map(simulationAvailable?[['test',{settlements:[{id:'high',market:'rushYards'}]}]]:[])})},
+  PropVaultGoal1:{matchupScore:(_r,c)=>c==='RUSH'?78:0,qualifies:s=>s>=60},
+  propVaultGameFeed:{games:[fixture]},gameKey:()=> 'A|B',nflPrivateFixtureId:g=>g.game_id,
+  inactiveOrBackup:()=>false,nflReturningStarterContext:()=>'',nflPregameReason:()=> '',
+  nflMainQuote:()=>quote,
+  propResearch:(_r,_c,_p,_d,_u,_posted,thresholds)=>{assert.equal(thresholds.length,0,'No hidden alternate ladder may qualify research');return{projection:88.7,usageRatio:.75}},
+  window:{PropShopNFLBookReview:{settleLine:(s,line,side)=>{assert.equal(line,quote.line);assert.equal(side,'over');return s?{winRate:.3,pushRate:0}:null}}},
+  nflPrivateValue:(_row,alt,_fixture,q)=>{assert.equal(alt.line,q.line);return{estimatedEv,probabilityEdge:edge,validatedValue}}
+ });
+ vm.runInContext(section('function renderNFLPlayerWatch(){','function renderBoard(){'),evalContext);
+ const flatten=e=>[e.textContent,...e.children.flatMap(flatten)].join(' ');
+ const run=()=>{vm.runInContext('renderNFLPlayerWatch()',evalContext);return flatten(watch)};
+ let out=run();assert.match(out,/PASS · projection does not support the over/);assert.match(out,/Projection 88\.7.*main line 105\.5/);assert.doesNotMatch(out,/#1|PLAYER RECOMMENDATION/);
+ quote={...quote,line:80.5};out=run();assert.match(out,/PASS · non-positive estimated value/);
+ simulationAvailable=false;out=run();assert.match(out,/HOLD · exact-line probability or value unavailable/);
+ simulationAvailable=true;estimatedEv=.1;edge=.05;out=run();assert.match(out,/RESEARCH ONLY · probability not validated/);
+ quote={...quote,line_type:'alternate'};out=run();assert.match(out,/HOLD · Hard Rock main line unavailable/);assert.doesNotMatch(out,/main line 80\.5/);
+ quote=null;out=run();assert.match(out,/HOLD · Hard Rock main line unavailable/);
+ console.log('NFL Game Picks exact-main-line research, PASS and HOLD gates passed');
+}
