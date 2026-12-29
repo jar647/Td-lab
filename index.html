@@ -1404,7 +1404,7 @@ async function loadNFLGamePicks(options={}){
      if(!model)throw lastError||Error('Verified game model unavailable.');
      simResults.textContent='Simulating 100,000 complete game outcomes…';
      result=typeof Worker==='function'?await new Promise((resolve,reject)=>{
-      worker=new Worker('./game_odds_worker.js?v=score-correction-v1');
+      worker=new Worker('./game_odds_worker.js?v=20261229-all-team-season-v1');
       const timer=setTimeout(()=>reject(Error('Simulation timed out; retry.')),120000);
       const fail=message=>{clearTimeout(timer);reject(Error(message));};
       worker.onmessage=e=>{if(e.data?.requestId!==1||e.data.progress)return;clearTimeout(timer);if(e.data.error)reject(Error(e.data.error));else resolve(e.data.result);};

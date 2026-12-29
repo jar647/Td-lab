@@ -294,8 +294,8 @@ function host(){return {innerHTML:'',listeners:{},addEventListener(type,fn){this
   assert(!html.includes('best_slips_today_ui.js'));
   assert(html.includes('nfl_score_calibration.js?v=20261228-nfl-score-calibration-v1'));
   assert(html.includes('nfl_combined_slip_provider.js?v=20261228-nfl-score-calibration-v1'));
-  assert(html.includes('nfl_game_engine.js?v=20261228-nfl-score-calibration-v1'));
-  assert(html.includes('nfl_game_worker.js?v=20261228-nfl-score-calibration-v1'));
+  assert(html.includes('nfl_game_engine.js?v=20261229-all-team-season-v1'));
+  assert(html.includes('nfl_game_worker.js?v=20261229-all-team-season-v1'));
   assert(html.includes("PropShopCrossMarketBestSlipUI.create({root:nflBestSlipRoot,sport:'NFL'"));
   assert(!html.includes('PropShopBestSlipsTodayUI.create'));
   assert(html.indexOf('nfl_score_calibration.js')<html.indexOf('nfl_game_engine.js'));
@@ -307,11 +307,12 @@ function host(){return {innerHTML:'',listeners:{},addEventListener(type,fn){this
   assert(!nba.includes('v=20261228-nfl-combined-slips-v1'));
   const worker=fs.readFileSync(path.join(__dirname,'nfl_game_worker.js'),'utf8');
   assert(worker.includes('nfl_score_calibration.js?v=20261228-nfl-score-calibration-v1'));
-  assert(worker.includes('nfl_game_engine.js?v=20261228-nfl-score-calibration-v1'));
+  assert(worker.includes('nfl_game_engine.js?v=20261229-all-team-season-v1'));
   assert(worker.indexOf('nfl_score_calibration.js')<worker.indexOf('nfl_game_engine.js'));
   const analyst=fs.readFileSync(path.join(__dirname,'analyst.html'),'utf8');
   assert(analyst.includes('nfl_score_calibration.js?v=20261228-nfl-score-calibration-v1'));
-  assert(analyst.includes('nfl_game_engine.js?v=20261228-nfl-score-calibration-v1'));
+  assert(analyst.includes('nfl_game_engine.js?v=20261229-all-team-season-v1'));
  }
  console.log('NFL combined slips: calibrated shared-draw final scores, paused full-game legs, prop-only NFL slips, quote blocking, provider alignment, builder/today UI notices and cache tags PASS');
 })().catch(error=>{console.error(error);process.exit(1)});
+
