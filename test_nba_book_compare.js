@@ -136,7 +136,7 @@ assert(!api.compare({line:'30.5',projection:32.4,samples:Array(1000).fill(32)}).
  assert.match(nbaCards.lead(cardRow,29.5,{badge:'BEST SINGLE',alternateOnly:true}),/ALTERNATE ONLY/);
  assert.match(nbaCards.lead({...cardRow,matchupEvidence:[]},29.5),/Adjusted opponent defense unavailable/);
  const unranked=nbaCards.lead(cardRow,29.5,{badge:'RESEARCH ONLY',showRank:false});
- assert.match(unranked,/NO CONFIRMED MAIN LINE/);assert.match(unranked,/data-nba-score-factors/);assert(!unranked.includes('matchup rank'));assert(!unranked.includes('data-nba-score-rank'));assert(!unranked.includes('class="bar"'));assert(unranked.includes('34.2/35'));assert(unranked.includes('PHI: 34.1 allowed vs 31.2 league reference'));
+ assert.match(unranked,/data-nba-research-score="98"/);assert.match(unranked,/98<small>\/100 research score<\/small>/);assert.match(unranked,/Unpriced · not ranked/);assert.match(unranked,/data-nba-score-factors/);assert(!unranked.includes('matchup rank'));assert(!unranked.includes('data-nba-score-rank'));assert(!unranked.includes('class="bar"'));assert(unranked.includes('34.2/35'));assert(unranked.includes('PHI: 34.1 allowed vs 31.2 league reference'));
  console.log('NBA NFL-style visible card: position allowance, workload, exact recent clears, rating and projection PASS');
 
  // The actual-line input and number must be outside any collapsed details.

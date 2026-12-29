@@ -48,7 +48,7 @@
   const pos=c.position||e?.position||'Position unavailable',score=finite(c.score)?Math.max(0,Math.min(100,c.score)):0;
   const opposing=adjustedDefenseText(e);
   const projection=[finite(c.forecast)?'Simulated mean '+c.forecast.toFixed(1):null,finite(c.median)?'Simulated median '+c.median.toFixed(1):null].filter(Boolean).join(' · ');
-  const header=showRank?'<strong class="score mono" data-nba-score-rank="'+score+'">'+score+'<small>/100 matchup rank</small></strong>':'<span class="pill" data-nba-no-main-rank>NO CONFIRMED MAIN LINE</span>';
+  const header=showRank?'<strong class="score mono" data-nba-score-rank="'+score+'">'+score+'<small>/100 matchup rank</small></strong>':'<span data-nba-no-main-rank><strong class="score mono" data-nba-research-score="'+score+'">'+score+'<small>/100 research score</small></strong><small class="muted" style="display:block">Unpriced · not ranked</small></span>';
   return '<div class="row"><span class="pill">'+esc(alternateOnly?'ALTERNATE ONLY':badge)+'</span>'+header+'</div>'+
    '<h3>'+esc(c.name)+' <span class="pill">'+esc((c.team||'')+' · '+pos)+'</span></h3>'+
    '<p class="statsline">'+esc((c.game?.away||'')+' @ '+(c.game?.home||''))+'</p>'+
@@ -97,6 +97,10 @@
   }
   function mainPriceText(state){
    if(state?.status==='signed_out')return 'Sign in to see saved Hard Rock prices.';
+   if(state?.status==='loading')return 'Checking current Hard Rock quotes…';
+   if(state?.status==='refresh_failed')return 'Hard Rock quote refresh failed; retry.';
+   if(state?.status==='event_unmatched')return 'No unique Hard Rock game matched.';
+   if(state?.status==='player_unmatched')return 'Hard Rock game loaded, but player mapping is unavailable.';
    if(state?.status==='held'){const q=state.quote;return 'Last confirmed Hard Rock: '+q.display_selection+' '+(q.american_odds>0?'+':'')+q.american_odds+' · '+ageText(state)+' old · refresh failed.';}
    if(state?.status==='stale'){
     const age=ageText(state);
@@ -107,6 +111,10 @@
   }
   function mainNote(state){
    if(state?.status==='signed_out')return 'Hard Rock prices need a signed-in session. Sign in to check the price and add this pick.';
+   if(state?.status==='loading')return 'Waiting for this game’s exact main quotes. This pick cannot be added yet.';
+   if(state?.status==='refresh_failed')return 'This game’s private odds request failed. Retry Refresh Hard Rock odds. This pick cannot be added yet.';
+   if(state?.status==='event_unmatched')return 'This game could not be uniquely matched to the private Hard Rock board. This pick cannot be added yet.';
+   if(state?.status==='player_unmatched')return 'Player identity could not be uniquely matched. This pick cannot be added yet.';
    if(state?.status==='held')return 'Refresh temporarily failed. Last confirmed price is shown for reference only; this pick cannot be added until reconfirmed.';
    if(state?.status==='stale'){
     const age=ageText(state);

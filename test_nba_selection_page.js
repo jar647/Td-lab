@@ -110,7 +110,8 @@ const old={key:'late|player|rebounds',game:late,gameId:'late',playerId:'player',
  context.currentMain=null;evaluate('renderNBAGameFirst(late)');
  let gameFirstHTML=element('nba-game-first').innerHTML;
  assert.equal((gameFirstHTML.match(/data-nba-no-main-rank/g)||[]).length,1,'A Game Analyzer card without a fresh main line gets the no-rank pill');
- assert.doesNotMatch(gameFirstHTML,/data-nba-score-rank|<strong class="score|class="bar"/,'Unranked Game Analyzer cards hide the matchup rank and score bar');
+ assert.doesNotMatch(gameFirstHTML,/data-nba-score-rank|class="bar"/,'Unranked Game Analyzer cards hide the matchup rank and score bar');
+ assert.match(gameFirstHTML,/data-nba-research-score="90"/,'Unpriced card still shows the independent matchup research score');
  assert.equal((gameFirstHTML.match(/data-nba-score-factors/g)||[]).length,1,'Game Analyzer card keeps its score factors');
  assert.equal((gameFirstHTML.match(/RESEARCH ONLY/g)||[]).length,1,'Unranked Game Analyzer card uses the research-only badge');
  assert.match(gameFirstHTML,/Hard Rock main line unavailable/);
@@ -188,6 +189,20 @@ const old={key:'late|player|rebounds',game:late,gameId:'late',playerId:'player',
  await evaluate('nbaDeepAnalyze()');const switchedWorker=deepWorkers.at(-1);element('games').value='1';switchedWorker.onmessage({data:complete});assert.equal(rendered,1);assert.equal(switchedWorker.terminated,true);
  element('games').value='0';await evaluate('nbaDeepAnalyze()');const cancelled=deepWorkers.at(-1);evaluate('nbaDeepCancel()');cancelled.onmessage({data:complete});assert.equal(cancelled.terminated,true);assert.equal(rendered,1);
  evaluate('injuryData={...injuryData,generated_at:"2026-11-18T04:00:00Z"}');const count=deepWorkers.length;await evaluate('nbaDeepAnalyze()');assert.equal(deepWorkers.length,count);assert.match(element('nba-game-first-feedback').textContent,/could not be verified/);
+ // A fast game's quotes appear while another game's private request is pending.
+ const api=require('./propline_private_client');let releaseSlow;
+ context.window={CookGameCaptureConfig:{signedIn:()=>true},PropShopPrivateOdds:{...api,
+  matchEvent:g=>({provider_event_id:g.id}),nbaBridge:(g,rows)=>rows.map(row=>({...row,game_id:g.id})),
+  client:{events:async()=>[],board:(_sport,id)=>id==='early'?Promise.resolve([{...context.currentMain,player_id:'player',market:'rebounds',side:'over',line_type:'main',bookmaker:'hardrockbet',line:11.5,american_odds:-110,observed_at:stamp,commence_time:early.date}]):new Promise(resolve=>{releaseSlow=resolve;})}}};
+ evaluate('nbaBoardCandidates=[];nbaPrivateCache=null;nbaPrivateGameStates.clear();nbaPrivateQuotes=[];');
+ const loading=evaluate('loadNBAOddsForGames([early,late])');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(evaluate('nbaPrivateQuotes.length'),1,'Fast completed board is published independently');
+ assert.equal(evaluate('nbaPrivateGameStates.get("late").status'),'loading');
+ releaseSlow([]);await loading;
+ assert.equal(evaluate('nbaPrivateQuotes.length'),1,'A separate empty board never clears the first game');
+ assert.equal(evaluate('nbaPrivateGameStates.get("late").status'),'complete');
+ delete context.window;
  console.log('NBA deep interface: progress, complete result, source change, prohibited row, switch, cancellation and stale injury guards PASS');
  console.log('NBA selection page: monotonic startup sources, failed-refresh and in-flight-source holds, fresh Quick Slip evidence, Eastern identity preservation, retained matchup data and removed historical panel/parlay UI PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});
