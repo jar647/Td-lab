@@ -114,7 +114,7 @@ jobs:
         run: python nba_daily_learning.py
   refresh:
     if: github.event_name != 'pull_request'
-    timeout-minutes: 25
+    timeout-minutes: 60
     env:
       ODDSPAPI_API_KEY: ${{ secrets.ODDSPAPI_API_KEY }}
       PYTHONUNBUFFERED: "1"

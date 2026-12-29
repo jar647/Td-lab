@@ -83,7 +83,7 @@ assert.equal(engine.productionProjection(productionRows,'points',NaN),null);
 assert.equal(engine.productionProjection(productionRows.slice(0,5),'points',30),18);
 for(const c of r.candidates){
  assert(Number.isFinite(c.projectedProduction)&&c.peerProduction>0);
- assert.equal(c.playerAverage,c.history.slice(0,5).reduce((a,b)=>a+b,0)/5);
+ assert.equal(c.playerAverage,c.history.reduce((a,b)=>a+b,0)/c.history.length);
  assert(Math.abs(c.matchupRating.factors.find(f=>f.label==='Player exploitation ability').points-30*Math.min(1,c.projectedProduction/c.peerProduction/1.25))<1e-9);
 }
 
@@ -104,3 +104,15 @@ assert.equal(engine.overMatchupScore({...weakOver,rank:{rank:1,total:30,tied:30,
 assert.equal(engine.overMatchupScore({...weakOver,priceEv:999,hitRate:1}).score,engine.overMatchupScore(weakOver).score,'Odds and historical clears cannot alter rating');
 assert.equal(engine.overMatchupScore(weakOver).factors.reduce((sum,f)=>sum+f.max,0),100);
 console.log('NBA matchup-first OVER regression: defensive consistency, opportunity, score and price independence PASS');
+
+// An earlier regular-season game outside the previous 10-game cap must count.
+{
+ const earlier=structuredClone(games[0]);earlier.id='earlier-season';earlier.date='2026-10-10T12:00:00Z';
+ const present=p.records({...feed,games:[...games,earlier]},now);
+ const seasonEvidence=engine.defensiveEvidence(present,rosters.players);
+ assert.equal(seasonEvidence.defense.get('A').length,11);
+ assert.equal(engine.defenseRank(seasonEvidence.defense,'A','C','rebounds').games,11);
+ const seasonResearch=analyze(game,{...feed,games:[...games,earlier]},rosters,injuries,now);
+ const seasonWeakness=seasonResearch.weaknesses.find(x=>x.team==='B'&&x.position==='C'&&x.market==='rebounds');
+ assert.equal(seasonWeakness.games,11);assert.equal(seasonWeakness.sampleBasis,'season_to_date');
+}
