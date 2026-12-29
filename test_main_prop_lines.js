@@ -23,13 +23,14 @@ assert.equal(api.mainNFLQuoteState(nfl,[],now).status,'missing');
 assert.equal(api.mainNFLQuoteState(nfl,[{...nq,observed_at:'2026-12-22T18:00:00Z'}],now).ageMinutes,60);
 assert.equal(api.mainNFLQuoteState(nfl,[nq],now).status,'fresh');
 let current=null,currentState={status:'missing'},added=[];
-const view=ui.create({now:()=>now,getCandidates:async()=>({ready:true,candidates:[c]}),quickSlip:{add:x=>added.push(x)},getMainQuote:()=>current,getMainQuoteState:()=>currentState,getLiveQuote:(_,line)=>current?.line===line?current:null});
+const view=ui.create({now:()=>now,getCandidates:async()=>({ready:true,candidates:[c]}),quickSlip:{add:x=>added.push(x)},getMainQuote:()=>current,getMainQuoteState:()=>currentState,getLiveQuote:(_,line)=>current?.line===line?current:null,reviewLiveQuote:(candidate,line,exact,q)=>require('./prop_value').evaluate({matchupScore:candidate.score,minScore:80,forecast:{signature:candidate.key+'|'+line,winProbability:exact.probability,pushProbability:exact.pushProbability},quote:{...q,signature:candidate.key+'|'+line},now})});
 (async()=>{
  let html=view.render([c]);assert.match(html,/No matching Hard Rock main line for this pick right now\. This pick cannot be added yet\./);assert.match(html,/data-auto-main-note/);assert.doesNotMatch(html,/19\.5|29\.5|Alternate line|simulated at|out of date/);assert.match(html,/data-auto-add="[^"]+" disabled/);assert.equal(await view.add(c.key),false);
  currentState={status:'signed_out'};html=view.render([c]);assert.match(html,/Sign in to see saved Hard Rock prices\./);assert.match(html,/Hard Rock prices need a signed-in session\. Sign in to check the price and add this pick\./);assert.match(html,/data-auto-add="[^"]+" disabled/);assert.equal(await view.add(c.key),false);
  currentState={status:'stale',ageMinutes:22};html=view.render([c]);assert.match(html,/Saved Hard Rock price is 22 minutes old\./);assert.match(html,/The saved Hard Rock price is 22 minutes old, so it is out of date\. This pick cannot be added yet\./);assert.match(html,/data-auto-add="[^"]+" disabled/);assert.equal(await view.add(c.key),false);
  currentState={status:'ambiguous'};html=view.render([c]);assert.match(html,/No single matching Hard Rock main line\./);assert.match(html,/More than one Hard Rock main line matched this pick/);assert.equal(await view.add(c.key),false);
  currentState={status:'fresh'};current=quote;html=view.render([c]);assert.match(html,/OVER 29\.5 points/);assert.match(html,/55\.0% simulated at OVER 29\.5/);assert.doesNotMatch(html,/19\.5|Alternate line/);assert.equal(await view.add(c.key),true);assert.equal(added[0].line,29.5);
+ current={...quote,american_odds:-150};html=view.render([c]);assert.match(html,/PASS · non-positive estimated value/);assert.equal(await view.add(c.key),false);assert.equal(added.length,1);
  current={...quote,line:30.5};assert.equal(await view.add(c.key),false,'do not silently add a moved main line');
  current=null;currentState={status:'missing'};html=view.render([c]);assert.doesNotMatch(html,/29\.5|30\.5/);assert.equal(await view.add(c.key),false);
  assert.equal(ui.shortlist([{...c,score:79}],{mainOnly:true}).length,0);
