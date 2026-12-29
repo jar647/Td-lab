@@ -13,7 +13,7 @@ jobs:
         with:
           ref: feat/full-season-defense-averages
           fetch-depth: 1
-      - name: Resolve conflicts with main
+      - name: Create merge commit with main
         run: |
           set -euo pipefail
           git config user.name jar647
@@ -22,72 +22,6 @@ jobs:
           git fetch --depth=1 origin dc488c0e90cb42c2ef0f4067a725663d45a3f9b6
           BASE=$(git rev-parse FETCH_HEAD)
           echo "base=$BASE"
-          mkdir -p /tmp/mf
-          for f in build_feed.py index.html nba.html nba_matchup_discovery.js nfl_player_board.js tests/test_nba_matchup_discovery.js; do
-            git show "$BASE:$f" > /tmp/mf/base
-            cp "$f" /tmp/mf/ours
-            git show "origin/main:$f" > /tmp/mf/theirs
-            git merge-file -p -L HEAD -L base -L origin/main /tmp/mf/ours /tmp/mf/base /tmp/mf/theirs > /tmp/mf/out || true
-            cp /tmp/mf/out "$f"
-          done
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
-
-          files='build_feed.py index.html nba.html nba_matchup_discovery.js nfl_player_board.js tests/test_nba_matchup_discovery.js'.split()
-          pat=re.compile(r'<<<<<<< HEAD\n(.*?)\n=======\n(.*?)\n?>>>>>>> origin/main', re.S)
-
-          def resolve(path, chooser):
-              p=Path(path); s=p.read_text()
-              s2,n=pat.subn(lambda m: chooser(m.group(1),m.group(2)),s)
-              assert n>0, path
-              p.write_text(s2)
-              print(path,'resolved',n)
-
-          def build(a,b):
-              if a.startswith('def build('):
-                  return b
-              if a.startswith('    plays = eligible.copy()'):
-                  return b
-              if a.startswith('    audit='):
-                  return ("    audit={'season':SEASON,'week':week,'scope':'full_season','sample_basis':'season_to_date','lookback_games':max(defense_games.values()) if defense_games else 0,\n"
-                          "           'source':'nflverse PBP','independent_external_source_verified':False,\n"
-                          "           'verification':'INTERNAL_RECONCILIATION_ONLY',\n"
-                          "           'definitions':'Defensive rates use each defense\\'s full regular season (completed season-to-date games before this week); positional receiving/rushing rates aggregate players at the listed position.',")
-              if a.startswith("                    'notes'"):
-                  return a
-              if a.startswith("                    'lookback_games'"):
-                  return a.replace("'defense_scope':'full_season','availability_diagnostics'", "'defense_scope':'full_season','sample_basis':'season_to_date','availability_diagnostics'")
-              raise RuntimeError('unexpected build_feed conflict: '+a[:80])
-
-          def board(a,b):
-              if a.startswith('  for(const [team,row]'):
-                  return a.replace("scope:'full_season'}", "scope:'full_season',...(audit.sample_basis==='season_to_date'?{sampleBasis:'season_to_date'}:{})}")
-              if a.startswith(' const defensiveRankLabel'):
-                  return a
-              raise RuntimeError('unexpected board conflict: '+a[:80])
-
-          def discovery(a,b):
-              if a.startswith('  // A prior tipoff'):
-                  return b
-              return a
-
-          resolve('build_feed.py',build)
-          resolve('index.html',lambda a,b:a)
-          resolve('nba.html',lambda a,b:a)
-          resolve('nba_matchup_discovery.js',discovery)
-          resolve('nfl_player_board.js',board)
-
-          p=Path('tests/test_nba_matchup_discovery.js'); s=p.read_text()
-          s=s.replace("assert.equal(seasonEvidence.defense.get('A').length,11);","assert.equal(seasonEvidence.defense.get('A').length,13);")
-          s=s.replace("assert.equal(engine.defenseRank(seasonEvidence.defense,'A','C','rebounds').games,11);","assert.equal(engine.defenseRank(seasonEvidence.defense,'A','C','rebounds').games,13);")
-          s=s.replace("assert.equal(seasonWeakness.games,11);","assert.equal(seasonWeakness.games,13);")
-          p.write_text(s)
-          for f in files:
-              assert '<<<<<<<' not in Path(f).read_text(), f
-          PY
-          git add build_feed.py index.html nba.html nba_matchup_discovery.js nfl_player_board.js tests/test_nba_matchup_discovery.js
-          git commit -m "Resolve PR 372 conflicts with main"
           git read-tree origin/main
           for f in $(git diff --name-only "$BASE" HEAD); do
             info=$(git ls-tree HEAD -- "$f")
