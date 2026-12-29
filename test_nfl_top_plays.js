@@ -269,3 +269,9 @@ assert(!api.build([underPlayer],underFixture,underSimulation,{...options,fixture
  assert(directUnder,'directional matchup research remains visible when the exact forecast is unavailable');assert.equal(directUnder.line,null);assert.equal(directUnder.scenarioRate,null);
  console.log('NFL exact-main discovery without alternate rungs, unchanged score/role gates and fail-closed final parlay eligibility PASS');
 }
+{
+ const recentTrade={...full[0],games:2,currentTeamGamesPlayed:2,currentTeamLast5GamesPlayed:2,seasonGamesPlayed:10,last5GamesPlayed:5};
+ const result=api.build([recentTrade],fixture,simulation([recentTrade]),{...options,mainOnly:true});
+ assert(!result.candidates.some(c=>c.market==='rushYards'),'Full season history must not satisfy current-team appearance gate');
+}
+console.log('NFL main-line trade history cannot bypass role gate PASS');

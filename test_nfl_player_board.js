@@ -162,3 +162,10 @@ assert.equal(ctx.leagueRank.rank,27);assert.equal(ctx.leagueRank.scope,'full_sea
 assert.equal(board.attachDefenseRanks([r],audit,{season:2026,week:14})[0].defenseLeagueRanks.REC,undefined);
 assert.equal(board.attachDefenseRanks([r],{...audit,rows:audit.rows.slice(1)},{season:2026,week:13})[0].defenseLeagueRanks.REC,undefined);
 assert.equal(board.attachDefenseRanks([r],{...audit,scope:'last_five'},{season:2026,week:13})[0].defenseLeagueRanks.REC,undefined,'last-five audit cannot supply full-season ranks');}
+{
+ const moved=player('trade-limited','TE',{games:1,currentTeamGamesPlayed:1,seasonGamesPlayed:8,testScore:99});
+ const row=board.rows([moved],'REC',options)[0];
+ assert.equal(row.recommendable,false,'Eight league-season games cannot meet the three-current-team-game role gate');
+ assert.match(row.reasons.join(' '),/Limited sample: 1 verified game/);
+}
+console.log('NFL transferred-player current-team qualification gate PASS');

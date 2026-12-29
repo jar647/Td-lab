@@ -9,7 +9,7 @@ const HTTPS=/^https:\/\/[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d+)?(?:[/?#][^\s]*)
 function finite(v){if(typeof v!=='number'&&typeof v!=='string'||typeof v==='string'&&v.trim()==='')return null;const n=Number(v);return Number.isFinite(n)?n:null}
 function gameKey(r){return [String(r.team||''),String(r.opp||'')].sort().join('|')}
 function identity(r){return String(r.player_id||r.team+'|'+r.player)}
-function sample(r){const n=finite(r.seasonGamesPlayed??r.games);return n!==null&&n>=0?n:0}
+function sample(r){const n=finite(r.currentTeamGamesPlayed??r.seasonGamesPlayed??r.games);return n!==null&&n>=0?n:0}
 function blocked(r){return BLOCKED.test(String(r.availability||'').toUpperCase())||BLOCKED.test(String(r.injuryReportStatus||'').toUpperCase())}
 function https(v){return typeof v==='string'&&HTTPS.test(v.trim())}
 function starter(r){const c=r.starterContext;return r.qbRole==='EXPECTED_STARTER'&&https(c?.source)&&typeof c.note==='string'&&c.note.trim()!==''}

@@ -13,11 +13,12 @@ const markets=Object.keys(components),labels={points:'points',rebounds:'rebounds
 const total=(row,market)=>components[market].every(k=>Number.isFinite(row[k]))?components[market].reduce((n,k)=>n+row[k],0):null;
 const avg=values=>{const known=values.filter(Number.isFinite);return known.length?known.reduce((s,x)=>s+x,0)/known.length:null};
 // Use the same 70/30 long/recent per-minute blend as the prop simulator.
-function productionProjection(rows,market,projectedMinutes){
+function productionProjection(rows,market,projectedMinutes,recentRows=rows){
  const known=rows.filter(r=>Number.isFinite(r.minutes)&&r.minutes>0&&total(r,market)!==null);
  if(known.length<5||!Number.isFinite(projectedMinutes)||projectedMinutes<=0)return null;
  const perMinute=rs=>rs.reduce((sum,r)=>sum+total(r,market),0)/rs.reduce((sum,r)=>sum+r.minutes,0);
- const long=perMinute(known),recent=perMinute(known.slice(0,5));
+ const recentKnown=recentRows.filter(r=>Number.isFinite(r.minutes)&&r.minutes>0&&total(r,market)!==null).slice(0,5);
+ const long=perMinute(known),recent=recentKnown.length?perMinute(recentKnown):long;
  return projectedMinutes*(known.length>=6?.7*long+.3*recent:long);
 }
 // Research point estimate only. Apply a single conservative positional
@@ -207,10 +208,27 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
  const cutoff=Math.min(Date.parse(game.date),now)-COMPLETION_BUFFER_MS,year=new Date(game.date).getUTCFullYear()-(new Date(game.date).getUTCMonth()<9),seasonStart=Date.UTC(year,9,1);
  const prepared=history(feed,cutoff,seasonStart,rosters,options.reuseHistory===true),recent=prepared.recent,members=rosters?.teams||{},metadata=rosters?.players||{};
  const pos=p=>position(p.position)||position(metadata[String(p.id)]?.position);
- const profiles=new Map(),teamHistory=new Map();
- for(const prior of recent){for(const team of [prior.home,prior.away]){if(!teamHistory.has(team))teamHistory.set(team,[]);teamHistory.get(team).push(prior)}
-  for(const p of prior.players||[]){const stats=recorded(p),primary=pos(p);if(!stats||!primary||!Array.isArray(members[p.team])||!members[p.team].map(String).includes(String(p.id)))continue;
-   const id=String(p.id);if(!profiles.has(id))profiles.set(id,{id,name:p.name,team:p.team,position:primary,rows:[]});const row=profiles.get(id);if(row.team!==p.team)continue;row.rows.push({...stats,starter:p.starter===true,date:prior.date,home:p.team===prior.home});}}
+ const profiles=new Map(),teamHistory=new Map(),seasonRowsById=new Map(),currentTeamsById=new Map();
+ // Stable ID, not historical team/name, owns a season's production. Current
+ // roster and current-team rows still determine role, position and eligibility.
+ for(const [team,ids] of Object.entries(members))if(Array.isArray(ids))for(const raw of ids){
+  const id=String(raw);if(!id)continue;
+  const teams=currentTeamsById.get(id)||new Set();teams.add(team);currentTeamsById.set(id,teams);
+ }
+ for(const prior of recent){
+  for(const team of [prior.home,prior.away]){if(!teamHistory.has(team))teamHistory.set(team,[]);teamHistory.get(team).push(prior)}
+  const ids=new Map();
+  for(const p of prior.players||[]){const id=String(p.id??'');if(id)ids.set(id,(ids.get(id)||0)+1)}
+  for(const p of prior.players||[]){
+   const id=String(p.id??''),stats=recorded(p),primary=pos(p),current=currentTeamsById.get(id);
+   if(!id||!stats||!current||current.size!==1||ids.get(id)!==1||![prior.home,prior.away].includes(p.team))continue;
+   const entry={...stats,starter:p.starter===true,date:prior.date,home:p.team===prior.home,team:p.team,gameId:String(prior.id)};
+   if(!seasonRowsById.has(id))seasonRowsById.set(id,[]);seasonRowsById.get(id).push(entry);
+   if(!primary||!current.has(p.team))continue;
+   if(!profiles.has(id))profiles.set(id,{id,name:p.name,team:p.team,position:primary,rows:[]});
+   profiles.get(id).rows.push(entry);
+  }
+ }
  const {evidence}=prepared,{defense,coverage}=evidence;
  const roleEvidence=roleAPI&&typeof roleAPI.analyze==='function'?roleAPI.analyze(game,feed,rosters,injuries,now,options):{ready:false,reason:'Supported rotation evidence is unavailable.',players:{}};
  const roles=roleEvidence.players||{};
@@ -252,10 +270,11 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
     excess:Math.abs(shrunk/adjustedReference-1),standardizedAdvantage,matchupError};
    if(Math.abs(shrunk-adjustedReference)>=1e-12)weaknesses.push(weakness);if(!pregame||!inputsFresh||roleEvidence.ready!==true)continue;
    const marketRows=p=>p.rows.filter(r=>total(r,market)!==null);
+   const seasonMarketRows=p=>(seasonRowsById.get(p.id)||[]).filter(r=>total(r,market)!==null);
    const peers=peerProfiles.filter(p=>p.position===primary&&marketRows(p).length>=5);
    const peerMinutes=avg(peers.map(p=>avg(marketRows(p).map(r=>r.minutes))));
-   const peerAverage=avg(peers.map(p=>avg(marketRows(p).map(r=>total(r,market)))));
-   const peerProduction=avg(peers.map(p=>{const rows=marketRows(p);return productionProjection(rows,market,avg(rows.map(r=>r.minutes)));}));
+   const peerAverage=avg(peers.map(p=>avg(seasonMarketRows(p).map(r=>total(r,market)))));
+   const peerProduction=avg(peers.map(p=>{const rows=marketRows(p);return productionProjection(seasonMarketRows(p),market,avg(rows.map(r=>r.minutes)),rows);}));
    if(peers.length<3||!(peerAverage>0))continue;
    // Compare current supported opportunity to observed position-peer volumes,
    // never invent a present-day rotation for players in other fixtures.
@@ -264,7 +283,7 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
    for(const player of peerProfiles.filter(p=>p.team===attacking&&p.position===primary)){
     const observedRows=marketRows(player),role=roles[player.id];
     if(observedRows.length<5||observedRows[0].minutes<15||role?.eligible!==true||!Number.isFinite(role.projectedMinutes)||role.projectedMinutes<20)continue;
-    const history=observedRows.map(r=>total(r,market)),playerAverage=avg(history),recentMinutes=avg(observedRows.slice(0,5).map(r=>r.minutes));
+    const seasonRows=seasonMarketRows(player),history=seasonRows.map(r=>total(r,market)),playerAverage=avg(history),recentMinutes=avg(observedRows.slice(0,5).map(r=>r.minutes));
     const injury=(injuries?.injuries||[]).find(p=>String(p.player_id||p.id||'')===player.id||norm(p.player||p.name)===norm(player.name));
     const status=String(role.status||injury?.status||'NOT LISTED').toUpperCase();if(!['NOT LISTED','ACTIVE','AVAILABLE','PROBABLE'].includes(status))continue;
     const samples=role.selectionSamples?.[market];
@@ -280,7 +299,8 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
     const scenarioSpread=Number.isFinite(role.minutesLow)&&Number.isFinite(role.minutesHigh)?Math.max(0,role.minutesHigh-role.minutesLow):0;
     const starterRows=observedRows.filter(r=>r.starter===true);
     const productionRows=starterRows.length>=5?starterRows:observedRows;
-    const starterBaseline=productionProjection(productionRows,market,role.projectedMinutes);
+    const seasonProductionRows=starterRows.length>=5?seasonRows.filter(r=>r.starter===true):seasonRows;
+    const starterBaseline=productionProjection(seasonProductionRows,market,role.projectedMinutes,productionRows);
     const matchupEstimate=matchupProjection(starterBaseline,shrunk,adjustedReference);
     // Development tests did not justify applying a positional multiplier to the forecast.
     // Preserve the starter-rate baseline; retain the adjustment as shadow evidence only.
@@ -310,7 +330,7 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
     if(!mainResearch&&(!selected?.available||!Number.isFinite(selected.milestone)||!Number.isFinite(selected.line)))continue;
     const threshold=selected?.milestone??null;
     candidates.push({side,key:[game.id,player.id,market,...(side==='under'?['under']:[])].join('|'),game,playerId:player.id,name:player.name,team:attacking,opponent,position:primary,market,
-     history,playerAverage,peerAverage,projectedProduction,starterBaseline,matchupEstimate:{...matchupEstimate,applied:false},starterHistoryGames:starterRows.length,peerProduction,productionBasis:'Starter-conditioned observed production per minute when at least five starts are available; otherwise supported appearance history. Opponent allowance is descriptive ranking evidence only; the experimental multiplier is not applied to this production estimate.',peerMinutes,peerPlayers:peers.length,recentMinutes,projectedMinutes:role.projectedMinutes,restDays,backToBack,venueAverage,venueGames:venueRows.length,paceEstimate,
+     history,playerAverage,seasonGamesPlayed:seasonRows.length,currentTeamGamesPlayed:observedRows.length,seasonHistoryScope:'all_teams_verified_appearances',peerAverage,projectedProduction,starterBaseline,matchupEstimate:{...matchupEstimate,applied:false},starterHistoryGames:starterRows.length,peerProduction,productionBasis:'Full-season observed production per minute across teams, starter-conditioned when at least five current-team starts are available; recent role evidence remains current-team only. Opponent allowance is descriptive ranking evidence only; the experimental multiplier is not applied to this production estimate.',peerMinutes,peerPlayers:peers.length,recentMinutes,projectedMinutes:role.projectedMinutes,restDays,backToBack,venueAverage,venueGames:venueRows.length,paceEstimate,
      researchScore,matchupRating,status,...(mainResearch?{mainResearch:true}:{}),baseline:side==='under'?selected?.line??null:threshold,recommendedOverLine:selected?.line??null,linePolicy:selected?.policy,selectedLineEvidence:selected,roleEvidence:role,
      opportunityRelativeToPeers:opportunityRatio,opportunityBasis:'Observed shooting attempts; minutes-adjusted recorded assists, rebounds, steals and blocks are role proxies, not official tracking chances.',
      last5:mainResearch?null:rate(history,side==='under'?selected.line:threshold,5,side),last10:mainResearch?null:rate(history,side==='under'?selected.line:threshold,10,side),thresholds:mainResearch?[]:side==='under'?lineAPI.ladder({market,samples,side}).map(x=>x.line):[...new Set([...thresholds(history,market),threshold])].sort((a,b)=>a-b),
