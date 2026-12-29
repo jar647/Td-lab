@@ -86,3 +86,30 @@ const listeners={};const nodes=Object.fromEntries(['[data-nba-primary-line]','[d
  console.log('NFL-style NBA card keeps selected line, real recent clears, and simulation frequency synchronized PASS');
 
 {const rank=require('./nba_matchup_discovery.js').defenseRank,rows=v=>Array.from({length:5},()=>({values:{PG:{assists:v}},scheduleAdjusted:{PG:{assists:v}}}));const d=new Map([['A',rows(4)],['B',rows(8)],['C',rows(8)],['D',rows(2).slice(0,4)]]);assert.deepEqual(rank(d,'B','PG','assists'),{rank:2,total:3,tied:2,games:5});assert.equal(rank(d,'D','PG','assists'),null);}
+
+// Exact main-line value gating, including action revalidation after price changes.
+(async()=>{
+ let q={line:22.5,line_type:'main',american_odds:-150,display_selection:'OVER 22.5'},added=0;
+ const main=auto.create({getCandidates:async()=>({ready:true,candidates:[actual]}),quickSlip:{add:()=>added++},now:()=>now,getMainQuote:()=>q,getLiveQuote:()=>q,reviewLiveQuote:(_c,_line,exact,quote)=>{const p=exact.probability,be=quote.american_odds>0?100/(100+quote.american_odds):-quote.american_odds/(100-quote.american_odds);return {estimatedEv:p/be-1,probabilityEdge:p-be}}});
+ assert.match(main.render([actual]),/PASS · non-positive estimated value/);assert.equal(await main.add(actual.key),false);
+ q={...q,american_odds:-110};assert.match(main.render([actual]),/PRICE-SCREENED RESEARCH/);assert.equal(await main.add(actual.key),true);assert.equal(added,1);
+ q={...q,american_odds:-150};assert.equal(await main.add(actual.key),false,'changed price must not add old selection');
+ const lower={...actual,key:'lower-score',playerId:'lower',name:'Lower score positive price',score:80,roleEvidence:{...actual.roleEvidence,playerId:'lower'}};
+ const ranked=auto.create({getCandidates:async()=>({ready:true,candidates:[actual,lower]}),quickSlip:{},now:()=>now,getMainQuote:c=>({...q,american_odds:c.key===lower.key?-110:-150}),reviewLiveQuote:(_c,_line,exact,quote)=>{const p=exact.probability,be=-quote.american_odds/(100-quote.american_odds);return {estimatedEv:p/be-1,probabilityEdge:p-be}}});
+ const rankedMarkup=ranked.render([actual,lower],{limit:1});assert.match(rankedMarkup,/Lower score positive price/);assert.doesNotMatch(rankedMarkup,/Player 0/,'ranking must not discard a lower-score positive quote in favor of a negative one');
+ q=null;assert.match(main.render([actual]),/HOLD · main quote unavailable/);assert.equal(await main.add(actual.key),false);
+ console.log('NBA exact-main-line negative EV, changed price and missing quote gates PASS');
+})().catch(e=>{console.error(e);process.exitCode=1});
+
+// The standalone NBA Game Analyzer must use the same exact-line value decision.
+{
+ const html=require('node:fs').readFileSync('nba.html','utf8'),vm=require('node:vm');
+ const start=html.indexOf('function nbaAnalyzerMainRow('),end=html.indexOf('let nbaAnalyzerOddsAttempt',start);
+ let quote={line:22.5,line_type:'main',american_odds:-150},result={estimatedEv:-.04,probabilityEdge:-.02};
+ const context=vm.createContext({nbaMainQuote:()=>quote,CookNBAPropLines:{evaluateSide:()=>({available:true,winFrequency:.58,pushFrequency:0,lossFrequency:.42})},nbaPrivateValue:(_r,line,exact,q)=>{assert.equal(line,q.line);assert.equal(exact.probability,.58);return result}});
+ vm.runInContext(html.slice(start,end),context);const review=()=>vm.runInContext("nbaAnalyzerMainRow({samples:[],side:'over'})",context);
+ assert.equal(review().priceScreened,false);assert.match(review().verdict,/PASS/);
+ result={estimatedEv:.1,probabilityEdge:.05};assert.equal(review().priceScreened,true);assert.match(review().verdict,/uncalibrated/);
+ quote=null;assert.equal(review().priceScreened,false);assert.match(review().verdict,/HOLD/);
+ console.log('NBA Game Analyzer exact-price classification PASS');
+}
