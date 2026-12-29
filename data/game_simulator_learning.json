@@ -1,18 +1,18 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-29T02:35:01.710Z",
+  "generated_at": "2026-12-29T03:44:31.013Z",
   "mode": "GAME_ONLY_SHADOW_REVIEW",
   "runs": 100000,
   "coverage": {
     "NBA": {
       "scheduled": 15,
-      "captured": 4,
-      "existing": 26,
+      "captured": 2,
+      "existing": 28,
       "held": 0
     },
     "NFL": {
-      "scheduled": 0,
-      "captured": 0,
+      "scheduled": 16,
+      "captured": 16,
       "existing": 0,
       "held": 0
     }
@@ -4279,7 +4279,7 @@
           "paired_lower_95": null,
           "improvement": null,
           "status": "INSUFFICIENT_PROSPECTIVE_GAMES",
-          "captured": 15,
+          "captured": 16,
           "captured_days": 3
         },
         "retrospective": {
@@ -4299,8 +4299,8 @@
         "minimum_prospective_days": 8,
         "limits": "Exact source mode and engine; only grades available before capture; retrospective replay capped at the most recent 120 graded fixtures by capture time; total unchanged; no probability adjustment or ATS eligibility. Market comparison required separately before production."
       },
-      "frozen": 70,
-      "unique_games": 70,
+      "frozen": 71,
+      "unique_games": 71,
       "graded": 52,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -4538,8 +4538,8 @@
         "minimum_prospective_days": 8,
         "limits": "Exact source mode and engine; only grades available before capture; retrospective replay capped at the most recent 120 graded fixtures by capture time; total unchanged; no probability adjustment or ATS eligibility. Market comparison required separately before production."
       },
-      "frozen": 70,
-      "unique_games": 70,
+      "frozen": 71,
+      "unique_games": 71,
       "graded": 52,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -4777,8 +4777,8 @@
         "minimum_prospective_days": 8,
         "limits": "Exact source mode and engine; only grades available before capture; retrospective replay capped at the most recent 120 graded fixtures by capture time; total unchanged; no probability adjustment or ATS eligibility. Market comparison required separately before production."
       },
-      "frozen": 16,
-      "unique_games": 16,
+      "frozen": 30,
+      "unique_games": 30,
       "graded": 15,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -5042,8 +5042,8 @@
         "minimum_prospective_days": 8,
         "limits": "Exact source mode and engine; only grades available before capture; retrospective replay capped at the most recent 120 graded fixtures by capture time; total unchanged; no probability adjustment or ATS eligibility. Market comparison required separately before production."
       },
-      "frozen": 4,
-      "unique_games": 4,
+      "frozen": 6,
+      "unique_games": 6,
       "graded": 4,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -67561,6 +67561,1474 @@
         "margin": 2.493137254901953,
         "total": 233.0323529411765
       },
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|ui-strength|0b4196de3d188a86b54f7d397b011c0c1ed2f3aeed39347bb34948c6c3801696|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401910225\",\"2026-12-31T03:00Z\"]",
+      "group": "NBA|ui-strength|0b4196de3d188a86b54f7d397b011c0c1ed2f3aeed39347bb34948c6c3801696|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "ui-strength",
+      "engine_version": "0b4196de3d188a86b54f7d397b011c0c1ed2f3aeed39347bb34948c6c3801696",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401910225",
+      "starts_at": "2026-12-31T03:00Z",
+      "captured_at": "2026-12-29T03:43:36.627Z",
+      "home_team": "Golden State Warriors",
+      "away_team": "Houston Rockets",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 109.3,
+        "away": 116.4,
+        "margin": -7.1,
+        "total": 225.7,
+        "simulated_home": 109.3,
+        "simulated_away": 116.4,
+        "underlying_projection": {
+          "home": 109.3,
+          "away": 116.4,
+          "margin": -7.1,
+          "total": 225.7
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.33674,
+          "away": 0.66326,
+          "tie": 0
+        },
+        "pace": 99.87158404477516,
+        "margin_interval": {
+          "p10": -29,
+          "p25": -18,
+          "median": -7,
+          "p75": 5,
+          "p90": 15
+        },
+        "total_interval": {
+          "p10": 201,
+          "p25": 213,
+          "median": 226,
+          "p75": 238,
+          "p90": 250
+        }
+      },
+      "input_timestamps": {
+        "games": "2026-12-29T02:20:38.979202+00:00",
+        "injuries": "2026-12-29T02:21:29.880152+00:00",
+        "rosters": "2026-12-29T02:20:45.055350+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": {
+        "method": "frozen-shrunk-score-bias-v1",
+        "training_games": 52,
+        "home": 109.67450980392157,
+        "away": 116.87156862745098,
+        "margin": -7.197058823529417,
+        "total": 226.54607843137256
+      },
+      "margin_residual_shadow": {
+        "version": "team-residual-margin-v1",
+        "status": "RESEARCH_ONLY",
+        "source_group": "NBA|ui-strength|0b4196de3d188a86b54f7d397b011c0c1ed2f3aeed39347bb34948c6c3801696|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+        "engine_version": "0b4196de3d188a86b54f7d397b011c0c1ed2f3aeed39347bb34948c6c3801696",
+        "model_version": "nba-possession-audit-v11-rebound-possession",
+        "source_mode": "ui-strength",
+        "recorded_at": "2026-12-29T03:43:36.627Z",
+        "training_cutoff": "2026-12-29T03:38:36.979Z",
+        "training_games": 52,
+        "training_days": 7,
+        "team_terms": 27,
+        "adjustment": -0.7304502851103409,
+        "margin": -7.830450285110341,
+        "total": 225.7,
+        "home": 108.93477485744482,
+        "away": 116.76522514255517
+      }
+    },
+    {
+      "key": "[\"NBA|candidate-shadow|0b4196de3d188a86b54f7d397b011c0c1ed2f3aeed39347bb34948c6c3801696|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401910225\",\"2026-12-31T03:00Z\"]",
+      "group": "NBA|candidate-shadow|0b4196de3d188a86b54f7d397b011c0c1ed2f3aeed39347bb34948c6c3801696|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "candidate-shadow",
+      "engine_version": "0b4196de3d188a86b54f7d397b011c0c1ed2f3aeed39347bb34948c6c3801696",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401910225",
+      "starts_at": "2026-12-31T03:00Z",
+      "captured_at": "2026-12-29T03:44:23.840Z",
+      "home_team": "Golden State Warriors",
+      "away_team": "Houston Rockets",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 111.6,
+        "away": 118.9,
+        "margin": -7.3,
+        "total": 230.5,
+        "simulated_home": 111.6,
+        "simulated_away": 118.9,
+        "underlying_projection": {
+          "home": 111.6,
+          "away": 118.9,
+          "margin": -7.2,
+          "total": 230.5
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.33496,
+          "away": 0.66504,
+          "tie": 0
+        },
+        "pace": 102.00162297735018,
+        "margin_interval": {
+          "p10": -29,
+          "p25": -19,
+          "median": -7,
+          "p75": 4,
+          "p90": 15
+        },
+        "total_interval": {
+          "p10": 206,
+          "p25": 218,
+          "median": 230,
+          "p75": 243,
+          "p90": 255
+        }
+      },
+      "input_timestamps": {
+        "games": "2026-12-29T02:20:38.979202+00:00",
+        "injuries": "2026-12-29T02:21:29.880152+00:00",
+        "rosters": "2026-12-29T02:20:45.055350+00:00"
+      },
+      "candidate_diagnostics": {
+        "mode": "SHADOW_ONLY",
+        "priorGames": 230,
+        "paceChange": 2.130038932575019,
+        "shotTarget": 86.91666666666666,
+        "baselineRegFGA": 85.09938701298701,
+        "rotationPreserved": true
+      },
+      "strength_error": null,
+      "grade": null,
+      "shadow": {
+        "method": "frozen-shrunk-score-bias-v1",
+        "training_games": 52,
+        "home": 110.86274509803921,
+        "away": 118.26960784313727,
+        "margin": -7.406862745098053,
+        "total": 229.13235294117646
+      },
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_BAL_CIN\",\"2027-01-01T01:15:00+00:00\"]",
+      "group": "NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_BAL_CIN",
+      "starts_at": "2027-01-01T01:15:00+00:00",
+      "captured_at": "2026-12-29T03:44:24.319Z",
+      "home_team": "CIN",
+      "away_team": "BAL",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 29,
+        "away": 24.5,
+        "margin": 4.5,
+        "total": 53.5,
+        "simulated_home": 29,
+        "simulated_away": 24.5,
+        "underlying_projection": {
+          "home": 29.063,
+          "away": 24.543000000000003,
+          "margin": 4.5,
+          "total": 53.6
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.60383,
+          "away": 0.36906,
+          "tie": 0.02711
+        },
+        "pace": 122.14,
+        "margin_interval": {
+          "p10": -11,
+          "p25": -4,
+          "median": 4,
+          "p75": 13,
+          "p90": 20
+        },
+        "total_interval": {
+          "p10": 34,
+          "p25": 46,
+          "median": 54,
+          "p75": 61,
+          "p90": 71
+        },
+        "team_stats": {
+          "CIN": {
+            "rush_yards": 92,
+            "net_pass_yards": 247.9,
+            "rush_attempts": 24,
+            "pass_plays": 37.58,
+            "plays": 61.58
+          },
+          "BAL": {
+            "rush_yards": 132.1,
+            "net_pass_yards": 224.8,
+            "rush_attempts": 26.74,
+            "pass_plays": 33.82,
+            "plays": 60.56
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "scheduled_assist_context": {
+        "version": "scheduled-nfl-assist-v1",
+        "frozen_at": "2026-12-29T03:44:24.319Z",
+        "score_candidate": {
+          "version": "opponent-score-ridge-v1",
+          "margin": 4.4
+        },
+        "lineup_available": true
+      },
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_NO_ATL\",\"2027-01-03T18:00:00+00:00\"]",
+      "group": "NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_NO_ATL",
+      "starts_at": "2027-01-03T18:00:00+00:00",
+      "captured_at": "2026-12-29T03:44:24.811Z",
+      "home_team": "ATL",
+      "away_team": "NO",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 21,
+        "away": 21,
+        "margin": 0,
+        "total": 42,
+        "simulated_home": 21,
+        "simulated_away": 21,
+        "underlying_projection": {
+          "home": 20.933,
+          "away": 20.94,
+          "margin": 0,
+          "total": 41.9
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.48148,
+          "away": 0.48691,
+          "tie": 0.03161
+        },
+        "pace": 124.6,
+        "margin_interval": {
+          "p10": -16,
+          "p25": -9,
+          "median": 0,
+          "p75": 9,
+          "p90": 17
+        },
+        "total_interval": {
+          "p10": 23,
+          "p25": 32,
+          "median": 42,
+          "p75": 51,
+          "p90": 60
+        },
+        "team_stats": {
+          "ATL": {
+            "rush_yards": 126.1,
+            "net_pass_yards": 215,
+            "rush_attempts": 26.667,
+            "pass_plays": 33.373,
+            "plays": 60.04
+          },
+          "NO": {
+            "rush_yards": 111.5,
+            "net_pass_yards": 231.4,
+            "rush_attempts": 26.433,
+            "pass_plays": 38.127,
+            "plays": 64.56
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "scheduled_assist_context": {
+        "version": "scheduled-nfl-assist-v1",
+        "frozen_at": "2026-12-29T03:44:24.811Z",
+        "score_candidate": {
+          "version": "opponent-score-ridge-v1",
+          "margin": -3.2
+        },
+        "lineup_available": true
+      },
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_SEA_CAR\",\"2027-01-03T18:00:00+00:00\"]",
+      "group": "NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_SEA_CAR",
+      "starts_at": "2027-01-03T18:00:00+00:00",
+      "captured_at": "2026-12-29T03:44:25.252Z",
+      "home_team": "CAR",
+      "away_team": "SEA",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 21.6,
+        "away": 24.7,
+        "margin": -3.1,
+        "total": 46.3,
+        "simulated_home": 21.6,
+        "simulated_away": 24.7,
+        "underlying_projection": {
+          "home": 21.598000000000003,
+          "away": 24.6,
+          "margin": -3,
+          "total": 46.2
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.37981,
+          "away": 0.58961,
+          "tie": 0.03058
+        },
+        "pace": 124.26700000000001,
+        "margin_interval": {
+          "p10": -19,
+          "p25": -11,
+          "median": -3,
+          "p75": 5,
+          "p90": 13
+        },
+        "total_interval": {
+          "p10": 27,
+          "p25": 38,
+          "median": 47,
+          "p75": 54,
+          "p90": 63
+        },
+        "team_stats": {
+          "CAR": {
+            "rush_yards": 103.6,
+            "net_pass_yards": 205.7,
+            "rush_attempts": 26.06,
+            "pass_plays": 37.253,
+            "plays": 63.313
+          },
+          "SEA": {
+            "rush_yards": 130.9,
+            "net_pass_yards": 210,
+            "rush_attempts": 28.187,
+            "pass_plays": 32.767,
+            "plays": 60.95400000000001
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "scheduled_assist_context": {
+        "version": "scheduled-nfl-assist-v1",
+        "frozen_at": "2026-12-29T03:44:25.252Z",
+        "score_candidate": {
+          "version": "opponent-score-ridge-v1",
+          "margin": -3
+        },
+        "lineup_available": true
+      },
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_IND_CLE\",\"2027-01-03T18:00:00+00:00\"]",
+      "group": "NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_IND_CLE",
+      "starts_at": "2027-01-03T18:00:00+00:00",
+      "captured_at": "2026-12-29T03:44:25.726Z",
+      "home_team": "CLE",
+      "away_team": "IND",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 22.6,
+        "away": 19.9,
+        "margin": 2.7,
+        "total": 42.5,
+        "simulated_home": 22.6,
+        "simulated_away": 19.9,
+        "underlying_projection": {
+          "home": 22.593,
+          "away": 19.948,
+          "margin": 2.6,
+          "total": 42.5
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.59719,
+          "away": 0.38282,
+          "tie": 0.01999
+        },
+        "pace": 122.586,
+        "margin_interval": {
+          "p10": -14,
+          "p25": -5,
+          "median": 3,
+          "p75": 11,
+          "p90": 17
+        },
+        "total_interval": {
+          "p10": 25,
+          "p25": 34,
+          "median": 44,
+          "p75": 50,
+          "p90": 59
+        },
+        "team_stats": {
+          "CLE": {
+            "rush_yards": 125,
+            "net_pass_yards": 215.9,
+            "rush_attempts": 26.093,
+            "pass_plays": 34.3,
+            "plays": 60.393
+          },
+          "IND": {
+            "rush_yards": 125.1,
+            "net_pass_yards": 170.9,
+            "rush_attempts": 27.74,
+            "pass_plays": 34.453,
+            "plays": 62.193
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "scheduled_assist_context": {
+        "version": "scheduled-nfl-assist-v1",
+        "frozen_at": "2026-12-29T03:44:25.726Z",
+        "score_candidate": {
+          "version": "opponent-score-ridge-v1",
+          "margin": 2.4
+        },
+        "lineup_available": true
+      },
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_NYG_DAL\",\"2027-01-03T18:00:00+00:00\"]",
+      "group": "NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_NYG_DAL",
+      "starts_at": "2027-01-03T18:00:00+00:00",
+      "captured_at": "2026-12-29T03:44:26.151Z",
+      "home_team": "DAL",
+      "away_team": "NYG",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 29.2,
+        "away": 26.9,
+        "margin": 2.3,
+        "total": 56.1,
+        "simulated_home": 29.2,
+        "simulated_away": 26.9,
+        "underlying_projection": {
+          "home": 29.279,
+          "away": 26.912,
+          "margin": 2.4,
+          "total": 56.2
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.53573,
+          "away": 0.42527,
+          "tie": 0.039
+        },
+        "pace": 124.64800000000001,
+        "margin_interval": {
+          "p10": -15,
+          "p25": -6,
+          "median": 1,
+          "p75": 11,
+          "p90": 22
+        },
+        "total_interval": {
+          "p10": 39,
+          "p25": 48,
+          "median": 56,
+          "p75": 64,
+          "p90": 74
+        },
+        "team_stats": {
+          "DAL": {
+            "rush_yards": 118.2,
+            "net_pass_yards": 238.5,
+            "rush_attempts": 26.358,
+            "pass_plays": 36.59,
+            "plays": 62.94800000000001
+          },
+          "NYG": {
+            "rush_yards": 135,
+            "net_pass_yards": 227.7,
+            "rush_attempts": 27.74,
+            "pass_plays": 33.96,
+            "plays": 61.7
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "scheduled_assist_context": {
+        "version": "scheduled-nfl-assist-v1",
+        "frozen_at": "2026-12-29T03:44:26.151Z",
+        "score_candidate": {
+          "version": "opponent-score-ridge-v1",
+          "margin": 2.3
+        },
+        "lineup_available": true
+      },
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_WAS_JAX\",\"2027-01-02T21:30:00+00:00\"]",
+      "group": "NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_WAS_JAX",
+      "starts_at": "2027-01-02T21:30:00+00:00",
+      "captured_at": "2026-12-29T03:44:26.588Z",
+      "home_team": "JAX",
+      "away_team": "WAS",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 27.3,
+        "away": 17.3,
+        "margin": 10,
+        "total": 44.6,
+        "simulated_home": 27.3,
+        "simulated_away": 17.3,
+        "underlying_projection": {
+          "home": 27.250999999999998,
+          "away": 17.363000000000003,
+          "margin": 9.9,
+          "total": 44.6
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.77652,
+          "away": 0.19381,
+          "tie": 0.02967
+        },
+        "pace": 121.147,
+        "margin_interval": {
+          "p10": -7,
+          "p25": 1,
+          "median": 10,
+          "p75": 20,
+          "p90": 26
+        },
+        "total_interval": {
+          "p10": 24,
+          "p25": 36,
+          "median": 46,
+          "p75": 54,
+          "p90": 62
+        },
+        "team_stats": {
+          "JAX": {
+            "rush_yards": 115,
+            "net_pass_yards": 217.6,
+            "rush_attempts": 28.327,
+            "pass_plays": 33.733,
+            "plays": 62.06
+          },
+          "WAS": {
+            "rush_yards": 101.7,
+            "net_pass_yards": 215.7,
+            "rush_attempts": 25.367,
+            "pass_plays": 33.72,
+            "plays": 59.087
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "scheduled_assist_context": {
+        "version": "scheduled-nfl-assist-v1",
+        "frozen_at": "2026-12-29T03:44:26.588Z",
+        "score_candidate": {
+          "version": "opponent-score-ridge-v1",
+          "margin": 9.6
+        },
+        "lineup_available": true
+      },
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_KC_LAC\",\"2027-01-03T01:00:00+00:00\"]",
+      "group": "NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_KC_LAC",
+      "starts_at": "2027-01-03T01:00:00+00:00",
+      "captured_at": "2026-12-29T03:44:27.019Z",
+      "home_team": "LAC",
+      "away_team": "KC",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 16.4,
+        "away": 23.5,
+        "margin": -7.1,
+        "total": 39.9,
+        "simulated_home": 16.4,
+        "simulated_away": 23.5,
+        "underlying_projection": {
+          "home": 16.237,
+          "away": 23.519000000000002,
+          "margin": -7.3,
+          "total": 39.8
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.26065,
+          "away": 0.71119,
+          "tie": 0.02816
+        },
+        "pace": 122.513,
+        "margin_interval": {
+          "p10": -25,
+          "p25": -16,
+          "median": -8,
+          "p75": 1,
+          "p90": 11
+        },
+        "total_interval": {
+          "p10": 23,
+          "p25": 31,
+          "median": 40,
+          "p75": 48,
+          "p90": 58
+        },
+        "team_stats": {
+          "LAC": {
+            "rush_yards": 100.8,
+            "net_pass_yards": 176.9,
+            "rush_attempts": 27.22,
+            "pass_plays": 33.853,
+            "plays": 61.073
+          },
+          "KC": {
+            "rush_yards": 127,
+            "net_pass_yards": 245.6,
+            "rush_attempts": 27.08,
+            "pass_plays": 34.36,
+            "plays": 61.44
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "scheduled_assist_context": {
+        "version": "scheduled-nfl-assist-v1",
+        "frozen_at": "2026-12-29T03:44:27.019Z",
+        "score_candidate": {
+          "version": "opponent-score-ridge-v1",
+          "margin": -5.7
+        },
+        "lineup_available": true
+      },
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_BUF_MIA\",\"2027-01-03T18:00:00+00:00\"]",
+      "group": "NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_BUF_MIA",
+      "starts_at": "2027-01-03T18:00:00+00:00",
+      "captured_at": "2026-12-29T03:44:27.442Z",
+      "home_team": "MIA",
+      "away_team": "BUF",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 17.6,
+        "away": 29.8,
+        "margin": -12.2,
+        "total": 47.4,
+        "simulated_home": 17.6,
+        "simulated_away": 29.8,
+        "underlying_projection": {
+          "home": 17.452,
+          "away": 29.781,
+          "margin": -12.3,
+          "total": 47.2
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.23419,
+          "away": 0.7478,
+          "tie": 0.01801
+        },
+        "pace": 119.927,
+        "margin_interval": {
+          "p10": -29,
+          "p25": -21,
+          "median": -14,
+          "p75": 0,
+          "p90": 7
+        },
+        "total_interval": {
+          "p10": 31,
+          "p25": 39,
+          "median": 47,
+          "p75": 56,
+          "p90": 66
+        },
+        "team_stats": {
+          "MIA": {
+            "rush_yards": 96.5,
+            "net_pass_yards": 197.6,
+            "rush_attempts": 24.38,
+            "pass_plays": 33.88,
+            "plays": 58.260000000000005
+          },
+          "BUF": {
+            "rush_yards": 141.8,
+            "net_pass_yards": 230.6,
+            "rush_attempts": 29.7,
+            "pass_plays": 31.967,
+            "plays": 61.667
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "scheduled_assist_context": {
+        "version": "scheduled-nfl-assist-v1",
+        "frozen_at": "2026-12-29T03:44:27.442Z",
+        "score_candidate": {
+          "version": "opponent-score-ridge-v1",
+          "margin": -11.4
+        },
+        "lineup_available": true
+      },
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_DEN_NE\",\"2027-01-04T01:20:00+00:00\"]",
+      "group": "NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_DEN_NE",
+      "starts_at": "2027-01-04T01:20:00+00:00",
+      "captured_at": "2026-12-29T03:44:27.877Z",
+      "home_team": "NE",
+      "away_team": "DEN",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 23.8,
+        "away": 21.9,
+        "margin": 1.9,
+        "total": 45.7,
+        "simulated_home": 23.8,
+        "simulated_away": 21.9,
+        "underlying_projection": {
+          "home": 23.796,
+          "away": 21.993,
+          "margin": 1.8,
+          "total": 45.8
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.5164,
+          "away": 0.46188,
+          "tie": 0.02172
+        },
+        "pace": 121.107,
+        "margin_interval": {
+          "p10": -16,
+          "p25": -7,
+          "median": 1,
+          "p75": 13,
+          "p90": 19
+        },
+        "total_interval": {
+          "p10": 28,
+          "p25": 38,
+          "median": 46,
+          "p75": 53,
+          "p90": 64
+        },
+        "team_stats": {
+          "NE": {
+            "rush_yards": 119.8,
+            "net_pass_yards": 201.7,
+            "rush_attempts": 26.347,
+            "pass_plays": 33.8,
+            "plays": 60.147
+          },
+          "DEN": {
+            "rush_yards": 97.3,
+            "net_pass_yards": 228,
+            "rush_attempts": 25.52,
+            "pass_plays": 35.44,
+            "plays": 60.959999999999994
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "scheduled_assist_context": {
+        "version": "scheduled-nfl-assist-v1",
+        "frozen_at": "2026-12-29T03:44:27.877Z",
+        "score_candidate": {
+          "version": "opponent-score-ridge-v1",
+          "margin": -2.1
+        },
+        "lineup_available": true
+      },
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_MIN_NYJ\",\"2027-01-03T18:00:00+00:00\"]",
+      "group": "NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_MIN_NYJ",
+      "starts_at": "2027-01-03T18:00:00+00:00",
+      "captured_at": "2026-12-29T03:44:28.312Z",
+      "home_team": "NYJ",
+      "away_team": "MIN",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 18,
+        "away": 21.3,
+        "margin": -3.3,
+        "total": 39.3,
+        "simulated_home": 18,
+        "simulated_away": 21.3,
+        "underlying_projection": {
+          "home": 17.877,
+          "away": 21.317,
+          "margin": -3.4,
+          "total": 39.2
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.37195,
+          "away": 0.61041,
+          "tie": 0.01764
+        },
+        "pace": 119.87299999999999,
+        "margin_interval": {
+          "p10": -21,
+          "p25": -12,
+          "median": -5,
+          "p75": 8,
+          "p90": 14
+        },
+        "total_interval": {
+          "p10": 21,
+          "p25": 32,
+          "median": 40,
+          "p75": 46,
+          "p90": 56
+        },
+        "team_stats": {
+          "NYJ": {
+            "rush_yards": 113.6,
+            "net_pass_yards": 193.6,
+            "rush_attempts": 27.633,
+            "pass_plays": 32.42,
+            "plays": 60.053
+          },
+          "MIN": {
+            "rush_yards": 112.6,
+            "net_pass_yards": 187.4,
+            "rush_attempts": 25.487,
+            "pass_plays": 34.333,
+            "plays": 59.81999999999999
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "scheduled_assist_context": {
+        "version": "scheduled-nfl-assist-v1",
+        "frozen_at": "2026-12-29T03:44:28.312Z",
+        "score_candidate": {
+          "version": "opponent-score-ridge-v1",
+          "margin": -3.4
+        },
+        "lineup_available": true
+      },
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_LA_TB\",\"2027-01-03T18:00:00+00:00\"]",
+      "group": "NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_LA_TB",
+      "starts_at": "2027-01-03T18:00:00+00:00",
+      "captured_at": "2026-12-29T03:44:28.756Z",
+      "home_team": "TB",
+      "away_team": "LA",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 20.3,
+        "away": 22.7,
+        "margin": -2.4,
+        "total": 43,
+        "simulated_home": 20.3,
+        "simulated_away": 22.7,
+        "underlying_projection": {
+          "home": 20.299,
+          "away": 22.703000000000003,
+          "margin": -2.4,
+          "total": 43
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.38572,
+          "away": 0.57359,
+          "tie": 0.04069
+        },
+        "pace": 123.873,
+        "margin_interval": {
+          "p10": -19,
+          "p25": -11,
+          "median": -2,
+          "p75": 5,
+          "p90": 14
+        },
+        "total_interval": {
+          "p10": 25,
+          "p25": 35,
+          "median": 43,
+          "p75": 51,
+          "p90": 60
+        },
+        "team_stats": {
+          "TB": {
+            "rush_yards": 128.7,
+            "net_pass_yards": 177,
+            "rush_attempts": 28.753,
+            "pass_plays": 33.207,
+            "plays": 61.96
+          },
+          "LA": {
+            "rush_yards": 124.5,
+            "net_pass_yards": 225.7,
+            "rush_attempts": 26.213,
+            "pass_plays": 35.7,
+            "plays": 61.913000000000004
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "scheduled_assist_context": {
+        "version": "scheduled-nfl-assist-v1",
+        "frozen_at": "2026-12-29T03:44:28.756Z",
+        "score_candidate": {
+          "version": "opponent-score-ridge-v1",
+          "margin": -1.8
+        },
+        "lineup_available": true
+      },
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-opponent-fallback-v2+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_PIT_TEN\",\"2027-01-03T18:00:00+00:00\"]",
+      "group": "NFL|matchup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-opponent-fallback-v2+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-opponent-fallback-v2+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_PIT_TEN",
+      "starts_at": "2027-01-03T18:00:00+00:00",
+      "captured_at": "2026-12-29T03:44:29.264Z",
+      "home_team": "TEN",
+      "away_team": "PIT",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 18.8,
+        "away": 23.1,
+        "margin": -4.3,
+        "total": 41.9,
+        "simulated_home": 18.8,
+        "simulated_away": 23.1,
+        "underlying_projection": {
+          "home": 18.67939250346152,
+          "away": 23.183607496538475,
+          "margin": -4.5,
+          "total": 41.9
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.34638,
+          "away": 0.62586,
+          "tie": 0.02776
+        },
+        "pace": 122.153,
+        "margin_interval": {
+          "p10": -20,
+          "p25": -13,
+          "median": -6,
+          "p75": 5,
+          "p90": 11
+        },
+        "total_interval": {
+          "p10": 25,
+          "p25": 33,
+          "median": 43,
+          "p75": 49,
+          "p90": 59
+        },
+        "team_stats": {
+          "TEN": {
+            "rush_yards": 92.7,
+            "net_pass_yards": 196.7,
+            "rush_attempts": 24.86,
+            "pass_plays": 35.767,
+            "plays": 60.627
+          },
+          "PIT": {
+            "rush_yards": 110.1,
+            "net_pass_yards": 230.8,
+            "rush_attempts": 25.213,
+            "pass_plays": 36.313,
+            "plays": 61.526
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-opponent-fallback-v2+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_LV_ARI\",\"2027-01-03T21:05:00+00:00\"]",
+      "group": "NFL|matchup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-opponent-fallback-v2+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-opponent-fallback-v2+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_LV_ARI",
+      "starts_at": "2027-01-03T21:05:00+00:00",
+      "captured_at": "2026-12-29T03:44:29.730Z",
+      "home_team": "ARI",
+      "away_team": "LV",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 23.3,
+        "away": 26.2,
+        "margin": -2.9,
+        "total": 49.5,
+        "simulated_home": 23.3,
+        "simulated_away": 26.2,
+        "underlying_projection": {
+          "home": 23.3048707937505,
+          "away": 26.273129206249497,
+          "margin": -3,
+          "total": 49.6
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.36806,
+          "away": 0.60106,
+          "tie": 0.03088
+        },
+        "pace": 124.19999999999999,
+        "margin_interval": {
+          "p10": -19,
+          "p25": -11,
+          "median": -4,
+          "p75": 6,
+          "p90": 14
+        },
+        "total_interval": {
+          "p10": 31,
+          "p25": 40,
+          "median": 50,
+          "p75": 59,
+          "p90": 68
+        },
+        "team_stats": {
+          "ARI": {
+            "rush_yards": 119.2,
+            "net_pass_yards": 232,
+            "rush_attempts": 25.847,
+            "pass_plays": 36.58,
+            "plays": 62.427
+          },
+          "LV": {
+            "rush_yards": 104,
+            "net_pass_yards": 245,
+            "rush_attempts": 26.593,
+            "pass_plays": 35.18,
+            "plays": 61.772999999999996
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_DET_CHI\",\"2027-01-03T21:25:00+00:00\"]",
+      "group": "NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_DET_CHI",
+      "starts_at": "2027-01-03T21:25:00+00:00",
+      "captured_at": "2026-12-29T03:44:30.176Z",
+      "home_team": "CHI",
+      "away_team": "DET",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 28.2,
+        "away": 26.1,
+        "margin": 2.1,
+        "total": 54.3,
+        "simulated_home": 28.2,
+        "simulated_away": 26.1,
+        "underlying_projection": {
+          "home": 28.206999999999997,
+          "away": 26.006,
+          "margin": 2.2,
+          "total": 54.2
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.54422,
+          "away": 0.43936,
+          "tie": 0.01642
+        },
+        "pace": 127.57400000000001,
+        "margin_interval": {
+          "p10": -14,
+          "p25": -6,
+          "median": 2,
+          "p75": 12,
+          "p90": 17
+        },
+        "total_interval": {
+          "p10": 35,
+          "p25": 45,
+          "median": 55,
+          "p75": 62,
+          "p90": 71
+        },
+        "team_stats": {
+          "CHI": {
+            "rush_yards": 120.7,
+            "net_pass_yards": 226,
+            "rush_attempts": 28.195,
+            "pass_plays": 37.789,
+            "plays": 65.98400000000001
+          },
+          "DET": {
+            "rush_yards": 131.1,
+            "net_pass_yards": 254.8,
+            "rush_attempts": 26.76,
+            "pass_plays": 34.83,
+            "plays": 61.59
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "scheduled_assist_context": {
+        "version": "scheduled-nfl-assist-v1",
+        "frozen_at": "2026-12-29T03:44:30.176Z",
+        "score_candidate": {
+          "version": "opponent-score-ridge-v1",
+          "margin": 2
+        },
+        "lineup_available": true
+      },
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_PHI_SF\",\"2027-01-03T21:25:00+00:00\"]",
+      "group": "NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_PHI_SF",
+      "starts_at": "2027-01-03T21:25:00+00:00",
+      "captured_at": "2026-12-29T03:44:30.588Z",
+      "home_team": "SF",
+      "away_team": "PHI",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 29.7,
+        "away": 15.9,
+        "margin": 13.8,
+        "total": 45.6,
+        "simulated_home": 29.7,
+        "simulated_away": 15.9,
+        "underlying_projection": {
+          "home": 29.76,
+          "away": 15.822999999999999,
+          "margin": 13.9,
+          "total": 45.6
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.87469,
+          "away": 0.09458,
+          "tie": 0.03073
+        },
+        "pace": 119.701,
+        "margin_interval": {
+          "p10": 0,
+          "p25": 6,
+          "median": 13,
+          "p75": 22,
+          "p90": 29
+        },
+        "total_interval": {
+          "p10": 29,
+          "p25": 36,
+          "median": 46,
+          "p75": 52,
+          "p90": 64
+        },
+        "team_stats": {
+          "SF": {
+            "rush_yards": 139.7,
+            "net_pass_yards": 231.6,
+            "rush_attempts": 28.427,
+            "pass_plays": 32.687,
+            "plays": 61.114
+          },
+          "PHI": {
+            "rush_yards": 79.8,
+            "net_pass_yards": 185.5,
+            "rush_attempts": 22.94,
+            "pass_plays": 35.647,
+            "plays": 58.587
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "scheduled_assist_context": {
+        "version": "scheduled-nfl-assist-v1",
+        "frozen_at": "2026-12-29T03:44:30.588Z",
+        "score_candidate": {
+          "version": "opponent-score-ridge-v1",
+          "margin": 11.8
+        },
+        "lineup_available": true
+      },
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1\",\"2026_17_HOU_GB\",\"2027-01-05T01:15:00+00:00\"]",
+      "group": "NFL|matchup-lineup|3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|100000|simulated-score-v1",
+      "sport": "NFL",
+      "mode": "matchup-lineup",
+      "engine_version": "3d2802c5434a2ec45d2f9e6c0a94a4bcf2cae26e8c9560497b1ad6d60fe6e37d",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "game_id": "2026_17_HOU_GB",
+      "starts_at": "2027-01-05T01:15:00+00:00",
+      "captured_at": "2026-12-29T03:44:31.013Z",
+      "home_team": "GB",
+      "away_team": "HOU",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 22.2,
+        "away": 20.4,
+        "margin": 1.8,
+        "total": 42.6,
+        "simulated_home": 22.2,
+        "simulated_away": 20.4,
+        "underlying_projection": {
+          "home": 22.171,
+          "away": 20.458,
+          "margin": 1.7,
+          "total": 42.6
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.52922,
+          "away": 0.43757,
+          "tie": 0.03321
+        },
+        "pace": 123.947,
+        "margin_interval": {
+          "p10": -15,
+          "p25": -6,
+          "median": 1,
+          "p75": 10,
+          "p90": 19
+        },
+        "total_interval": {
+          "p10": 26,
+          "p25": 33,
+          "median": 42,
+          "p75": 51,
+          "p90": 60
+        },
+        "team_stats": {
+          "GB": {
+            "rush_yards": 86.6,
+            "net_pass_yards": 240.8,
+            "rush_attempts": 23.58,
+            "pass_plays": 36.707,
+            "plays": 60.287
+          },
+          "HOU": {
+            "rush_yards": 101,
+            "net_pass_yards": 212.9,
+            "rush_attempts": 26.113,
+            "pass_plays": 37.547,
+            "plays": 63.66
+          }
+        }
+      },
+      "input_timestamps": {
+        "feed": "2026-12-29T03:36:46.971499+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "scheduled_assist_context": {
+        "version": "scheduled-nfl-assist-v1",
+        "frozen_at": "2026-12-29T03:44:31.013Z",
+        "score_candidate": {
+          "version": "opponent-score-ridge-v1",
+          "margin": 1.7
+        },
+        "lineup_available": true
+      },
+      "shadow": null,
       "margin_residual_shadow": null
     }
   ],
