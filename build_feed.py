@@ -178,6 +178,34 @@ def add_pbp_verified_skill_appearances(appearance_games, player_stats, position_
     return appearance_games
 
 
+
+def verified_player_season(player_id, appearance_games, player_stats, game_lookup):
+    """All verified appearances by stable player ID, regardless of current team.
+
+    Do not count team games, unverified zeroes, duplicate fixtures or
+    ambiguous records. Team identity is retained for role-specific metrics.
+    """
+    appearances={(tm,w) for (tm,pid),weeks in appearance_games.items()
+                 if pid==player_id for w in weeks if (tm,w) in game_lookup}
+    if not appearances or len(appearances)>17:
+        return None
+    if any((tm,w) not in appearances for tm,pid,w in player_stats if pid==player_id):
+        return None
+    records=[]
+    seen=set()
+    for tm,w in sorted(appearances,key=lambda pair:(pair[1],pair[0])):
+        game_id=game_lookup[(tm,w)]
+        if not game_id or game_id in seen:
+            return None
+        seen.add(game_id)
+        metrics=player_stats.get((tm,player_id,w),{})
+        records.append({'week':w,'gameId':game_id,'team':tm,
+                        **{k:metrics.get(k,0) for k in
+                           ('passYards','passAttempts','rushYards','rushAttempts',
+                            'recYards','receptions','targets','passTDs','rushTDs','recTDs')}})
+    return records
+
+
 def availability(injuries, week):
     """Use current-week official game reports only; absence of a report is unknown."""
     if injuries is None or injuries.empty:
@@ -812,29 +840,23 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
                     excluded['nonactive_weekly_roster']+=1
                     continue
                 if dg<1: continue  # No opponent position red-zone events is zero, not missing player eligibility
-                # Season and last five ACTUAL player appearances, not team games.
-                weeks=sorted(w for w in appearance_games.get((team,pid),set())
-                             if (team,w) in game_lookup)
-                if not weeks:continue
-                if any(w not in weeks for (tm,player,w) in season_player_stats if tm==team and player==pid):continue
-                if len(weeks)>17:continue
-                if any(t==team and player==pid and w not in weeks
-                       for t,player,w in season_player_stats):continue
-                def game_record(w):
-                    metrics=season_player_stats.get((team,pid,w),{})
-                    return {'week':w,'gameId':game_lookup[(team,w)],
-                            **{k:metrics.get(k,0) for k in
-                            ('passYards','passAttempts','rushYards','rushAttempts',
-                             'recYards','receptions','targets','passTDs','rushTDs','recTDs')}}
-                season_series=[game_record(w) for w in weeks]
+                # All-team season totals are player-ID scoped. Retain a
+                # separate current-team sample for role and eligibility.
+                season_series=verified_player_season(pid,appearance_games,season_player_stats,game_lookup)
+                if not season_series:continue
+                current_series=[g for g in season_series if g['team']==team]
+                if not current_series:continue
+                current_pg=len(current_series)
                 last_series=season_series[-WINDOW:]
+                current_recent=current_series[-3:]
                 def avg(key,series):
                     return mean(sum(float(g[key]) for g in series)/len(series))
                 pg=len(season_series)
                 share=100*player_events.get((team,pid),0)/team_events[team]
                 health=injury_status.get(pid,'ROSTER_ACTIVE' if weekly_roster_codes.get(pid)=='ACT' else 'UNVERIFIED')
                 result.append({'player_id':pid,'availability':health,'player':roster_names.get(str(pid),str(p.player)),'jersey_number':jersey_by_player.get(pid),'pos':position,'team':team,'opp':opp,
-                    'games':pg,'teamGames':og,'playerAppearancesVerified':True,
+                    'games':current_pg,'teamGames':og,'playerAppearancesVerified':True,
+                    'currentTeamGamesPlayed':current_pg,'currentTeamLast5GamesPlayed':min(WINDOW,current_pg),
                     'possibleReturningTeammates':[x for x in possible_returnees.get(team,[]) if x['player']!=roster_names.get(str(pid),str(p.player))],
                     'teamPassAttemptsPerGame':mean(team_pass_attempts[team]/og) if og>0 and team in team_pass_attempts else None,
                     'teamPassAttemptsSource':'VERIFIED_COMPLETED_PBP' if og>0 and team in team_pass_attempts else 'UNAVAILABLE',
@@ -850,7 +872,7 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
                     'playerTargetShare':mean(100*player_targets.get((team,pid),0)/team_targets[team]) if position!='QB' and team_targets.get(team,0)>0 else None,
                     'playerRzTargets':mean(player_rz_targets.get((team,pid),0)/og) if position!='QB' else None,
                     'snapShare':snap_share_by_player.get((team,pid)),
-                    'airYardsPerGame':mean(air_by_player[(team,pid)]/pg) if position!='QB' and (team,pid) in air_by_player else None,
+                    'airYardsPerGame':mean(air_by_player[(team,pid)]/current_pg) if position!='QB' and (team,pid) in air_by_player else None,
                     'routeParticipation':None,  # Not available in current PBP + roster inputs.
 
                     'last5GameStats':last_series,
@@ -860,13 +882,14 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
                     'seasonAverages':{k:avg(k,season_series) for k in ('passYards','passAttempts','rushYards','rushAttempts','recYards','receptions','targets','passTDs','rushTDs','recTDs')},
                     'last5Averages':{k:avg(k,last_series) for k in ('passYards','passAttempts','rushYards','rushAttempts','recYards','receptions','targets','rushTDs','recTDs')},
                     'gameSampleDefinition':'snap_verified_player_appearances',
+                    'seasonHistoryScope':'all_teams_verified_appearances',
                     'playerPassTDs':avg('passTDs',season_series) if position=='QB' else None,
                     'playerRushTDs':avg('rushTDs',season_series),
                     'playerRecTDs':avg('recTDs',season_series),
                     'playerAnytimeTDs':mean(sum(g['rushTDs']+g['recTDs'] for g in season_series)/pg),
                     'recent3AnytimeTDs':mean(sum(g['rushTDs']+g['recTDs'] for g in season_series[-3:])/len(season_series[-3:])),
                     'defPassTDsAllowed':mean(defense_pass_tds.get(opp,0)/dg) if position=='QB' else None,
-                    'recent3PassTDs':avg('passTDs',last_series[-3:]) if position=='QB' else None,
+                    'recent3PassTDs':avg('passTDs',current_recent) if position=='QB' else None,
                     'playerPassYards':avg('passYards',season_series) if position=='QB' else None,
                     'playerPassAttempts':avg('passAttempts',season_series) if position=='QB' else None,
                     'defPassYardsAllowed':mean(defense_pass_yards.get(opp,0)/dg) if position=='QB' else None,
@@ -878,14 +901,14 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
                     'playerRecYards':avg('recYards',season_series) if position!='QB' else None,
                     'playerReceptions':avg('receptions',season_series) if position!='QB' else None,
                     'defReceptionsAllowed':mean(defense_receptions.get((opp,position),0)/dg) if position!='QB' else None,
-                    'recent3Games':min(3,len(season_series)) if position=='QB' else last_counts.get(team,0),
-                    'recent3Targets':mean(last_target_counts.get((team,pid),0)/last_counts[team]) if last_counts.get(team) else None,
-                    'recent3Carries':avg('rushAttempts',season_series[-3:]) if position=='QB' else mean(last_carry_counts.get((team,pid),0)/last_counts[team]) if last_counts.get(team) else None,
-                    'recent3PassAttempts':avg('passAttempts',season_series[-3:]) if position=='QB' else None,
-                    'recent3PassYards':avg('passYards',season_series[-3:]) if position=='QB' else None,
-                    'recent3RushYards':avg('rushYards',season_series[-3:]) if position=='QB' else mean(last_rush_yards.get((team,pid),0)/last_counts[team]) if last_counts.get(team) else None,
-                    'recent3RecYards':mean(last_rec_yards.get((team,pid),0)/last_counts[team]) if last_counts.get(team) and position!='QB' else None,
-                    'recent3Receptions':mean(last_catches.get((team,pid),0)/last_counts[team]) if last_counts.get(team) and position!='QB' else None,
+                    'recent3Games':len(current_recent),
+                    'recent3Targets':avg('targets',current_recent),
+                    'recent3Carries':avg('rushAttempts',current_recent),
+                    'recent3PassAttempts':avg('passAttempts',current_recent) if position=='QB' else None,
+                    'recent3PassYards':avg('passYards',current_recent) if position=='QB' else None,
+                    'recent3RushYards':avg('rushYards',current_recent),
+                    'recent3RecYards':avg('recYards',current_recent) if position!='QB' else None,
+                    'recent3Receptions':avg('receptions',current_recent) if position!='QB' else None,
                     'defenseRecent5':{kind:defense_recent.get((opp,position,kind)) for kind in ('PASS','RUSH','REC','CATCH')},
                     'defenseOpponentRatio':{kind:defense_opponent_adjusted.get((opp,position,kind)) for kind in ('PASS','RUSH','REC','CATCH')},
                     'defenseYardsPerAttempt':defense_efficiency.get((opp,position,'PASS')) if position=='QB' else None,
@@ -898,7 +921,7 @@ def build(pbp, schedules, rosters, now=None, injuries=None, weekly_rosters=None,
                     'injuryReportStage':injury_diagnostics['report_stage'],
                     'gameDayAvailability':'UNVERIFIED',
                     'injuryPracticeStatus':practice_status.get(pid,'NOT_REPORTED'),
-                    'goalLine5':mean(player_inside5.get((team,pid),0)/pg),
+                    'goalLine5':mean(player_inside5.get((team,pid),0)/current_pg),
                     'recentRz2':mean(recent_player_events.get((team,pid),0)/recent_offense_games[team]) if recent_offense_games.get(team,0)>0 else None,
                     'recentRz2Games':int(recent_offense_games.get(team,0)),
                     'odds':'','prob':'','market':'ATD',

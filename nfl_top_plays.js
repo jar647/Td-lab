@@ -50,7 +50,8 @@ function choose(p,d,scenarioLookup,options={}){
  d=byMarket[d.key];
  if(d.key==='rushRecYards')p=withRushRec(p);
  if(p.qbRole==='BACKUP'||board.isReserveQuarterback(p)||!d.positions.includes(p.pos)||p.playerAppearancesVerified===false)return null;
- const sample=n(p.last5GamesPlayed)||0;if(sample<3)return null;
+ const currentSample=n(p.currentTeamLast5GamesPlayed??p.last5GamesPlayed)||0;
+ const sample=n(p.last5GamesPlayed)||0;if(currentSample<3||sample<3)return null;
  const rating=goal.matchupRating(p,d.ratio,options),researchScore=rating?.score;
  const cfg=goal.SPECS[d.ratio];
  if(!goal.qualifies(researchScore)||[cfg.def,cfg.volume,cfg.player,cfg.usage].some(k=>n(p[k])===null||n(p[k])<0))return null;

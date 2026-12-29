@@ -102,6 +102,57 @@ class FullSeasonDefenseTests(unittest.TestCase):
             card['notes'])
         self.assertEqual(meta['defense_scope'], 'full_season')
 
+    def test_transferred_player_keeps_verified_earlier_team_games(self):
+        pbp=self.pbp.copy()
+        early=pbp.week.le(2)
+        # Exchange two TE identities in weeks 1–2. T5-TE then has 200
+        # receiving yards with T3, 50 with current T5, seven appearances.
+        old=early & pbp.receiver_player_id.eq('T3-TE')
+        other=early & pbp.receiver_player_id.eq('T5-TE')
+        pbp.loc[old,'receiver_player_id']='T5-TE'
+        pbp.loc[other,'receiver_player_id']='T3-TE'
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(build_feed, 'OUT', Path(directory)), \
+                patch.object(build_feed, 'SEASON', 2026):
+            records,_=build_feed.build(pbp,self.schedule,self.rosters,
+                now=self.NOW,weekly_rosters=self.weekly)
+            audit=json.loads((Path(directory)/'defense_stats_audit.json.tmp').read_text())
+        card=next(r for r in records if r['player_id']=='T5-TE')
+        self.assertEqual(card['team'],'T5')
+        self.assertEqual(card['games'],5) # Legacy role gate is not inflated.
+        self.assertEqual(card['currentTeamGamesPlayed'],5)
+        self.assertEqual(card['seasonGamesPlayed'],7)
+        self.assertAlmostEqual(card['playerRecYards'],250/7,places=3)
+        self.assertEqual(card['playerReceptions'],1)
+        self.assertEqual([g['team'] for g in card['seasonGameStats']],['T3']*2+['T5']*5)
+        self.assertEqual(card['last5GameStats'],card['seasonGameStats'][-5:])
+        from scripts.audit_feed_totals import audit as audit_totals
+        self.assertEqual(audit_totals(records,audit)['status'],'INTERNAL_TOTALS_RECONCILED')
+        # The audit rejects a plausible-looking but team-only season average.
+        card['playerRecYards']=card['seasonAverages']['recYards']=10
+        with self.assertRaisesRegex(RuntimeError,'season average differs from all-team game totals'):
+            audit_totals(records,audit)
+
+
+    def test_recent_player_average_excludes_unplayed_team_games(self):
+        pbp=self.pbp.copy()
+        missed=pbp.week.ge(6)&pbp.receiver_player_id.eq('T3-TE')
+        pbp.loc[missed,'receiver_player_id']='T3-WR'
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(build_feed, 'OUT', Path(directory)), \
+                patch.object(build_feed, 'SEASON', 2026):
+            records,_=build_feed.build(pbp,self.schedule,self.rosters,
+                now=self.NOW,weekly_rosters=self.weekly)
+        card=next(r for r in records if r['player_id']=='T3-TE')
+        self.assertEqual(card['seasonGamesPlayed'],5)
+        self.assertEqual(card['recent3Games'],3)
+        self.assertEqual(card['recent3RecYards'],10)
+        self.assertEqual(card['recent3Receptions'],1)
+
+    def test_ambiguous_duplicate_game_is_not_double_counted(self):
+        appearances={('A','p'):{1},('B','p'):{1}}
+        self.assertIsNone(build_feed.verified_player_season('p',appearances,{}, {('A',1):'same',('B',1):'same'}))
+
 
 if __name__ == '__main__':
     unittest.main()

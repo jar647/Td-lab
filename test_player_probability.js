@@ -84,7 +84,7 @@ const nflHome=fs.readFileSync('index.html','utf8');
 const tdModule=nflHome.indexOf('<script src="./nfl_td_matchup.js'),boardModule=nflHome.indexOf('<script src="./nfl_player_board.js');
 assert(tdModule>=0&&boardModule>tdModule,'NFL boards must load role-specific TD scoring and the shared visibility helper');
 assert(boardModule<nflHome.indexOf('<script>'),'board dependencies must load before the main controller');
-assert.ok(nflHome.includes('src="./nfl_game_engine.js?v=20261228-nfl-score-calibration-v1"'),'NFL player cards must load the matchup simulation engine');
+assert.ok(nflHome.includes('src="./nfl_game_engine.js?v=20261229-all-team-season-v1"'),'NFL player cards must load the matchup simulation engine');
 assert.ok(nflHome.includes('function loadNFLPlayerScenarios(details)'),'NFL players must expose on-demand game-first scenario percentages');
 assert.ok(nflHome.includes("el.querySelectorAll('.pv-scenario-details').forEach(details=>details.addEventListener('toggle'"),'NFL scenario dropdowns must bind to the renderer-scoped loader');
 assert.ok(!nflHome.includes('ontoggle="loadNFLPlayerScenarios'),'NFL dropdowns must not call a non-global handler from inline markup');
@@ -122,3 +122,4 @@ assert.match(breakdownView.innerHTML,/Rushing yards: 115\.0 allowed\/game/,'posi
 assert.match(breakdownView.innerHTML,/Receiving yards: 180\.0 allowed\/game/,'position-specific receiving rates must sum to the team total');
 assert.match(breakdownView.innerHTML,/Passing yards: 280\.0 allowed\/game/,'team passing rate must use the QB-level team value once');
 console.log('CoOk It Up model probability, EV, uncertainty, push, and NFL/NBA binding tests passed');
+

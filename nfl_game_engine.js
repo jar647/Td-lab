@@ -59,6 +59,12 @@ function receiverTargetBaseline(records,position='TE'){
  if(values.length<20)return null;
  return (values[Math.floor((values.length-1)/2)]+values[Math.floor(values.length/2)])/2;
 }
+function currentTeamHistory(player,history){
+ if(player?.seasonHistoryScope!=='all_teams_verified_appearances')return history;
+ if(!Array.isArray(history)||history.some(r=>!r||typeof r.team!=='string'||!r.team.trim()))return [];
+ const current=history.filter(r=>r.team===player.team);
+ return current.length===player.currentTeamGamesPlayed?current:[];
+}
 function receiverOpportunity(player,leagueTargets,now=Date.now()){
  const observed=Date.parse(player?.depthChart?.observedAt);
  if(!RECEIVER_POSITIONS.includes(player?.pos)||player.playerAppearancesVerified!==true||
@@ -68,7 +74,7 @@ function receiverOpportunity(player,leagueTargets,now=Date.now()){
     !sourceURL(player.depthChart?.source)||!Number.isFinite(observed)||observed>now+300000||now-observed>72*3600000)return null;
  const rawSnap=sourceNumber(player.snapShare),snap=rawSnap>1?rawSnap/100:rawSnap;
  if(!(snap>=.5&&snap<=1))return null;
- const opportunity=quietReceiverTargets(player.seasonGameStats,sourceNumber(player.defTargetsAllowed),leagueTargets,player.pos);
+ const opportunity=quietReceiverTargets(currentTeamHistory(player,player.seasonGameStats),sourceNumber(player.defTargetsAllowed),leagueTargets,player.pos);
  return opportunity?{...opportunity,snapShare:snap}:null;
 }
 function quietReceiverTargets(history,allowed,leagueTargets,position='TE'){
@@ -89,7 +95,8 @@ function playerParams(p,efficiencyProfile){
  const fields=p.pos==='QB'?['passAttempts','rushAttempts','rushYards']:['targets','receptions','recYards','rushAttempts','rushYards'];
  if(history.some(r=>!r||fields.some(k=>finite(r[k])===null)))return null;
  const gameIds=history.map(r=>r.gameId).filter(Boolean);if(new Set(gameIds).size!==gameIds.length)return null;
- if(history.length<3||p.playerAppearancesVerified===false)return null;
+ const currentHistory=currentTeamHistory(p,history);
+ if(history.length<3||currentHistory.length<3||p.playerAppearancesVerified===false)return null;
  const key=String(p.player_id||p.team+'|'+p.player);
  const rec=mean(history,'receptions'),targets=mean(history,'targets'),carries=mean(history,'rushAttempts');
  const pass=mean(history,'passAttempts');
@@ -97,7 +104,7 @@ function playerParams(p,efficiencyProfile){
  const rushPerCarry=clamp((mean(history,'rushYards')+18)/(carries+4),1.7,7);
  const catches=history.reduce((sum,r)=>sum+(finite(r.receptions)??0),0),targetCount=history.reduce((sum,r)=>sum+(finite(r.targets)??0),0);
  const targetRate=clamp(efficiencyProfile==='sample_counts'?(catches+3)/(targetCount+6):(rec+3)/(targets+6),.28,.88);
- const norm=history.slice(-5);
+ const norm=currentHistory.slice(-5);
  const usage=(field)=>.65*mean(history,field)+.35*mean(norm,field);
  const ratios=p.defenseOpponentRatio||{};
  const passTdHistory=p.pos==='QB'?history.map(r=>finite(r.passTDs)):[];
@@ -112,7 +119,7 @@ function playerParams(p,efficiencyProfile){
   qbRole:p.qbRole,starterContext:p.starterContext&&typeof p.starterContext==='object'?{...p.starterContext}:null,
   season:p.season===undefined||p.season===null||p.season===''?null:sourceNumber(p.season)??NaN,
   depthChart:p.depthChart&&typeof p.depthChart==='object'&&!Array.isArray(p.depthChart)?{...p.depthChart}:null,
-  gameCount:history.length,history:history.map(r=>({...r})),sourceAvailability:{roster:p.availability||'UNVERIFIED',injury:p.injuryReportStatus||'UNVERIFIED',gameDay:p.gameDayAvailability||'UNVERIFIED'},historicalPassingYards:history.every(r=>finite(r.passYards)!==null)?mean(history,'passYards'):null,historicalPassAttempts:pass,questionable:/QUESTIONABLE|DOUBTFUL|UNVERIFIED|NOT_REPORTED|LIMITED|DNP_PRACTICE/.test(
+  gameCount:history.length,currentTeamGameCount:currentHistory.length,history:history.map(r=>({...r})),sourceAvailability:{roster:p.availability||'UNVERIFIED',injury:p.injuryReportStatus||'UNVERIFIED',gameDay:p.gameDayAvailability||'UNVERIFIED'},historicalPassingYards:history.every(r=>finite(r.passYards)!==null)?mean(history,'passYards'):null,historicalPassAttempts:pass,questionable:/QUESTIONABLE|DOUBTFUL|UNVERIFIED|NOT_REPORTED|LIMITED|DNP_PRACTICE/.test(
    [p.injuryReportStatus,p.availability,p.injuryPracticeStatus].join('|').toUpperCase()),
   pass:usage('passAttempts'),targets:usage('targets'),carries:usage('rushAttempts'),
   verifiedTeamPass:finite(p.teamPassAttemptsPerGame),
@@ -539,7 +546,7 @@ function simulate(records,count=10000,seed=1307,selected=[],options={}){
  const evidence=(weather?JSON.stringify(weather):'')+(scoreScript?JSON.stringify(scoreScript):'')+ JSON.stringify(model.players.map(p=>[p.id,p.team,p.pos,p.pass,p.targets,p.carries,p.catchRate,p.ypc,p.ypcarry,p.passMatch,p.recMatch,p.rushMatch,p.passTdEligible,p.passTdRate,p.sourceAvailability,...(p.targetMatchup?[p.targetMatchup]:[])]));
  for(let i=0;i<evidence.length;i++)fingerprint=Math.imul(fingerprint^evidence.charCodeAt(i),16777619);
  const outcomeSetId=[outputVersion,seed,count,(fingerprint>>>0).toString(16)].join('|');
-   return {status:'RESEARCH_ONLY_UNCALIBRATED',modelVersion:outputVersion,...(scoreScript?{scoreScript}:{}),...(weather?{weatherEffects:weather}:{}),efficiencyProfile:model.efficiencyProfile,inputAudit:model.players.map(p=>({id:p.id,name:p.name,team:p.team,games:p.gameCount,history:p.history,sourceAvailability:p.sourceAvailability,catchRate:p.catchRate,catchRateEvidence:p.catchRateEvidence,historicalPassingYards:p.historicalPassingYards,historicalPassAttempts:p.historicalPassAttempts,historicalPassTds:p.historicalPassTds,passingTdRate:p.passTdRate,passingTdEligible:p.passTdEligible,modeledPassAttempts:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?null:p.pass,...(p.targetMatchup?{targetMatchup:p.targetMatchup}:{}),passingMatchupFactor:p.passMatch,receivingMatchupFactor:p.recMatch,rushingMatchupFactor:p.rushMatch,participationAssumption:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?'Not selected as the modeled quarterback; named QB passing and rushing scenarios are unavailable. Game-day starting status is not confirmed.':'Assumes listed eligible player participates; game-day active status is not confirmed'})),audit:{passingReceivingConservation:true,passingTouchdownOutcomes:true,rushingTouchdowns:true,otherTouchdowns:true,fieldGoals:true,extraPoints:true,turnovers:true,driveClockModel:true,finalScoreOutcomes:true,scoreCalibration:calibration.CALIBRATION.version},
+   return {status:'RESEARCH_ONLY_UNCALIBRATED',modelVersion:outputVersion,...(scoreScript?{scoreScript}:{}),...(weather?{weatherEffects:weather}:{}),efficiencyProfile:model.efficiencyProfile,inputAudit:model.players.map(p=>({id:p.id,name:p.name,team:p.team,games:p.gameCount,currentTeamGames:p.currentTeamGameCount,history:p.history,sourceAvailability:p.sourceAvailability,catchRate:p.catchRate,catchRateEvidence:p.catchRateEvidence,historicalPassingYards:p.historicalPassingYards,historicalPassAttempts:p.historicalPassAttempts,historicalPassTds:p.historicalPassTds,passingTdRate:p.passTdRate,passingTdEligible:p.passTdEligible,modeledPassAttempts:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?null:p.pass,...(p.targetMatchup?{targetMatchup:p.targetMatchup}:{}),passingMatchupFactor:p.passMatch,receivingMatchupFactor:p.recMatch,rushingMatchupFactor:p.rushMatch,participationAssumption:p.pos==='QB'&&!supportedMarkets.has(marketKey(p.id,'passYards'))?'Not selected as the modeled quarterback; named QB passing and rushing scenarios are unavailable. Game-day starting status is not confirmed.':'Assumes listed eligible player participates; game-day active status is not confirmed'})),audit:{passingReceivingConservation:true,passingTouchdownOutcomes:true,rushingTouchdowns:true,otherTouchdowns:true,fieldGoals:true,extraPoints:true,turnovers:true,driveClockModel:true,finalScoreOutcomes:true,scoreCalibration:calibration.CALIBRATION.version},
   count,seed,outcomeSetId,teams:summary,markets,unavailableMarkets,
   finalScores:{count,home:finalHome,away:finalAway,homeTeam,awayTeam,outcomeSetId},
   ...(outcomeRows.size?{playerOutcomes:[...outcomeRows].map(([key,values])=>{const [id,market]=JSON.parse(key);return {id,market,values,outcomeSetId}})}:{}),

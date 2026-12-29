@@ -7,7 +7,7 @@ const engine=require('./nfl_game_engine.js');
 const goal1=require('./nfl_goal1.js');
 const topPlays=require('./nfl_top_plays.js');
 const html=fs.readFileSync('analyst.html','utf8');
-assert(html.includes('src="./nfl_game_engine.js?v=20261228-nfl-score-calibration-v1"'),'analyst must load simulator engine');
+assert(html.includes('src="./nfl_game_engine.js?v=20261229-all-team-season-v1"'),'analyst must load simulator engine');
 assert(html.includes('src="./nfl_score_calibration.js?v=20261228-nfl-score-calibration-v1"'),'analyst must load score calibration helpers before the engine');
 assert(html.includes('nfl_game_worker.js'),'analyst must execute off-thread');
 const inline=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
@@ -152,3 +152,4 @@ vm.runInContext(inline[0],context);
  assert(el('simResult').innerHTML.includes('Simulated'),'joint simulation results expected');
  console.log('NFL analyst UI syntax and simulated game-to-ticket flow passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
+

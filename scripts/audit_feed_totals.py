@@ -39,7 +39,26 @@ def audit(records, defense):
     for p in records:
         who=f'{p["team"]}/{p["player_id"]}'
         games=p.get("last5GameStats") or []
-        denom=int(p["games"])
+        role_denom=int(p["games"])
+        denom=role_denom
+        if p.get('seasonHistoryScope')=='all_teams_verified_appearances':
+            history=p.get('seasonGameStats') or []
+            denom=len(history)
+            current=sum(g.get('team')==p['team'] for g in history)
+            if (current!=role_denom or current!=p.get('currentTeamGamesPlayed')
+                    or not 1<=current<=denom
+                    or p.get('currentTeamLast5GamesPlayed')!=min(5,current)
+                    or any(not g.get('team') or not g.get('gameId') for g in history)
+                    or len({g.get('gameId') for g in history})!=denom
+                    or len(games)!=min(5,denom)
+                    or games!=history[-len(games):]):
+                errors.append(f"{who}: invalid all-team season/current-team role history")
+            for metric in set(player_metrics.values())|{'passTDs','rushTDs','recTDs'}:
+                values=[g.get(metric) for g in history]
+                if not values or any(not isinstance(v,(int,float)) or isinstance(v,bool) or not math.isfinite(v) for v in values):
+                    errors.append(f"{who}: invalid verified {metric} history")
+                elif not close(p.get('seasonAverages',{}).get(metric),round(sum(values)/denom,3)):
+                    errors.append(f"{who}: {metric} season average differs from all-team game totals")
         if p.get("seasonGamesPlayed") != denom or not p.get("playerAppearancesVerified"):
             errors.append(f"{who}: season appearance count mismatch")
         if not 1<=denom<=17:

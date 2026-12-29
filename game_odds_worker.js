@@ -1,5 +1,5 @@
 /* Game-only simulator runs 100k independent draws off the UI thread. */
-importScripts('./nba_game_context.js?v=nba-sim-availability-1','./nba_possession_engine.js?v=game-candidate-audit-v1','./nba_spread_strength.js?v=deferred-pilot-v1','./game_odds_engine.js?v=deferred-pilot-v1');
+importScripts('./nba_game_context.js?v=nba-sim-availability-1','./nba_possession_engine.js?v=20261229-all-team-season-v1','./nba_spread_strength.js?v=deferred-pilot-v1','./game_odds_engine.js?v=deferred-pilot-v1');
 self.onmessage=function(event){
  const data=event.data||{};
  try{

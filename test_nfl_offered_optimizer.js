@@ -77,8 +77,8 @@ assert(gapResult.available,gapResult.reason);assert.deepEqual(gapResult.legs.map
   const version=page.match(new RegExp(name+'\\.js\\?v=([\\w-]+)'))?.[1];
   assert(version&&worker.includes(name+'.js?v='+version),name+' worker and page must load identical versions');
  }
- assert(page.includes('nfl_game_worker.js?v=20261228-nfl-score-calibration-v1'));
- assert(page.includes('nfl_parlay_optimizer_worker.js?v=20261228-main-discovery-v1'));
+ assert(page.includes('nfl_game_worker.js?v=20261229-all-team-season-v1'));
+ assert(page.includes('nfl_parlay_optimizer_worker.js?v=20261229-all-team-season-v1'));
 }
 
 const low=candidate('below',69);

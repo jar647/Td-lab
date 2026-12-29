@@ -70,3 +70,45 @@ assert.equal(held.ready,false);assert.equal(held.candidates.length,0);assert(hel
 const stale=analyze(game,{...feed,generated_at:'2000-01-01T00:00:00Z'},roster,injuries,now);assert.equal(stale.ready,false);assert.equal(stale.candidates.length,0);
 assert(researched.candidates.every(row=>row.side==='over'&&engine.qualifies(row)));
 console.log('NBA normalized selection: FG/FT pace, overtime/positional-minute exposure, prior-only schedule strength, shrinkage, shared role/line policy, freshness and 85+ OVER gates PASS');
+
+// A mid-season transfer preserves stable-ID production but must not make
+// former-team appearances count toward a current rotation or minimum.
+{
+ const moved=structuredClone(feed);
+ for(const g of moved.games.slice(0,12))for(const p of g.players||[]){
+  if(p.id==='AC')p.id='CC';
+  else if(p.id==='CC')p.id='AC';
+ }
+ const result=engine.analyze(game,moved,roster,injuries,now,{context:lineupContext,includeResearchCandidates:true,mainOnly:true});
+ const row=result.researchCandidates.find(r=>r.playerId==='AC'&&r.market==='rebounds'&&r.side==='over');
+ assert(row,'A transferred player with a supported current role remains researchable');
+ const games=moved.games.flatMap(g=>g.players.filter(p=>p.id==='AC').map(p=>({team:p.team,reb:Number(p.stats.REB)})));
+ const current=games.filter(p=>p.team==='A');
+ assert.equal(games.length,12);assert.equal(current.length,8);
+ assert.equal(row.seasonGamesPlayed,12);assert.equal(row.currentTeamGamesPlayed,8);
+ assert.equal(row.history.length,12);
+ assert.equal(row.playerAverage,games.reduce((n,p)=>n+p.reb,0)/games.length);
+ assert(row.roleEvidence.historyGames<=current.length,'Only current-team evidence may establish current role');
+ assert.equal(row.seasonHistoryScope,'all_teams_verified_appearances');
+}
+console.log('NBA traded-player all-team season history with current-team role gate PASS');
+{
+ const long=structuredClone(feed);
+ for(const g of long.games.slice(0,12))for(const p of g.players||[]){
+  if(p.id==='AC')p.id='CC';else if(p.id==='CC')p.id='AC';
+ }
+ // Add three completed earlier weeks, same season. Former-team rates
+ // intentionally differ, so a 12-game or team-only average fails.
+ for(const g of structuredClone(long.games.slice(0,9))){
+  g.id='extra-'+g.id;g.date=new Date(Date.parse(g.date)-21*86400000).toISOString();long.games.push(g);
+ }
+ for(const g of long.games)for(const p of g.players||[])if(p.id==='AC')p.stats.AST=p.team==='A'?'2':'10';
+ const model=boxes.build(game,long,injuries,roster,now,{context:lineupContext,propRecentRates:true,propLongRunRates:true});
+ const p=model.teams.A.players.find(p=>p.id==='AC');assert(p);
+ assert.equal(p.longRunRateGames,15);
+ assert.equal(p.longRunRateScope,'all_teams_verified_season');
+ assert.equal(p.sample,8,'former team cannot inflate current rotation sample');
+ const actual=long.games.flatMap(g=>g.players.filter(p=>p.id==='AC'));
+ assert(Math.abs(p.ast-actual.reduce((n,p)=>n+Number(p.stats.AST),0)/actual.reduce((n,p)=>n+Number(p.stats.MIN),0))<1e-9);
+}
+console.log('NBA prop simulation rates span the full season, including former teams, without inflating current-team role history PASS');
