@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "alternateCalibration": [],
-  "generatedAt": "2026-12-29T00:49:17.866Z",
+  "generatedAt": "2026-12-29T01:11:48.019Z",
   "startedAt": "2026-11-12T00:52:14.113Z",
   "overall": {
     "probabilitySample": 3657,
     "meanEstimate": 0.7309448728465969,
     "brier": 0.205689014749795,
-    "tracked": 8074,
+    "tracked": 8076,
     "wins": 4997,
     "losses": 2485,
     "settled": 7482,
@@ -16,7 +16,7 @@
       0.6571137582708741,
       0.6784530536157147
     ],
-    "pending": 124,
+    "pending": 126,
     "awaiting": 429,
     "voids": 39,
     "pushes": 0,
@@ -34,13 +34,13 @@
       "probabilitySample": 0,
       "meanEstimate": null,
       "brier": null,
-      "tracked": 120,
+      "tracked": 122,
       "wins": 0,
       "losses": 0,
       "settled": 0,
       "hitRate": null,
       "interval": null,
-      "pending": 120,
+      "pending": 122,
       "awaiting": 0,
       "voids": 0,
       "pushes": 0,
@@ -79100,7 +79100,7 @@
       "probabilitySample": 0,
       "meanEstimate": null,
       "brier": null,
-      "tracked": 44,
+      "tracked": 45,
       "wins": 30,
       "losses": 11,
       "settled": 41,
@@ -79109,7 +79109,7 @@
         0.5806617472399707,
         0.8430519471866331
       ],
-      "pending": 2,
+      "pending": 3,
       "awaiting": 1,
       "voids": 0,
       "pushes": 0,
@@ -79126,7 +79126,7 @@
           "probabilitySample": 0,
           "meanEstimate": null,
           "brier": null,
-          "tracked": 21,
+          "tracked": 22,
           "wins": 14,
           "losses": 6,
           "settled": 20,
@@ -79135,7 +79135,7 @@
             0.4810232237710206,
             0.854524726031006
           ],
-          "pending": 0,
+          "pending": 1,
           "awaiting": 1,
           "voids": 0,
           "pushes": 0,
@@ -89951,6 +89951,110 @@
         "difference": null,
         "reason": "Need at least 30 settled picks on each side of 90, 30 distinct games and 10 dates within the same market, side and model version. No evidence claim yet."
       }
+    },
+    {
+      "key": "NBA|Game-first recommendations|nba-game-first-28971d72df3b|PRA|over|Matchup score /100",
+      "sport": "NBA",
+      "board": "Game-first recommendations",
+      "modelVersion": "nba-game-first-28971d72df3b",
+      "market": "PRA",
+      "side": "over",
+      "scoreKind": "Matchup score /100",
+      "probabilitySample": 0,
+      "meanEstimate": null,
+      "brier": null,
+      "tracked": 1,
+      "wins": 0,
+      "losses": 0,
+      "settled": 0,
+      "hitRate": null,
+      "interval": null,
+      "pending": 1,
+      "awaiting": 0,
+      "voids": 0,
+      "pushes": 0,
+      "excluded": 0,
+      "playerGames": 0,
+      "games": 0,
+      "days": 0,
+      "priced": 0,
+      "units": null,
+      "roi": null,
+      "bands": [
+        {
+          "band": "85–89",
+          "probabilitySample": 0,
+          "meanEstimate": null,
+          "brier": null,
+          "tracked": 1,
+          "wins": 0,
+          "losses": 0,
+          "settled": 0,
+          "hitRate": null,
+          "interval": null,
+          "pending": 1,
+          "awaiting": 0,
+          "voids": 0,
+          "pushes": 0,
+          "excluded": 0,
+          "playerGames": 0,
+          "games": 0,
+          "days": 0,
+          "priced": 0,
+          "units": null,
+          "roi": null
+        }
+      ],
+      "scoreTest": {
+        "cutoff": 90,
+        "status": "INSUFFICIENT_EVIDENCE",
+        "high": {
+          "probabilitySample": 0,
+          "meanEstimate": null,
+          "brier": null,
+          "tracked": 0,
+          "wins": 0,
+          "losses": 0,
+          "settled": 0,
+          "hitRate": null,
+          "interval": null,
+          "pending": 0,
+          "awaiting": 0,
+          "voids": 0,
+          "pushes": 0,
+          "excluded": 0,
+          "playerGames": 0,
+          "games": 0,
+          "days": 0,
+          "priced": 0,
+          "units": null,
+          "roi": null
+        },
+        "low": {
+          "probabilitySample": 0,
+          "meanEstimate": null,
+          "brier": null,
+          "tracked": 0,
+          "wins": 0,
+          "losses": 0,
+          "settled": 0,
+          "hitRate": null,
+          "interval": null,
+          "pending": 0,
+          "awaiting": 0,
+          "voids": 0,
+          "pushes": 0,
+          "excluded": 0,
+          "playerGames": 0,
+          "games": 0,
+          "days": 0,
+          "priced": 0,
+          "units": null,
+          "roi": null
+        },
+        "difference": null,
+        "reason": "Need at least 30 settled picks on each side of 90, 30 distinct games and 10 dates within the same market, side and model version. No evidence claim yet."
+      }
     }
   ],
   "picks": [
@@ -90593,7 +90697,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -90711,7 +90815,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -91095,7 +91199,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -91549,7 +91653,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -91637,7 +91741,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -91713,7 +91817,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -91819,7 +91923,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -91895,7 +91999,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -92471,7 +92575,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -92502,7 +92606,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -92533,7 +92637,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -92565,7 +92669,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -92596,7 +92700,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -92691,7 +92795,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -92722,7 +92826,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -92754,7 +92858,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -92785,7 +92889,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -92817,7 +92921,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -92848,7 +92952,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -92880,7 +92984,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -92911,7 +93015,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -92942,7 +93046,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -92973,7 +93077,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -93005,7 +93109,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -93036,7 +93140,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -93068,7 +93172,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -93099,7 +93203,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -93131,7 +93235,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -93162,7 +93266,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -94614,7 +94718,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -95364,7 +95468,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -95424,7 +95528,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -95544,7 +95648,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -96270,7 +96374,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -96360,7 +96464,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -96856,7 +96960,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -96949,7 +97053,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -97011,7 +97115,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -97628,7 +97732,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -98186,7 +98290,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -98279,7 +98383,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -98341,7 +98445,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -98992,7 +99096,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -99082,7 +99186,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -99795,7 +99899,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -99857,7 +99961,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -99981,7 +100085,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -100074,7 +100178,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -100812,7 +100916,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -100902,7 +101006,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -101615,7 +101719,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -101677,7 +101781,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -101801,7 +101905,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -101894,7 +101998,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -103397,7 +103501,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -103536,7 +103640,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -103953,7 +104057,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -105123,7 +105227,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -105844,7 +105948,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -106197,7 +106301,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -106305,7 +106409,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -106629,7 +106733,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -106874,7 +106978,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -106996,7 +107100,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -107089,7 +107193,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -107488,7 +107592,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -109049,7 +109153,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -109461,7 +109565,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -111179,7 +111283,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -111928,7 +112032,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -112031,7 +112135,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -112457,7 +112561,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -114521,7 +114625,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -114730,7 +114834,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -114793,7 +114897,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -116765,7 +116869,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -117414,7 +117518,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -117540,7 +117644,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -118629,7 +118733,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -120536,7 +120640,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -120599,7 +120703,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -121111,7 +121215,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -121730,7 +121834,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -121793,7 +121897,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -122327,7 +122431,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -122483,7 +122587,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -122546,7 +122650,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -123396,7 +123500,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -123489,7 +123593,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -123678,7 +123782,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -124224,7 +124328,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -125502,7 +125606,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -125565,7 +125669,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -129134,7 +129238,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -129343,7 +129447,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -129406,7 +129510,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -131378,7 +131482,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -132027,7 +132131,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -132153,7 +132257,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -133242,7 +133346,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -135149,7 +135253,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -135212,7 +135316,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -135724,7 +135828,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -136343,7 +136447,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -136406,7 +136510,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -137883,7 +137987,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -137976,7 +138080,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -138165,7 +138269,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -138711,7 +138815,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -139989,7 +140093,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -140052,7 +140156,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -143590,7 +143694,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -143799,7 +143903,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -143862,7 +143966,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -145834,7 +145938,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -146499,7 +146603,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -146625,7 +146729,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -147714,7 +147818,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -149621,7 +149725,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -149684,7 +149788,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -150363,7 +150467,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -150982,7 +151086,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -151045,7 +151149,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -152669,7 +152773,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -152762,7 +152866,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -152951,7 +153055,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -153497,7 +153601,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -153874,7 +153978,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -154251,7 +154355,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -155407,7 +155511,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -155470,7 +155574,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -155827,7 +155931,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -158998,7 +159102,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Game result not yet published",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -159702,7 +159806,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -159733,7 +159837,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -159765,7 +159869,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -159796,7 +159900,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -159828,7 +159932,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -159859,7 +159963,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -159891,7 +159995,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -159922,7 +160026,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -159954,7 +160058,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -159985,7 +160089,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -160017,7 +160121,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -160048,7 +160152,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -160080,7 +160184,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -160111,7 +160215,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -160143,7 +160247,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -160174,7 +160278,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -160205,7 +160309,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -161241,7 +161345,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -161481,7 +161585,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -161544,7 +161648,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -163516,7 +163620,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -165170,7 +165274,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -167077,7 +167181,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -167140,7 +167244,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -170156,7 +170260,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -170890,7 +170994,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -171267,7 +171371,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -171644,7 +171748,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -173227,7 +173331,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -184509,7 +184613,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -185165,7 +185269,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -185542,7 +185646,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -185856,7 +185960,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -187250,7 +187354,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -191859,7 +191963,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Game result not yet published",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -192208,7 +192312,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -192530,7 +192634,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -195594,7 +195698,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -195765,7 +195869,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -196658,7 +196762,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -200444,7 +200548,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -200475,7 +200579,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -200537,7 +200641,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -200747,7 +200851,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -200810,7 +200914,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -201124,7 +201228,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -204248,7 +204352,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Game result not yet published",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -204341,7 +204445,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Game result not yet published",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -204519,7 +204623,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -204582,7 +204686,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -204729,7 +204833,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -210445,7 +210549,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -212873,7 +212977,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -212967,7 +213071,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -213114,7 +213218,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -215742,7 +215846,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -216045,7 +216149,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -216108,7 +216212,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -216485,7 +216589,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -223295,7 +223399,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -225755,7 +225859,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -225849,7 +225953,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -225996,7 +226100,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -228632,7 +228736,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -228935,7 +229039,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -228998,7 +229102,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -229375,7 +229479,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -236937,7 +237041,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -239534,7 +239638,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -239565,7 +239669,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -239910,7 +240014,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -240466,7 +240570,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -240622,7 +240726,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -241374,7 +241478,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -241736,7 +241840,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -241878,7 +241982,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -242727,7 +242831,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -247105,7 +247209,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -247167,7 +247271,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -247261,7 +247365,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -247471,7 +247575,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -247534,7 +247638,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -247660,7 +247764,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -247890,7 +247994,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -249948,7 +250052,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -250473,7 +250577,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -251644,7 +251748,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -256393,7 +256497,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -259062,7 +259166,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -259093,7 +259197,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -259438,7 +259542,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -259994,7 +260098,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -260150,7 +260254,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -261303,7 +261407,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -261429,7 +261533,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -262267,7 +262371,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -266708,7 +266812,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -266739,7 +266843,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -266833,7 +266937,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -267043,7 +267147,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -267106,7 +267210,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -267232,7 +267336,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -267462,7 +267566,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -269593,7 +269697,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -270118,7 +270222,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -271289,7 +271393,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -272734,7 +272838,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -274402,7 +274506,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -276517,7 +276621,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -276643,7 +276747,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -278925,7 +279029,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -278956,7 +279060,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -279050,7 +279154,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -279260,7 +279364,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -279323,7 +279427,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -279449,7 +279553,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -279679,7 +279783,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -283344,7 +283448,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -284588,7 +284692,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -285449,7 +285553,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -286013,7 +286117,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -290550,7 +290654,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -290676,7 +290780,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -292974,7 +293078,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -293005,7 +293109,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -293107,7 +293211,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -293325,7 +293429,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -293388,7 +293492,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -293514,7 +293618,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -293744,7 +293848,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -297417,7 +297521,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -298661,7 +298765,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -299522,7 +299626,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -300086,7 +300190,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -302433,7 +302537,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -302646,7 +302750,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -303524,7 +303628,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -304944,7 +305048,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -307280,7 +307384,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -310732,7 +310836,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -310789,7 +310893,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -310846,7 +310950,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -310903,7 +311007,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -310960,7 +311064,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -311074,7 +311178,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -311130,7 +311234,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -317238,7 +317342,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -317599,7 +317703,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -318909,7 +319013,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -319169,7 +319273,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -320284,7 +320388,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -320610,7 +320714,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -321922,7 +322026,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -322052,7 +322156,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -324283,7 +324387,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -329715,7 +329819,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -329746,7 +329850,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -329818,7 +329922,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -329898,7 +330002,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -330054,7 +330158,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -330126,7 +330230,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -330198,7 +330302,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -330999,7 +331103,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -331102,7 +331206,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -331182,7 +331286,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -362776,7 +362880,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -362890,7 +362994,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -363240,7 +363344,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -363785,7 +363889,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -364143,7 +364247,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -364615,7 +364719,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372104,7 +372208,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372135,7 +372239,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372167,7 +372271,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372198,7 +372302,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372230,7 +372334,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372261,7 +372365,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372293,7 +372397,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372324,7 +372428,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372356,7 +372460,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372387,7 +372491,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372419,7 +372523,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372450,7 +372554,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372482,7 +372586,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372513,7 +372617,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372544,7 +372648,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372576,7 +372680,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372607,7 +372711,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372639,7 +372743,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372670,7 +372774,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372702,7 +372806,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -372733,7 +372837,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -382392,7 +382496,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -382725,7 +382829,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -383230,7 +383334,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -383703,7 +383807,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -384186,7 +384290,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -384415,7 +384519,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -384969,7 +385073,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -385175,7 +385279,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -386177,7 +386281,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -386413,7 +386517,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -387044,7 +387148,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -387390,7 +387494,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -387669,7 +387773,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -387889,7 +387993,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -388109,7 +388213,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -390714,7 +390818,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -399890,7 +399994,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -399961,7 +400065,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -400644,7 +400748,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -400850,7 +400954,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -401008,7 +401112,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -401673,7 +401777,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -401705,7 +401809,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -401736,7 +401840,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -401768,7 +401872,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Official bout result unavailable",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -401931,7 +402035,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -402038,7 +402142,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -438331,7 +438435,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -438901,7 +439005,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -439845,7 +439949,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -440073,7 +440177,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -440885,7 +440989,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -476102,7 +476206,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -476202,7 +476306,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -480494,7 +480598,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -480857,7 +480961,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -480956,7 +481060,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -481428,7 +481532,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -496930,7 +497034,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -497029,7 +497133,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -499812,7 +499916,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -500398,7 +500502,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -500455,7 +500559,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -500577,7 +500681,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -500634,7 +500738,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -500754,7 +500858,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -523892,7 +523996,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -524011,7 +524115,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -524130,7 +524234,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -529203,7 +529307,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -529268,7 +529372,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -529390,7 +529494,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -530406,7 +530510,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -530528,7 +530632,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -530585,7 +530689,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -531405,7 +531509,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -534612,7 +534716,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -534856,7 +534960,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -535922,7 +536026,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -535979,7 +536083,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -536158,7 +536262,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -536443,7 +536547,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -536736,7 +536840,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -540216,7 +540320,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -556136,7 +556240,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -559753,7 +559857,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -559809,7 +559913,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -560457,7 +560561,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -561443,7 +561547,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -561514,7 +561618,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -562236,7 +562340,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -562622,7 +562726,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -567064,7 +567168,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -567691,7 +567795,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -567754,7 +567858,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -567825,7 +567929,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -568062,7 +568166,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -568169,7 +568273,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -568268,7 +568372,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -568375,7 +568479,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -568648,7 +568752,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -571363,7 +571467,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -571980,7 +572084,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -576741,7 +576845,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -577668,7 +577772,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -579431,7 +579535,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -580051,7 +580155,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -580477,7 +580581,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -582012,7 +582116,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -582219,7 +582323,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -584484,7 +584588,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -584547,7 +584651,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -584618,7 +584722,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -584681,7 +584785,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -584847,7 +584951,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -584946,7 +585050,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -585045,7 +585149,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -585144,7 +585248,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -585251,7 +585355,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -585429,7 +585533,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -585528,7 +585632,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -585635,7 +585739,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -585743,7 +585847,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -585901,7 +586005,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -586079,7 +586183,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -586178,7 +586282,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -586336,7 +586440,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -586435,7 +586539,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -586607,7 +586711,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -586706,7 +586810,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -588732,7 +588836,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -589592,7 +589696,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -589754,7 +589858,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -589881,7 +589985,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -590039,7 +590143,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -590138,7 +590242,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -590237,7 +590341,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -591048,7 +591152,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -591147,7 +591251,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -595402,7 +595506,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -595459,7 +595563,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -595573,7 +595677,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -595687,7 +595791,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -595911,7 +596015,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -607758,7 +607862,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -608940,7 +609044,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Snap-verified player result unavailable; no zero inferred",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -616166,7 +616270,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -616229,7 +616333,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -616292,7 +616396,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -616355,7 +616459,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -616513,7 +616617,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -616612,7 +616716,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -616711,7 +616815,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -616810,7 +616914,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -616909,7 +617013,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -617087,7 +617191,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -617186,7 +617290,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -617286,7 +617390,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -617385,7 +617489,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -617543,7 +617647,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -617721,7 +617825,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -617820,7 +617924,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -617978,7 +618082,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -618077,7 +618181,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -618235,7 +618339,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -618334,7 +618438,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -621343,7 +621447,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -621408,7 +621512,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -621472,7 +621576,7 @@
       "outcome": {
         "status": "awaiting_result",
         "reason": "Player identity/box score unresolved",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -625353,7 +625457,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -625416,7 +625520,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -625479,7 +625583,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -625542,7 +625646,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -625700,7 +625804,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -625799,7 +625903,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -625898,7 +626002,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -625997,7 +626101,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -626096,7 +626200,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -626274,7 +626378,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -626373,7 +626477,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -626473,7 +626577,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -626572,7 +626676,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -626730,7 +626834,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -626908,7 +627012,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -627007,7 +627111,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -627165,7 +627269,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -627264,7 +627368,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -627422,7 +627526,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -627521,7 +627625,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -628095,7 +628199,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -628158,7 +628262,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -628221,7 +628325,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -628284,7 +628388,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -628442,7 +628546,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -628541,7 +628645,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -628640,7 +628744,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -628739,7 +628843,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -628838,7 +628942,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -629016,7 +629120,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -629115,7 +629219,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -629215,7 +629319,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -629314,7 +629418,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -629472,7 +629576,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -629650,7 +629754,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -629749,7 +629853,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -629907,7 +630011,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -630006,7 +630110,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -630164,7 +630268,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -630263,7 +630367,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -630383,7 +630487,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -630446,7 +630550,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -630509,7 +630613,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -630572,7 +630676,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -630730,7 +630834,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -630829,7 +630933,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -630928,7 +631032,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -631027,7 +631131,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -631126,7 +631230,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -631304,7 +631408,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -631403,7 +631507,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -631503,7 +631607,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -631602,7 +631706,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -631760,7 +631864,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -631938,7 +632042,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -632037,7 +632141,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -632195,7 +632299,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -632294,7 +632398,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -632452,7 +632556,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -632551,7 +632655,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -632608,7 +632712,7 @@
       "outcome": {
         "status": "live",
         "reason": "Not final",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -632673,7 +632777,7 @@
       "outcome": {
         "status": "live",
         "reason": "Not final",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       },
       "revisions": [
         {
@@ -632738,7 +632842,7 @@
       "outcome": {
         "status": "live",
         "reason": "Not final",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -632795,7 +632899,7 @@
       "outcome": {
         "status": "live",
         "reason": "Not final",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -632851,7 +632955,7 @@
       "outcome": {
         "status": "live",
         "reason": "Not final",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -632908,7 +633012,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -632965,7 +633069,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -633022,7 +633126,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -633079,7 +633183,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -633135,7 +633239,7 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     },
     {
@@ -633192,8 +633296,16 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
-      }
+        "checkedAt": "2026-12-29T01:11:48.019Z"
+      },
+      "revisions": [
+        {
+          "at": "2026-12-29T01:11:26.179Z",
+          "line": 15,
+          "score": 89,
+          "label": "Jaden McDaniels 15+ points + assists"
+        }
+      ]
     },
     {
       "sport": "NBA",
@@ -633249,8 +633361,16 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
-      }
+        "checkedAt": "2026-12-29T01:11:48.019Z"
+      },
+      "revisions": [
+        {
+          "at": "2026-12-29T01:11:26.179Z",
+          "line": 10,
+          "score": 88,
+          "label": "Jaden McDaniels 10+ points"
+        }
+      ]
     },
     {
       "sport": "NBA",
@@ -633306,8 +633426,16 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
-      }
+        "checkedAt": "2026-12-29T01:11:48.019Z"
+      },
+      "revisions": [
+        {
+          "at": "2026-12-29T01:11:26.179Z",
+          "line": 20,
+          "score": 89,
+          "label": "Jaden McDaniels 20+ points + rebounds + assists"
+        }
+      ]
     },
     {
       "sport": "NBA",
@@ -633363,8 +633491,16 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
-      }
+        "checkedAt": "2026-12-29T01:11:48.019Z"
+      },
+      "revisions": [
+        {
+          "at": "2026-12-29T01:11:26.179Z",
+          "line": 15,
+          "score": 88,
+          "label": "Jaden McDaniels 15+ points + rebounds"
+        }
+      ]
     },
     {
       "sport": "NBA",
@@ -633420,8 +633556,16 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
-      }
+        "checkedAt": "2026-12-29T01:11:48.019Z"
+      },
+      "revisions": [
+        {
+          "at": "2026-12-29T01:11:26.179Z",
+          "line": 20,
+          "score": 84,
+          "label": "Jamal Murray 20+ points"
+        }
+      ]
     },
     {
       "sport": "NBA",
@@ -633477,8 +633621,16 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
-      }
+        "checkedAt": "2026-12-29T01:11:48.019Z"
+      },
+      "revisions": [
+        {
+          "at": "2026-12-29T01:11:26.179Z",
+          "line": 25,
+          "score": 83,
+          "label": "Jamal Murray 25+ points + rebounds"
+        }
+      ]
     },
     {
       "sport": "NBA",
@@ -633534,8 +633686,16 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
-      }
+        "checkedAt": "2026-12-29T01:11:48.019Z"
+      },
+      "revisions": [
+        {
+          "at": "2026-12-29T01:11:26.179Z",
+          "line": 25,
+          "score": 82,
+          "label": "Jamal Murray 25+ points + assists"
+        }
+      ]
     },
     {
       "sport": "NBA",
@@ -633590,8 +633750,16 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
-      }
+        "checkedAt": "2026-12-29T01:11:48.019Z"
+      },
+      "revisions": [
+        {
+          "at": "2026-12-29T01:11:26.179Z",
+          "line": 24.5,
+          "score": 92,
+          "label": "Nikola Jokic UNDER 24.5 points"
+        }
+      ]
     },
     {
       "sport": "NBA",
@@ -633646,7 +633814,120 @@
       "outcome": {
         "status": "pending",
         "reason": "Awaiting scheduled start",
-        "checkedAt": "2026-12-29T00:49:17.866Z"
+        "checkedAt": "2026-12-29T01:11:48.019Z"
+      }
+    },
+    {
+      "sport": "NBA",
+      "board": "Best Props",
+      "gameId": "401910210",
+      "startsAt": "2026-12-29T03:30Z",
+      "playerId": "3936299",
+      "player": "Jamal Murray",
+      "team": "Denver Nuggets",
+      "opponent": "Minnesota Timberwolves",
+      "market": "pra",
+      "side": "at_least",
+      "line": 30,
+      "score": 81,
+      "scoreKind": "Matchup score /100",
+      "modelVersion": "nba-matchup-75546748684c",
+      "label": "Jamal Murray 30+ points + rebounds + assists",
+      "reason": "Opponent weakness: 17.40030579905219/35; Player exploitation ability: 30/30; Minutes and opportunities: 19.700729030892965/20; Game context: 13.875/15",
+      "inputs": {
+        "recommendationScope": "best-props-visible",
+        "feed": "2026-12-28T18:55:48.713686+00:00",
+        "rosters": "2026-12-28T18:55:53.108658+00:00",
+        "injuries": "2026-12-29T01:06:31.080592+00:00",
+        "games": "2026-12-28T18:55:48.713686+00:00",
+        "context": "2026-12-29T01:06:31.149829+00:00",
+        "selectionEvidence": {
+          "role": {
+            "projectedMinutes": 34.1,
+            "minutesLow": 34.1,
+            "minutesHigh": 34.1,
+            "historyGames": 11,
+            "roleStatus": "SUPPORTED"
+          },
+          "line": {
+            "policy": "nba-balanced-alt-v1",
+            "sampleKind": "role_adjusted_history",
+            "frequency": 0.7272727272727273,
+            "milestone": 30,
+            "strictOverLine": 29.5
+          },
+          "defense": {
+            "basis": "per_100_possessions_per_48_position_minutes",
+            "normalizedAllowed": 48.87046637931363,
+            "normalizedLeagueAverage": 40.063316220228515,
+            "shrinkage": 0.5294117647058824
+          }
+        },
+        "recommendationMinimum": 80
+      },
+      "capturedAt": "2026-12-29T01:11:26.179Z",
+      "id": "NBA|Best Props|401910210|3936299|pra|at_least|nba-matchup-75546748684c",
+      "day": "2026-12-28",
+      "outcome": {
+        "status": "pending",
+        "reason": "Awaiting scheduled start",
+        "checkedAt": "2026-12-29T01:11:48.019Z"
+      }
+    },
+    {
+      "sport": "NBA",
+      "board": "Game-first recommendations",
+      "gameId": "401910210",
+      "startsAt": "2026-12-29T03:30Z",
+      "playerId": "4431671",
+      "player": "Jaden McDaniels",
+      "team": "Minnesota Timberwolves",
+      "market": "PRA",
+      "side": "over",
+      "line": 19.5,
+      "score": 89,
+      "probability": 0.842,
+      "scoreKind": "Matchup score /100",
+      "modelVersion": "nba-game-first-28971d72df3b",
+      "label": "Jaden McDaniels OVER 19.5 PRA",
+      "reason": "Prior sample average 26.4 PRA (11 games); simulated 26.5. Jaden McDaniels vs Denver Nuggets: 36.1 simulated minutes on average (35.2 recent baseline), 16.8% of projected team field-goal attempts. Player shooting mix: 72% two-point attempts; opponent two-point defense delta -0.7 percentage points. Rebound role: 1.8 offensive / 5.1 defensive boards per 36 observed minutes; opponent offensive-rebound rate 21.7%. Creation role: 4.1 assists per 36 observed minutes; teammate shooting and opponent defense share the same simulation. Pace 100.6 vs 99.0 league sample possessions; 11 player games / 12 opponent games. Rotation redistributed with Jonathan Kuminga, Jaylen Clark, Bones Hyland, Terrence Shannon Jr., Joan Beringer absent. 36.5% simulated blowouts; starter-first workload is preserved rather than automatically cut. Individual defender tracking unavailable or stale; that adjustment is omitted.",
+      "inputs": {
+        "recommendationScope": "game-first-visible",
+        "games": "2026-12-28T18:55:48.713686+00:00",
+        "injuries": "2026-12-29T01:06:31.080592+00:00",
+        "rosters": "2026-12-28T18:55:53.108658+00:00",
+        "context": "2026-12-29T01:06:31.149829+00:00",
+        "selectionEvidence": {
+          "role": {
+            "projectedMinutes": 36,
+            "minutesLow": 36,
+            "minutesHigh": 36,
+            "historyGames": 11,
+            "roleStatus": "SUPPORTED"
+          },
+          "line": {
+            "policy": "nba-balanced-alt-v1",
+            "sampleKind": "role_adjusted_history",
+            "frequency": 0.7272727272727273,
+            "milestone": 20,
+            "strictOverLine": 19.5
+          },
+          "defense": {
+            "basis": "per_100_possessions_per_48_position_minutes",
+            "normalizedAllowed": 38.99403007359334,
+            "normalizedLeagueAverage": 34.075389113300396,
+            "shrinkage": 0.5555555555555556
+          }
+        },
+        "recommendationMinimum": 80
+      },
+      "capturedAt": "2026-12-29T01:11:26.179Z",
+      "id": "NBA|Game-first recommendations|401910210|4431671|PRA|over|nba-game-first-28971d72df3b",
+      "day": "2026-12-28",
+      "outcome": {
+        "status": "pending",
+        "reason": "Awaiting scheduled start",
+        "checkedAt": "2026-12-29T01:11:48.019Z"
       }
     }
   ],
@@ -633654,8 +633935,8 @@
     {
       "sport": "NBA",
       "status": "ok",
-      "games": 3,
-      "bestPropsCandidates": 11
+      "games": 2,
+      "bestPropsCandidates": 12
     },
     {
       "sport": "NFL",
@@ -636948,11 +637229,11 @@
       "captureStartedAt": "2026-11-12T00:52:14.113Z",
       "firstCaptureDay": "2026-11-11",
       "partialFirstDay": false,
-      "recorded": 19,
+      "recorded": 21,
       "boards": {
-        "Best Props": 15,
+        "Best Props": 16,
         "Competitive NBA Props": 1,
-        "Game-first recommendations": 3
+        "Game-first recommendations": 4
       },
       "scheduledGames": 4,
       "gamesWithPicks": 3,
