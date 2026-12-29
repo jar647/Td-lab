@@ -12,18 +12,18 @@
   "summary": {
     "NFL|nfl-drive-strength-prospective-v1": {
       "frozen": 24,
-      "graded": 23,
+      "graded": 24,
       "baseline": {
-        "margin_mae": 8.656730434782608,
-        "margin_bias": -0.8870347826086954,
-        "spread_brier": 0.1609683111180124,
-        "interval80_coverage": 0.9130434782608695
+        "margin_mae": 8.305874999999999,
+        "margin_bias": -0.840233333333333,
+        "spread_brier": 0.1582844738690476,
+        "interval80_coverage": 0.9166666666666666
       },
       "candidate": {
-        "margin_mae": 8.59276086956522,
-        "margin_bias": -0.14134347826086885,
-        "spread_brier": 0.16567639782608692,
-        "interval80_coverage": 0.8695652173913043
+        "margin_mae": 8.237566666666668,
+        "margin_bias": -0.13261666666666605,
+        "spread_brier": 0.16279639029761903,
+        "interval80_coverage": 0.875
       }
     }
   },
@@ -1174,10 +1174,14 @@
           24.831899999999997
         ]
       },
-      "actual": null
+      "actual": {
+        "home": 17,
+        "away": 10,
+        "graded_at": "2026-12-29T22:27:51.565Z"
+      }
     }
   ],
   "latest_failures": [],
-  "updated_at": "2026-12-29T00:49:52.011Z",
+  "updated_at": "2026-12-29T22:27:51.565Z",
   "limits": "First paired pregame freeze per model version. Synthetic fixed thresholds, not sportsbook lines; no profitability or live promotion implied."
 }
