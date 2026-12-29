@@ -36,3 +36,28 @@ const view=ui.create({now:()=>now,getCandidates:async()=>({ready:true,candidates
  assert.equal(ui.shortlist([{...c,score:79}],{mainOnly:true}).length,0);
  console.log('Strict Hard Rock main quote identity, freshness, ambiguity, missing/moved line and exact simulation tests passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// A valid matchup must reach the exact main quote even if the independent
+// historical ladder cannot find any available conventional alternate.
+{
+ const gf=require('./nba_game_first'),lines=require('./nba_prop_lines'),parlay=require('./nba_parlay');
+ const role={playerId:'p',team:'A',eligible:true,roleStatus:'SUPPORTED',status:'ACTIVE',historyGames:8,projectedMinutes:30,minutesLow:28,minutesHigh:32,holdReasons:[],selectionSamples:{points:[0,0,0,0,0]},sampleKind:'role_adjusted_history'};
+ const row={...c,mainResearch:true,game:{...c.game,id:'g',status:'STATUS_SCHEDULED'},roleEvidence:role,matchupRating:{score:89,side:'over'},matchupGames:5,forecast:30,matchupBoost:1};
+ assert.equal(lines.select({market:'points',samples:role.selectionSamples.points}).available,false);
+ assert.equal(gf.candidate({...row,mainResearch:false}),null);
+ const research=gf.candidate(row,[],{},{mainOnly:true});
+ assert(research);assert.equal(research.line,null);assert.equal(research.probability,null);assert.equal(research.score,89);
+ assert.equal(gf.candidate(row),null,'main-only research may not enter legacy alternate selection');
+ assert.equal(gf.candidate({...row,matchupRating:{score:79}},[],{},{mainOnly:true}),null);
+ assert.equal(gf.candidate({...row,roleEvidence:{...role,historyGames:4}},[],{},{mainOnly:true}),null);
+ assert.equal(parlay.evaluateLeg(research,{now}).available,false);
+ assert.equal(parlay.evaluateLeg({...research,line:29.5},{now}).winFrequency,.55);
+ assert.equal(parlay.draftLineIssue('points',29.5,.55),null);
+ assert(parlay.draftLineIssue('points',29.5,.45));
+ assert(parlay.draftLineIssue('points',29.5,.61));
+ const under=gf.candidate({...row,side:'under',matchupRating:{score:89,side:'under',method:'matchup_first_under_v1'}},[],{},{mainOnly:true});
+ assert(under);assert.equal(parlay.evaluateLeg({...under,line:29.5},{now}).winFrequency,.45);
+ assert.equal(gf.candidate({...row,side:'under',matchupRating:{score:89,side:'under'}},[],{},{mainOnly:true}),null);
+ const board=gf.build([row],{mainOnly:true});assert.equal(board.qualifying.length,1);assert.equal(board.picks.length,0);
+ console.log('NBA main-only discovery without alternate ladder, exact settlement, role and score gates passed');
+}

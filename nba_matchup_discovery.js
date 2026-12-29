@@ -99,7 +99,7 @@ function madeThrees(stats={}){if(!stats||typeof stats!=='object'||Array.isArray(
 function defensiveStat(stats,key){const value=stats?.[key];return value!==null&&value!==undefined&&String(value).trim()!==''&&Number.isInteger(Number(value))&&Number(value)>=0?Number(value):null;}
 function recorded(p){const min=minutes(p.stats?.MIN);if(p.didNotPlay||!(min>0))return null;const values={minutes:min,threes:madeThrees(p.stats),points:Number(p.stats?.PTS),rebounds:Number(p.stats?.REB),assists:Number(p.stats?.AST),steals:defensiveStat(p.stats,'STL'),blocks:defensiveStat(p.stats,'BLK'),fga:attempts(p.stats?.FG),threeAttempts:attempts(p.stats?.['3PT']),freeThrows:attempts(p.stats?.FT)};return ['points','rebounds','assists'].every(k=>p.stats?.[{points:'PTS',rebounds:'REB',assists:'AST'}[k]]!==undefined&&Number.isFinite(values[k])&&values[k]>=0)?values:null;}
 function minimumScore(market,side='over'){return lineAPI.minimumScore(market,side);}
-function qualifies(row){return !!row&&lineAPI.recommendationSupported(row)&&lineAPI.qualifiesScore(row.researchScore,row.market,row.side||'over');}
+function qualifies(row){return !!row&&(row.mainResearch?lineAPI.mainResearchSupported(row):lineAPI.recommendationSupported(row))&&lineAPI.qualifiesScore(row.researchScore,row.market,row.side||'over');}
 function rate(history,threshold,n,side='over'){const rows=history.slice(0,n),hits=rows.filter(v=>side==='under'?v<threshold:v>=threshold).length;return {hits,games:rows.length,rate:rows.length?hits/rows.length:null};}
 function thresholds(history,market){const max=Math.max(...history,1),limit=Math.min({points:70,rebounds:35,assists:25,threes:15,steals:10,blocks:10,stocks:15,pr:100,pa:95,ra:60,pra:120}[market],Math.ceil(max)+3);return Array.from({length:limit},(_,i)=>i+1);}
 // Compatibility for historical cards only. New selections use the common line policy.
@@ -304,14 +304,16 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
      }
     if(!rating)continue;
     const researchScore=rating.score,matchupRating={side,...rating};
-    const selected=lineAPI?.select?.({market,side,samples,sampleKind:role.sampleKind||'role_adjusted_history'});
-    if(!selected?.available||!Number.isFinite(selected.milestone)||!Number.isFinite(selected.line))continue;
-    const threshold=selected.milestone;
+    const mainResearch=options.mainOnly===true;
+    if(mainResearch&&(!Array.isArray(samples)||samples.length<lineAPI.MIN_SAMPLES||Array.from(samples).some(x=>!Number.isFinite(x)||x<0)))continue;
+    const selected=mainResearch?null:lineAPI?.select?.({market,side,samples,sampleKind:role.sampleKind||'role_adjusted_history'});
+    if(!mainResearch&&(!selected?.available||!Number.isFinite(selected.milestone)||!Number.isFinite(selected.line)))continue;
+    const threshold=selected?.milestone??null;
     candidates.push({side,key:[game.id,player.id,market,...(side==='under'?['under']:[])].join('|'),game,playerId:player.id,name:player.name,team:attacking,opponent,position:primary,market,
      history,playerAverage,peerAverage,projectedProduction,starterBaseline,matchupEstimate:{...matchupEstimate,applied:false},starterHistoryGames:starterRows.length,peerProduction,productionBasis:'Starter-conditioned observed production per minute when at least five starts are available; otherwise supported appearance history. Opponent allowance is descriptive ranking evidence only; the experimental multiplier is not applied to this production estimate.',peerMinutes,peerPlayers:peers.length,recentMinutes,projectedMinutes:role.projectedMinutes,restDays,backToBack,venueAverage,venueGames:venueRows.length,paceEstimate,
-     researchScore,matchupRating,status,baseline:side==='under'?selected.line:threshold,recommendedOverLine:selected.line,linePolicy:selected.policy,selectedLineEvidence:selected,roleEvidence:role,
+     researchScore,matchupRating,status,...(mainResearch?{mainResearch:true}:{}),baseline:side==='under'?selected?.line??null:threshold,recommendedOverLine:selected?.line??null,linePolicy:selected?.policy,selectedLineEvidence:selected,roleEvidence:role,
      opportunityRelativeToPeers:opportunityRatio,opportunityBasis:'Observed shooting attempts; minutes-adjusted recorded assists, rebounds, steals and blocks are role proxies, not official tracking chances.',
-     last5:rate(history,side==='under'?selected.line:threshold,5,side),last10:rate(history,side==='under'?selected.line:threshold,10,side),thresholds:side==='under'?lineAPI.ladder({market,samples,side}).map(x=>x.line):[...new Set([...thresholds(history,market),threshold])].sort((a,b)=>a-b),
+     last5:mainResearch?null:rate(history,side==='under'?selected.line:threshold,5,side),last10:mainResearch?null:rate(history,side==='under'?selected.line:threshold,10,side),thresholds:mainResearch?[]:side==='under'?lineAPI.ladder({market,samples,side}).map(x=>x.line):[...new Set([...thresholds(history,market),threshold])].sort((a,b)=>a-b),
      weakness,priority:(side===defensiveSide?1:-1)*weakness.excess*opportunityRatio,eligible:true});
     }
    }
@@ -332,3 +334,4 @@ function analyze(game,feed,rosters,injuries,now=Date.now(),options={}){
 }
 return {underMatchupScore,overMatchupScore,matchupFirstScore,nflStyleScore,productionProjection,matchupProjection,dualScore,minimumScore,qualifies,analyze,position,recorded,madeThrees,rate,baseline,thresholds,positions,markets,labels,defensiveEvidence,defenseRank};
 });
+

@@ -37,8 +37,9 @@
  }
  function components(c){
   const r=c.roleEvidence||{},observed=c.selectedLineEvidence;
+  const exactHistory=c.mainResearch?lines.evaluateSide(r.selectionSamples?.[lines.canonical(c.market)],c.line,c.side):null;
   return {matchup:clamp(c.score/100),stability:.75*(1-clamp((r.minutesHigh-r.minutesLow)/6))+.25*clamp(r.projectedMinutes/36),
-   consistency:observed?.sampleKind==='role_adjusted_history'&&finite(observed.frequency)?clamp(observed.frequency):0,
+   consistency:exactHistory?.available?clamp(exactHistory.winFrequency):observed?.sampleKind==='role_adjusted_history'&&finite(observed.frequency)?clamp(observed.frequency):0,
    reliability:clamp(r.historyGames/12)};
  }
  function prepare(raw,now,report=()=>{}){
@@ -48,7 +49,7 @@
    typeof c.name!=='string'||!c.name.trim()||!['over','under'].includes(c.side)||c.eligible!==true||c.reviewRequired||c.parlayEligible===false||
    !finite(c.score)||c.score<lines.minimumScore(c.market,c.side)||c.score>100||!finite(c.line)||c.line<.5||c.line>400||
    c.matchupRating?.score!==undefined&&c.matchupRating.score!==c.score||
-   c.side==='under'&&!lines.underEvidence(c))return reject('Unsupported selection, matchup rating, or line.');
+   c.side==='under'&&!lines.underEvidence(c)&&!lines.mainResearchSupported(c))return reject('Unsupported selection, matchup rating, or line.');
   if(g.status!=='STATUS_SCHEDULED'||typeof g.home!=='string'||!g.home.trim()||typeof g.away!=='string'||!g.away.trim()||g.home===g.away||
    ![g.home,g.away].includes(c.team)||c.opponent!==undefined&&c.opponent!==(c.team===g.home?g.away:g.home))return reject('Fixture or team identity could not be verified.');
   const tip=time(g.date);if(!Number.isFinite(tip)||tip<=now||tip-now>7*86400000)return reject('Fixture is outside the upcoming window.');
@@ -299,6 +300,7 @@
   const exclude=(c,reason)=>exclusions.set(String(c?.key||''),{key:String(c?.key||''),name:String(c?.name||'Player'),market:String(c?.market||''),score:finite(c?.score)?c.score:null,reason});
   for(const raw of candidates){
    let c=raw;
+   if(c?.mainResearch&&!requireActualPrice){exclude(c,"Exact main quote required for price-free matchup research.");continue;}
    if(priceAware&&(!finite(c?.priceEv)||c.priceEv<=0))continue;
    // An UNDER alternate may be easier than the intended draft band. Choose
    // a competitive strict line from the same draws, never change its rating.
@@ -417,3 +419,4 @@
  }
  return {generate,draftLineIssue,MAX_DRAFT_FREQUENCY,uniqueDraft,components,evaluate,evaluateResearch:(legs,options={})=>evaluate(legs,{...options,research:true}),evaluateLeg,prepare,exactSearch,MAX_SUBSET_BUDGET,MIN_SAMPLES,LIMITS:[...LIMITS]};
 });
+
