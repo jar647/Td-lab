@@ -10,10 +10,10 @@ const engine=require('./nfl_game_engine.js');
 const goal1=require('./nfl_goal1.js');
 const topPlays=require('./nfl_top_plays.js');
 const html=fs.readFileSync('analyst.html','utf8');
-assert.match(html,/<script src="\.\/nfl_game_engine\.js\?v=20261228-nfl-score-calibration-v1"><\/script>/,
+assert.match(html,/<script src="\.\/nfl_game_engine\.js\?v=20261229-all-team-season-v1"><\/script>/,
   'The analyst must load the current game-first simulator');
 assert.ok(html.includes("nfl_game_worker.js"),'Long simulations must run off the page thread');
-assert.match(html,/<script src="\.\/nfl_top_plays\.js\?v=matchup-first-v2"><\/script>/,'The analyst loads the same selection helper as the game page and capture');
+assert.match(html,/<script src="\.\/nfl_top_plays\.js\?v=20261229-all-team-season-v1"><\/script>/,'The analyst loads the same selection helper as the game page and capture');
 const inline=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
   .map(m=>m[1]).filter(s=>s.trim());
 assert.equal(inline.length,1,'Exactly one controller should exist');
@@ -86,3 +86,4 @@ setImmediate(()=>{
   'Unvalidated model must not appear bet-ready');
  console.log('NFL analyst regression checks passed');
 });
+
