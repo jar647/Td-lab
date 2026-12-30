@@ -34,3 +34,19 @@ Lower Brier is better. NBA blend weight was 100% market for all test rows; NFL h
 - Use the frozen real-time model as the fourth comparator where identical player/game/market/side/line and decision timestamp exist. Do not compare an opening benchmark to a forecast made hours later.
 - Fit and ablate opponent/role/pace features in an expanding chronological test; freeze challengers before additional forward validation. Report per-market coverage and game-clustered uncertainty; reject changes that do not improve on the market baseline without cherry-picking.
 - Retain private odds source and continue the existing forward-shadow system. Do not promote any archive-only result.
+
+## Full-season NBA comparison (same session)
+
+Checked-in official box-score feed contains 491 final regular-season games (482 after a conservative as-of/12-hour buffer); 10,585 positive-minute appearances. The NFL current matchup feed contains 466 stable player IDs with all-teams verified appearance history from Weeks 1–16 (240 distinct historical game IDs). NFL logs do not expose individual kickoff timestamps, so they are not yet used in the decision-time backtest.
+
+`python -m scripts.prop_nba_season_baseline PRIVATE/archive.jsonl data/nba_games.json`
+
+The NBA season model uses only prior regular-season appearances whose conservative kickoff + 12-hour availability precedes the first opening quote. It rejects duplicate game/player rows and ambiguous normalized names; DNP/zero-minute appearances and missing values do not become zero-filled samples. The snapshot reflects retrospective official box scores, not immutable point-in-time imports.
+
+| Common decisive test rows | Games | Archive-only Brier | Season-to-date Brier | Hard Rock no-vig Brier |
+|---:|---:|---:|---:|---:|
+| 7,206 | 112 | 0.265111 | 0.256479 | 0.245716 |
+
+Average past appearances on the same rows increased from 10.26 to 24.93. Full-season history reduced the independent model's Brier error by approximately 3.3% relative to archive-only history. It also expanded the supported test cohort to 8,442 rows, but **still did not beat the sportsbook**. No promotion. Next compare full-season context models and resolve NFL kickoff mapping before treating NFL season totals as historical features. Eleven local research tests passed.
+
+Source snapshot blob IDs (for provenance): NBA games `ffdb37eb99eed6f28786ec37fad79a84b22d74e0`; NFL matchup feed `0ba68dadd61ead3e9657aa98bc3163ce5fb1040a`. The private database export remains excluded from source control.
