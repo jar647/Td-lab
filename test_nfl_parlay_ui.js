@@ -149,5 +149,8 @@ async function complete(view,counts={}){const pending=view.controller.simulate()
  assert.equal(await main.controller.generatePriceScreened(),null);assert.equal(main.jobs.length,0);assert.equal(main.controller.getDraft().length,0);
  assert.match(main.host.innerHTML,/3 fresh Hard Rock main-line quotes matched\. 1 failed the simulation rules, 0 failed the price rules, and 1 lacked positive model value/);
  main.controller.destroy();
+ const stress=mount({uniqueResearch:true,marketStressSport:'NFL',canUseLiveOdds:()=>true,prepareLiveOdds:async()=>{},getMainQuote:c=>({line:53.5,line_type:'main',american_odds:110,opposite_american_odds:-130,bookmaker:'hardrockbet',observed_at:stamp,opposite_observed_at:stamp,commence_time:c.fixture.kickoff_at})});
+ stress.state.candidates=stress.state.candidates.filter(c=>c.market==='recYards').map(c=>({...c,mainResearch:true,line:null,scenarioRate:null,alternatives:[]}));
+ assert.equal(await stress.controller.generatePriceScreened(),null);assert.equal(stress.jobs.length,0);assert.equal(stress.controller.getDraft().length,0);assert.match(stress.host.innerHTML,/locked no-vig market stress test/);stress.controller.destroy();
  console.log('NFL parlay UI: full-pool drafts, exact quoted lines, joint game outcomes, bounded workers, price/push handling, saved legs, input persistence and stale-result guards PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});
