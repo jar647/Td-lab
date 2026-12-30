@@ -74,11 +74,11 @@ jobs:
           SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
         run: python3 -m scripts.propline_forward_grades --catchup
+      # Full historical scans run daily or on explicit dispatch/push; catch-up stays frequent.
       - name: Grade frozen entries and report aggregate diagnostics
         if: >-
           always() && (
             (github.event_name != 'workflow_run' && github.event_name != 'schedule') ||
-            (github.event_name == 'workflow_run' && contains(fromJSON('["PropLine private historical capture","Betting opportunity shadow main-line capture (research)"]'), github.event.workflow_run.name)) ||
             (github.event_name == 'schedule' && github.event.schedule == '23 10 * * *')
           )
         env:
@@ -91,7 +91,6 @@ jobs:
         if: >-
           always() && (
             (github.event_name != 'workflow_run' && github.event_name != 'schedule') ||
-            (github.event_name == 'workflow_run' && contains(fromJSON('["PropLine private historical capture","Betting opportunity shadow main-line capture (research)"]'), github.event.workflow_run.name)) ||
             (github.event_name == 'schedule' && github.event.schedule == '23 10 * * *')
           )
         uses: actions/upload-artifact@v4
