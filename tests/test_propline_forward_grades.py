@@ -1,9 +1,11 @@
 import unittest
 import datetime as dt
 import json
+import urllib.parse
+from unittest.mock import patch
 from tests.test_propline_forward_entries import eligible,event,quote,BOARD,NOW,START
 from scripts.propline_forward_entries import make_entry
-from scripts.propline_forward_grades import grade_entry,report,price_clv,clv_summary,collect_clv,ungraded_breakdown
+from scripts.propline_forward_grades import grade_entry,report,price_clv,clv_summary,collect_clv,ungraded_breakdown,catchup_grades
 END=START+dt.timedelta(hours=3)
 def fixture(grade="won"):
     return {**event(),"grades":[{"market":"player_reception_yds","player":"Player One Jr","side":"Over","line":49.5,"line_type":"alternate","grade":grade,"resolved_at":END.isoformat()}]}
@@ -114,4 +116,25 @@ class GradeTests(unittest.TestCase):
         self.assertEqual(reason,"verified")
         self.assertEqual(receipt["grade"],"won")
         self.assertEqual(grade_entry(e,None,fixture("void"),END+dt.timedelta(minutes=1))[1],"provider_void")
+    def test_catchup_queries_only_recent_entries_and_matching_receipts(self):
+        row=eligible()
+        row["outcome"]={"status":"win"}
+        e=make_entry(row,event(),[quote()],BOARD,NOW)[0]
+        now=END+dt.timedelta(minutes=1)
+        calls=[]
+        def pages(store,table,params,limit):
+            calls.append((table,params))
+            return [e] if len(calls)==1 else [{"entry_key":e["entry_key"]}]
+        with patch("scripts.propline_forward_grades.read_pages",side_effect=pages):
+            result=catchup_grades(object(),[row],now)
+        self.assertEqual(result["pending_before"],0)
+        self.assertEqual(len(calls),2)
+        self.assertEqual(calls[0][1]["and"],"(tipoff.gte."+(now-dt.timedelta(hours=48)).isoformat()+",tipoff.lt."+now.isoformat()+")")
+        self.assertEqual(calls[1][1]["select"],"entry_key")
+        self.assertEqual(calls[1][1]["entry_key"],"in.("+json.dumps(e["entry_key"])+")")
+    def test_catchup_empty_window_skips_receipt_reads(self):
+        with patch("scripts.propline_forward_grades.read_pages",return_value=[]) as pages:
+            result=catchup_grades(object(),[],END)
+        self.assertEqual(result["new_grades"],0)
+        self.assertEqual(pages.call_count,1)
 if __name__=="__main__":unittest.main()
