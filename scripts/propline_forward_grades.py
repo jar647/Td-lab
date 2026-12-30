@@ -207,10 +207,15 @@ def catchup_grades(store,rows=None,now=None):
     now=now or dt.datetime.now(UTC)
     if rows is None:rows,_=load_forecasts()
     by_key={entry_key(r):r for r in first_forecasts(rows) if r.get("gameId")}
-    entries=list(read_pages(store,TABLE,{"select":"*","order":"entry_key.asc"},limit=200))
-    receipts=list(read_pages(store,GRADES,{"select":"entry_key,grade,resolved_at","order":"entry_key.asc"},limit=500))
-    known={g["entry_key"] for g in receipts}
     cutoff=now-dt.timedelta(hours=48)
+    entries=list(read_pages(store,TABLE,{"select":"*","and":"(tipoff.gte."+cutoff.isoformat()+",tipoff.lt."+now.isoformat()+")","order":"entry_key.asc"},limit=200))
+    known=set()
+    keys=sorted({e["entry_key"] for e in entries})
+    for i in range(0,len(keys),25):
+        # JSON quoting protects PostgREST in-list delimiters in entry keys.
+        key_filter="in.("+",".join(json.dumps(k) for k in keys[i:i+25])+")"
+        receipts=read_pages(store,GRADES,{"select":"entry_key","entry_key":key_filter,"order":"entry_key.asc"},limit=100)
+        known.update(g["entry_key"] for g in receipts)
     pending=[e for e in entries if e["entry_key"] not in known and cutoff<=stamp(e["tipoff"])<now]
     recent_pending=pending
     needed=collections.defaultdict(list);reasons=collections.Counter();new=[]
