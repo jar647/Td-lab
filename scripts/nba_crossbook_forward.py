@@ -1,0 +1,128 @@
+"""Bounded NBA-only recurring research. No recommendations or public odds."""
+from collections import defaultdict
+import datetime as dt
+import json
+import math
+import os
+import re
+import sys
+import uuid
+from scripts.nba_crossbook_coverage_probe import SPORT, MARKETS, UTC, stamp, good_point
+from scripts import nba_crossbook_capture as capture
+
+MAX_DAILY_CAPTURES = 24
+MAX_DAILY_GRADES = 12
+MAX_BYTES = 120 * 1024 * 1024
+MIN_DELAY = dt.timedelta(minutes=6)
+BROAD_DELAY = dt.timedelta(hours=2)
+
+def due_capture(work, starts, now, force=False):
+    if work["bytes"] >= MAX_BYTES or work["capture_count_today"]>=MAX_DAILY_CAPTURES:
+        return False
+    deltas=[stamp(t)-now for t in starts if stamp(t) and stamp(t)>now+dt.timedelta(minutes=2)
+            and stamp(t)<=now+dt.timedelta(hours=24)]
+    if not deltas:
+        return False
+    last=stamp(work.get("last_capture"))
+    if last and now-last<MIN_DELAY: return False
+    return force or not last or now-last>=BROAD_DELAY or min(deltas)<=dt.timedelta(minutes=15)
+
+def parse_results(data, event, tipoff, now, receipt):
+    """Require provider ID, a final event, internally consistent resolved
+    results. Void/missing/conflicting actuals remain ungraded, not losses."""
+    if (not isinstance(data,dict) or str(data.get("id"))!=event or
+        data.get("sport_key")!=SPORT or data.get("status")!="final"):
+        return [], {"status":"NOT_VERIFIED_FINAL"}
+    values=defaultdict(set); times=defaultdict(list); conflicts=set()
+    no_id=0
+    for b in data.get("bookmakers",[]):
+        if b.get("key")!="hardrock": continue
+        for m in b.get("markets",[]):
+            market=m.get("key")
+            if market not in MARKETS or m.get("team") or m.get("period"): continue
+            for o in m.get("outcomes",[]):
+                pid=o.get("player_id")
+                if not isinstance(pid,str) or not re.fullmatch(r"nba:\d+",pid):
+                    no_id+=1; continue
+                key=(market,pid)
+                actual,point,res=o.get("actual_value"),o.get("point"),o.get("resolution")
+                resolved=stamp(o.get("resolved_at"))
+                if res=="void":
+                    conflicts.add(key); continue
+                if res not in ("won","lost","push") or not resolved or not tipoff<=resolved<=now:
+                    continue
+                side=str(o.get("name","")).lower()
+                if not good_point(actual) or actual!=int(actual) or not good_point(point) or side not in ("over","under"):
+                    continue
+                expect="push" if actual==point else "won" if ((actual>point)==(side=="over")) else "lost"
+                if res!=expect:
+                    conflicts.add(key); continue
+                values[key].add(int(actual)); times[key].append(resolved)
+    rows=[{"receipt_id":receipt,"event_id":event,"tipoff":tipoff.isoformat(),"market":m,"player_id":p,
+           "actual":next(iter(v)),"resolved_at":max(times[m,p]).isoformat()}
+          for (m,p),v in values.items() if len(v)==1 and (m,p) not in conflicts]
+    return rows,{"status":"FINAL_PARSED","actuals":len(rows),"outcomes_missing_id":no_id,
+                 "conflicting_contracts":len(conflicts|{k for k,v in values.items() if len(v)!=1})}
+
+def grade(store,api,target,clock):
+    event=str(target["event_id"]); tipoff=stamp(target["tipoff"])
+    if not event.isdigit() or not tipoff or tipoff>clock()-dt.timedelta(hours=4):
+        raise ValueError("Invalid grade target")
+    rid=str(uuid.uuid4())
+    data=api.get("/sports/"+SPORT+"/events/"+event+"/results",bookmakers="hardrock",markets=",".join(MARKETS))
+    rows,report=parse_results(data,event,tipoff,clock(),rid)
+    if rows:
+        store._request("prop_shop_nba_crossbook_results",rows)
+    store._request("prop_shop_nba_crossbook_grade_attempts",{"receipt_id":rid,"event_id":event,"result_count":len(rows)})
+    return report
+
+def probe_results(store,api,clock):
+    """One already-graded event to verify real response identity, no writes."""
+    target=store._request("prop_shop_odds_history_events?select=provider_event_id,commence_time&sport=eq.basketball_nba&graded_outcome_count=gt.0&order=commence_time.desc&limit=1")
+    if not isinstance(target,list) or not target: raise ValueError("No probe target")
+    event=str(target[0]["provider_event_id"]); tipoff=stamp(target[0]["commence_time"])
+    if not event.isdigit() or not tipoff or tipoff>=clock(): raise ValueError("Invalid probe target")
+    data=api.get("/sports/"+SPORT+"/events/"+event+"/results",bookmakers="hardrock",markets=",".join(MARKETS))
+    _,report=parse_results(data,event,tipoff,clock(),str(uuid.uuid4()))
+    return report
+
+def main():
+    from scripts.propline_history import HistoryAPI
+    from scripts.propline_provider import ProviderUnavailable,reserve_reached
+    from scripts.propline_store import PrivateStore,StoreUnavailable
+    clock=lambda:dt.datetime.now(UTC)
+    api=None
+    try:
+        store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY",""))
+        with store.writer_lease(240) as renew:
+            if not renew:
+                out={"status":"WRITER_BUSY","provider_requests":0}
+            else:
+                boards,states=store.metadata(); now=clock()
+                cooldown=any(s.get("status")=="rate_limited" and stamp(s.get("next_due_at"))
+                             and stamp(s["next_due_at"])>now for s in states.values())
+                if not boards or cooldown or any(reserve_reached(b.get("quota") or {},now) for b in boards.values()):
+                    out={"status":"QUOTA_OR_COOLDOWN_HOLD","provider_requests":0}
+                else:
+                    api=HistoryAPI(os.environ.get("PROPLINE_API_KEY"),2,renew=renew,retries=0)
+                    work=store._request("rpc/prop_shop_nba_crossbook_work",{})
+                    if not isinstance(work,dict) or not isinstance(work.get("bytes"),int): raise ValueError("Invalid work state")
+                    out={"status":"RESEARCH_ONLY","capture":"NOT_DUE","grade":"NOT_DUE"}
+                    if "--probe-results" in sys.argv:
+                        out["result_probe"]=probe_results(store,api,clock)
+                    if due_capture(work,(boards.get(SPORT) or {}).get("event_starts",[]),now,"--force-capture" in sys.argv):
+                        if not reserve_reached(api.quota,clock()):
+                            out["capture"]=capture.run(store,api,clock)
+                            if out["capture"]["status"]=="PRIVATE_CAPTURE_VERIFIED":
+                                out["new_frozen_hypotheses"]=store._request("rpc/prop_shop_nba_crossbook_freeze",{})
+                    if (api.calls<2 and work.get("grade_target") and work["grade_attempts_today"]<MAX_DAILY_GRADES
+                        and work["bytes"]<MAX_BYTES and not reserve_reached(api.quota,clock())):
+                        out["grade"]=grade(store,api,work["grade_target"],clock)
+                    out["report"]=store._request("rpc/prop_shop_nba_crossbook_report",{})
+                    out["provider_requests"]=api.calls
+        print("NBA_CROSSBOOK_FORWARD:",json.dumps(out,allow_nan=False,separators=(",",":")))
+    except (ProviderUnavailable,StoreUnavailable,ValueError,TypeError,KeyError,AttributeError):
+        print("NBA_CROSSBOOK_FORWARD:",json.dumps({"status":"UNAVAILABLE","provider_requests":api.calls if api else 0}))
+        raise SystemExit(1) from None
+
+if __name__=="__main__": main()
