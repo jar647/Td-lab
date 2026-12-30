@@ -1,0 +1,33 @@
+name: NBA private forward market research
+on:
+  push:
+    branches: [research/nba-crossbook-forward-ops]
+    paths: ['.github/workflows/nba-crossbook-forward.yml']
+  schedule:
+    # UTC; morning grades and afternoon/evening NBA pregame windows.
+    - cron: '4,14,24,34,44,54 0-7,16-23 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: propline-private-writer
+  cancel-in-progress: false
+jobs:
+  forward-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test research safeguards
+        run: python3 -m unittest discover -s tests -p 'test_nba_crossbook_*.py' -v
+      - name: Run private research collector and grader
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ "${{ github.event_name }}" = push ]; then
+            python3 -m scripts.nba_crossbook_forward --probe-results --force-capture
+          else
+            python3 -m scripts.nba_crossbook_forward
+          fi
