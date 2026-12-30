@@ -43,7 +43,7 @@
   const mainOnly=typeof options.getMainQuote==='function';
   const eligibleC=c=>c.market==='passTDs'?parlay.eligiblePassTds(c,now()):parlay.eligible(c,now());
   function currentMain(c){const q=options.getMainQuote?.(c,c.fixture);return q?.line_type==='main'&&book.parseLine(q.line)!==null&&typeof q.line==='number'&&Number.isSafeInteger(q.american_odds)&&Math.abs(q.american_odds)>=100?q:null;}
-  function sameMain(c){const q=currentMain(c);return !!q&&q.line===c.mainLine&&q.american_odds===c.mainOdds;}
+  function sameMain(c){const q=currentMain(c);return !!q&&q.line===c.mainLine&&q.american_odds===c.mainOdds&&(!options.marketStressSport||Number.isSafeInteger(q.opposite_american_odds)&&q.opposite_american_odds===c.mainOppositeOdds);}
   const eligibleBeforeQuote=c=>c.market==='passTDs'?eligibleC(c):parlay.eligibleMainResearch(c,now());
   function mainCandidate(c,s,counts,priceScreen){
    if(!eligibleBeforeQuote(c))return null;
@@ -57,12 +57,13 @@
    const signature=[gameId(candidate),playerId(candidate),candidate.market,candidate.side,candidate.line].join('|');
    const val=value.evaluate({matchupScore:candidate.researchScore,minScore:60,
     forecast:{signature,winProbability:candidate.scenarioRate,pushProbability:candidate.pushRate||0},
-    quote:{...q,signature},now:now()});
-   if(!val||!Number.isFinite(val.estimatedEv)||val.estimatedEv<=0||!(val.probabilityEdge>0)){counts.value++;return null;}
-   candidate.valueGap=val.probabilityEdge;candidate.valueEv=val.estimatedEv;
+    quote:{...q,signature},now:now(),marketStressSport:options.marketStressSport});
+   if(!val||!Number.isFinite(val.estimatedEv)||val.estimatedEv<=0||!(val.probabilityEdge>0)||val.marketStressRequired&&!val.marketStressPass){counts.value++;return null;}
+   candidate.valueGap=val.marketStressRequired?(1-val.pushProbability)*(val.marketStressProbability-val.breakEven):val.probabilityEdge;candidate.valueEv=val.marketStressRequired?val.marketStressEv:val.estimatedEv;
+   if(val.marketStressRequired){candidate.mainOppositeOdds=q.opposite_american_odds;candidate.marketStressEv=val.marketStressEv;}
    if(priceScreen){
     if(q.american_odds<-200){counts.price++;return null;}
-    candidate.priceOdds=q.american_odds;candidate.priceEv=val.estimatedEv;
+    candidate.priceOdds=q.american_odds;candidate.priceEv=val.marketStressRequired?val.marketStressEv:val.estimatedEv;
    }
    return candidate;
   }
@@ -186,7 +187,7 @@
     const math=priceMath(r.winRate,r.pushRate||0,{decimal:r.decimal,implied:r.implied,american:r.american});
     if(!math)return 'Hard Rock main-line price unavailable.';
     const amount=validStake(stake)??10;
-    return 'Hard Rock main line '+direction(c).toUpperCase()+' '+esc(q.line)+' at '+esc(americanText(r.american))+': model '+percent(math.win)+' chance; price needs '+percent(math.need)+'. '+gapText(math.gap)+' $'+amount.toFixed(2)+' pays $'+(amount*r.decimal).toFixed(2)+'; fair price would pay $'+(amount*math.fair.fairDecimal).toFixed(2)+'.';
+    return 'Hard Rock main line '+direction(c).toUpperCase()+' '+esc(q.line)+' at '+esc(americanText(r.american))+': model '+percent(math.win)+' chance; price needs '+percent(math.need)+'. '+gapText(math.gap)+(Number.isFinite(c.marketStressEv)?' Market-stressed individual EV '+(100*c.marketStressEv).toFixed(1)+'% (research only).':'')+' $'+amount.toFixed(2)+' pays $'+(amount*r.decimal).toFixed(2)+'; fair price would pay $'+(amount*math.fair.fairDecimal).toFixed(2)+'.';
    }
    const r=review(c,s),q=quote(c,s);
    if(!String(q.line??'').trim()&&!String(q.odds??'').trim())return 'Book line and price not entered.';
@@ -319,7 +320,7 @@
    const byKey=new Map(pool.map(c=>[c.key,c]));
    const selected=research?[...pool].sort((a,b)=>(mainOnly?b.valueGap-a.valueGap:priceScreen?b.priceEv-a.priceEv:0)||b.scenarioRate-a.scenarioRate||b.researchScore-a.researchScore)
     .map(c=>({id:c.key,candidateKey:c.key,line:bookLine(c),...(priceScreen?{odds:c.priceOdds}:{})})):offers.filter(o=>byKey.has(o.candidateKey));
-   if(selected.length<(research?2:count)){cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();clearSelectionInfo();message=mainOnly?'No value legs. '+counts.matched+' fresh Hard Rock main-line quotes matched. '+counts.line+' failed the simulation rules, '+counts.price+' failed the price rules, and '+counts.value+' lacked positive model value. At least two compatible players must have a model chance above the price chance.':priceScreen?'No price-screened ticket. '+counts.matched+' fresh exact quotes matched eligible research. '+counts.line+' failed the simulation rules, '+counts.price+' failed the price rules, and '+counts.value+' lacked positive model-estimated value. At least two compatible legs must qualify.':research?'Pass. Fewer than two legs meet the 70/100 research minimum and 50–75% simulated hit band.':'Add at least '+count+' offered alternatives before comparing a complete ticket.';render();return Promise.resolve(null)}
+   if(selected.length<(research?2:count)){cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();clearSelectionInfo();message=mainOnly?'No value legs. '+counts.matched+' fresh Hard Rock main-line quotes matched. '+counts.line+' failed the simulation rules, '+counts.price+' failed the price rules, and '+counts.value+' lacked positive model value. At least two compatible players must have a model chance above the price chance.'+(options.marketStressSport?' The independent edge must also survive the locked no-vig market stress test; missing opposite main quotes are held.':''):priceScreen?'No price-screened ticket. '+counts.matched+' fresh exact quotes matched eligible research. '+counts.line+' failed the simulation rules, '+counts.price+' failed the price rules, and '+counts.value+' lacked positive model-estimated value. At least two compatible legs must qualify.':research?'Pass. Fewer than two legs meet the 70/100 research minimum and 50–75% simulated hit band.':'Add at least '+count+' offered alternatives before comparing a complete ticket.';render();return Promise.resolve(null)}
    cancel();draft=[];simulation=null;optimized=false;combinedOdds='';offeredOutcomes.clear();clearSelectionInfo();const runToken=token,source=s.signature,groups=new Map();
    for(const o of selected){const c=byKey.get(o.candidateKey),id=gameId(c);if(!groups.has(id))groups.set(id,{id,fixture:c.fixture,markets:new Map()});groups.get(id).markets.set(playerId(c)+'|'+c.market,{id:playerId(c),market:c.market})}
    const queue=[...groups.values()],results=new Map();let resolve;const promise=new Promise(r=>{resolve=r});

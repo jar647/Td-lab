@@ -191,3 +191,18 @@ const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-12,actual+' !=
  main.clear();assert.deepEqual(await view.controller.generate(),[]);assert.doesNotMatch(view.host.innerHTML,/data-nba-parlay-key/);
  console.log('NBA main-only generator: value filter, gap ranking, payout math, exact quote, no editable alternates, moved/missing line rejection PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// Production stress gate: missing opposite or ordinary vig must not create drafts.
+(async()=>{
+ const main=new Map(pool().map(c=>[c.key,{line_type:'main',line:20.5,american_odds:150,display_selection:'Over 20.5',bookmaker:'hardrockbet',observed_at:stamp,commence_time:c.game.date}]));
+ const view=mount(pool(),undefined,{marketStressSport:'NBA',getMainQuote:c=>main.get(c.key),getLiveQuote:(c,line)=>main.get(c.key)?.line===line?main.get(c.key):null,getLiveLines:c=>main.has(c.key)?[main.get(c.key).line]:[],prepareLiveOdds:async()=>{},canUseLiveOdds:()=>true});
+ assert.deepEqual(await view.controller.generate(),[]);assert.match(view.status(),/missing opposite main quotes are held/);
+ for(const [key,q] of main)main.set(key,{...q,opposite_american_odds:-220,opposite_observed_at:stamp});
+ assert.deepEqual(await view.controller.generate(),[]);
+ // Synthetic zero-vig test proves the filter can admit an existing model edge.
+ for(const [key,q] of main)main.set(key,{...q,opposite_american_odds:-150});
+ const draft=await view.controller.generate();assert.equal(draft.length,3);assert(draft.every(c=>c.mainOppositeOdds===-150&&c.marketStressEv>0));
+ assert.match(view.host.innerHTML,/Market-stressed individual EV/);
+ main.set(draft[0].key,{...main.get(draft[0].key),opposite_american_odds:-220});
+ assert.equal(await view.controller.addResearch(),false);view.controller.refreshPrices();assert.equal(view.controller.getDraft().length,0);view.controller.destroy();
+})().catch(error=>{console.error(error);process.exitCode=1});

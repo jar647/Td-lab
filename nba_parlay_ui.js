@@ -47,13 +47,13 @@
   const games=()=>[...new Map(pool.map(c=>[gameId(c),{id:gameId(c),label:gameLabel(c),date:sourceTime(c)}])).values()].filter(g=>g.id&&Date.parse(g.date)>now()).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)||a.id.localeCompare(b.id));
   const mainOnly=typeof options.getMainQuote==='function';
   function currentMain(c){const q=options.getMainQuote?.(c);return q?.line_type==='main'&&numberLine(q.line)!==null&&typeof q.line==='number'&&Number.isSafeInteger(q.american_odds)&&Math.abs(q.american_odds)>=100?q:null;}
-  function sameMain(c){const q=currentMain(c);return !!q&&q.line===c.line&&q.american_odds===c.mainOdds;}
+  function sameMain(c){const q=currentMain(c);return !!q&&q.line===c.line&&q.american_odds===c.mainOdds&&(!options.marketStressSport||Number.isSafeInteger(q.opposite_american_odds)&&q.opposite_american_odds===c.mainOppositeOdds);}
   function mainValue(candidate,exact,q){
    if(typeof value?.evaluate!=='function')return null;
    const signature=[gameId(candidate),playerId(candidate),candidate.market,candidate.side,candidate.line].join('|');
    return value.evaluate({matchupScore:score(candidate),minScore:80,
     forecast:{signature,winProbability:exact.winFrequency,pushProbability:exact.pushFrequency||0},
-    quote:{...q,signature},now:now()});
+    quote:{...q,signature},now:now(),marketStressSport:options.marketStressSport});
   }
   function mainCandidate(c,counts,priceScreen){
    const q=currentMain(c);if(!q)return null;
@@ -62,11 +62,12 @@
    const exact=parlay.evaluateLeg(candidate,{now:now()});
    if(!exact?.available||parlay.draftLineIssue(c.market,q.line,exact.winFrequency)){counts.line++;return null;}
    const val=mainValue(candidate,exact,q);
-   if(!val||!Number.isFinite(val.estimatedEv)||val.estimatedEv<=0||!(val.probabilityEdge>0)){counts.value++;return null;}
-   candidate.valueGap=val.probabilityEdge;candidate.valueEv=val.estimatedEv;
+   if(!val||!Number.isFinite(val.estimatedEv)||val.estimatedEv<=0||!(val.probabilityEdge>0)||val.marketStressRequired&&!val.marketStressPass){counts.value++;return null;}
+   candidate.valueGap=val.marketStressRequired?(1-val.pushProbability)*(val.marketStressProbability-val.breakEven):val.probabilityEdge;candidate.valueEv=val.marketStressRequired?val.marketStressEv:val.estimatedEv;
+   if(val.marketStressRequired){candidate.mainOppositeOdds=q.opposite_american_odds;candidate.marketStressEv=val.marketStressEv;}
    if(priceScreen){
     if(q.american_odds<-200){counts.juice++;return null;}
-    candidate.priceEv=val.estimatedEv;
+    candidate.priceEv=val.marketStressRequired?val.marketStressEv:val.estimatedEv;
    }
    return candidate;
   }
@@ -168,7 +169,7 @@
     const math=exact?.available?priceMath(exact.winFrequency,exact.pushFrequency||0,price):null;
     if(!math)return 'Hard Rock main-line price unavailable.';
     const amount=validStake(stake)??10;
-    return 'Hard Rock main line '+esc(String(c.side||'over').toUpperCase())+' '+esc(q.line)+' at '+esc(americanText(price.american))+': model '+percent(math.win)+' chance; price needs '+percent(math.need)+'. '+gapText(math.gap)+' $'+amount.toFixed(2)+' pays $'+(amount*price.decimal).toFixed(2)+'; fair price would pay $'+(amount*math.fair.fairDecimal).toFixed(2)+'.';
+    return 'Hard Rock main line '+esc(String(c.side||'over').toUpperCase())+' '+esc(q.line)+' at '+esc(americanText(price.american))+': model '+percent(math.win)+' chance; price needs '+percent(math.need)+'. '+gapText(math.gap)+(Number.isFinite(c.marketStressEv)?' Market-stressed individual EV '+(100*c.marketStressEv).toFixed(1)+'% (research only).':'')+' $'+amount.toFixed(2)+' pays $'+(amount*price.decimal).toFixed(2)+'; fair price would pay $'+(amount*math.fair.fairDecimal).toFixed(2)+'.';
    }
    const q=quote(c),entered=String(q.line).trim()!=='';
    if(!entered)return 'Book offering unverified. Enter the actual strict '+String(c.side||'over').toUpperCase()+' line (10+ corresponds to OVER 9.5).';
@@ -265,7 +266,7 @@
      if(new Set(searchPool.map(playerId)).size<2){
       pending=false;
       const legacy='No price-screened ticket. '+counts.matched+' fresh exact quotes matched. '+counts.line+' failed the line or simulation rules, '+counts.juice+' exceeded the price cap, and '+counts.value+' lacked positive model-estimated value. Two different players must qualify.';
-      clearDraft(mainOnly?'No value legs. '+counts.matched+' fresh Hard Rock main-line quotes matched. '+counts.line+' failed the line or simulation rules, '+counts.juice+' exceeded the price cap, and '+counts.value+' lacked positive model value. At least two different players must have a model chance above the price chance.':legacy);
+      clearDraft(mainOnly?'No value legs. '+counts.matched+' fresh Hard Rock main-line quotes matched. '+counts.line+' failed the line or simulation rules, '+counts.juice+' exceeded the price cap, and '+counts.value+' lacked positive model value. At least two different players must have a model chance above the price chance.'+(options.marketStressSport?' The independent edge must also survive the locked no-vig market stress test; missing opposite main quotes are held.':''):legacy);
       render();return [];
      }
     }

@@ -194,9 +194,20 @@
   const observed=matches.map(q=>Date.parse(q.observed_at)).filter(Number.isFinite);
   return observed.length?{status:'stale',ageMinutes:Math.max(0,Math.floor((now-Math.max(...observed))/60000))}:{status:'stale',ageMinutes:null};
  }
+ // Opposite must be from the same exact main market, line, event and quote window.
+ function pairedMain(q,rows,now){
+  if(!q||!['over','under'].includes(String(q.side).toLowerCase()))return q;
+  const other=String(q.side).toLowerCase()==='over'?'under':'over';
+  const opposite=uniqueMain(rows.filter(x=>String(x.side).toLowerCase()===other&&x.line===q.line&&
+   Date.parse(x.commence_time)===Date.parse(q.commence_time)&&
+   (q.provider_event_id==null||x.provider_event_id===q.provider_event_id)),now);
+  if(!opposite||Math.abs(Date.parse(opposite.observed_at)-Date.parse(q.observed_at))>120000)return q;
+  return {...q,opposite_american_odds:opposite.american_odds,opposite_observed_at:opposite.observed_at};
+ }
  function mainNBAQuote(candidate,quotes,now=Date.now()){
   const market=NBA_MARKET[candidate.market]||candidate.market;
-  return uniqueMain((quotes||[]).filter(q=>q.game_id===String(candidate.gameId)&&q.player_id===String(candidate.playerId)&&q.market===market&&q.side===candidate.side&&Number.isFinite(q.line)&&q.line>=.5&&q.line<=400&&Number.isInteger(q.line*2)),now);
+  const rows=(quotes||[]).filter(q=>q.game_id===String(candidate.gameId)&&q.player_id===String(candidate.playerId)&&q.market===market&&Number.isFinite(q.line)&&q.line>=.5&&q.line<=400&&Number.isInteger(q.line*2));
+  return pairedMain(uniqueMain(rows.filter(q=>q.side===candidate.side),now),rows,now);
  }
  function mainNBAQuoteState(candidate,quotes,now=Date.now()){
   const market=NBA_MARKET[candidate.market]||candidate.market;
@@ -206,8 +217,9 @@
   const market=({passYards:'pass_yds',passTDs:'pass_tds',rushYards:'rush_yds',recYards:'rec_yds'})[row?.market]||row?.market;
   if(!row?.p?.player||!['pass_yds','pass_tds','rush_yds','rec_yds','receptions','anytime_td'].includes(market))return null;
   const td=market==='anytime_td';
-  const q=uniqueMain((quotes||[]).filter(q=>q.market===market&&strictNameKey(q.player_name)===strictNameKey(row.p.player)&&(td?q.side==='Yes':String(q.side).toLowerCase()===(row.side==='under'?'under':'over')&&Number.isFinite(q.line)&&q.line>=0&&q.line<=10000&&Number.isInteger(q.line*2))),now);
-  return q?{...q,display_selection:td?'Anytime TD':q.side+' '+q.line}:null;
+  const rows=(quotes||[]).filter(q=>q.market===market&&strictNameKey(q.player_name)===strictNameKey(row.p.player));
+  const q=uniqueMain(rows.filter(q=>td?q.side==='Yes':String(q.side).toLowerCase()===(row.side==='under'?'under':'over')&&Number.isFinite(q.line)&&q.line>=0&&q.line<=10000&&Number.isInteger(q.line*2)),now);
+  return q?{...pairedMain(q,rows,now),display_selection:td?'Anytime TD':q.side+' '+q.line}:null;
  }
  function mainNFLQuoteState(row,quotes,now=Date.now()){
   const market=({passYards:'pass_yds',passTDs:'pass_tds',rushYards:'rush_yds',recYards:'rec_yds'})[row?.market]||row?.market;

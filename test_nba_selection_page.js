@@ -86,7 +86,7 @@ const old={key:'late|player|rebounds',game:late,gameId:'late',playerId:'player',
 
  // Quick Slip must save the newly verified exact line and outcome frequency.
  const refreshed={...old,line:11.5,samples:[...Array(72).fill(12),...Array(28).fill(11)],probability:.72,reason:'FRESH source evidence',matchupBoost:.08};
- context.refreshed=refreshed;context.currentMain={line:11.5,line_type:'main',american_odds:-110,bookmaker:'hardrockbet',observed_at:stamp,commence_time:late.date};
+ context.refreshed=refreshed;context.currentMain={line:11.5,line_type:'main',american_odds:-110,opposite_american_odds:110,opposite_observed_at:stamp,bookmaker:'hardrockbet',observed_at:stamp,commence_time:late.date};
  context.window={PropShopValue:{evaluate:args=>require('./prop_value').evaluate({...args,now:clock})}};
  evaluate('nbaMainQuote=()=>currentMain');let buildOptions;
  context.CookNBAGameFirst={analyze:()=>({rows:[refreshed]}),build:(rows,options)=>{assert.equal(rows[0],refreshed);buildOptions=options;return {picks:[],qualifying:[context.refreshed]}}};
