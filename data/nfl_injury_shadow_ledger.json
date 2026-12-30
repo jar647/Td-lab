@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-30T15:34:23.666Z",
+  "generated_at": "2026-12-30T21:40:28.439Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -5692,6 +5692,156 @@
             "home": 0.56049,
             "away": 0.42545,
             "tie": 0.01406
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_17_BAL_CIN",
+      "home_team": "CIN",
+      "away_team": "BAL",
+      "starts_at": "2027-01-01T01:15:00+00:00",
+      "captured_at": "2026-12-30T21:40:28.439Z",
+      "source_generated_at": "2026-12-30T21:15:27.255734+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 28.3,
+            "away": 24.6
+          },
+          "units": [
+            {
+              "team": "CIN",
+              "affected": "CIN",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0035702",
+                  "name": "Dalton Risner",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.13,
+              "shift": -0.7,
+              "absent": 5,
+              "present": 27
+            }
+          ],
+          "home": 28.4,
+          "away": 24.5,
+          "margin": 3.9,
+          "total": 52.9,
+          "probabilities": {
+            "home": 0.59546,
+            "away": 0.38022,
+            "tie": 0.02432
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 28.8,
+            "away": 24.6
+          },
+          "units": [
+            {
+              "team": "CIN",
+              "affected": "CIN",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0035702",
+                  "name": "Dalton Risner",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.13,
+              "shift": -0.25,
+              "absent": 5,
+              "present": 27
+            }
+          ],
+          "home": 28.9,
+          "away": 24.5,
+          "margin": 4.4,
+          "total": 53.4,
+          "probabilities": {
+            "home": 0.60408,
+            "away": 0.36344,
+            "tie": 0.03248
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 28.9,
+            "away": 24.6
+          },
+          "units": [
+            {
+              "team": "CIN",
+              "affected": "CIN",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0035702",
+                  "name": "Dalton Risner",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.13,
+              "shift": -0.13,
+              "absent": 5,
+              "present": 27
+            }
+          ],
+          "home": 29,
+          "away": 24.5,
+          "margin": 4.5,
+          "total": 53.5,
+          "probabilities": {
+            "home": 0.60408,
+            "away": 0.36344,
+            "tie": 0.03248
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 29,
+            "away": 24.6
+          },
+          "units": [
+            {
+              "team": "CIN",
+              "affected": "CIN",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0035702",
+                  "name": "Dalton Risner",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.13,
+              "shift": 0,
+              "absent": 5,
+              "present": 27
+            }
+          ],
+          "home": 29.1,
+          "away": 24.5,
+          "margin": 4.6,
+          "total": 53.6,
+          "probabilities": {
+            "home": 0.60679,
+            "away": 0.35862,
+            "tie": 0.03459
           }
         }
       },
