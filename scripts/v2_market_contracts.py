@@ -53,7 +53,7 @@ def compare(target, references, now, max_age=timedelta(minutes=5),
     books = {}
     for q in references:
         if (not isinstance(q.book,str) or not q.book or q.book != q.book.strip().lower()
-            or q.book == target.book or not valid(q)
+            or q.book not in ("draftkings","fanduel","betmgm","pinnacle") or not valid(q)
             or abs(q.observed-target.observed)>max_skew):
             continue
         if q.book in books and books[q.book] != q:
