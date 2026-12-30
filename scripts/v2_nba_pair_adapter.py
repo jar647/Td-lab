@@ -8,6 +8,9 @@ from scripts.nba_crossbook_coverage_probe import BOOKS, MARKETS, stamp, good_pri
 def normalize_pairs(rows, now, verified_settlement):
     if not verified_settlement:
         raise ValueError("Settlement equivalence not verified")
+    receipts={r.get("capture_id") for r in rows}
+    if len(receipts)!=1 or not all(isinstance(r,str) and r.strip() for r in receipts):
+        raise ValueError("Exactly one identified capture receipt required")
     quotes=[]
     for r in rows:
         book,market=r.get("book"),r.get("market")
