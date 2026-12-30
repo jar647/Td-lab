@@ -1,8 +1,5 @@
 name: V2 private receipt audit
 on:
-  push:
-    branches: [prop-shop-v2]
-    paths: ['.github/workflows/v2-private-receipt-audit.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,11 +18,17 @@ jobs:
           python3 - <<'PY'
           import json, os
           from uuid import UUID
-          from scripts.propline_store import PrivateStore
+          from scripts.propline_store import PrivateStore, StoreUnavailable
           from scripts.nba_crossbook_capture import TABLE
           from scripts.v2_receipt_coverage import audit
           store=PrivateStore(os.environ["SUPABASE_URL"],os.environ["SUPABASE_SERVICE_ROLE_KEY"])
-          ids=store._request(TABLE+"?select=capture_id&order=captured_at.desc&limit=1000")
+          try:
+              ids=store._request(TABLE+"?select=capture_id&order=captured_at.desc&limit=1000")
+          except StoreUnavailable as exc:
+              if str(exc)=="Private store HTTP 402":
+                  print("V2_AUDIT: BLOCKED_HTTP_402; no retry; no coverage verified")
+                  raise SystemExit(2) from None
+              raise
           receipts=list(dict.fromkeys(str(UUID(r["capture_id"])) for r in ids))[:2]
           if not receipts:
               print("V2_AUDIT: NO_RECEIPTS")
