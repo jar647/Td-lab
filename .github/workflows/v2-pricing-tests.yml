@@ -1,0 +1,25 @@
+name: V2 pricing tests
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - 'scripts/v2_*.py'
+      - 'tests/test_v2_*.py'
+      - '.github/workflows/v2-pricing-tests.yml'
+  pull_request:
+    paths:
+      - 'scripts/v2_*.py'
+      - 'tests/test_v2_*.py'
+      - '.github/workflows/v2-pricing-tests.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_v2_*.py' -v
