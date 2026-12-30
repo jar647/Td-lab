@@ -219,3 +219,19 @@ test('NBA quote refresh is per-game, request ordered, held prices never actionab
  assert.equal(cache.snapshot(now).length,1);
  token=cache.begin(['b']);cache.clear();assert.equal(cache.finish(token,'b',[b]),false);assert.deepEqual(cache.snapshot(now),[]);
 });
+
+test('main quote opposite price attaches only for same exact player, event, line and fresh paired board',()=>{
+ const {mainNBAQuote,mainNFLQuote}=require('../propline_private_client');
+ const c={gameId:'g',playerId:'p',market:'ra',side:'over'};
+ const a={...q,game_id:'g',player_id:'p',market:'ra',side:'over',line:16.5,line_type:'main',bookmaker:'hardrockbet',american_odds:-110};
+ const b={...a,side:'under',american_odds:-105};
+ assert.equal(mainNBAQuote(c,[a,b],now).opposite_american_odds,-105);
+ for(const wrong of [{...b,line:17.5},{...b,player_id:'different'},{...b,game_id:'other'},{...b,line_type:'alternate'},{...b,refresh_failed:true},{...b,observed_at:new Date(now-4*60000).toISOString()}])
+  assert.equal(mainNBAQuote(c,[a,wrong],now).opposite_american_odds,undefined);
+ assert.equal(mainNBAQuote(c,[a,b,{...b,american_odds:-125}],now).opposite_american_odds,undefined);
+ const nfl={p:{player:'Example Receiver'},market:'recYards',side:'at_least'};
+ const na={...a,player_name:'Example Receiver',market:'rec_yds',side:'Over',provider_event_id:'correct'};
+ const nb={...na,side:'Under',american_odds:-105};
+ assert.equal(mainNFLQuote(nfl,[na,nb],now).opposite_american_odds,-105);
+ assert.equal(mainNFLQuote(nfl,[na,{...nb,provider_event_id:'different'}],now).opposite_american_odds,undefined);
+});
