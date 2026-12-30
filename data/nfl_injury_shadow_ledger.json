@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-29T18:47:46.590Z",
+  "generated_at": "2026-12-30T00:33:22.950Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -5546,6 +5546,156 @@
           }
         }
       },
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_17_DET_CHI",
+      "home_team": "CHI",
+      "away_team": "DET",
+      "starts_at": "2027-01-03T21:25:00+00:00",
+      "captured_at": "2026-12-30T00:33:22.950Z",
+      "source_generated_at": "2026-12-30T00:28:45.667134+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 27.8,
+            "away": 25.3
+          },
+          "units": [
+            {
+              "team": "CHI",
+              "affected": "CHI",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0040236",
+                  "name": "Kyle Monangai",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.07,
+              "shift": 0.35,
+              "absent": 5,
+              "present": 27
+            }
+          ],
+          "home": 27.9,
+          "away": 25.4,
+          "margin": 2.5,
+          "total": 53.3,
+          "probabilities": {
+            "home": 0.56778,
+            "away": 0.41826,
+            "tie": 0.01396
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 27.5,
+            "away": 25.3
+          },
+          "units": [
+            {
+              "team": "CHI",
+              "affected": "CHI",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0040236",
+                  "name": "Kyle Monangai",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.07,
+              "shift": 0.12,
+              "absent": 5,
+              "present": 27
+            }
+          ],
+          "home": 27.6,
+          "away": 25.4,
+          "margin": 2.2,
+          "total": 53,
+          "probabilities": {
+            "home": 0.56408,
+            "away": 0.42425,
+            "tie": 0.01167
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 27.5,
+            "away": 25.3
+          },
+          "units": [
+            {
+              "team": "CHI",
+              "affected": "CHI",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0040236",
+                  "name": "Kyle Monangai",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.07,
+              "shift": 0.07,
+              "absent": 5,
+              "present": 27
+            }
+          ],
+          "home": 27.6,
+          "away": 25.4,
+          "margin": 2.2,
+          "total": 53,
+          "probabilities": {
+            "home": 0.56408,
+            "away": 0.42425,
+            "tie": 0.01167
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 27.4,
+            "away": 25.3
+          },
+          "units": [
+            {
+              "team": "CHI",
+              "affected": "CHI",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0040236",
+                  "name": "Kyle Monangai",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.07,
+              "shift": 0,
+              "absent": 5,
+              "present": 27
+            }
+          ],
+          "home": 27.6,
+          "away": 25.4,
+          "margin": 2.2,
+          "total": 53,
+          "probabilities": {
+            "home": 0.56049,
+            "away": 0.42545,
+            "tie": 0.01406
+          }
+        }
+      },
+      "grade": null,
       "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
     }
   ],
