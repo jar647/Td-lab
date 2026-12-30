@@ -50,3 +50,31 @@ test('offered alternate selection responds to actual prices and filters unusable
  assert.equal(select(-225).line,23.5);
  assert.equal(select(-195).line,23.5);
 });
+
+test('locked market stress requires a same-time two-sided main quote and never upgrades raw model',()=>{
+ const paired={...quote,line_type:'main',american_odds:-110,opposite_american_odds:-110,opposite_observed_at:quote.observed_at};
+ const nba=evaluate({...args,marketStressSport:'NBA',quote:paired});
+ assert.equal(nba.marketStressRequired,true);
+ assert.equal(nba.marketStressStatus,'FAILS_RESEARCH_STRESS');
+ assert.equal(nba.marketStressPass,false);
+ assert.equal(nba.marketNoVigProbability,.5);
+ assert.ok(nba.estimatedEv>0&&nba.marketStressEv<0);
+ assert.equal(nba.validatedValue,false);assert.equal(nba.recommendation,false);
+ const nfl=evaluate({...args,marketStressSport:'NFL',quote:paired});
+ assert.equal(nfl.marketStressProbability,.5);assert.equal(nfl.marketStressPass,false);
+ const missing=evaluate({...args,marketStressSport:'NBA',quote:{...paired,opposite_american_odds:undefined}});
+ assert.equal(missing.marketStressStatus,'MISSING_PAIRED_MAIN');assert.equal(missing.marketStressPass,false);
+ const stale=evaluate({...args,marketStressSport:'NBA',quote:{...paired,opposite_observed_at:'2026-12-17T14:55:00Z'}});
+ assert.equal(stale.marketStressStatus,'MISSING_PAIRED_MAIN');
+ const weak=evaluate({...args,marketStressSport:'NBA',quote:paired,forecast:{...forecast,winProbability:.4}});
+ assert.equal(weak.marketStressProbability,.4);assert.ok(weak.marketStressEv<0);
+ const push=evaluate({...args,marketStressSport:'NBA',quote:paired,forecast:{...forecast,winProbability:.55,pushProbability:.1}});
+ assert.ok(Math.abs(push.modelDecisiveProbability-.55/.9)<1e-12);
+ assert.ok(Math.abs(push.marketStressEv-.9*(push.marketStressProbability*push.decimal-1))<1e-12);
+ // Exact zero-vig synthetic pair; surviving is research-only, never approval.
+ const soft=evaluate({...args,marketStressSport:'NBA',quote:{...paired,opposite_american_odds:110}});
+ assert.equal(soft.marketStressPass,true);assert.equal(soft.validatedValue,false);assert.equal(soft.recommendation,false);
+ const lock=require('../research/betting_opportunity_forward_shadow.json');
+ assert.equal(nba.marketStressWeight,lock.frozen_blend_weights.NBA.weight);
+ assert.equal(nfl.marketStressWeight,lock.frozen_blend_weights.NFL.weight);
+});
