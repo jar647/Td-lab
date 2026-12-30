@@ -1,0 +1,44 @@
+name: Private REST read-only verification
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths: ['.github/workflows/private-rest-readonly-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'jar647/Td-lab' && github.ref == 'refs/heads/prop-shop-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify bounded reads without printing private records
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import json
+          from scripts.propline_store import PrivateStore
+          from scripts.propline_forward_entries import TABLE, read_pages
+          from scripts.propline_forward_grades import GRADES
+          import os
+          store = PrivateStore(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"])
+          now = dt.datetime.now(dt.timezone.utc)
+          cutoff = now - dt.timedelta(hours=48)
+          entries = list(read_pages(store, TABLE, {"select":"*","and":"(tipoff.gte."+cutoff.isoformat()+",tipoff.lt."+now.isoformat()+")","order":"entry_key.asc"}, limit=200))
+          assert entries, "No recent records; receipt compatibility cannot be verified"
+          keys = sorted({e["entry_key"] for e in entries})
+          known = set()
+          for i in range(0,len(keys),25):
+              batch = keys[i:i+25]
+              filt = "in.("+",".join(json.dumps(k) for k in batch)+")"
+              receipts = list(read_pages(store, GRADES, {"select":"entry_key","entry_key":filt,"order":"entry_key.asc"},limit=100))
+              assert all(r["entry_key"] in batch for r in receipts)
+              known.update(r["entry_key"] for r in receipts)
+          assert known, "No matching receipts; verification inconclusive"
+          assert all(cutoff <= dt.datetime.fromisoformat(e["tipoff"].replace("Z","+00:00")) < now for e in entries)
+          print("REST verification passed; recent entries:",len(entries),"matching receipts:",len(known))
+          PY
