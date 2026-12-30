@@ -1,0 +1,44 @@
+name: V2 private receipt audit
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths: ['.github/workflows/v2-private-receipt-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'jar647/Td-lab' && github.ref == 'refs/heads/prop-shop-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit at most two existing receipts
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from uuid import UUID
+          from scripts.propline_store import PrivateStore
+          from scripts.nba_crossbook_capture import TABLE
+          from scripts.v2_receipt_coverage import audit
+          store=PrivateStore(os.environ["SUPABASE_URL"],os.environ["SUPABASE_SERVICE_ROLE_KEY"])
+          ids=store._request(TABLE+"?select=capture_id&order=captured_at.desc&limit=1000")
+          receipts=list(dict.fromkeys(str(UUID(r["capture_id"])) for r in ids))[:2]
+          if not receipts:
+              print("V2_AUDIT: NO_RECEIPTS")
+              raise SystemExit(0)
+          for i,receipt in enumerate(receipts):
+              rows=[]
+              for offset in range(0,2000,500):
+                  page=store._request(TABLE+"?select=capture_id,captured_at,event_id,tipoff,market,player_id,line,book,over_price,under_price,over_seen_at,under_seen_at&capture_id=eq."+receipt+"&order=event_id.asc,book.asc,market.asc,player_id.asc&limit=500&offset="+str(offset))
+                  rows.extend(page)
+                  if len(page)<500:
+                      break
+              else:
+                  print("V2_AUDIT: RECEIPT_LIMIT_REACHED")
+                  continue
+              print("V2_AUDIT:",json.dumps({"receipt_number":i+1,**audit(rows)},allow_nan=False))
+          PY
