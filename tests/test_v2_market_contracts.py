@@ -9,7 +9,7 @@ class ContractTests(unittest.TestCase):
         self.now=datetime(2026,12,30,18,tzinfo=timezone.utc)
         c=Contract("NBA","event1","points","player1",Decimal("24.5"),"full","standard","over")
         self.target=Quote(c,"hardrock",self.now,self.now+timedelta(hours=1),110,-130,True)
-        self.refs=[replace(self.target,book=b,price=-110,opposite_price=-110) for b in ("a","b","c")]
+        self.refs=[replace(self.target,book=b,price=-110,opposite_price=-110) for b in ("draftkings","fanduel","betmgm")]
     def test_both_sports(self):
         for sport in ("NBA","NFL"):
             c=replace(self.target.contract,sport=sport)
@@ -20,7 +20,7 @@ class ContractTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compare(self.target,[q,*self.refs[1:]],self.now)
     def test_bad_quotes(self):
-        for changes in ({"observed":self.now-timedelta(minutes=6)},{"observed":self.now+timedelta(seconds=1)},{"observed":self.now-timedelta(minutes=3)},{"main_line":False},{"book":"hardrock"},{"price":0}):
+        for changes in ({"observed":self.now-timedelta(minutes=6)},{"observed":self.now+timedelta(seconds=1)},{"observed":self.now-timedelta(minutes=3)},{"main_line":False},{"book":"hardrock"},{"book":"fliff"},{"book":"unknown"},{"price":0}):
             with self.assertRaises(ValueError):
                 compare(self.target,[replace(self.refs[0],**changes),*self.refs[1:]],self.now)
     def test_duplicates(self):
