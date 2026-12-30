@@ -1,0 +1,24 @@
+name: V2 provider coverage audit
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths: ['.github/workflows/v2-coverage-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: propline-private-writer
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository == 'jar647/Td-lab' && github.ref == 'refs/heads/prop-shop-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aggregate coverage only
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: python3 -m scripts.v2_coverage_audit
