@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from scripts import historical_walk_forward as hw
@@ -80,8 +81,15 @@ class HistoricalWalkForwardTests(unittest.TestCase):
         self.assertIn("nba_daily_learning", report)
         self.assertIn("nfl_td_probability_model", report)
         self.assertIn("nfl_weekly_history", report)
-        self.assertEqual(report["nfl_weekly_history"]["eligible_graded_weeks"], 8)
-        self.assertEqual(report["nfl_td_probability_model"]["test_weeks"], 2)
+        # These data artifacts are updated as results arrive; their counts are not fixtures.
+        history = json.loads((hw.ROOT / "data" / "history_audit.json").read_text())
+        probability = json.loads((hw.ROOT / "data" / "probability_model.json").read_text())
+        self.assertGreaterEqual(history["eligible_graded_weeks"], 8)
+        self.assertGreaterEqual(probability["test_weeks"], 2)
+        self.assertEqual(report["nfl_weekly_history"]["eligible_graded_weeks"],
+                         history["eligible_graded_weeks"])
+        self.assertEqual(report["nfl_td_probability_model"]["test_weeks"],
+                         probability["test_weeks"])
 
 
 if __name__ == "__main__":
