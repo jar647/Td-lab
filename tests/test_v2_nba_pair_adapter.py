@@ -5,7 +5,7 @@ from scripts.v2_nba_pair_adapter import normalize_pairs, comparisons
 class AdapterTests(unittest.TestCase):
     def setUp(self):
         self.now=datetime(2026,12,30,18,tzinfo=timezone.utc)
-        self.rows=[dict(event_id="123",player_id="nba:456",market="player_points",
+        self.rows=[dict(capture_id="receipt1",event_id="123",player_id="nba:456",market="player_points",
             book=b,line=24.5,over_price=110 if b=="hardrock" else -110,
             under_price=-130 if b=="hardrock" else -110,
             tipoff=(self.now+timedelta(hours=1)).isoformat(),
@@ -28,3 +28,8 @@ class AdapterTests(unittest.TestCase):
     def test_stale_side(self):
         rows=[dict(self.rows[0],over_seen_at=(self.now-timedelta(minutes=6)).isoformat()),*self.rows[1:]]
         self.assertEqual(comparisons(normalize_pairs(rows,self.now,"synthetic-test-only"),self.now),[])
+    def test_mixed_receipts(self):
+        for receipt in ("receipt2",None):
+            rows=[dict(self.rows[0],capture_id=receipt),*self.rows[1:]]
+            with self.assertRaises(ValueError):
+                normalize_pairs(rows,self.now,"synthetic-test-only")
