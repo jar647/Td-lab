@@ -130,7 +130,8 @@
    const v=reviewLiveQuote?.(c,line,exact,q);
    const breakeven=Number.isFinite(v?.breakEven)?' · '+(100*v.breakEven).toFixed(1)+'% break-even':'';
    const ev=Number.isFinite(v?.estimatedEv)?' · model EV '+(v.estimatedEv>0?'+':'')+(100*v.estimatedEv).toFixed(1)+'% (uncalibrated research)':'';
-   return 'Hard Rock: '+q.display_selection+' '+price+breakeven+ev;
+   const stress=v?.marketStressRequired?(Number.isFinite(v.marketStressEv)&&Number.isFinite(v.marketNoVigProbability)?' · no-vig '+(100*v.marketNoVigProbability).toFixed(1)+'% · market-stressed EV '+(100*v.marketStressEv).toFixed(1)+'% (research only)':' · opposite main price unavailable'):'';
+   return 'Hard Rock: '+q.display_selection+' '+price+breakeven+ev+stress;
   }
   function refreshPrices(){
    for(const node of document?.querySelectorAll?.('[data-auto-live-price]')||[]){
@@ -159,6 +160,7 @@
    const v=reviewLiveQuote?.(c,q.line,e.exact,q);
    if(!finite(v?.estimatedEv)||!finite(v?.probabilityEdge))return {allowed:false,label:'HOLD · exact-line value unavailable'};
    if(v.estimatedEv<=0||v.probabilityEdge<=0)return {allowed:false,label:'PASS · non-positive estimated value'};
+   if(v.marketStressRequired&&!v.marketStressPass)return {allowed:false,label:v.marketStressStatus==='MISSING_PAIRED_MAIN'?'HOLD · matching opposite main price unavailable':'PASS · estimated edge fails market stress'};
    return {allowed:true,label:'PRICE-SCREENED RESEARCH · uncalibrated'};
   }
   const displayedMain=new Map();
