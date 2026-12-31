@@ -42,4 +42,21 @@ class NetworkTests(unittest.TestCase):
         r=network_check(load)
         self.assertEqual(r["status"],"NETWORK_POLICY_RESTRICTION")
         self.assertNotIn("private",str(r))
+    def test_structured_cloudflare_error_classifies_only_safe_fields(self):
+        def load(req):
+            raise HTTPError(ENDPOINT,403,"denied",{"Server":"cloudflare"},io.BytesIO(b'{"cloudflare_error":true,"error_code":1006,"status":403,"error_category":"access_denied","retryable":false,"owner_action_required":true,"ray_id":"private","detail":"private"}'))
+        r=network_check(load)
+        self.assertEqual(r["status"],"CLOUDFLARE_STRUCTURED_ERROR")
+        self.assertEqual(r["cloudflare_error_code"],1006)
+        self.assertEqual(r["cloudflare_error_category"],"access_denied")
+        self.assertFalse(r["retryable"])
+        self.assertTrue(r["owner_action_required"])
+        self.assertNotIn("private",str(r))
+    def test_untrusted_structured_fields_do_not_establish_attribution(self):
+        def load(req):
+            raise HTTPError(ENDPOINT,403,"denied",{"Server":"cloudflare"},io.BytesIO(b'{"cloudflare_error":true,"error_code":"private","status":403,"error_category":"private"}'))
+        r=network_check(load)
+        self.assertEqual(r["status"],"ACCESS_REJECTED_WITHOUT_CREDENTIAL")
+        self.assertIsNone(r["cloudflare_error_code"])
+        self.assertNotIn("private",str(r))
 if __name__=="__main__":unittest.main()
