@@ -2,7 +2,7 @@ name: V2 Groq synthetic probe
 on:
   push:
     branches: [prop-shop-v2]
-    paths: ['.github/workflows/v2-groq-probe.yml']
+    paths: ['.github/workflows/v2-groq-probe.yml', 'scripts/v2_groq_probe.py']
   workflow_dispatch:
 permissions:
   contents: read
