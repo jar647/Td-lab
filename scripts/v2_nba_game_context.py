@@ -18,5 +18,12 @@ def adapt(contract,feed,event_map,now,start):
     teams=game["teams"]
     if len(teams)!=2 or (contract.market!="totals" and contract.participant not in teams):
         raise ValueError("Team identity not verified")
-    confirmed=all(t.get("status")=="CONFIRMED" and len(t.get("starters",[]))==5 and len(set(t["starters"]))==5 for t in teams.values())
+    def confirmed_team(t):
+        starters=t.get("starters",[])
+        if t.get("status")!="CONFIRMED" or len(starters)!=5:
+            return False
+        if not all(isinstance(p,dict) and isinstance(p.get("nba_id"),str) and p["nba_id"].isdigit() and p.get("status")=="Confirmed" and p.get("availability")=="Active" for p in starters):
+            return False
+        return len({p["nba_id"] for p in starters})==5
+    confirmed=all(confirmed_team(t) for t in teams.values())
     return {"injury":"unknown","lineup":"confirmed" if confirmed else "uncertain","role":"unknown"}
