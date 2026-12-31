@@ -1,0 +1,38 @@
+name: V2 NBA independent prospective slate receipt
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/workflows/v2-nba-slate-receipt.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  freeze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production-feed
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify receipt and grading regressions
+        run: node test_game_simulator_learning.js
+      - name: Freeze all still-upcoming NBA fixtures on the local basketball day
+        run: |
+          node game_nba_slate_receipt.js production-feed/data "$(git -C production-feed rev-parse HEAD)" "$(git rev-parse HEAD)" "$RUNNER_TEMP/nba-v2-prospective-receipt.json"
+      - name: Retain independent research evidence (no private market data)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nba-v2-independent-prospective-receipt
+          path: ${{ runner.temp }}/nba-v2-prospective-receipt.json
+          retention-days: 30
+          if-no-files-found: error
