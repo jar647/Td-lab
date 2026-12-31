@@ -1,0 +1,25 @@
+name: V2 NBA acceptance projection reproduction
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/workflows/v2-nba-reproduce-capture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: d7e2b078f554c1d530d30a6e938dabd24306e642
+          path: production-feed
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reproduce the previously verified pregame projection
+        run: node test_v2_nba_reproduce_capture.js production-feed/data
