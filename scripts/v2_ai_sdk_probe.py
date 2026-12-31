@@ -5,13 +5,13 @@ from scripts.v2_dual_review import MODELS
 
 BASE_URL="https://api.groq.com/openai/v1"
 
-def official_client(key):
+def official_client(key,transport=None):
     import httpx
     from groq import Groq
     # Keep the SDK's real client identification, normal TLS and configured network.
     # Never use proxy overrides, custom User-Agent, redirects, or auto retries.
     return Groq(api_key=key,base_url=BASE_URL,max_retries=0,timeout=15.0,
-                http_client=httpx.Client(follow_redirects=False,timeout=15.0))
+                http_client=httpx.Client(follow_redirects=False,timeout=15.0,transport=transport))
 
 def sdk_catalog(key,client_factory=official_client):
     report={"status":"CREDENTIAL_UNAVAILABLE","requests":0,"http_status":None,
@@ -44,8 +44,48 @@ def sdk_catalog(key,client_factory=official_client):
         except Exception:pass
     return report
 
+def sdk_chat(key,client_factory=official_client):
+    """One synthetic inference using the documented SDK; no retries or live data."""
+    report={"status":"CREDENTIAL_UNAVAILABLE","requests":0,"http_status":None,
+            "model_verified":False,"total_tokens":None,"cloudflare_error_code":None}
+    if not isinstance(key,str) or not key or any(c.isspace() for c in key):return report
+    try:
+        with client_factory(key) as client:
+            report["requests"]=1
+            response=client.chat.completions.create(model=MODELS[0],
+                messages=[{"role":"user","content":"Reply exactly OK."}],
+                temperature=0,reasoning_effort="low",max_completion_tokens=96)
+            report["http_status"]=200
+            usage=getattr(response,"usage",None)
+            total=getattr(usage,"total_tokens",None)
+            if type(total) is int and 0<=total<=10000:report["total_tokens"]=total
+            if (getattr(response,"model",None)==MODELS[0] and len(response.choices)==1
+                and response.choices[0].finish_reason=="stop"
+                and response.choices[0].message.content=="OK"
+                and report["total_tokens"] is not None):
+                report.update(status="SDK_CHAT_VERIFIED",model_verified=True)
+            else:report["status"]="SDK_CHAT_RESPONSE_HELD"
+    except Exception as exc:
+        report["status"]="SDK_CHAT_ACCESS_HELD"
+        code=getattr(exc,"status_code",None)
+        if type(code) is int and 400<=code<=599:report["http_status"]=code
+        try:
+            response=exc.response
+            if len(response.content)<=65536:
+                obj=response.json()
+                edge_code=obj.get("error_code")
+                if (obj.get("cloudflare_error") is True and obj.get("status")==code
+                    and type(edge_code) is int and 1000<=edge_code<=1999):
+                    report["cloudflare_error_code"]=edge_code
+        except Exception:pass
+    return report
+
 if __name__=="__main__":
     # The SDK's optional debug logging must not expose HTTP information.
     os.environ.pop("GROQ_LOG",None)
-    result=sdk_catalog(os.environ.get("GROQ_API_KEY",""))
-    print("V2_AI_SDK",json.dumps(result,separators=(",",":")))
+    import sys
+    if sys.argv[1:]==["--chat"]:
+        print("V2_AI_SDK_CHAT",json.dumps(sdk_chat(os.environ.get("GROQ_API_KEY","")),separators=(",",":")))
+    elif not sys.argv[1:]:
+        print("V2_AI_SDK",json.dumps(sdk_catalog(os.environ.get("GROQ_API_KEY","")),separators=(",",":")))
+    else:raise SystemExit("Unsupported probe")
