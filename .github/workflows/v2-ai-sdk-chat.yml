@@ -22,6 +22,19 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_v2_ai_sdk_probe.py' -v
       - name: Verify and report mock-only SDK target URLs
         run: python -m scripts.v2_ai_sdk_wire_selftest
+      - name: Verify corrected SDK catalog with one read-only request
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json,os
+          from scripts.v2_ai_sdk_probe import sdk_catalog
+          os.environ.pop("GROQ_LOG",None)
+          result=sdk_catalog(os.environ.get("GROQ_API_KEY",""))
+          print("V2_AI_SDK",json.dumps(result,separators=(",",":")))
+          if result["status"]!="SDK_CATALOG_VERIFIED":
+              raise SystemExit("Catalog verification held; no chat request")
+          PY
       - name: One bounded synthetic chat via documented SDK endpoint
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
