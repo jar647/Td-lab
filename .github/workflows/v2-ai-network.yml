@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Check public endpoint reachability without sending any credentials
+      - name: Classify public endpoint rejection without credentials or raw response data
         run: |
           python - <<'PY'
           import json
