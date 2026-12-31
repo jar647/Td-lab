@@ -4,6 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const engine=require('./game_odds_engine'),nba=require('./nba_possession_engine');
 const residualMargin=require('./game_margin_residual_shadow');
 const strengthMargin=require('./game_strength_margin_shadow');
+const nbaDistribution=require('./game_nba_distribution_shadow');
 const RUNS=100000,SEED=6472026,MODES=['matchup-lineup','matchup','lineup','baseline'];
 const finite=Number.isFinite,mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -66,7 +67,7 @@ function summarize(rows){
   const pace=done.map(r=>r.grade.pace_error).filter(finite);
   const teamMetrics={};for(const r of done)for(const [key,value] of Object.entries(r.grade.team_errors||{})){const metric=key.split('|')[1];(teamMetrics[metric]??=[]).push(value);}
   const team_stats=Object.fromEntries(Object.entries(teamMetrics).map(([k,v])=>[k,{team_games:v.length,bias:mean(v),mae:mean(v.map(Math.abs))}]));
-  return {group,margin_residual_research:residualMargin.report(all),opponent_strength_margin_research:strengthMargin.report(all),frozen:all.length,unique_games:uniqueGames(all).length,graded:done.length,historical_replay,errors:metrics(done,'errors'),brier_three_outcome_mean:mean(done.map(r=>r.grade.brier)),calibration:bins,team_stats,pace:{games:pace.length,bias:mean(pace),mae:mean(pace.map(Math.abs))},shadow:{games:paired.length,raw,candidate,margin_improvement:improve('margin'),total_improvement:improve('total'),status:paired.length>=100&&improve('margin')>=.05&&improve('total')>=.05?'REVIEW_ONLY':'INSUFFICIENT_OR_NO_IMPROVEMENT'}};
+  return {group,margin_residual_research:residualMargin.report(all),opponent_strength_margin_research:strengthMargin.report(all),...(all[0]?.sport==='NBA'?{nba_distribution_research:nbaDistribution.report(all)}:{}),frozen:all.length,unique_games:uniqueGames(all).length,graded:done.length,historical_replay,errors:metrics(done,'errors'),brier_three_outcome_mean:mean(done.map(r=>r.grade.brier)),calibration:bins,team_stats,pace:{games:pace.length,bias:mean(pace),mae:mean(pace.map(Math.abs))},shadow:{games:paired.length,raw,candidate,margin_improvement:improve('margin'),total_improvement:improve('total'),status:paired.length>=100&&improve('margin')>=.05&&improve('total')>=.05?'REVIEW_ONLY':'INSUFFICIENT_OR_NO_IMPROVEMENT'}};
  });
 }
 function capture(rows,task,version,now,api=engine){
@@ -91,7 +92,9 @@ function capture(rows,task,version,now,api=engine){
   r.scheduled_assist_context={version:'scheduled-nfl-assist-v1',frozen_at:r.captured_at,score_candidate:{version:sc.version,margin:sc.margin},lineup_available:true};
  }
  r.shadow=shadow(rows,r,now);r.margin_residual_shadow=residualMargin.candidate(rows,r,now);
- r.opponent_strength_margin_shadow=strengthMargin.freeze(r,task.model.possessionModel?.strengthAnchor);return r;
+ r.opponent_strength_margin_shadow=strengthMargin.freeze(r,task.model.possessionModel?.strengthAnchor);
+ if(task.sport==='NBA')r.nba_score_distribution=nbaDistribution.freeze(r,sim);
+ return r;
 }
 function publish(root=__dirname,now=Date.now()){
  const read=(name,optional=false)=>{const f=path.join(root,'data',name);if(optional&&!fs.existsSync(f))return null;return JSON.parse(fs.readFileSync(f,'utf8'));};
@@ -127,3 +130,4 @@ function publish(root=__dirname,now=Date.now()){
 }
 if(require.main===module){const r=publish();console.log(JSON.stringify({coverage:r.coverage,groups:r.groups.map(g=>({group:g.group,frozen:g.frozen,graded:g.graded})),failures:r.failures}));}
 module.exports={RUNS,selectNFL,grade,shadow,summarize,capture,publish};
+
