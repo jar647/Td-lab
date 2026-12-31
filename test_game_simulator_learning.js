@@ -364,5 +364,19 @@ console.log('NBA prospective slate receipt: verified independent forecasts, immu
  assert.throws(()=>cohort.gradeCohort(original,{...recovery,original_receipt_digest:'0'.repeat(64)},feed,commit,asOf,expected),/provenance/);
  assert.throws(()=>cohort.gradeCohort(original,recovery,feed,commit,asOf,{...expected,ids:[a.game_id]}),/cohort/);
  assert.throws(()=>cohort.gradeCohort(original,recovery,feed,commit,asOf,{...expected,recovery:'0'.repeat(64)}),/verification/);
+ const marketCoverage=require('./game_nba_cohort_market_coverage').coverage,at=ts(asOf);
+ const q=atsEntry(a),qb=atsEntry(b);
+ const empty=marketCoverage(original,recovery,[],at,expected);
+ assert.equal(empty.exact_pregame_pairs,0);assert.equal(empty.missing_exact_pairs,2);
+ const complete=marketCoverage(original,recovery,[q,qb],at,expected);
+ assert.equal(complete.exact_pregame_pairs,2);assert.equal(complete.coverage.awaiting_grade,2);assert.equal(complete.settlement_verified,false);
+ assert.equal(complete.status,'EXACT_PAIRS_AWAITING_VERIFIED_SETTLEMENT');
+ assert(!JSON.stringify(complete).includes(q.entry_key));assert(!JSON.stringify(complete).includes('first_price'));
+ assert.equal(marketCoverage(original,recovery,[{...q,forecast_ref:'another-model'}],at,expected).exact_pregame_pairs,0);
+ assert.equal(marketCoverage(original,recovery,[q,{...q,entry_key:'duplicate'}],at,expected).coverage.duplicate_or_ambiguous,2);
+ assert.equal(marketCoverage(original,recovery,[{...q,observed_at:ts(base-60*minute)}],at,expected).coverage.invalid_pair_or_timing,1);
+ assert.throws(()=>marketCoverage(original,recovery,[{...q,game_id:'other-game'}],at,expected),/scope/);
+ assert.throws(()=>marketCoverage(original,recovery,[{...q,cohort:'scheduled_candidate'}],at,expected),/scope/);
+ console.log('NBA frozen cohort private market evidence: exact references only, no stale or duplicate pairs, aggregate-only and settlement held PASS');
  console.log('NBA frozen cohort grading: exact digests, recovered identity, no duplicate/replay, verified finals, stale/partial/future holds, metrics and immutable research-only evidence PASS');
 }
