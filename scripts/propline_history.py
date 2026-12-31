@@ -7,6 +7,7 @@ import gzip
 import io
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -98,17 +99,31 @@ def closing_rows(sport,data,kickoff):
     return rows
 
 
-def grade_rows(sport,data,kickoff):
+def grade_rows(sport,data,kickoff,expected_event=None):
     if not isinstance(data,dict): raise ProviderUnavailable("Malformed event history")
     if data.get("status")!="final": return []
     rows=[]
-    for m,o in outcomes(data):
+    all_results=list(outcomes(data))
+    # Only a complete, explicitly identified NBA event response may be reused
+    # for cross-book grading. Preserve legacy grading data without claiming
+    # provider identity when a response lacks any required evidence.
+    scoped=[(m,o) for m,o in all_results if m.get("key") in ("player_points","player_rebounds","player_assists")]
+    exact_identity=(sport=="basketball_nba" and expected_event is not None
+        and str(data.get("id"))==str(expected_event) and data.get("sport_key")==sport
+        and (data.get("commence_time") is None or stamp(data.get("commence_time"))==kickoff)
+        and bool(scoped) and all(isinstance(o.get("player_id"),str) and re.fullmatch(r"nba:\d+",o["player_id"])
+            and o.get("resolution") in ("won","lost","push","void")
+            and stamp(o.get("resolved_at")) and stamp(o["resolved_at"])>=kickoff for _,o in scoped))
+    for m,o in all_results:
         if m.get("key") not in MARKETS[sport] or o.get("resolution") not in ("won","lost","push","void"): continue
         resolved=stamp(o.get("resolved_at"))
         if not resolved or resolved<kickoff: continue
-        rows.append({"market":m["key"],"player":o.get("description"),"side":o.get("name"),"line":o.get("point"),
+        row={"market":m["key"],"player":o.get("description"),"side":o.get("name"),"line":o.get("point"),
                      "line_type":o.get("line_type") or m.get("line_type"),
-                     "grade":o["resolution"],"actual":o.get("actual_value"),"resolved_at":resolved.isoformat()})
+                     "grade":o["resolution"],"actual":o.get("actual_value"),"resolved_at":resolved.isoformat()}
+        if exact_identity and m["key"] in ("player_points","player_rebounds","player_assists"):
+            row.update(provider_player_id=o["player_id"],identity_source="provider_event_player_v1")
+        rows.append(row)
     return rows
 
 
@@ -277,7 +292,7 @@ def collect(store,api,per_sport=2,now=None,targets=None,forward_ids=None):
                 event_failed=True
             try:
                 actual=grade_rows(sport,api.get(path+"/results",bookmakers="hardrock",
-                    markets=",".join(MARKETS[sport])),start)
+                    markets=",".join(MARKETS[sport])),start,expected_event=eid)
             except ProviderUnavailable as exc:
                 errors[str(exc)]=errors.get(str(exc),0)+1
                 event_failed=True

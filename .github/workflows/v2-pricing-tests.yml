@@ -9,6 +9,10 @@ on:
       - 'test_game_strength_margin_shadow.js'
       - 'game_simulator_learning.js'
       - 'test_game_simulator_learning.js'
+      - 'scripts/propline_history.py'
+      - 'scripts/nba_crossbook_forward.py'
+      - 'tests/test_propline_history.py'
+      - 'tests/test_nba_crossbook_forward.py'
       - '.github/workflows/v2-pricing-tests.yml'
   pull_request:
     paths:
@@ -18,6 +22,10 @@ on:
       - 'test_game_strength_margin_shadow.js'
       - 'game_simulator_learning.js'
       - 'test_game_simulator_learning.js'
+      - 'scripts/propline_history.py'
+      - 'scripts/nba_crossbook_forward.py'
+      - 'tests/test_propline_history.py'
+      - 'tests/test_nba_crossbook_forward.py'
       - '.github/workflows/v2-pricing-tests.yml'
 permissions:
   contents: read
@@ -31,6 +39,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p 'test_v2_*.py' -v
+      - run: python -m unittest discover -s tests -p 'test_propline_history.py' -v
+      - run: python -m unittest discover -s tests -p 'test_nba_crossbook_forward.py' -v
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

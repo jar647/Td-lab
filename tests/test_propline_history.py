@@ -40,6 +40,16 @@ class Tests(unittest.TestCase):
         self.assertFalse(grade_rows(SPORT,data,KICK))
         q["resolved_at"]=(KICK-dt.timedelta(days=1)).isoformat()
         self.assertFalse(grade_rows(SPORT,payload(q),KICK))
+    def test_archive_exact_provider_identity_only_when_verified(self):
+        q={"player_id":"nba:123","resolution":"won","actual_value":26,"point":23.5,"name":"Over","description":"Test Player","resolved_at":(KICK+dt.timedelta(hours=3)).isoformat()}
+        data=dict(payload(q),id="1",sport_key=SPORT)
+        r=grade_rows(SPORT,data,KICK,expected_event="1")[0]
+        self.assertEqual(r["provider_player_id"],"nba:123")
+        self.assertEqual(r["identity_source"],"provider_event_player_v1")
+        for bad in (dict(data,id="2"),dict(data,sport_key="football_nfl"),dict(data,commence_time=NOW.isoformat()),payload(q)):
+            self.assertNotIn("provider_player_id",grade_rows(SPORT,bad,KICK,expected_event="1")[0])
+        data["bookmakers"][0]["markets"][0]["outcomes"].append(dict(q,player_id=None))
+        self.assertTrue(all("provider_player_id" not in r for r in grade_rows(SPORT,data,KICK,expected_event="1")))
     def test_choose_recent_and_expiring_unseen_games(self):
         events=[{"id":str(i),"commence_time":(NOW-dt.timedelta(days=i)).isoformat(),"status":"final"} for i in [1,2,5,29,31]]
         self.assertEqual([e["id"] for e in choose_events(events,{"1"},NOW,2)],["29","2"])

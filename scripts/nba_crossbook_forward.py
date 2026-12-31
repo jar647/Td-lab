@@ -31,7 +31,8 @@ def parse_results(data, event, tipoff, now, receipt):
     """Require provider ID, a final event, internally consistent resolved
     results. Void/missing/conflicting actuals remain ungraded, not losses."""
     if (not isinstance(data,dict) or str(data.get("id"))!=event or
-        data.get("sport_key")!=SPORT or data.get("status")!="final"):
+        data.get("sport_key")!=SPORT or data.get("status")!="final"
+        or (data.get("commence_time") is not None and stamp(data.get("commence_time"))!=tipoff)):
         return [], {"status":"NOT_VERIFIED_FINAL"}
     values=defaultdict(set); times=defaultdict(list); conflicts=set()
     no_id=0
@@ -49,11 +50,13 @@ def parse_results(data, event, tipoff, now, receipt):
                 resolved=stamp(o.get("resolved_at"))
                 if res=="void":
                     conflicts.add(key); continue
-                if res not in ("won","lost","push") or not resolved or not tipoff<=resolved<=now:
+                if res not in ("won","lost","push"):
                     continue
+                if not resolved or not tipoff<=resolved<=now:
+                    conflicts.add(key); continue
                 side=str(o.get("name","")).lower()
                 if not good_point(actual) or actual!=int(actual) or not good_point(point) or side not in ("over","under"):
-                    continue
+                    conflicts.add(key); continue
                 expect="push" if actual==point else "won" if ((actual>point)==(side=="over")) else "lost"
                 if res!=expect:
                     conflicts.add(key); continue
@@ -64,13 +67,77 @@ def parse_results(data, event, tipoff, now, receipt):
     return rows,{"status":"FINAL_PARSED","actuals":len(rows),"outcomes_missing_id":no_id,
                  "conflicting_contracts":len(conflicts|{k for k,v in values.items() if len(v)!=1})}
 
+def parse_archived_results(archive,event,tipoff,now,receipt):
+    """Reuse only explicitly identified, complete Hard Rock result archives.
+    Old name-only records are not proof of provider player identity.
+    """
+    if (not isinstance(archive,dict) or archive.get("sport")!=SPORT
+        or str(archive.get("provider_event_id"))!=event or stamp(archive.get("commence_time"))!=tipoff):
+        return [],"ARCHIVE_IDENTITY_UNAVAILABLE"
+    retrieved=stamp(archive.get("retrieved_at"))
+    rows=archive.get("grades")
+    if not retrieved or not tipoff<=retrieved<=now or not isinstance(rows,list) or archive.get("graded_outcome_count")!=len(rows):
+        return [],"ARCHIVE_INCOMPLETE"
+    markets=defaultdict(list)
+    for r in rows:
+        if not isinstance(r,dict):
+            return [],"ARCHIVE_INCOMPLETE"
+        if r.get("market") not in MARKETS: continue
+        pid=r.get("provider_player_id")
+        resolved=stamp(r.get("resolved_at"))
+        if (r.get("identity_source")!="provider_event_player_v1" or not isinstance(pid,str)
+            or not re.fullmatch(r"nba:\d+",pid) or not resolved or not tipoff<=resolved<=retrieved
+            or r.get("grade") not in ("won","lost","push","void")):
+            return [],"ARCHIVE_IDENTITY_UNAVAILABLE"
+        markets[r["market"]].append({"player_id":pid,"actual_value":r.get("actual"),"name":r.get("side"),
+            "point":r.get("line"),"resolution":r.get("grade"),"resolved_at":r.get("resolved_at")})
+    # Use the identical outcome-consistency and void rejection policy as the
+    # fresh provider endpoint; no name matching or invented settlements.
+    data={"id":event,"sport_key":SPORT,"status":"final","commence_time":tipoff.isoformat(),
+          "bookmakers":[{"key":"hardrock","markets":[{"key":m,"outcomes":v} for m,v in markets.items()]}]}
+    result,_=parse_results(data,event,tipoff,now,receipt)
+    return result,"ARCHIVED_RESULTS_VALIDATED"
+
+def archived_grade(store,event,tipoff,now,receipt):
+    from urllib.parse import urlencode
+    query=urlencode({"select":"sport,provider_event_id,commence_time,retrieved_at,graded_outcome_count,grades","sport":"eq."+SPORT,"provider_event_id":"eq."+event})
+    archives=store._request("prop_shop_odds_history_events?"+query)
+    if not isinstance(archives,list) or len(archives)>1:
+        raise ValueError("Ambiguous archive response")
+    if not archives:
+        return None,"NO_ARCHIVE"
+    rows,status=parse_archived_results(archives[0],event,tipoff,now,receipt)
+    if not rows:
+        return None,status
+    keys=set()
+    for offset in range(0,4000,500):
+        query=urlencode({"select":"market,player_id","event_id":"eq."+event,"tipoff":"eq."+tipoff.isoformat(),
+            "order":"capture_id.asc,book.asc,market.asc,player_id.asc","limit":500,"offset":offset})
+        page=store._request("prop_shop_nba_crossbook_pairs?"+query)
+        if not isinstance(page,list) or len(page)>500:
+            raise ValueError("Invalid captured contract page")
+        keys.update((r["market"],r["player_id"]) for r in page)
+        if len(page)<500: break
+    else:
+        return None,"ARCHIVE_CAPTURE_LIMIT"
+    available={(r["market"],r["player_id"]):r for r in rows}
+    if not keys or not keys<=available.keys():
+        return None,"ARCHIVE_PARTIAL_COVERAGE"
+    return [available[k] for k in sorted(keys)],"ARCHIVE_COMPLETE_COVERAGE"
+
 def grade(store,api,target,clock):
     event=str(target["event_id"]); tipoff=stamp(target["tipoff"])
     if not event.isdigit() or not tipoff or tipoff>clock()-dt.timedelta(hours=4):
         raise ValueError("Invalid grade target")
     rid=str(uuid.uuid4())
-    data=api.get("/sports/"+SPORT+"/events/"+event+"/results",bookmakers="hardrock",markets=",".join(MARKETS))
-    rows,report=parse_results(data,event,tipoff,clock(),rid)
+    rows,archive_status=archived_grade(store,event,tipoff,clock(),rid)
+    if rows is None:
+        data=api.get("/sports/"+SPORT+"/events/"+event+"/results",bookmakers="hardrock",markets=",".join(MARKETS))
+        rows,report=parse_results(data,event,tipoff,clock(),rid)
+        report["source"]="DIRECT_PROVIDER"
+    else:
+        report={"status":"FINAL_PARSED","actuals":len(rows),"source":"VERIFIED_ARCHIVE"}
+    report["archive_status"]=archive_status
     if rows:
         store._request("prop_shop_nba_crossbook_results",rows)
     store._request("prop_shop_nba_crossbook_grade_attempts",{"receipt_id":rid,"event_id":event,"result_count":len(rows)})
