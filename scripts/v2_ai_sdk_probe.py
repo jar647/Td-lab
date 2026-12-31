@@ -8,7 +8,10 @@ from scripts.v2_dual_review import MODELS
 BASE_URL="https://api.groq.com"
 
 def official_client(key,transport=None):
+    os.environ.pop("GROQ_LOG",None)
     import httpx
+    import groq
+    if groq.__version__!="1.7.0":raise ValueError("Unverified Groq SDK version")
     from groq import Groq
     # Keep the SDK's real client identification, normal TLS and configured network.
     # Never use proxy overrides, custom User-Agent, redirects, or auto retries.
