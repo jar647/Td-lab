@@ -20,7 +20,7 @@ jobs:
         run: python -m pip install 'groq==1.7.0'
       - name: Test bounded and redacted SDK probe
         run: python -m unittest discover -s tests -p 'test_v2_ai_sdk_probe.py' -v
-      - name: Verify exact SDK request URLs with in-memory mock transport
+      - name: Verify and report mock-only SDK target URLs
         run: python -m scripts.v2_ai_sdk_wire_selftest
       - name: One bounded synthetic chat via documented SDK endpoint
         env:
