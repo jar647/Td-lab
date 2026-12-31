@@ -1,0 +1,52 @@
+name: V2 NBA private board binding
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/workflows/v2-nba-board-binding.yml'
+  workflow_dispatch:
+    inputs:
+      receipt_run_id:
+        description: Same-repository prospective slate receipt run ID
+        type: string
+        default: '53041720367'
+        required: true
+      read_private_store:
+        description: Validate existing fresh private board in memory (no odds pull or write)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline complete-generation, chronology and private-output regressions
+        run: |
+          node test_game_simulator_learning.js
+          python -m unittest discover -s tests -p 'test_v2_nba_board_binding.py' -v
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.receipt_run_id || '53041720367' }}
+          name: nba-v2-independent-prospective-receipt
+          path: ${{ runner.temp }}/receipt
+      - name: Verify original receipt without private board read
+        run: python -m scripts.v2_nba_board_binding "$RUNNER_TEMP/receipt/nba-v2-prospective-receipt.json" --receipt-only
+      - name: Optional read-only integration after quota restoration
+        if: github.ref == 'refs/heads/prop-shop-v2' && github.event_name == 'workflow_dispatch' && inputs.read_private_store
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: python -m scripts.v2_nba_board_binding "$RUNNER_TEMP/receipt/nba-v2-prospective-receipt.json"
