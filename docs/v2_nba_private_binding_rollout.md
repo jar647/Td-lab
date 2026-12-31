@@ -1,0 +1,36 @@
+# V2 private NBA spread-binding rollout
+
+Development only. The production forward-market table, NFL, provider quota and
+betting decisions are outside this migration.
+
+1. After the expected Supabase reset, run a **single** server-only REST metadata
+   probe: `python -m scripts.v2_nba_binding_readiness`. Do not retry a 402 or
+   make new odds requests; investigate access if it remains unavailable.
+2. Review the isolated SQL test and proposed schema. Check the existing catalog
+   with `scripts/sql/v2_nba_binding_readiness.sql`. `SCHEMA_MISSING` is expected
+   before deployment. Use the approved Supabase migration workflow to apply
+   the reviewed schema exactly once, only after access has returned.
+3. Run the read-only catalog query again. It must return
+   `READY_FOR_PRIVATE_REST_PROBE` and the pinned PostgreSQL 17 reference.
+   Any mismatch or permission failure blocks persistence. Do not bless a new
+   fingerprint merely because a live schema differs; compare the catalog and
+   reviewed definition and repeat isolated tests.
+4. Run `python -m scripts.v2_nba_binding_readiness --research-table` from the
+   existing secret-backed server environment. This reads at most one
+   non-quote identifier; output contains aggregate readiness only. Confirm the
+   fresh NBA board separately from access. No real quote rows are created
+   by readiness checks.
+5. On the next wholly pregame prospective receipt, first call
+   `python -m scripts.v2_nba_board_binding RECEIPT.json` read-only. Require
+   fresh exact paired market evidence. Only then explicitly enable
+   `--persist-validated` while still before tipoff. No synthetic inserts
+   into the live table, no production ledger writes, and no price-bearing
+   artifacts or logs. A conflicting existing record remains unchanged.
+6. Reconcile inserted and identical counts, and hold if acknowledgment is
+   uncertain or conflicts occur. Grade the independent frozen forecasts
+   against actual finals; settlement-equivalence and calibration remain
+   separate validation gates. Nothing auto-promotes.
+
+Test evidence expires according to the GitHub artifact policy. Preserve only
+the verified public forecast receipts and aggregate reports in public research
+artifacts; quote evidence belongs exclusively in the new restricted database.
