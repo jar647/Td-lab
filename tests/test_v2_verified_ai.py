@@ -21,7 +21,7 @@ class VerifiedAITests(unittest.TestCase):
              "decision":{"status":"PASS","conservative_conditional_ev":.13}}]}
         self.calls=[]
     def response(self,model,content='{"flags":["ROLE_UNCERTAINTY"]}',finish="stop"):
-        return json.dumps({"model":model,"choices":[{"finish_reason":finish,"message":{"content":content}}]}).encode()
+        return json.dumps({"model":model,"usage":{"prompt_tokens":180,"completion_tokens":90,"total_tokens":270},"choices":[{"finish_reason":finish,"message":{"content":content}}]}).encode()
     def transport(self,request,timeout):
         self.calls.append(request)
         self.assertEqual(request.full_url,ENDPOINT)
@@ -65,6 +65,13 @@ class VerifiedAITests(unittest.TestCase):
                     b"x"*(MAX_RESPONSE+1),b"not JSON"):
             with self.assertRaisesRegex(ValueError,"AI review unavailable"):
                 groq_reviewer("test-key",transport=lambda *a:raw)(MODELS[0],self.context)
+    def test_usage_must_be_present_correct_and_bounded(self):
+        for usage in (None,{"prompt_tokens":900,"completion_tokens":750,"total_tokens":1650},
+                      {"prompt_tokens":50,"completion_tokens":800,"total_tokens":850},
+                      {"prompt_tokens":50,"completion_tokens":50,"total_tokens":1}):
+            obj=json.loads(self.response(MODELS[0]));obj["usage"]=usage
+            with self.assertRaises(ValueError):
+                groq_reviewer("test-key",transport=lambda *a:json.dumps(obj).encode())(MODELS[0],self.context)
     def test_failure_does_not_retry_or_expose_exception(self):
         def fail(*a):
             self.calls.append(1)

@@ -13,6 +13,8 @@ FIELDS={"injury":"INJURY_UNCERTAINTY","role":"ROLE_UNCERTAINTY",
 STATES=frozenset({"CONFIRMED", "UNCERTAIN", "UNKNOWN"})
 ENDPOINT="https://api.groq.com/openai/v1/chat/completions"
 MAX_RESPONSE=65536
+MAX_REVIEW_TOKENS=1500
+MAX_COMPLETION_TOKENS=750
 
 @dataclass(frozen=True)
 class IndependentContext:
@@ -75,7 +77,8 @@ def groq_reviewer(api_key, *, transport=post):
         if model not in MODELS:
             raise ValueError("Unapproved AI model")
         validate_context(context)
-        payload={"model":model,"temperature":0,"max_completion_tokens":750,
+        payload={"model":model,"temperature":0,"max_completion_tokens":MAX_COMPLETION_TOKENS,
+            "reasoning_effort":"low","include_reasoning":False,
             "response_format":{"type":"json_object"},"messages":[
                 {"role":"system","content":'Review only these independent NBA context categories. '
                 'Do not infer news, odds, picks, identities or probabilities. '
@@ -90,6 +93,13 @@ def groq_reviewer(api_key, *, transport=post):
             if not isinstance(raw,bytes) or len(raw)>MAX_RESPONSE:
                 raise ValueError("Invalid response size")
             obj=json.loads(raw,object_pairs_hook=unique_object)
+            usage=obj.get("usage",{})
+            total=usage.get("total_tokens")
+            completion=usage.get("completion_tokens")
+            prompt=usage.get("prompt_tokens")
+            if (any(type(v) is not int or v<0 for v in (total,completion,prompt))
+                or total!=completion+prompt or total>MAX_REVIEW_TOKENS or completion>MAX_COMPLETION_TOKENS):
+                raise ValueError("AI token usage missing or exceeds review allowance")
             choices=obj["choices"]
             if obj["model"]!=model or not isinstance(choices,list) or len(choices)!=1 or choices[0]["finish_reason"]!="stop":
                 raise ValueError("Incomplete or mismatched AI response")
@@ -111,7 +121,7 @@ def review_verified_queue(slate,budget,evidence_for,reviewer,*,clock=lambda:date
     """Opt-in entry point for restricted transport; still research-only."""
     if slate.get("status")!="RESEARCH_ONLY" or slate.get("plays")!=[]:
         raise ValueError("Expected research-only slate")
-    if type(budget.tokens_per_review) is not int or budget.tokens_per_review<1500:
+    if type(budget.tokens_per_review) is not int or budget.tokens_per_review<MAX_REVIEW_TOKENS:
         raise ValueError("Insufficient per-review token allowance")
     quotes={}
     for row in slate["research_candidates"]:
