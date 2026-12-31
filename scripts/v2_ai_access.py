@@ -55,7 +55,9 @@ def check(api_key,loader=fetch):
 def network_check(loader=fetch):
     """Unauthenticated reachability check, no secret or model completion."""
     out={"status":"NETWORK_UNVERIFIED","requests":1,"http_status":None,
-         "explicit_network_policy":False,"proxy_header_present":False,"api_error_json":False}
+         "explicit_network_policy":False,"proxy_header_present":False,"api_error_json":False,
+         "response_format":"UNKNOWN","response_bytes":None,"edge_family":"UNKNOWN",
+         "edge_challenge":False,"via_present":False,"request_id_present":False}
     req=urllib.request.Request(ENDPOINT,headers={"Accept":"application/json"},method="GET")
     try:
         loader(req)
@@ -63,12 +65,34 @@ def network_check(loader=fetch):
     except urllib.error.HTTPError as exc:
         out["http_status"]=exc.code
         try:
-            headers=exc.headers or {}
+            headers={str(k).casefold():str(v) for k,v in (exc.headers or {}).items()}
+            server=headers.get("server","").casefold()
+            out["via_present"]="via" in headers
+            out["request_id_present"]=any(k in headers for k in ("x-request-id","x-groq-request-id","cf-ray"))
+            if "cf-ray" in headers or server=="cloudflare":
+                out["edge_family"]="CLOUDFLARE"
+            elif server.startswith("envoy") or "x-envoy-upstream-service-time" in headers:
+                out["edge_family"]="ENVOY"
+            elif "x-amz-cf-id" in headers or server=="cloudfront":
+                out["edge_family"]="CLOUDFRONT"
+            elif "x-akamai-request-id" in headers or server=="akamaighost":
+                out["edge_family"]="AKAMAI"
+            media=headers.get("content-type","").split(";",1)[0].strip().casefold()
+            out["response_format"]={"application/json":"JSON","text/html":"HTML","text/plain":"TEXT"}.get(media,"UNKNOWN")
+            out["edge_challenge"]=headers.get("cf-mitigated","").casefold()=="challenge"
             out["proxy_header_present"]=any(headers.get(k) is not None for k in
                 ("x-mitmproxy-blocked-reason","proxy-authenticate","x-proxy-error","x-egress-block-reason"))
             raw=exc.read(MAX_RESPONSE+1)
             if len(raw)<=MAX_RESPONSE:
+                out["response_bytes"]=len(raw)
                 body=raw.decode("utf-8",errors="replace").casefold()
+                if out["response_format"]=="UNKNOWN":
+                    if body.lstrip().startswith(("<!doctype html","<html")):out["response_format"]="HTML"
+                    elif body.strip() in {"forbidden","access denied","403 forbidden"}:out["response_format"]="GENERIC_REJECTION"
+                # A CDN header alone is not proof the CDN blocked the call.
+                if out["edge_family"]=="CLOUDFLARE" and any(m in body for m in
+                    ("error 1020","sorry, you have been blocked","attention required!","just a moment...")):
+                    out["edge_challenge"]=True
                 # Only explicit network-policy language qualifies; ordinary 403 does not.
                 markers=("blocked by network policy","blocked by proxy","blocked by egress",
                          "network access denied","network access is restricted",
@@ -85,6 +109,8 @@ def network_check(loader=fetch):
                 out["status"]="NETWORK_POLICY_RESTRICTION"
             elif exc.code==401 and out["api_error_json"]:
                 out["status"]="API_REACHABLE_AUTH_REQUIRED"
+            elif exc.code==403 and out["edge_challenge"]:
+                out["status"]="EDGE_CHALLENGE_DETECTED"
             elif exc.code==403:
                 out["status"]="ACCESS_REJECTED_WITHOUT_CREDENTIAL"
             else:
