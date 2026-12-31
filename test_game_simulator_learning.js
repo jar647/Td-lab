@@ -327,3 +327,42 @@ console.log('NBA prospective slate receipt: verified independent forecasts, immu
  }finally{Date.now=clock;}
  console.log('NBA automatic availability orchestration: full synthetic capture/receipt route and failed-source holds PASS');
 }
+{
+ // Verify the exact original/recovery join and honest grading states.
+ const cohort=require('./game_nba_cohort_grading'),hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ const realClock=Date.now,base=Date.parse('2026-12-31T20:00:00Z'),minute=60000,ts=t=>new Date(t).toISOString();
+ let a,b,original,recovery;
+ const mk=(id,tip,at)=>{Date.now=()=>at;return slateReceipt.privateFree(capture([],{...primaryTask,game_id:id,starts_at:ts(tip)},'same-engine',at,distributionApi));};
+ const fx=(r,status)=>({game_id:r.game_id,home_team:r.home_team,away_team:r.away_team,starts_at:r.starts_at,status});
+ try{
+  a=mk('cohort-a',base+120*minute,base+minute);
+  b=mk('cohort-b',base+90*minute,base+20*minute);
+  original=slateReceipt.seal({input_commit:'a'.repeat(40),engine_commit:'b'.repeat(40),started_at:ts(base)},[fx(a,'CAPTURED'),fx(b,'FULL_SIMULATION_HELD')],[a],ts(base+2*minute));
+  const rr=slateReceipt.seal({input_commit:'a'.repeat(40),engine_commit:'c'.repeat(40),started_at:ts(base+19*minute)},[fx(b,'CAPTURED')],[b],ts(base+21*minute));
+  const payload={schema:'nba-held-recovery-v1',original_receipt_digest:original.digest,availability:{source:'ESPN',retrieved_at:ts(base+18*minute),response_sha256:'d'.repeat(64),normalized_snapshot_sha256:'e'.repeat(64),records:5,requests:1},receipt:rr};
+  recovery={...payload,digest:hash(payload)};
+ }finally{Date.now=realClock;}
+ const expected={original:original.digest,recovery:recovery.digest,ids:[a.game_id,b.game_id]},asOf=base+5*60*minute,commit='f'.repeat(40);
+ const final=r=>({id:r.game_id,home:r.home_team,away:r.away_team,date:r.starts_at,season_type:2,status:'STATUS_FINAL',players:finalGame.players});
+ const feed={generated_at:ts(asOf-1),games:[final(a),final(b)]};
+ const frozen=JSON.stringify([original,recovery]);
+ const report=cohort.gradeCohort(original,recovery,feed,commit,asOf,expected);
+ assert.equal(report.frozen,2);assert.equal(report.draws,200000);assert.equal(report.coverage.graded,2);
+ assert.equal(report.summary.margin_mae,6);assert.equal(report.summary.total_mae,6);assert.equal(report.summary.winner_accuracy,1);assert(Math.abs(report.summary.home_win_brier-.16)<1e-9);
+ assert.equal(report.promotion,false);assert.equal(report.market_settlement,'NOT_EVALUATED');assert.equal(JSON.stringify([original,recovery]),frozen);
+ const partial=cohort.gradeCohort(original,recovery,{...feed,games:[final(a),{...final(b),status:'STATUS_IN_PROGRESS'}]},commit,asOf,expected);
+ assert.equal(partial.coverage.graded,1);assert.equal(partial.coverage.awaiting_final,1);
+ const waiting=cohort.gradeCohort(original,recovery,{...feed,generated_at:ts(base+minute)},commit,asOf,expected);
+ assert.equal(waiting.coverage.awaiting_fresh_feed,2);assert.equal(waiting.summary.margin_mae,null);
+ const mismatch=cohort.gradeCohort(original,recovery,{...feed,games:[final(a),{...final(b),home:'wrong'}]},commit,asOf,expected);
+ assert.equal(mismatch.coverage.fixture_mismatch,1);
+ const duplicates=cohort.gradeCohort(original,recovery,{...feed,games:[final(a),final(a),final(b)]},commit,asOf,expected);
+ assert.equal(duplicates.coverage.fixture_mismatch,1);assert.equal(duplicates.coverage.graded,1);
+ const early=cohort.gradeCohort(original,recovery,{...feed,generated_at:ts(base+30*minute)},commit,base+30*minute,expected);
+ assert.equal(early.coverage.invalid_final,2);
+ assert.throws(()=>cohort.gradeCohort(original,recovery,{...feed,generated_at:ts(asOf+1)},commit,asOf,expected),/provenance/);
+ assert.throws(()=>cohort.gradeCohort(original,{...recovery,original_receipt_digest:'0'.repeat(64)},feed,commit,asOf,expected),/provenance/);
+ assert.throws(()=>cohort.gradeCohort(original,recovery,feed,commit,asOf,{...expected,ids:[a.game_id]}),/cohort/);
+ assert.throws(()=>cohort.gradeCohort(original,recovery,feed,commit,asOf,{...expected,recovery:'0'.repeat(64)}),/verification/);
+ console.log('NBA frozen cohort grading: exact digests, recovered identity, no duplicate/replay, verified finals, stale/partial/future holds, metrics and immutable research-only evidence PASS');
+}
