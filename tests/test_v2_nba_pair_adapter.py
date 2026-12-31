@@ -33,3 +33,13 @@ class AdapterTests(unittest.TestCase):
             rows=[dict(self.rows[0],capture_id=receipt),*self.rows[1:]]
             with self.assertRaises(ValueError):
                 normalize_pairs(rows,self.now,"synthetic-test-only")
+    def test_full_pair_timestamp_preserved_and_generator_supported(self):
+        start=self.now-timedelta(seconds=30)
+        rows=[dict(r,over_seen_at=start.isoformat()) for r in self.rows]
+        q=normalize_pairs(iter(rows),self.now,"synthetic-test-only")
+        self.assertEqual(len(q),8)
+        self.assertEqual(q[0].observed,start)
+        self.assertEqual(q[0].last_observed,self.now)
+    def test_mixed_capture_times_not_combined(self):
+        rows=[dict(self.rows[0],captured_at=(self.now-timedelta(seconds=1)).isoformat(),over_seen_at=(self.now-timedelta(seconds=1)).isoformat(),under_seen_at=(self.now-timedelta(seconds=1)).isoformat()),*self.rows[1:]]
+        self.assertEqual(normalize_pairs(rows,self.now,"synthetic-test-only"),[])

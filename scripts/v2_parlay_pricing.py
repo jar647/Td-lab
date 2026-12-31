@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from datetime import timedelta
 from math import isfinite
-from scripts.v2_market_contracts import aware
+from scripts.v2_market_contracts import aware, quote_interval
 from scripts.v2_market_pricing import decimal_odds
 
 @dataclass(frozen=True)
@@ -24,13 +24,16 @@ def evaluate(legs,quote,now,joint_probability=None):
         raise ValueError("Duplicate player")
     if any(q.book!="hardrock" or q.main_line is not True or not aware(q.start) or not aware(q.observed) or not q.observed<=now<q.start or now-q.observed>timedelta(minutes=5) for q in legs):
         raise ValueError("Invalid leg quote")
+    intervals=[quote_interval(q) for q in legs]
+    if any(not first<=last<=now or last-first>timedelta(minutes=2) for first,last in intervals):
+        raise ValueError("Invalid leg interval")
     events={(c.sport,c.event) for c in contracts}
     kind="SGP" if len(events)==1 else "MULTI_GAME" if len(events)==len(legs) else "MIXED"
     result={"kind":kind,"status":"PASS","expected_return":None,"reasons":[]}
     if quote is None:
         result["reasons"].append("ACTUAL_TICKET_QUOTE_REQUIRED")
         return result
-    if quote.book!="hardrock" or len(quote.contracts)!=len(contracts) or set(quote.contracts)!=set(contracts) or not aware(quote.observed) or not max(q.observed for q in legs)<=quote.observed<=now or now-quote.observed>timedelta(minutes=2):
+    if quote.book!="hardrock" or len(quote.contracts)!=len(contracts) or set(quote.contracts)!=set(contracts) or not aware(quote.observed) or not max(last for _,last in intervals)<=quote.observed<=now or now-quote.observed>timedelta(minutes=2):
         raise ValueError("Invalid combined quote")
     d=decimal_odds(quote.price)
     result["break_even"]=1/d

@@ -1,7 +1,7 @@
 """Attach existing per-leg AI context reviews to tickets without network calls."""
 from scripts.v2_ai_review import apply_review
 from scripts.v2_dual_review import MODELS
-from scripts.v2_market_contracts import aware
+from scripts.v2_market_contracts import aware, quote_interval
 
 def index_reviews(queue):
     if queue is None:
@@ -26,7 +26,7 @@ def summarize(legs,indexed,now):
         decision=row.get("decision",{})
         reviews=decision.get("ai_reviews",{})
         if (row.get("target_quote")!=q or not aware(stamp)
-            or not q.observed<=stamp<=now or decision.get("status")!="PASS"
+            or not quote_interval(q)[1]<=stamp<=now or decision.get("status")!="PASS"
             or not isinstance(reviews,dict) or set(reviews)!=set(MODELS)):
             missing.append(q.contract)
             continue

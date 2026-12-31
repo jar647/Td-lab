@@ -11,6 +11,9 @@ def normalize_pairs(rows,now,verified_settlement):
     receipts={r.get("capture_id") for r in rows}
     if len(receipts)!=1 or not all(isinstance(r,str) and r.strip() for r in receipts):
         raise ValueError("Single receipt required")
+    captures={stamp(r.get('captured_at')) for r in rows}
+    if len(captures)!=1 or None in captures:
+        return []
     quotes=[]
     for r in rows:
         book,market=r.get("book"),r.get("market")
@@ -22,5 +25,5 @@ def normalize_pairs(rows,now,verified_settlement):
             continue
         for side,price,opposite in (("over",op,up),("under",up,op)):
             c=Contract("NFL",event,market,pid,Decimal(str(line)),"full",verified_settlement,side)
-            quotes.append(Quote(c,book,min(over,under),start,price,opposite,True))
+            quotes.append(Quote(c,book,min(over,under),start,price,opposite,True,max(over,under)))
     return quotes

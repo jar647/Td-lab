@@ -52,5 +52,5 @@ def normalize(events, captured, settlement):
         for side,line,price,opposite in ((a,al,ap,bp),(b,bl,bp,ap)):
             participant="game" if code=="totals" else side
             contract=Contract(sport,eid,code,participant,line,"full",settlement,side)
-            quotes.append(Quote(contract,book,min(at,bt),start,price,opposite,True))
+            quotes.append(Quote(contract,book,min(at,bt),start,price,opposite,True,max(at,bt)))
     return quotes

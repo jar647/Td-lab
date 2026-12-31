@@ -2,15 +2,19 @@
 Settlement equivalence must be independently verified before use.
 """
 from decimal import Decimal
-from scripts.v2_market_contracts import Contract, Quote, compare
+from scripts.v2_market_contracts import Contract, Quote, compare, aware
 from scripts.nba_crossbook_coverage_probe import BOOKS, MARKETS, stamp, good_price, good_point
 
 def normalize_pairs(rows, now, verified_settlement):
-    if not verified_settlement:
+    rows=list(rows)
+    if not aware(now) or not isinstance(verified_settlement,str) or not verified_settlement.strip():
         raise ValueError("Settlement equivalence not verified")
     receipts={r.get("capture_id") for r in rows}
     if len(receipts)!=1 or not all(isinstance(r,str) and r.strip() for r in receipts):
         raise ValueError("Exactly one identified capture receipt required")
+    captures={stamp(r.get('captured_at')) for r in rows}
+    if len(captures)!=1 or None in captures:
+        return []
     quotes=[]
     for r in rows:
         book,market=r.get("book"),r.get("market")
@@ -29,7 +33,7 @@ def normalize_pairs(rows, now, verified_settlement):
             continue
         for side,price,opposite in (("over",op,up),("under",up,op)):
             contract=Contract("NBA",event,market,pid,Decimal(str(line)),"full",verified_settlement,side)
-            quotes.append(Quote(contract,book,min(over,under),start,price,opposite,True))
+            quotes.append(Quote(contract,book,min(over,under),start,price,opposite,True,max(over,under)))
     return quotes
 
 def comparisons(quotes, now):

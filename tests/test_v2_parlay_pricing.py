@@ -27,3 +27,14 @@ class ParlayTests(unittest.TestCase):
         with self.assertRaises(ValueError): evaluate(self.legs,replace(self.quote,book="fanduel"),self.now)
     def test_stale_quote(self):
         with self.assertRaises(ValueError): evaluate(self.legs,replace(self.quote,observed=self.now-timedelta(minutes=3)),self.now)
+    def test_combined_quote_cannot_predate_leg_pair(self):
+        first=self.now-timedelta(minutes=1)
+        last=self.now-timedelta(seconds=10)
+        legs=[replace(q,observed=first,last_observed=last) for q in self.legs]
+        with self.assertRaises(ValueError):
+            evaluate(legs,replace(self.quote,observed=first),self.now)
+        self.assertEqual(evaluate(legs,replace(self.quote,observed=last),self.now)["status"],"PASS")
+    def test_future_side_timestamp_rejected(self):
+        legs=[replace(self.legs[0],last_observed=self.now+timedelta(seconds=1)),self.legs[1]]
+        with self.assertRaises(ValueError):
+            evaluate(legs,None,self.now)

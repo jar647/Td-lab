@@ -30,3 +30,28 @@ class ContractTests(unittest.TestCase):
     def test_started(self):
         with self.assertRaises(ValueError):
             compare(self.target,self.refs,self.target.start)
+    def test_two_side_interval_full_window(self):
+        t=self.now-timedelta(minutes=2)
+        target=replace(self.target,observed=t,last_observed=t)
+        refs=[replace(q,observed=t-timedelta(minutes=1),last_observed=t) for q in self.refs]
+        refs[-1]=replace(refs[-1],observed=t,last_observed=t+timedelta(minutes=2))
+        with self.assertRaises(ValueError):
+            compare(target,refs,self.now)
+    def test_unique_largest_window_excludes_outlier(self):
+        t=self.now-timedelta(minutes=2)
+        target=replace(self.target,observed=t)
+        refs=[replace(q,observed=t-timedelta(minutes=1)) for q in self.refs]
+        refs.append(replace(self.refs[0],book="pinnacle",observed=self.now))
+        self.assertEqual(compare(target,refs,self.now)["reference_count"],3)
+    def test_equally_large_windows_are_ambiguous(self):
+        t=self.now-timedelta(minutes=2)
+        target=replace(self.target,observed=t)
+        refs=[replace(q,observed=t) for q in self.refs]
+        refs[0]=replace(refs[0],observed=t-timedelta(minutes=2))
+        refs.append(replace(refs[0],book="pinnacle",observed=self.now))
+        with self.assertRaises(ValueError):
+            compare(target,refs,self.now)
+    def test_invalid_side_timestamp(self):
+        for end in (self.now+timedelta(seconds=1),self.now-timedelta(seconds=1),datetime(2026,12,30)):
+            with self.assertRaises(ValueError):
+                compare(replace(self.target,last_observed=end),self.refs,self.now)

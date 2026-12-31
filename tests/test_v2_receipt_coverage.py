@@ -28,3 +28,13 @@ class CoverageTests(unittest.TestCase):
         result=audit(self.rows)
         self.assertEqual(result["target_plus_three_structural"],0)
         self.assertEqual(result["rejected"]["stale_or_skewed"],1)
+    def test_structural_does_not_prove_synchronization(self):
+        self.rows[0]["over_seen_at"]="2026-12-30T17:58:00+00:00"
+        self.rows[0]["under_seen_at"]="2026-12-30T17:58:00+00:00"
+        self.rows[1]["over_seen_at"]="2026-12-30T17:57:00+00:00"
+        self.rows[1]["under_seen_at"]="2026-12-30T17:57:00+00:00"
+        result=audit(self.rows)
+        self.assertEqual(result["target_plus_three_structural"],1)
+        self.assertEqual(result["target_plus_three_synchronized"],0)
+    def test_synchronized_coverage(self):
+        self.assertEqual(audit(self.rows)["target_plus_three_synchronized"],1)
