@@ -1,0 +1,44 @@
+name: V2 NBA stale availability recovery
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/workflows/v2-nba-held-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7e2b078f554c1d530d30a6e938dabd24306e642
+          path: production-feed
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prove exact original hold against pinned inputs
+        run: node test_v2_nba_recover_held.js diagnose production-feed/data "$RUNNER_TEMP/diagnosis.json"
+      - name: Refresh free injury source only if still safe before tipoff
+        run: python scripts/v2_nba_refresh_availability.py "$RUNNER_TEMP/diagnosis.json" "$RUNNER_TEMP/fresh-availability.json"
+      - name: Capture held fixture with fresh availability
+        run: node test_v2_nba_recover_held.js recover production-feed/data "$RUNNER_TEMP/fresh-availability.json" "$RUNNER_TEMP/recovery.json"
+      - name: Retain diagnostic and recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nba-v2-held-fixture-recovery
+          path: |
+            ${{ runner.temp }}/diagnosis.json
+            ${{ runner.temp }}/recovery.json
+          retention-days: 30
+          if-no-files-found: error
