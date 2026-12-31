@@ -1,0 +1,154 @@
+"""Synthetic regression. No network, real players, prices, or credentials."""
+from copy import deepcopy
+from datetime import datetime, timezone, timedelta
+import unittest
+
+from scripts.v2_ai_budget import Budget
+from scripts.v2_nba_research_pipeline import run_capture
+
+
+class PipelineTests(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 12, 31, 18, tzinfo=timezone.utc)
+        self.capture = self.now-timedelta(seconds=30)
+        self.seen = (self.now-timedelta(minutes=2)).isoformat()
+        tip = (self.now+timedelta(hours=2)).isoformat()
+        def book(key, price, opposite):
+            return {"key":key, "markets":[{"key":"player_points",
+                "last_update": self.seen,"line_type":"main","outcomes":[
+                    {"player_id":"nba:123","description":"Test Player",
+                     "name":side,"point":20.5,"price":p,"last_seen_at":self.seen}
+                    for side,p in (("Over",price),("Under",opposite))]}]}
+        self.board = [{"sport_key":"basketball_nba","id":"991","home_team":"Home",
+                       "away_team":"Away","commence_time":tip,
+                       "bookmakers":[book("hardrock",120,-140),
+                           *[book(b,-160,140) for b in ("draftkings","fanduel","betmgm")]]}]
+        def team(prefix,base):
+            return [{"name":f"{prefix} {i}","nba_id":str(base+i),"availability":"Active"}
+                    for i in range(5)]
+        home=team("Home",200); home[0]["name"]="Test Player"
+        away=team("Away",300)
+        self.context={"generated_at":self.seen,
+            "sources":{"lineups":{"status":"ok","retrieved_at":self.seen,
+                "url":"https://stats.nba.com/js/data/leaders/00_daily_lineups_20261231.json"}},
+            "games":{"espn-test":{"tipoff":tip,"observed_at":self.seen,"teams":{
+                t:{"status":"CONFIRMED","starters":p,"roster":[]}
+                for t,p in (("Home",home),("Away",away))}}},
+            "availability":{"generated_at":self.seen,"source":"ESPN","status":"ok","injuries":[]}}
+        self.rosters={"generated_at":self.seen,"source":"ESPN team rosters + classifications",
+                      "teams":{"Home":[],"Away":[]},"players":{}}
+        for t,players in (("Home",home),("Away",away)):
+            for p in players:
+                pid=str(int(p["nba_id"])+1000)
+                self.rosters["teams"][t].append(pid)
+                self.rosters["players"][pid]={"name":p["name"],"team":t}
+        self.calls=[]
+
+    def reviewer(self,model,context):
+        self.calls.append((model,context))
+        return {"flags":["ROLE_UNCERTAINTY","CONTEXT_UNCERTAINTY"]}
+
+    def run_capture(self,**kwargs):
+        options=dict(verified_settlement="synthetic_full_game",context=self.context,
+                     rosters=self.rosters,budget=Budget(12,100000),reviewer=self.reviewer,
+                     clock=lambda:self.now)
+        options.update(kwargs)
+        return run_capture(self.board,self.capture,"synthetic-receipt",**options)
+
+    def test_full_capture_same_decision_and_only_categories(self):
+        original=deepcopy(self.board)
+        r=self.run_capture()
+        self.assertEqual(r["capture_status"],"ANALYZED")
+        self.assertEqual((r["pairs"],r["fresh_pairs"]),(4,4))
+        self.assertEqual(r["slate"]["contracts_examined"],2)
+        self.assertEqual(len(r["slate"]["research_candidates"]),1)
+        self.assertEqual(len(r["ai_review"]["reviewed"]),1)
+        self.assertEqual(len(self.calls),2)
+        for _,c in self.calls:
+            self.assertEqual(c,{"injury":"CONFIRMED","role":"UNCERTAIN",
+                                "lineup":"CONFIRMED","context":"UNKNOWN"})
+        before=r["slate"]["research_candidates"][0]
+        after=r["ai_review"]["reviewed"][0]
+        self.assertEqual(before["target_quote"],after["target_quote"])
+        self.assertEqual(before["comparison"],after["comparison"])
+        self.assertEqual(before["decision"]["conditional_ev"],after["decision"]["conditional_ev"])
+        self.assertEqual(after["decision"]["status"],"PASS")
+        self.assertIn("MODEL_UNVALIDATED",after["decision"]["reasons"])
+        for output in (r,r["slate"],r["ai_review"]):
+            self.assertEqual(output["plays"],[])
+        self.assertEqual(self.board,original)
+
+    def test_missing_reference_no_review(self):
+        self.board[0]["bookmakers"].pop()
+        r=self.run_capture()
+        self.assertEqual(r["capture_status"],"ANALYZED")
+        self.assertEqual(r["ai_status"],"NO_CANDIDATES")
+        self.assertEqual(self.calls,[])
+
+    def test_missing_settlement_blocks_everything(self):
+        r=self.run_capture(verified_settlement=None)
+        self.assertEqual(r["reason"],"SETTLEMENT_UNVERIFIED")
+        self.assertIsNone(r["slate"])
+        self.assertEqual(self.calls,[])
+
+    def test_expired_or_future_capture(self):
+        for delta in (-6,1):
+            self.capture=self.now+timedelta(minutes=delta)
+            r=self.run_capture()
+            self.assertEqual(r["reason"],"CAPTURE_TIME_INVALID_OR_STALE")
+        self.assertEqual(self.calls,[])
+
+    def test_older_archive_pairs_not_usable_for_pricing(self):
+        old=(self.now-timedelta(minutes=7)).isoformat()
+        for b in self.board[0]["bookmakers"]:
+            for m in b["markets"]:
+                m["last_update"]=old
+                for o in m["outcomes"]:o["last_seen_at"]=old
+        r=self.run_capture()
+        self.assertEqual(r["pairs"],4)
+        self.assertEqual(r["reason"],"NO_FRESH_PAIRS")
+        self.assertEqual(self.calls,[])
+
+    def test_empty_and_duplicate_board(self):
+        self.board.append(deepcopy(self.board[0]))
+        self.assertEqual(self.run_capture()["reason"],"INVALID_OR_AMBIGUOUS_EVENT")
+        self.board=[]
+        self.assertEqual(self.run_capture()["reason"],"NO_CONFIRMED_PAIRS")
+        self.assertEqual(self.calls,[])
+
+    def test_malformed_and_non_nba(self):
+        self.board[0]["bookmakers"]=[None]
+        self.assertEqual(self.run_capture()["reason"],"INVALID_CAPTURE_DATA")
+        self.board[0]["sport_key"]="americanfootball_nfl"
+        self.assertEqual(self.run_capture()["reason"],"INVALID_OR_NON_NBA_EVENT")
+        self.assertEqual(self.calls,[])
+
+    def test_disabled_missing_and_insufficient_budget(self):
+        self.assertEqual(self.run_capture(reviewer=None)["ai_status"],"DISABLED")
+        self.assertEqual(self.run_capture(budget=None)["ai_status"],"BUDGET_REQUIRED")
+        r=self.run_capture(budget=Budget(10,100000))
+        self.assertEqual(r["ai_review"]["deferred"],1)
+        self.assertEqual(r["ai_review"]["reviewed"],[])
+        self.assertEqual(self.calls,[])
+
+    def test_stale_context_retains_candidate_without_ai(self):
+        self.context["generated_at"]=(self.now-timedelta(days=1)).isoformat()
+        r=self.run_capture()
+        self.assertEqual(len(r["slate"]["research_candidates"]),1)
+        self.assertIn("AI_CONTEXT_UNAVAILABLE",r["ai_review"]["reviewed"][0]["decision"]["reasons"])
+        self.assertEqual(self.calls,[])
+
+    def test_failed_ai_does_not_promote(self):
+        def fail(*args):raise ValueError("synthetic unavailable")
+        r=self.run_capture(reviewer=fail)
+        self.assertIn("AI_REVIEW_UNAVAILABLE",r["ai_review"]["reviewed"][0]["decision"]["reasons"])
+        self.assertEqual(r["plays"],[])
+
+    def test_low_per_review_allowance_blocks(self):
+        r=self.run_capture(budget=Budget(12,100000,tokens_per_review=1))
+        self.assertEqual(r["ai_status"],"BLOCKED")
+        self.assertEqual(self.calls,[])
+
+
+if __name__=="__main__":
+    unittest.main()
