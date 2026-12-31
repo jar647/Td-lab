@@ -1,0 +1,22 @@
+name: V2 Groq synthetic probe
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths: ['.github/workflows/v2-groq-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v2-groq-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/prop-shop-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Synthetic request only
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: python3 -m scripts.v2_groq_probe
