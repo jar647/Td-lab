@@ -14,6 +14,7 @@ from scripts.v2_market_contracts import aware
 from scripts.v2_nba_pair_adapter import normalize_pairs
 from scripts.v2_nba_ai_context import review_capture
 from scripts.v2_slate import analyze
+from scripts.v2_settlement_scope import SettlementScope
 
 MAX_CAPTURE_AGE = timedelta(minutes=5)
 
@@ -29,6 +30,7 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
     now = clock()
     out = {"status": "RESEARCH_ONLY", "capture_status": "BLOCKED",
            "reason": None, "pairs": 0, "fresh_pairs": 0,
+           "settlement_excluded_pairs": 0,
            "normalization_rejected": {}, "slate": None,
            "ai_status": "NOT_RUN", "ai_review": None, "plays": []}
 
@@ -39,7 +41,13 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
         return blocked("CAPTURE_TIME_INVALID_OR_STALE")
     if not isinstance(receipt_id, str) or not receipt_id.strip():
         return blocked("CAPTURE_ID_REQUIRED")
-    if not isinstance(verified_settlement, str) or not verified_settlement.strip():
+    if not isinstance(verified_settlement, SettlementScope):
+        return blocked("SETTLEMENT_UNVERIFIED")
+    try:
+        approved = verified_settlement.approved(now)
+    except ValueError:
+        return blocked("SETTLEMENT_UNVERIFIED")
+    if not approved:
         return blocked("SETTLEMENT_UNVERIFIED")
     if not isinstance(board, list):
         return blocked("INVALID_BOARD")
@@ -56,7 +64,11 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
         out.update(pairs=len(rows), normalization_rejected=rejected)
         if not rows:
             return blocked("NO_CONFIRMED_PAIRS")
-        quotes = normalize_pairs(rows, now, verified_settlement)
+        eligible = [r for r in rows if (r["book"], r["market"]) in approved]
+        out["settlement_excluded_pairs"] = len(rows)-len(eligible)
+        if not eligible:
+            return blocked("NO_SETTLEMENT_APPROVED_PAIRS")
+        quotes = normalize_pairs(eligible, now, verified_settlement.rule_id)
     except (ValueError, TypeError, AttributeError, KeyError, OverflowError):
         return blocked("INVALID_CAPTURE_DATA")
 
@@ -76,11 +88,17 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
     if budget is None:
         out["ai_status"] = "BUDGET_REQUIRED"
         return out
+    # Never spend a review request after the approval window has expired.
+    def scoped_reviewer(model, categories):
+        if verified_settlement.approved(clock()) != approved:
+            raise ValueError("Settlement scope changed or expired")
+        return reviewer(model, categories)
+
     # Source snapshots are also held private and cannot be changed by callbacks.
     try:
         review = review_capture(slate, budget, board, captured_at,
-                                deepcopy(context), deepcopy(rosters), reviewer,
-                                verified_settlement=verified_settlement, clock=clock)
+                                deepcopy(context), deepcopy(rosters), scoped_reviewer,
+                                verified_settlement=verified_settlement.rule_id, clock=clock)
     except (ValueError, AttributeError, TypeError):
         out["ai_status"] = "BLOCKED"
         return out
