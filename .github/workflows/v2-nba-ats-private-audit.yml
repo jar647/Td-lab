@@ -1,0 +1,36 @@
+name: V2 NBA private ATS coverage audit
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/workflows/v2-nba-ats-private-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production-feed
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify offline and private aggregate boundaries
+        run: |
+          node test_game_simulator_learning.js
+          python -m unittest discover -s tests -p 'test_v2_nba_ats_audit.py' -v
+      - name: Read one bounded private NBA spread ledger and emit counts only
+        if: github.ref == 'refs/heads/prop-shop-v2'
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: python -m scripts.v2_nba_ats_audit production-feed/data/game_simulator_learning.json
