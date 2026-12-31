@@ -140,3 +140,42 @@ assert.equal(ratingCapture.opponent_strength_margin_shadow.total,ratingCapture.f
 assert.equal(summarize([grade(ratingCapture,{home:114,away:106},end)])[0].opponent_strength_margin_research.rating_margin_mae,0);
 assert.equal(summarize([grade(ratingCapture,{home:114,away:106},end)])[0].opponent_strength_margin_research.promotion,false);
 console.log('Opponent-strength comparator: actual pregame capture and separate grading PASS');
+
+
+const distribution=require('./game_nba_distribution_shadow');
+const scoreBins={joint:{'115,105':60000,'100,105':40000},
+ margin:{10:60000,'-5':40000},total:{220:60000,205:40000},
+ homePoints:{115:60000,100:40000},awayPoints:{105:100000}};
+const distributionApi={simulate(model,market,n,seed){const r=fake.simulate(model,market,n,seed);
+ return {...r,scoreBins,simulated:{...r.simulated,home:109,away:105,homeWin:.6,awayWin:.4,tie:0}};
+}};
+const full=capture([],primaryTask,'hash1',now,distributionApi);
+assert(distribution.verified(full));
+assert.equal(full.nba_score_distribution.draws,100000);
+assert.equal(full.nba_score_distribution.captured_at,full.captured_at);
+assert.equal(full.forecast.margin,4);
+assert.deepEqual(distribution.countsAtLine(full,'spread',-10).first,{win:0,loss:40000,push:60000});
+assert.deepEqual(distribution.countsAtLine(full,'spread',-9.5).first,{win:60000,loss:40000,push:0});
+assert.deepEqual(distribution.countsAtLine(full,'spread',5).first,{win:60000,loss:0,push:40000});
+assert.deepEqual(distribution.countsAtLine(full,'spread',5).second,{win:0,loss:60000,push:40000});
+assert.deepEqual(distribution.countsAtLine(full,'moneyline',null).first,{win:60000,loss:40000,push:0});
+assert.deepEqual(distribution.countsAtLine(full,'total',220).first,{win:0,loss:40000,push:60000});
+assert.deepEqual(distribution.countsAtLine(full,'total',219.5).second,{win:40000,loss:60000,push:0});
+assert.throws(()=>distribution.countsAtLine(full,'spread',1.25),/Invalid market line/);
+assert.throws(()=>distribution.countsAtLine(firstPrimary,'spread',-5),/No verified/);
+const bad=JSON.parse(JSON.stringify(full));bad.nba_score_distribution.margin[0][1]--;
+assert(!distribution.verified(bad));
+assert(!distribution.verified({...full,game_id:'wrong'}));
+assert(!distribution.verified({...full,captured_at:full.starts_at}));
+assert(!distribution.verified({...full,forecast:{...full.forecast,probabilities:{home:.7,away:.3,tie:0}}}));
+const corruptApi={simulate(...args){const r=distributionApi.simulate(...args);return {...r,scoreBins:{...scoreBins,margin:{10:50000,'-5':50000}}};}};
+assert.equal(capture([],primaryTask,'hash1',now,corruptApi).nba_score_distribution,null);
+const wrongJointApi={simulate(...args){const r=distributionApi.simulate(...args);return {...r,scoreBins:{...scoreBins,joint:{'115,105':59999,'100,105':40001}}};}};
+assert.equal(capture([],primaryTask,'hash1',now,wrongJointApi).nba_score_distribution,null);
+assert.equal(capture([], {...primaryTask,sport:'NFL'},'hash1',now,distributionApi).nba_score_distribution,undefined);
+const post=grade(full,{home:115,away:105},end);
+assert.deepEqual(post.nba_score_distribution,full.nba_score_distribution);
+assert.equal(distribution.report([full,post]).frozen_distributions,1);
+assert.equal(distribution.report([firstPrimary,{...full,captured_at:new Date(Date.parse(firstPrimary.captured_at)+1000).toISOString()}]).frozen_distributions,0);
+assert.equal(summarize([post])[0].nba_distribution_research.promotion,false);
+console.log('NBA frozen score distributions: joint reconciliation, exact home spread orientation, pushes, totals, moneyline, immutable pregame evidence, NFL untouched PASS');
