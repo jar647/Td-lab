@@ -244,3 +244,50 @@ assert.equal(slateReceipt.gradeSlate(receipt,{...gradeFeed,games:[{...finalGame,
 assert.equal(slateReceipt.gradeSlate(receipt,{...gradeFeed,games:[{...finalGame,home:'other'}]},end).coverage.fixture_mismatch,1);
 assert.throws(()=>slateReceipt.gradeSlate(receipt,{...gradeFeed,generated_at:new Date(end+1).toISOString()},end),/Invalid grading input/);
 console.log('NBA prospective slate receipt: verified independent forecasts, immutable evidence, strict final grading, no raw odds PASS');
+// Automatic refresh gating: no live network use in regressions.
+{
+ const minute=60000,base=Date.parse('2026-12-31T20:00:00Z'),ts=t=>new Date(t).toISOString();
+ let clock=base,calls=0;
+ const old={status:'ok',generated_at:ts(base-180*minute),injuries:[]};
+ const fresh=()=>({source:'ESPN',status:'ok',generated_at:ts(clock),response_sha256:'d'.repeat(64),injuries:Array.from({length:5},(_,i)=>({player:'Synthetic '+i,status:'Out'}))});
+ const data={feed:{generated_at:ts(base)},rosters:{generated_at:ts(base)},injuries:old,gameContext:{}};
+ const game=(mins,id='fixture')=>({id,date:ts(base+mins*minute),home:'Home',away:'Away'});
+ const gate=slateReceipt.availabilityGate(data,()=>{calls++;return fresh();},()=>clock);
+ assert.equal(gate.select(game(91)).status,'READY');assert.equal(calls,0);
+ assert.equal(gate.select(game(20)).status,'TOO_CLOSE_TO_TIP');assert.equal(calls,0);
+ assert.equal(gate.select(game(90)).source,'ESPN_REFRESH');assert.equal(calls,1);
+ assert.equal(gate.select(game(80,'other')).source,'ESPN_REFRESH');assert.equal(calls,1);
+ assert.equal(gate.evidence().status,'REFRESHED');assert.equal(gate.evidence().records,5);
+ clock=base+16*minute;
+ assert.equal(gate.select(game(80)).status,'STALE_AVAILABILITY_HELD');assert.equal(calls,1);
+ assert.equal(gate.select(game(120)).status,'READY');assert.equal(calls,1);
+ clock=base;calls=0;
+ const failed=slateReceipt.availabilityGate(data,()=>{calls++;throw Error('offline');},()=>clock);
+ assert.equal(failed.select(game(80)).status,'AVAILABILITY_REFRESH_FAILED');
+ assert.equal(failed.select(game(75)).status,'AVAILABILITY_REFRESH_FAILED');assert.equal(calls,1);
+ assert.equal(failed.select(game(100)).status,'READY');assert.deepEqual(failed.evidence(),{status:'FAILED',attempts:1});
+ const staleOther=slateReceipt.availabilityGate({...data,rosters:{generated_at:ts(base-73*60*minute)}},()=>{throw Error('must not pull');},()=>clock);
+ assert.equal(staleOther.select(game(80)).status,'PREGAME_MODEL_HELD');assert.equal(staleOther.evidence().attempts,0);
+ const current=slateReceipt.availabilityGate({...data,gameContext:{availability:{...old,generated_at:ts(base-15*minute)}}},()=>{throw Error('must not pull');},()=>clock);
+ assert.equal(current.select(game(80)).status,'READY');assert.equal(current.evidence().attempts,0);
+ const invalids=[()=>({...fresh(),generated_at:ts(base+1)}),()=>({...fresh(),generated_at:ts(base-1)}),()=>({...fresh(),injuries:[]}),()=>({...fresh(),response_sha256:'bad'})];
+ for(const loader of invalids){
+  const invalid=slateReceipt.availabilityGate(data,loader,()=>clock);
+  assert.equal(invalid.select(game(80)).status,'AVAILABILITY_REFRESH_FAILED');
+ }
+ const late=slateReceipt.availabilityGate(data,()=>{clock=base+61*minute;return fresh();},()=>clock);
+ assert.equal(late.select(game(80)).status,'TOO_CLOSE_TO_TIP');assert.equal(late.evidence().attempts,1);
+ // Old receipts remain valid; refreshed version uses explicit per-game provenance.
+ const started=Date.parse(item.captured_at),p2={...provenance,availability_refresh:{status:'NOT_NEEDED',attempts:0}};
+ const c2={...cov[0],simulation_started_at:ts(started),availability_timestamp:ts(started-1000),availability_source:'PINNED_FEED'};
+ const r2=slateReceipt.seal(p2,[c2],[item],receipt.completed_at);
+ assert(slateReceipt.verify(r2));assert(slateReceipt.verify(receipt));
+ assert.equal(slateReceipt.gradeSlate(r2,gradeFeed,end).coverage.graded,1);
+ assert.throws(()=>slateReceipt.seal(p2,[{...c2,availability_source:'ESPN_REFRESH'}],[item],receipt.completed_at),/Invalid receipt/);
+ assert.throws(()=>slateReceipt.seal(p2,[{...c2,availability_timestamp:ts(started+1)}],[item],receipt.completed_at),/Invalid receipt/);
+ assert.throws(()=>slateReceipt.seal({...p2,availability_refresh:{status:'FAILED',attempts:2}},[c2],[item],receipt.completed_at),/Invalid receipt/);
+ const refreshProof={status:'REFRESHED',attempts:1,source:'ESPN',retrieved_at:ts(started),response_sha256:'a'.repeat(64),normalized_snapshot_sha256:'b'.repeat(64),records:5};
+ assert(slateReceipt.verify(slateReceipt.seal({...p2,availability_refresh:refreshProof},[{...c2,availability_source:'ESPN_REFRESH',availability_timestamp:ts(started)}],[item],receipt.completed_at)));
+ assert.throws(()=>slateReceipt.seal({...p2,availability_refresh:refreshProof},[{...c2,availability_source:'ESPN_REFRESH'}],[item],receipt.completed_at),/Invalid receipt/);
+ console.log('NBA automatic availability recovery: one-attempt cap, freshness boundaries, context reuse, failure/expiry holds, prior receipt compatibility, provenance PASS');
+}
