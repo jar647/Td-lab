@@ -380,3 +380,31 @@ console.log('NBA prospective slate receipt: verified independent forecasts, immu
  console.log('NBA frozen cohort private market evidence: exact references only, no stale or duplicate pairs, aggregate-only and settlement held PASS');
  console.log('NBA frozen cohort grading: exact digests, recovered identity, no duplicate/replay, verified finals, stale/partial/future holds, metrics and immutable research-only evidence PASS');
 }
+{
+ const {bind}=require('./game_nba_board_binding'),minute=60000,t=Date.parse(receipt.completed_at)+minute,ts=x=>new Date(x).toISOString();
+ const row=(side,line,odds)=>({provider_event_id:'synthetic-board-event',home:item.home_team,away:item.away_team,commence_time:item.starts_at,
+  market:'spreads',provider_market:'spreads',line_type:'main',player_name:null,threshold:null,side,line,american_odds:odds,observed_at:ts(t-1000)});
+ const quotes=[row(item.home_team,-4.5,-110),row(item.away_team,4.5,-110)];
+ const manifest={sport:'basketball_nba',fetched_at:ts(t),quote_count:2};
+ const chunk=(rows,index=0,event='synthetic-board-event')=>({sport:manifest.sport,fetched_at:manifest.fetched_at,provider_event_id:event,chunk_index:index,quote_count:rows.length,markets:rows});
+ const valid=bind(receipt,manifest,[chunk(quotes)],t);
+ assert.equal(valid.report.coverage.bound,1);
+ assert.equal(valid.privateEntries[0].forecast_ref,item.key);assert.equal(valid.privateEntries[0].first_line,-4.5);
+ assert.equal(valid.privateEntries[0].market_value,4.5);assert.equal(valid.privateEntries[0].model_value,item.forecast.margin);
+ assert.equal(valid.report.settlement_verified,false);assert.equal(valid.report.provider_requests,0);assert.equal(valid.report.db_writes,0);
+ assert(!JSON.stringify(valid.report).includes('synthetic-board-event'));assert(!JSON.stringify(valid.report).includes('first_price'));
+ assert.equal(bind(receipt,manifest,[chunk(quotes)],Date.parse(item.starts_at)).report.coverage.not_pregame,1);
+ assert.equal(bind(receipt,{...manifest,fetched_at:ts(t-6*minute)},[],t).report.coverage.stale_board,1);
+ assert.equal(bind(receipt,manifest,[chunk(quotes.map(q=>({...q,observed_at:ts(Date.parse(item.captured_at)-1)})))],t).report.coverage.quote_precedes_forecast,1);
+ assert.equal(bind(receipt,manifest,[chunk(quotes.map(q=>({...q,home:'Other'})))],t).report.coverage.missing_fixture,1);
+ assert.equal(bind(receipt,manifest,[chunk([quotes[0],{...quotes[1],line_type:'alternate'}])],t).report.coverage.missing_or_ambiguous_pair,1);
+ assert.equal(bind(receipt,manifest,[chunk([quotes[0],{...quotes[1],line:5}])],t).report.coverage.invalid_quote,1);
+ assert.equal(bind(receipt,manifest,[chunk([quotes[0],{...quotes[1],observed_at:ts(t+1)}])],t).report.coverage.invalid_quote,1);
+ assert.equal(bind(receipt,{...manifest,quote_count:4},[chunk(quotes),chunk(quotes.map(q=>({...q,provider_event_id:'second'})),0,'second')],t).report.coverage.ambiguous_fixture,1);
+ assert.equal(bind(receipt,manifest,[chunk([quotes[0]]),chunk([quotes[1]],1)],t).report.coverage.bound,1);
+ assert.throws(()=>bind(receipt,manifest,[chunk([quotes[0]])],t),/count mismatch/);
+ assert.throws(()=>bind(receipt,manifest,[chunk([quotes[0]]),chunk([quotes[1]])],t),/Duplicate board/);
+ assert.throws(()=>bind(receipt,manifest,[{...chunk(quotes),fetched_at:ts(t-1)}],t),/Incomplete board/);
+ assert.throws(()=>bind({...receipt,digest:'bad'},manifest,[chunk(quotes)],t),/Unverified/);
+ console.log('NBA private board binding: complete generation, exact home/away/tip, post-freeze fresh main pair, no odds output, no settlement promotion PASS');
+}
