@@ -32,6 +32,13 @@ class RefreshAvailabilityTest(unittest.TestCase):
                 refresh.refresh(self.diagnosis,self.destination)
             fetch.assert_not_called()
         self.assertFalse(self.destination.exists())
+    def test_outside_critical_window_never_pulls(self):
+        self.diagnosis["starts_at"] = (dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=91)).isoformat()
+        with patch.object(refresh, "fetch") as fetch:
+            with self.assertRaises(ValueError):
+                refresh.refresh(self.diagnosis,self.destination)
+            fetch.assert_not_called()
+        self.assertFalse(self.destination.exists())
     def test_incomplete_and_malformed_held(self):
         for body in ('{"injuries":[]}', 'not json', self.body.replace('"Out"', '""')):
             with self.subTest(body=body), patch.object(refresh, "fetch", return_value=body) as fetch:
