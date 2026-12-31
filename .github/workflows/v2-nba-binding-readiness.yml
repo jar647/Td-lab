@@ -35,6 +35,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Verify REST probe regressions
+        run: python3 -m unittest discover -s tests -p 'test_v2_nba_binding_readiness.py' -v
       - name: Verify missing schema fails closed and reviewed schema has stable fingerprint
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/v2_nba_binding_roles.sql
@@ -45,4 +47,19 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/v2_nba_binding_sql.sql
           reviewed=$(psql -v ON_ERROR_STOP=1 -AtF '|' -f scripts/sql/v2_nba_binding_readiness.sql)
           echo "$reviewed"
-          [[ "$reviewed" =~ ^REFERENCE_NOT_PINNED\|t\|t\|t\|t\|t\|t\|[a-f0-9]{64}$ ]]
+          [[ "$reviewed" =~ ^READY_FOR_PRIVATE_REST_PROBE\|t\|t\|t\|t\|t\|t\|[a-f0-9]{64}$ ]]
+
+          psql -v ON_ERROR_STOP=1 -c 'grant select on public.prop_shop_v2_nba_research_bindings to anon'
+          blocked=$(psql -v ON_ERROR_STOP=1 -AtF '|' -f scripts/sql/v2_nba_binding_readiness.sql)
+          echo "$blocked"
+          [[ "$blocked" == SECURITY_CHECK_FAILED* ]]
+          psql -v ON_ERROR_STOP=1 -c 'revoke select on public.prop_shop_v2_nba_research_bindings from anon'
+          psql -v ON_ERROR_STOP=1 -c 'alter table public.prop_shop_v2_nba_research_bindings disable trigger v2_binding_pregame_guard'
+          drift=$(psql -v ON_ERROR_STOP=1 -AtF '|' -f scripts/sql/v2_nba_binding_readiness.sql)
+          echo "$drift"
+          [[ "$drift" == STRUCTURE_MISMATCH* ]]
+          psql -v ON_ERROR_STOP=1 -c 'alter table public.prop_shop_v2_nba_research_bindings enable trigger v2_binding_pregame_guard'
+          restored=$(psql -v ON_ERROR_STOP=1 -AtF '|' -f scripts/sql/v2_nba_binding_readiness.sql)
+          echo "$restored"
+          [[ "$restored" == "$reviewed" ]]
+          echo V2_BINDING_READINESS_DRIFT_AND_ACCESS_DETECTION_PASS
