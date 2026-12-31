@@ -57,7 +57,9 @@ def network_check(loader=fetch):
     out={"status":"NETWORK_UNVERIFIED","requests":1,"http_status":None,
          "explicit_network_policy":False,"proxy_header_present":False,"api_error_json":False,
          "response_format":"UNKNOWN","response_bytes":None,"edge_family":"UNKNOWN",
-         "edge_challenge":False,"via_present":False,"request_id_present":False}
+         "edge_challenge":False,"via_present":False,"request_id_present":False,
+         "cloudflare_error_code":None,"cloudflare_error_category":None,
+         "retryable":None,"owner_action_required":None}
     req=urllib.request.Request(ENDPOINT,headers={"Accept":"application/json"},method="GET")
     try:
         loader(req)
@@ -104,11 +106,26 @@ def network_check(loader=fetch):
                 try:
                     obj=json.loads(raw,object_pairs_hook=unique_object)
                     out["api_error_json"]=isinstance(obj.get("error"),dict)
+                    # Cloudflare documents these fields explicitly. Accept only
+                    # fixed categories, bounded codes and actual boolean values.
+                    code=obj.get("error_code")
+                    if (out["edge_family"]=="CLOUDFLARE" and obj.get("cloudflare_error") is True
+                        and type(code) is int and (1000<=code<=1999 or 400<=code<=599)
+                        and obj.get("status")==exc.code):
+                        out["cloudflare_error_code"]=code
+                        category=obj.get("error_category")
+                        if category in ("access_denied","rate_limit","dns","config","tls","legal",
+                                        "worker","rewrite","snippet","unsupported","origin"):
+                            out["cloudflare_error_category"]=category
+                        for field in ("retryable","owner_action_required"):
+                            if type(obj.get(field)) is bool:out[field]=obj[field]
                 except (ValueError,TypeError,AttributeError):pass
             if out["explicit_network_policy"]:
                 out["status"]="NETWORK_POLICY_RESTRICTION"
             elif exc.code==401 and out["api_error_json"]:
                 out["status"]="API_REACHABLE_AUTH_REQUIRED"
+            elif out["cloudflare_error_code"] is not None:
+                out["status"]="CLOUDFLARE_STRUCTURED_ERROR"
             elif exc.code==403 and out["edge_challenge"]:
                 out["status"]="EDGE_CHALLENGE_DETECTED"
             elif exc.code==403:
