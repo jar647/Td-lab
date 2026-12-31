@@ -1,0 +1,25 @@
+name: V2 Groq network reachability
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/workflows/v2-ai-network.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check public endpoint reachability without sending any credentials
+        run: |
+          python - <<'PY'
+          import json
+          from scripts.v2_ai_access import network_check
+          print("V2_AI_NETWORK",json.dumps(network_check(),separators=(",",":")))
+          PY

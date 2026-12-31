@@ -52,5 +52,49 @@ def check(api_key,loader=fetch):
         out["status"]="CATALOG_UNAVAILABLE"
     return out
 
+def network_check(loader=fetch):
+    """Unauthenticated reachability check, no secret or model completion."""
+    out={"status":"NETWORK_UNVERIFIED","requests":1,"http_status":None,
+         "explicit_network_policy":False,"proxy_header_present":False,"api_error_json":False}
+    req=urllib.request.Request(ENDPOINT,headers={"Accept":"application/json"},method="GET")
+    try:
+        loader(req)
+        out.update(status="CATALOG_REACHABLE_WITHOUT_AUTH",http_status=200)
+    except urllib.error.HTTPError as exc:
+        out["http_status"]=exc.code
+        try:
+            headers=exc.headers or {}
+            out["proxy_header_present"]=any(headers.get(k) is not None for k in
+                ("x-mitmproxy-blocked-reason","proxy-authenticate","x-proxy-error","x-egress-block-reason"))
+            raw=exc.read(MAX_RESPONSE+1)
+            if len(raw)<=MAX_RESPONSE:
+                body=raw.decode("utf-8",errors="replace").casefold()
+                # Only explicit network-policy language qualifies; ordinary 403 does not.
+                markers=("blocked by network policy","blocked by proxy","blocked by egress",
+                         "network access denied","network access is restricted",
+                         "not in the allowlist","not on the allowlist","not allowlisted",
+                         "egress policy","proxy policy","url is not allowed","domain is not allowed",
+                         "request blocked by policy","blocked by the proxy","network access restricted",
+                         "blocked: only https requests are allowed")
+                out["explicit_network_policy"]=out["proxy_header_present"] or any(m in body for m in markers)
+                try:
+                    obj=json.loads(raw,object_pairs_hook=unique_object)
+                    out["api_error_json"]=isinstance(obj.get("error"),dict)
+                except (ValueError,TypeError,AttributeError):pass
+            if out["explicit_network_policy"]:
+                out["status"]="NETWORK_POLICY_RESTRICTION"
+            elif exc.code==401 and out["api_error_json"]:
+                out["status"]="API_REACHABLE_AUTH_REQUIRED"
+            elif exc.code==403:
+                out["status"]="ACCESS_REJECTED_WITHOUT_CREDENTIAL"
+            else:
+                out["status"]="NETWORK_HTTP_HOLD"
+        except Exception:
+            out["status"]="NETWORK_HTTP_HOLD"
+        finally:exc.close()
+    except Exception:
+        out["status"]="NETWORK_TRANSPORT_UNAVAILABLE"
+    return out
+
 if __name__=="__main__":
     print("V2_AI_ACCESS",json.dumps(check(os.environ.get("GROQ_API_KEY","")),separators=(",",":")))
