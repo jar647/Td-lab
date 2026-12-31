@@ -11,7 +11,7 @@ const mean=x=>x.length?x.reduce((a,b)=>a+b,0)/x.length:null;
 const EXACT={original:'683e5d2f1a848afd643681d1d88a6cca69e0761f6fb167f9d7042b7850fdea1b',
  recovery:'19893daf5d21a3022fcb543c3c3da2fc249eea6cc9ee4d0ad860fa941dce70e7',
  ids:['401910231','401910232','401910233','401910234']};
-function verifyCohort(original,recovery,expected){
+function verifyCohort(original,recovery,expected=EXACT){
  if(!verify(original)||!verify(recovery?.receipt)||original.digest!==expected.original||recovery.digest!==expected.recovery)throw Error('Pinned receipt verification failed');
  const {digest,...payload}=recovery,receipt=recovery.receipt,a=recovery.availability;
  if(hash(payload)!==digest||payload.schema!=='nba-held-recovery-v1'||payload.original_receipt_digest!==original.digest||
