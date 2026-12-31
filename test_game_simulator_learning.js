@@ -291,3 +291,39 @@ console.log('NBA prospective slate receipt: verified independent forecasts, immu
  assert.throws(()=>slateReceipt.seal({...p2,availability_refresh:refreshProof},[{...c2,availability_source:'ESPN_REFRESH'}],[item],receipt.completed_at),/Invalid receipt/);
  console.log('NBA automatic availability recovery: one-attempt cap, freshness boundaries, context reuse, failure/expiry holds, prior receipt compatibility, provenance PASS');
 }
+{
+ // Exercise the entire automatic capture path (synthetic scores, real receipt
+ // and distribution validators). Never call a provider from a regression.
+ const clock=Date.now,base=Date.parse('2026-12-31T20:00:00Z'),minute=60000,ts=t=>new Date(t).toISOString();
+ const games=[20,60,80,120].map((m,i)=>({id:'auto-'+i,date:ts(base+m*minute),home:'H',away:'A',status:'STATUS_SCHEDULED',season_type:2}));
+ const stale={status:'ok',generated_at:ts(base-180*minute),injuries:[]};
+ const data={feed:{generated_at:ts(base),games},injuries:stale,rosters:{generated_at:ts(base)},gameContext:{}};
+ const fresh={source:'ESPN',status:'ok',generated_at:ts(base),response_sha256:'d'.repeat(64),injuries:Array.from({length:5},(_,i)=>({player:'Synthetic '+i,status:'Out'}))};
+ let pulls=0,builds=[],draws=0;
+ const api={
+  nbaGame(g,feed,options){
+   builds.push([g.id,options.injuries.generated_at]);
+   return {home:g.home,away:g.away,possessionModel:{version:'synthetic',strengthAnchor:ratingAnchor,inputTimes:{injuries:options.injuries.generated_at}}};
+  },
+  simulate(...args){
+   draws++;const s=distributionApi.simulate(...args);
+   return {...s,audit:{passed:true,calibrationVerified:false},market:{homeSpread:null,total:null}};
+  }
+ };
+ try{
+  Date.now=()=>base;
+  const r=slateReceipt.runData(data,'a'.repeat(40),'b'.repeat(40),{loader:()=>{pulls++;return fresh;},api,engineVersion:'synthetic'});
+  assert(slateReceipt.verify(r));assert.equal(r.records.length,3);assert.equal(draws,3);assert.equal(pulls,1);
+  assert.deepEqual(r.coverage.map(c=>c.status),['TOO_CLOSE_TO_TIP','CAPTURED','CAPTURED','CAPTURED']);
+  assert(r.coverage.slice(1).every(c=>c.availability_source==='ESPN_REFRESH'&&c.availability_timestamp===fresh.generated_at));
+  assert(builds.every(([,t])=>t===fresh.generated_at));assert.equal(r.provider_requests,0);assert.equal(r.db_requests,0);
+  assert(!JSON.stringify(r).includes('Synthetic 0'));
+  pulls=0;builds=[];draws=0;
+  const held=slateReceipt.runData(data,'a'.repeat(40),'b'.repeat(40),{loader:()=>{pulls++;throw Error('offline');},api,engineVersion:'synthetic'});
+  assert(slateReceipt.verify(held));assert.equal(pulls,1);assert.equal(draws,1);
+  assert.deepEqual(held.coverage.map(c=>c.status),['TOO_CLOSE_TO_TIP','AVAILABILITY_REFRESH_FAILED','AVAILABILITY_REFRESH_FAILED','CAPTURED']);
+  assert.equal(held.coverage[3].availability_source,'PINNED_FEED');
+  assert.deepEqual(builds,[['auto-3',stale.generated_at]]);
+ }finally{Date.now=clock;}
+ console.log('NBA automatic availability orchestration: full synthetic capture/receipt route and failed-source holds PASS');
+}
