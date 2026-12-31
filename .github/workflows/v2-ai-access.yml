@@ -1,0 +1,22 @@
+name: V2 Groq catalog access
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/workflows/v2-ai-access.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check read-only Groq model catalog
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: python -m scripts.v2_ai_access
