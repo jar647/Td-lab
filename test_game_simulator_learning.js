@@ -130,3 +130,13 @@ assert.equal(frozenCapture.margin_residual_shadow.recorded_at,frozenCapture.capt
 assert.equal(frozenCapture.margin_residual_shadow.total,frozenCapture.forecast.total);
 assert.equal(JSON.stringify(captureTraining),trainingCopy);
 console.log('Team-residual margin shadow: prior-only, exact group, mirrored teams, bounded corrections, frozen grading and no automatic promotion PASS');
+
+const ratingAnchor={version:'nba-possession-strength-events-v3',historyGames:240,ratingMargin:8,referenceMargin:3,originalMargin:2,targetMargin:7,pilotMargin:5};
+const ratingTask={...primaryTask,model:{...primaryTask.model,possessionModel:{...primaryTask.model.possessionModel,strengthAnchor:ratingAnchor}}};
+const ratingCapture=capture([],ratingTask,'hash1',now,fake);
+assert.equal(ratingCapture.forecast.margin,5);
+assert.equal(ratingCapture.opponent_strength_margin_shadow.margin,8);
+assert.equal(ratingCapture.opponent_strength_margin_shadow.total,ratingCapture.forecast.total);
+assert.equal(summarize([grade(ratingCapture,{home:114,away:106},end)])[0].opponent_strength_margin_research.rating_margin_mae,0);
+assert.equal(summarize([grade(ratingCapture,{home:114,away:106},end)])[0].opponent_strength_margin_research.promotion,false);
+console.log('Opponent-strength comparator: actual pregame capture and separate grading PASS');

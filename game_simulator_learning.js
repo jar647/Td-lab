@@ -3,6 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const engine=require('./game_odds_engine'),nba=require('./nba_possession_engine');
 const residualMargin=require('./game_margin_residual_shadow');
+const strengthMargin=require('./game_strength_margin_shadow');
 const RUNS=100000,SEED=6472026,MODES=['matchup-lineup','matchup','lineup','baseline'];
 const finite=Number.isFinite,mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -65,7 +66,7 @@ function summarize(rows){
   const pace=done.map(r=>r.grade.pace_error).filter(finite);
   const teamMetrics={};for(const r of done)for(const [key,value] of Object.entries(r.grade.team_errors||{})){const metric=key.split('|')[1];(teamMetrics[metric]??=[]).push(value);}
   const team_stats=Object.fromEntries(Object.entries(teamMetrics).map(([k,v])=>[k,{team_games:v.length,bias:mean(v),mae:mean(v.map(Math.abs))}]));
-  return {group,margin_residual_research:residualMargin.report(all),frozen:all.length,unique_games:uniqueGames(all).length,graded:done.length,historical_replay,errors:metrics(done,'errors'),brier_three_outcome_mean:mean(done.map(r=>r.grade.brier)),calibration:bins,team_stats,pace:{games:pace.length,bias:mean(pace),mae:mean(pace.map(Math.abs))},shadow:{games:paired.length,raw,candidate,margin_improvement:improve('margin'),total_improvement:improve('total'),status:paired.length>=100&&improve('margin')>=.05&&improve('total')>=.05?'REVIEW_ONLY':'INSUFFICIENT_OR_NO_IMPROVEMENT'}};
+  return {group,margin_residual_research:residualMargin.report(all),opponent_strength_margin_research:strengthMargin.report(all),frozen:all.length,unique_games:uniqueGames(all).length,graded:done.length,historical_replay,errors:metrics(done,'errors'),brier_three_outcome_mean:mean(done.map(r=>r.grade.brier)),calibration:bins,team_stats,pace:{games:pace.length,bias:mean(pace),mae:mean(pace.map(Math.abs))},shadow:{games:paired.length,raw,candidate,margin_improvement:improve('margin'),total_improvement:improve('total'),status:paired.length>=100&&improve('margin')>=.05&&improve('total')>=.05?'REVIEW_ONLY':'INSUFFICIENT_OR_NO_IMPROVEMENT'}};
  });
 }
 function capture(rows,task,version,now,api=engine){
@@ -89,7 +90,8 @@ function capture(rows,task,version,now,api=engine){
  if(task.sport==='NFL'&&task.mode==='matchup-lineup'&&task.model.lineupScenario?.available===true&&sc?.version==='opponent-score-ridge-v1'&&finite(sc.margin)&&Math.abs(sc.margin)<=60){
   r.scheduled_assist_context={version:'scheduled-nfl-assist-v1',frozen_at:r.captured_at,score_candidate:{version:sc.version,margin:sc.margin},lineup_available:true};
  }
- r.shadow=shadow(rows,r,now);r.margin_residual_shadow=residualMargin.candidate(rows,r,now);return r;
+ r.shadow=shadow(rows,r,now);r.margin_residual_shadow=residualMargin.candidate(rows,r,now);
+ r.opponent_strength_margin_shadow=strengthMargin.freeze(r,task.model.possessionModel?.strengthAnchor);return r;
 }
 function publish(root=__dirname,now=Date.now()){
  const read=(name,optional=false)=>{const f=path.join(root,'data',name);if(optional&&!fs.existsSync(f))return null;return JSON.parse(fs.readFileSync(f,'utf8'));};
@@ -120,7 +122,7 @@ function publish(root=__dirname,now=Date.now()){
  for(const g of slate.games||[]){if(!(Date.parse(g.kickoff_at)>now))continue;coverage.NFL.scheduled++;
   add('NFL',g,'automatic',()=>selectNFL(g,slate,history,lineup));
  }
- const report={schema:1,generated_at:iso(Date.now()),mode:'GAME_ONLY_SHADOW_REVIEW',runs:RUNS,coverage,failures,groups:summarize(rows),records:rows,limits:['First immutable pregame capture per game/start/model version and mode; no postgame backfills.','NBA candidate remains separate from the UI strength model. NFL automatic selection mirrors both UIs. New simulated-score-v1 groups grade displayed simulated means; earlier immutable groups retain their original forecast basis. Later UI runs with refreshed inputs are not the first scheduled capture.','NFL pace compares pregame expected run/pass volume to full-game reconciled eligible PBP play counts; team yardage comes from the same play definitions. Missing statistics remain unknown. NBA pace is the regulation-normalized box-score estimate.','Score-bias candidate is evaluated prospectively; no auto-promotion or adjusted win probabilities. Reconstructed same-version score correction replay is diagnostic only; full historical engine replay with archived pregame inputs is separate. Team-residual margin candidates are frozen on new captures, independently graded, and never automatically enabled.']};
+ const report={schema:1,generated_at:iso(Date.now()),mode:'GAME_ONLY_SHADOW_REVIEW',runs:RUNS,coverage,failures,groups:summarize(rows),records:rows,limits:['First immutable pregame capture per game/start/model version and mode; no postgame backfills.','NBA candidate remains separate from the UI strength model. NFL automatic selection mirrors both UIs. New simulated-score-v1 groups grade displayed simulated means; earlier immutable groups retain their original forecast basis. Later UI runs with refreshed inputs are not the first scheduled capture.','NFL pace compares pregame expected run/pass volume to full-game reconciled eligible PBP play counts; team yardage comes from the same play definitions. Missing statistics remain unknown. NBA pace is the regulation-normalized box-score estimate.','Score-bias candidate is evaluated prospectively; no auto-promotion or adjusted win probabilities. Reconstructed same-version score correction replay is diagnostic only; full historical engine replay with archived pregame inputs is separate. Team-residual and opponent-strength margin candidates are frozen on new captures, independently graded, and never automatically enabled.']};
  const dest=path.join(root,'data',filename);fs.writeFileSync(dest+'.tmp',JSON.stringify(report,null,2)+'\n');fs.renameSync(dest+'.tmp',dest);return report;
 }
 if(require.main===module){const r=publish();console.log(JSON.stringify({coverage:r.coverage,groups:r.groups.map(g=>({group:g.group,frozen:g.frozen,graded:g.graded})),failures:r.failures}));}

@@ -5,11 +5,19 @@ on:
     paths:
       - 'scripts/v2_*.py'
       - 'tests/test_v2_*.py'
+      - 'game_strength_margin_shadow.js'
+      - 'test_game_strength_margin_shadow.js'
+      - 'game_simulator_learning.js'
+      - 'test_game_simulator_learning.js'
       - '.github/workflows/v2-pricing-tests.yml'
   pull_request:
     paths:
       - 'scripts/v2_*.py'
       - 'tests/test_v2_*.py'
+      - 'game_strength_margin_shadow.js'
+      - 'test_game_strength_margin_shadow.js'
+      - 'game_simulator_learning.js'
+      - 'test_game_simulator_learning.js'
       - '.github/workflows/v2-pricing-tests.yml'
 permissions:
   contents: read
@@ -23,3 +31,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p 'test_v2_*.py' -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test test_game_strength_margin_shadow.js
+      - run: node test_game_simulator_learning.js
