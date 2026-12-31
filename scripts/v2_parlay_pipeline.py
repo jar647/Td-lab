@@ -2,14 +2,16 @@
 from scripts.v2_parlay_candidates import construct
 from scripts.v2_parlay_pricing import evaluate
 from scripts.v2_joint_probability import estimate
+from scripts.v2_parlay_review import index_reviews, summarize
 
-def run(candidates,now,quote_for,draws_for,**policy):
+def run(candidates,now,quote_for,draws_for,*,ai_queue=None,**policy):
+    indexed=index_reviews(ai_queue)
     built=construct(candidates,now,**policy)
     reviewed=[]
     for ticket in built["tickets"]:
         legs=ticket["legs"]
         contracts=tuple(q.contract for q in legs)
-        row={**ticket,"diagnostics":None,"joint":None}
+        row={**ticket,"diagnostics":None,"joint":None,"ai_context":summarize(legs,indexed,now)}
         try:
             quote=quote_for(contracts)
             result=evaluate(legs,quote,now)

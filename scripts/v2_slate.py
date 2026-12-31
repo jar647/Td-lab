@@ -23,7 +23,7 @@ def analyze(quotes, now):
             rejected["invalid_or_insufficient_comparison"]+=1
             continue
         if decision["research_candidate"]:
-            candidates.append({"contract":contract,"price":target.price,
+            candidates.append({"contract":contract,"price":target.price,"target_quote":target,
                                "comparison":comparison,"decision":decision})
         else:
             rejected["research_gate"]+=1
