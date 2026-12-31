@@ -18,4 +18,28 @@ class NetworkTests(unittest.TestCase):
     def test_api_reachable(self):
         def load(req):raise HTTPError(ENDPOINT,401,"denied",{},io.BytesIO(b'{"error":{"message":"auth required"}}'))
         self.assertEqual(network_check(load)["status"],"API_REACHABLE_AUTH_REQUIRED")
+    def test_edge_challenge_classifies_without_logging_header_or_body(self):
+        def load(req):
+            raise HTTPError(ENDPOINT,403,"denied",{"Server":"cloudflare","CF-Ray":"private-ray","CF-Mitigated":"challenge","Content-Type":"text/html; charset=utf-8"},io.BytesIO(b"<html>private-body</html>"))
+        r=network_check(load)
+        self.assertEqual(r["status"],"EDGE_CHALLENGE_DETECTED")
+        self.assertEqual(r["edge_family"],"CLOUDFLARE")
+        self.assertEqual(r["response_format"],"HTML")
+        self.assertTrue(r["request_id_present"])
+        self.assertFalse(r["explicit_network_policy"])
+        self.assertNotIn("private",str(r))
+    def test_cdn_header_alone_is_not_evidence_of_block(self):
+        def load(req):
+            raise HTTPError(ENDPOINT,403,"denied",{"Server":"cloudflare","CF-Ray":"private-ray"},io.BytesIO(b"Forbidden"))
+        r=network_check(load)
+        self.assertEqual(r["status"],"ACCESS_REJECTED_WITHOUT_CREDENTIAL")
+        self.assertEqual(r["response_format"],"GENERIC_REJECTION")
+        self.assertEqual(r["response_bytes"],9)
+        self.assertFalse(r["edge_challenge"])
+    def test_uppercase_proxy_header_detected_and_redacted(self):
+        def load(req):
+            raise HTTPError(ENDPOINT,403,"denied",{"X-Egress-Block-Reason":"private"},io.BytesIO(b"Forbidden"))
+        r=network_check(load)
+        self.assertEqual(r["status"],"NETWORK_POLICY_RESTRICTION")
+        self.assertNotIn("private",str(r))
 if __name__=="__main__":unittest.main()
