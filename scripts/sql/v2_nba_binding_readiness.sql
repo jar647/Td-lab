@@ -1,6 +1,6 @@
 -- Read-only catalog verification. No market rows, writes, or schema changes.
 -- The reference is generated from the isolated, reviewed PostgreSQL schema.
-with expected as (select null::text as fingerprint), -- REFERENCE_NOT_PINNED
+with expected as (select '46fda3cad9bbd3c6957264c07cfe723fbab1ed1e239f372b0883d313830a56e5'::text as fingerprint), -- verified PostgreSQL 17 reference
 target as (
  select c.oid,c.relowner,c.relacl,c.relkind,c.relrowsecurity,c.relforcerowsecurity
  from pg_class c join pg_namespace n on n.oid=c.relnamespace
