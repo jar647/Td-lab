@@ -5,12 +5,15 @@ const crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:pat
 const engine=require('./game_odds_engine');
 const {capture,RUNS,grade}=require('./game_simulator_learning');
 const distribution=require('./game_nba_distribution_shadow');
+const contextAPI=require('./nba_game_context');
+const os=require('node:os'),{spawnSync}=require('node:child_process');
 const {testSameDraws}=require('./test_v2_nba_live_capture');
-const VERSION='nba-prospective-slate-receipt-v1',BUFFER=20*60000;
+const VERSION='nba-prospective-slate-receipt-v1',VERSION2='nba-prospective-slate-receipt-v2',MIN=60000,BUFFER=20*MIN;
 const stamp=x=>Date.parse(x),iso=t=>new Date(t).toISOString();
 const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const day=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
+const sha256=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 function fixture(g){return {game_id:String(g.id),starts_at:iso(stamp(g.date)),home_team:g.home,away_team:g.away};}
 function slate(feed,now){
  const games=(feed.games||[]).filter(g=>g.status==='STATUS_SCHEDULED'&&Number(g.season_type)===2&&
@@ -35,8 +38,9 @@ const sameFixture=(a,b)=>['game_id','home_team','away_team'].every(k=>a[k]===b[k
 function seal(meta,coverage,records,completedAt){
  if(!hex(meta.input_commit)||!hex(meta.engine_commit)||!Number.isFinite(stamp(meta.started_at))||
     !Number.isFinite(stamp(completedAt))||stamp(meta.started_at)>stamp(completedAt))throw Error('Invalid receipt provenance');
- const payload={schema:VERSION,status:'RESEARCH_ONLY',input_commit:meta.input_commit,engine_commit:meta.engine_commit,
+ const payload={schema:meta.availability_refresh?VERSION2:VERSION,status:'RESEARCH_ONLY',input_commit:meta.input_commit,engine_commit:meta.engine_commit,
   started_at:meta.started_at,completed_at:completedAt,coverage,records,provider_requests:0,db_requests:0,promotion:false};
+ if(meta.availability_refresh)payload.availability_refresh=meta.availability_refresh;
  const receipt={...payload,digest:hash(payload)};
  if(!verify(receipt))throw Error('Invalid receipt');
  return receipt;
@@ -44,9 +48,12 @@ function seal(meta,coverage,records,completedAt){
 function verify(receipt){
  try{
   const {digest,...p}=receipt;
-  if(p.schema!==VERSION||p.status!=='RESEARCH_ONLY'||p.promotion!==false||p.provider_requests!==0||p.db_requests!==0||
+  if(![VERSION,VERSION2].includes(p.schema)||p.status!=='RESEARCH_ONLY'||p.promotion!==false||p.provider_requests!==0||p.db_requests!==0||
      !hex(p.input_commit)||!hex(p.engine_commit)||hash(p)!==digest||!Array.isArray(p.coverage)||!Array.isArray(p.records)||
      !Number.isFinite(stamp(p.started_at))||!Number.isFinite(stamp(p.completed_at))||stamp(p.started_at)>stamp(p.completed_at))return false;
+  const v2=p.schema===VERSION2;
+  if(v2&&!validRefresh(p.availability_refresh,stamp(p.started_at),stamp(p.completed_at)))return false;
+  if(!v2&&Object.hasOwn(p,'availability_refresh'))return false;
   const ids=new Set(),records=new Map();
   for(const r of p.records){
    if(records.has(r.game_id)||!distribution.verified(r)||r.mode!=='ui-strength'||r.grade!==null||
@@ -59,8 +66,15 @@ function verify(receipt){
    ids.add(c.game_id);const r=records.get(c.game_id);
    if(c.status==='CAPTURED'){
     if(!r||!sameFixture(c,r))return false;
+    if(v2){
+     const t=stamp(c.simulation_started_at),inj=stamp(c.availability_timestamp),tip=stamp(c.starts_at);
+     if(!Number.isFinite(t)||t<stamp(p.started_at)||t>stamp(r.captured_at)||tip-t<=BUFFER||
+        !Number.isFinite(inj)||inj>t||t-inj>12*60*MIN||tip-t<=90*MIN&&t-inj>15*MIN||
+        !['PINNED_FEED','ESPN_REFRESH'].includes(c.availability_source))return false;
+     if(c.availability_source==='ESPN_REFRESH'&&(p.availability_refresh.status!=='REFRESHED'||inj!==stamp(p.availability_refresh.retrieved_at)))return false;
+    }
     records.delete(c.game_id);
-   }else if(r||!['TOO_CLOSE_TO_TIP','PREGAME_MODEL_HELD','FULL_SIMULATION_HELD','DISTRIBUTION_HELD'].includes(c.status))return false;
+   }else if(r||!['TOO_CLOSE_TO_TIP','PREGAME_MODEL_HELD','FULL_SIMULATION_HELD','DISTRIBUTION_HELD',...(v2?['STALE_AVAILABILITY_HELD','AVAILABILITY_REFRESH_FAILED']:[])].includes(c.status))return false;
   }
   return records.size===0;
  }catch{return false;}
@@ -91,29 +105,98 @@ function version(){
  const files=['game_odds_engine.js','nba_possession_engine.js','nba_game_context.js','nba_spread_strength.js','nba_game_candidate.js'];
  return crypto.createHash('sha256').update(files.map(f=>f+'\n'+fs.readFileSync(path.join(__dirname,f),'utf8')).join('\n')).digest('hex');
 }
+function validRefresh(r,start,end){
+ if(!r||typeof r!=='object')return false;
+ if(r.status==='NOT_NEEDED'||r.status==='FAILED')return r.attempts===(r.status==='FAILED'?1:0)&&Object.keys(r).length===2;
+ const t=stamp(r.retrieved_at);
+ return r.status==='REFRESHED'&&r.attempts===1&&r.source==='ESPN'&&Number.isFinite(t)&&t>=start&&t<=end&&
+  sha256(r.response_sha256)&&sha256(r.normalized_snapshot_sha256)&&Number.isInteger(r.records)&&r.records>=5&&Object.keys(r).length===7;
+}
+function validFresh(f,now){
+ const t=stamp(f?.generated_at);
+ return f?.status==='ok'&&f.source==='ESPN'&&sha256(f.response_sha256)&&Number.isFinite(t)&&t<=now&&now-t<=15*MIN&&
+  Array.isArray(f.injuries)&&f.injuries.length>=5&&f.injuries.every(r=>typeof r.player==='string'&&r.player.trim()&&typeof r.status==='string'&&r.status.trim());
+}
+function freshForGame(timestamp,tip,now){
+ const t=stamp(timestamp);
+ return Number.isFinite(t)&&t<=now&&now-t<=12*60*MIN&&(tip-now>90*MIN||now-t<=15*MIN);
+}
+// Only one free availability refresh attempt per invocation. Reuse its result
+// for subsequent fixtures while valid; never fall back to stale near-tip data.
+function availabilityGate(data,loader,clock=Date.now){
+ let snapshot=null,receipt={status:'NOT_NEEDED',attempts:0};
+ function select(g){
+  let now=clock(),tip=stamp(g.date);
+  if(!Number.isFinite(tip)||tip<=now+BUFFER)return {status:'TOO_CLOSE_TO_TIP'};
+  const otherFresh=(d,h)=>d&&(!d.status||d.status==='ok')&&Number.isFinite(stamp(d.generated_at))&&stamp(d.generated_at)<=now&&now-stamp(d.generated_at)<=h*60*MIN;
+  if(!otherFresh(data.feed,12)||!otherFresh(data.rosters,72))return {status:'PREGAME_MODEL_HELD'};
+  const choose=()=>{
+   const injuries=snapshot&&validFresh(snapshot,now)?snapshot:data.injuries;
+   const effective=contextAPI.availability(data.gameContext,g,injuries,now);
+   return {injuries,effective,source:injuries===snapshot&&stamp(effective?.generated_at)===stamp(snapshot?.generated_at)?'ESPN_REFRESH':'PINNED_FEED'};
+  };
+  let chosen=choose();
+  const usable=()=>Array.isArray(chosen.effective?.injuries)&&(!chosen.effective.status||chosen.effective.status==='ok')&&freshForGame(chosen.effective.generated_at,tip,now);
+  if(usable())return {status:'READY',...chosen};
+  if(tip-now>90*MIN)return {status:'STALE_AVAILABILITY_HELD'};
+  if(receipt.attempts===0){
+   receipt={status:'FAILED',attempts:1};
+   try{
+    const before=now;const f=loader(g);now=clock();
+    if(!validFresh(f,now)||stamp(f.generated_at)<before)throw Error('Invalid refreshed availability');
+    snapshot=f;receipt={status:'REFRESHED',attempts:1,source:'ESPN',retrieved_at:f.generated_at,response_sha256:f.response_sha256,
+     normalized_snapshot_sha256:hash(f.injuries),records:f.injuries.length};
+   }catch{return {status:'AVAILABILITY_REFRESH_FAILED'};}
+  }
+  now=clock();
+  if(tip<=now+BUFFER)return {status:'TOO_CLOSE_TO_TIP'};
+  chosen=choose();
+  return usable()?{status:'READY',...chosen}:{status:receipt.status==='FAILED'?'AVAILABILITY_REFRESH_FAILED':'STALE_AVAILABILITY_HELD'};
+ }
+ return {select,evidence:()=>({...receipt})};
+}
+function loadFresh(g){
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nba-availability-'));
+ try{
+  const input=path.join(dir,'request.json'),output=path.join(dir,'snapshot.json');
+  fs.writeFileSync(input,JSON.stringify({status:'STALE_NEAR_TIP_REFRESH_REQUIRED',starts_at:g.date}),{flag:'wx'});
+  const result=spawnSync(process.env.PYTHON||'python3',[path.join(__dirname,'scripts/v2_nba_refresh_availability.py'),input,output],{timeout:40000,encoding:'utf8',stdio:['ignore','pipe','pipe']});
+  if(result.error||result.status!==0)throw Error('Availability refresh unavailable');
+  return JSON.parse(fs.readFileSync(output,'utf8'));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+}
 function run(feedDir,inputCommit,engineCommit){
  const read=n=>JSON.parse(fs.readFileSync(path.join(feedDir,n),'utf8'));
- const feed=read('nba_games.json'),injuries=read('nba_injuries.json'),rosters=read('nba_rosters.json'),gameContext=read('nba_game_context.json');
- const now=Date.now(),games=slate(feed,now),meta={input_commit:inputCommit,engine_commit:engineCommit,started_at:iso(now)};
- const coverage=[],records=[],v=version();
+ const data={feed:read('nba_games.json'),injuries:read('nba_injuries.json'),rosters:read('nba_rosters.json'),gameContext:read('nba_game_context.json')};
+ const now=Date.now(),games=slate(data.feed,now),meta={input_commit:inputCommit,engine_commit:engineCommit,started_at:iso(now)};
+ const coverage=[],records=[],v=version(),gate=availabilityGate(data,loadFresh);
  for(const g of games){
-  const c=fixture(g);let model,sim,row;
+  const c=fixture(g);let model,sim,row,choice,started,availability;
   const hold=status=>coverage.push({...c,status});
-  if(stamp(g.date)<=Date.now()+BUFFER){hold('TOO_CLOSE_TO_TIP');continue;}
   try{
-   model=engine.nbaGame(g,feed,{injuries,rosters,gameContext,now:Date.now(),integrateStrength:true,allowScoreFallback:false});
-   if(model.rotationFallback||model.strengthError||!model.possessionModel?.strengthAnchor)throw Error('Unavailable');
+   // Re-evaluate after model build if the near-tip boundary was crossed.
+   for(let attempt=0;attempt<2;attempt++){
+    choice=gate.select(g);
+    if(choice.status!=='READY')break;
+    model=engine.nbaGame(g,data.feed,{injuries:choice.injuries,rosters:data.rosters,gameContext:data.gameContext,now:Date.now(),integrateStrength:true,allowScoreFallback:false});
+    if(model.rotationFallback||model.strengthError||!model.possessionModel?.strengthAnchor)throw Error('Unavailable');
+    started=Date.now();availability=model.possessionModel.inputTimes.injuries;
+    if(stamp(g.date)<=started+BUFFER){choice={status:'TOO_CLOSE_TO_TIP'};break;}
+    if(stamp(availability)===stamp(choice.effective.generated_at)&&freshForGame(availability,stamp(g.date),started))break;
+    if(attempt===1)choice={status:'STALE_AVAILABILITY_HELD'};
+   }
   }catch{hold('PREGAME_MODEL_HELD');continue;}
+  if(choice.status!=='READY'){hold(choice.status);continue;}
   try{
-   row=capture([],{sport:'NBA',mode:'ui-strength',game_id:String(g.id),starts_at:g.date,model},v,Date.now(),
+   row=capture([],{sport:'NBA',mode:'ui-strength',game_id:String(g.id),starts_at:g.date,model},v,started,
     {simulate(...args){sim=engine.simulate(...args);return sim;}});
   }catch{hold('FULL_SIMULATION_HELD');continue;}
   try{testSameDraws(row,sim);}catch{hold('DISTRIBUTION_HELD');continue;}
   const frozen=privateFree(row);
-  records.push(frozen);coverage.push({...c,status:'CAPTURED'});
-  console.log('NBA_SLATE_GAME_CAPTURED',{game:frozen.game_id,draws:RUNS,checks:9});
+  records.push(frozen);coverage.push({...c,status:'CAPTURED',availability_source:choice.source,availability_timestamp:availability,simulation_started_at:iso(started)});
+  console.log('NBA_SLATE_GAME_CAPTURED',{game:frozen.game_id,draws:RUNS,checks:9,availability_source:choice.source});
  }
- return seal(meta,coverage,records,iso(Date.now()));
+ return seal({...meta,availability_refresh:gate.evidence()},coverage,records,iso(Date.now()));
 }
 if(require.main===module){
  try{
@@ -121,8 +204,8 @@ if(require.main===module){
   fs.writeFileSync(process.argv[5],JSON.stringify(r,null,2)+'\n',{flag:'wx'});
   console.log('NBA_SLATE_RECEIPT',JSON.stringify({status:r.records.length===r.coverage.length&&r.records.length?'COMPLETE':r.records.length?'PARTIAL':'HELD',
    scheduled:r.coverage.length,captured:r.records.length,held:r.coverage.filter(c=>c.status!=='CAPTURED').map(c=>c.status),
-   draws:r.records.length*RUNS,digest:r.digest,provider_requests:0,db_requests:0,promotion:false}));
+   draws:r.records.length*RUNS,digest:r.digest,availability_refresh:r.availability_refresh,provider_requests:0,db_requests:0,promotion:false}));
   if(!r.records.length)process.exitCode=1;
  }catch{console.log('NBA_SLATE_RECEIPT {"status":"UNAVAILABLE","provider_requests":0,"db_requests":0}');process.exitCode=1;}
 }
-module.exports={slate,privateFree,seal,verify,gradeSlate};
+module.exports={slate,privateFree,seal,verify,gradeSlate,availabilityGate,freshForGame};
