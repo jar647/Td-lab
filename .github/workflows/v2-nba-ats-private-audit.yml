@@ -4,6 +4,8 @@ on:
     branches: [prop-shop-v2]
     paths:
       - '.github/workflows/v2-nba-ats-private-audit.yml'
+      - 'scripts/v2_nba_ats_audit.py'
+      - 'tests/test_v2_nba_ats_audit.py'
   workflow_dispatch:
 permissions:
   contents: read
