@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2026-12-31T17:30:34.474Z",
+  "generated_at": "2026-12-31T22:51:30.041Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -5992,6 +5992,370 @@
             "home": 0.38495,
             "away": 0.57847,
             "tie": 0.03658
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_17_WAS_JAX",
+      "home_team": "JAX",
+      "away_team": "WAS",
+      "starts_at": "2027-01-02T21:30:00+00:00",
+      "captured_at": "2026-12-31T22:51:28.988Z",
+      "source_generated_at": "2026-12-31T22:22:14.731229+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 27.3,
+            "away": 16.4
+          },
+          "units": [
+            {
+              "team": "WAS",
+              "affected": "WAS",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0037742",
+                  "name": "Treylon Burks",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.22,
+              "shift": -1.34,
+              "absent": 3,
+              "present": 20
+            }
+          ],
+          "home": 27.3,
+          "away": 16.1,
+          "margin": 11.2,
+          "total": 43.4,
+          "probabilities": {
+            "home": 0.81359,
+            "away": 0.16304,
+            "tie": 0.02337
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 27.3,
+            "away": 17.3
+          },
+          "units": [
+            {
+              "team": "WAS",
+              "affected": "WAS",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0037742",
+                  "name": "Treylon Burks",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.22,
+              "shift": -0.42,
+              "absent": 3,
+              "present": 20
+            }
+          ],
+          "home": 27.3,
+          "away": 17,
+          "margin": 10.3,
+          "total": 44.3,
+          "probabilities": {
+            "home": 0.79072,
+            "away": 0.18561,
+            "tie": 0.02367
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 27.3,
+            "away": 17.5
+          },
+          "units": [
+            {
+              "team": "WAS",
+              "affected": "WAS",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0037742",
+                  "name": "Treylon Burks",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.22,
+              "shift": -0.22,
+              "absent": 3,
+              "present": 20
+            }
+          ],
+          "home": 27.3,
+          "away": 17.3,
+          "margin": 10,
+          "total": 44.6,
+          "probabilities": {
+            "home": 0.78058,
+            "away": 0.19451,
+            "tie": 0.02491
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 27.3,
+            "away": 17.7
+          },
+          "units": [
+            {
+              "team": "WAS",
+              "affected": "WAS",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0037742",
+                  "name": "Treylon Burks",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.22,
+              "shift": 0,
+              "absent": 3,
+              "present": 20
+            }
+          ],
+          "home": 27.3,
+          "away": 17.5,
+          "margin": 9.8,
+          "total": 44.8,
+          "probabilities": {
+            "home": 0.77773,
+            "away": 0.19747,
+            "tie": 0.0248
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_17_KC_LAC",
+      "home_team": "LAC",
+      "away_team": "KC",
+      "starts_at": "2027-01-03T01:00:00+00:00",
+      "captured_at": "2026-12-31T22:51:30.041Z",
+      "source_generated_at": "2026-12-31T22:22:14.731229+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 17.4,
+            "away": 22.1
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "KC",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.16,
+              "shift": 0.77,
+              "absent": 7,
+              "present": 25
+            },
+            {
+              "team": "KC",
+              "affected": "KC",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039894",
+                  "name": "Xavier Worthy",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.29,
+              "shift": -1.75,
+              "absent": 3,
+              "present": 29
+            }
+          ],
+          "home": 16.4,
+          "away": 22.5,
+          "margin": -6.1,
+          "total": 38.9,
+          "probabilities": {
+            "home": 0.28889,
+            "away": 0.67931,
+            "tie": 0.0318
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 17.4,
+            "away": 22.9
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "KC",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.16,
+              "shift": 0.3,
+              "absent": 7,
+              "present": 25
+            },
+            {
+              "team": "KC",
+              "affected": "KC",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039894",
+                  "name": "Xavier Worthy",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.29,
+              "shift": -0.55,
+              "absent": 3,
+              "present": 29
+            }
+          ],
+          "home": 16.4,
+          "away": 23.3,
+          "margin": -6.9,
+          "total": 39.7,
+          "probabilities": {
+            "home": 0.2662,
+            "away": 0.70426,
+            "tie": 0.02954
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 17.4,
+            "away": 23
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "KC",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.16,
+              "shift": 0.16,
+              "absent": 7,
+              "present": 25
+            },
+            {
+              "team": "KC",
+              "affected": "KC",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039894",
+                  "name": "Xavier Worthy",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.29,
+              "shift": -0.29,
+              "absent": 3,
+              "present": 29
+            }
+          ],
+          "home": 16.4,
+          "away": 23.4,
+          "margin": -7,
+          "total": 39.8,
+          "probabilities": {
+            "home": 0.26371,
+            "away": 0.70694,
+            "tie": 0.02935
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 17.4,
+            "away": 23.1
+          },
+          "units": [
+            {
+              "team": "LAC",
+              "affected": "KC",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038553",
+                  "name": "Daiyan Henley",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.16,
+              "shift": 0,
+              "absent": 7,
+              "present": 25
+            },
+            {
+              "team": "KC",
+              "affected": "KC",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039894",
+                  "name": "Xavier Worthy",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.29,
+              "shift": 0,
+              "absent": 3,
+              "present": 29
+            }
+          ],
+          "home": 16.4,
+          "away": 23.5,
+          "margin": -7.1,
+          "total": 39.9,
+          "probabilities": {
+            "home": 0.26065,
+            "away": 0.71119,
+            "tie": 0.02816
           }
         }
       },
