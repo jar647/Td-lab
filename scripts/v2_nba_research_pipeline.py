@@ -1,0 +1,88 @@
+"""One private NBA snapshot -> research slate -> optional restricted AI review.
+
+No odds fetch, storage, publication, or promotion. Caller holds the actual
+capture and independently verified settlement equivalence; this module does
+not establish provider provenance, authenticate receipts, or allocate shared
+quotas. Input and results must stay in the private execution boundary.
+"""
+from copy import deepcopy
+from datetime import datetime, timezone, timedelta
+
+from scripts.nba_crossbook_capture import normalize
+from scripts.nba_crossbook_coverage_probe import SPORT
+from scripts.v2_market_contracts import aware
+from scripts.v2_nba_pair_adapter import normalize_pairs
+from scripts.v2_nba_ai_context import review_capture
+from scripts.v2_slate import analyze
+
+MAX_CAPTURE_AGE = timedelta(minutes=5)
+
+
+def run_capture(board, captured_at, receipt_id, *, verified_settlement,
+                context=None, rosters=None, budget=None, reviewer=None,
+                clock=lambda: datetime.now(timezone.utc)):
+    """Evaluate only the supplied raw snapshot, never a caller-supplied slate.
+
+    AI is opt-in, with an explicit local budget; no defaults that spend quota.
+    A blocked capture is distinct from a valid slate without candidates.
+    """
+    now = clock()
+    out = {"status": "RESEARCH_ONLY", "capture_status": "BLOCKED",
+           "reason": None, "pairs": 0, "fresh_pairs": 0,
+           "normalization_rejected": {}, "slate": None,
+           "ai_status": "NOT_RUN", "ai_review": None, "plays": []}
+
+    def blocked(reason):
+        return {**out, "reason": reason}
+
+    if not aware(now) or not aware(captured_at) or not timedelta(0) <= now-captured_at <= MAX_CAPTURE_AGE:
+        return blocked("CAPTURE_TIME_INVALID_OR_STALE")
+    if not isinstance(receipt_id, str) or not receipt_id.strip():
+        return blocked("CAPTURE_ID_REQUIRED")
+    if not isinstance(verified_settlement, str) or not verified_settlement.strip():
+        return blocked("SETTLEMENT_UNVERIFIED")
+    if not isinstance(board, list):
+        return blocked("INVALID_BOARD")
+    # Snapshot once; reviewer callbacks cannot change the original inputs
+    # during a review or supply their own research candidates.
+    board = deepcopy(board)
+    if any(not isinstance(e, dict) or e.get("sport_key") != SPORT for e in board):
+        return blocked("INVALID_OR_NON_NBA_EVENT")
+    event_ids = [str(e.get("id", "")) for e in board]
+    if any(not e.isdigit() for e in event_ids) or len(set(event_ids)) != len(event_ids):
+        return blocked("INVALID_OR_AMBIGUOUS_EVENT")
+    try:
+        rows, rejected = normalize(board, captured_at, receipt_id)
+        out.update(pairs=len(rows), normalization_rejected=rejected)
+        if not rows:
+            return blocked("NO_CONFIRMED_PAIRS")
+        quotes = normalize_pairs(rows, now, verified_settlement)
+    except (ValueError, TypeError, AttributeError, KeyError, OverflowError):
+        return blocked("INVALID_CAPTURE_DATA")
+
+    # The archival receipt accepts older pairs; the research gate never does.
+    quotes = [q for q in quotes if timedelta(0) <= now-q.observed <= MAX_CAPTURE_AGE]
+    out["fresh_pairs"] = len(quotes)//2
+    if not quotes:
+        return blocked("NO_FRESH_PAIRS")
+    slate = analyze(quotes, now)
+    out.update(capture_status="ANALYZED", slate=slate)
+    if reviewer is None:
+        out["ai_status"] = "DISABLED"
+        return out
+    if not slate["research_candidates"]:
+        out["ai_status"] = "NO_CANDIDATES"
+        return out
+    if budget is None:
+        out["ai_status"] = "BUDGET_REQUIRED"
+        return out
+    # Source snapshots are also held private and cannot be changed by callbacks.
+    try:
+        review = review_capture(slate, budget, board, captured_at,
+                                deepcopy(context), deepcopy(rosters), reviewer,
+                                verified_settlement=verified_settlement, clock=clock)
+    except (ValueError, AttributeError, TypeError):
+        out["ai_status"] = "BLOCKED"
+        return out
+    out.update(ai_status="REVIEW_QUEUE_PROCESSED", ai_review=review)
+    return out
