@@ -1,10 +1,12 @@
 """Synthetic regression. No network, real players, prices, or credentials."""
 from copy import deepcopy
+from dataclasses import replace
 from datetime import datetime, timezone, timedelta
 import unittest
 
 from scripts.v2_ai_budget import Budget
 from scripts.v2_nba_research_pipeline import run_capture
+from scripts.v2_settlement_scope import PairRule, SettlementScope
 
 
 class PipelineTests(unittest.TestCase):
@@ -43,13 +45,18 @@ class PipelineTests(unittest.TestCase):
                 self.rosters["teams"][t].append(pid)
                 self.rosters["players"][pid]={"name":p["name"],"team":t}
         self.calls=[]
+        self.policy=SettlementScope("synthetic_full_game",tuple(
+            PairRule(b,"player_points","synthetic","synthetic_rules",
+                "synthetic_full_game","synthetic_full_game",
+                self.now-timedelta(hours=1),self.now+timedelta(hours=1))
+            for b in ("hardrock","draftkings","fanduel","betmgm")))
 
     def reviewer(self,model,context):
         self.calls.append((model,context))
         return {"flags":["ROLE_UNCERTAINTY","CONTEXT_UNCERTAINTY"]}
 
     def run_capture(self,**kwargs):
-        options=dict(verified_settlement="synthetic_full_game",context=self.context,
+        options=dict(verified_settlement=self.policy,context=self.context,
                      rosters=self.rosters,budget=Budget(12,100000),reviewer=self.reviewer,
                      clock=lambda:self.now)
         options.update(kwargs)
@@ -89,6 +96,42 @@ class PipelineTests(unittest.TestCase):
         r=self.run_capture(verified_settlement=None)
         self.assertEqual(r["reason"],"SETTLEMENT_UNVERIFIED")
         self.assertIsNone(r["slate"])
+        self.assertEqual(self.calls,[])
+
+    def test_global_string_does_not_prove_scope(self):
+        self.assertEqual(self.run_capture(verified_settlement="synthetic_full_game")["reason"],
+                         "SETTLEMENT_UNVERIFIED")
+        self.assertEqual(self.calls,[])
+
+    def test_asymmetric_peer_not_counted(self):
+        rules=list(self.policy.rules)
+        rules[1]=replace(rules[1],over_rule="early_exit_void")
+        r=self.run_capture(verified_settlement=replace(self.policy,rules=tuple(rules)))
+        self.assertEqual(r["settlement_excluded_pairs"],1)
+        self.assertEqual(r["ai_status"],"NO_CANDIDATES")
+        self.assertEqual(self.calls,[])
+
+    def test_expired_peer_not_counted(self):
+        rules=list(self.policy.rules)
+        rules[1]=replace(rules[1],valid_until=self.now)
+        r=self.run_capture(verified_settlement=replace(self.policy,rules=tuple(rules)))
+        self.assertEqual(r["settlement_excluded_pairs"],1)
+        self.assertEqual(r["ai_status"],"NO_CANDIDATES")
+
+    def test_target_not_approved(self):
+        r=self.run_capture(verified_settlement=replace(self.policy,rules=self.policy.rules[1:]))
+        self.assertEqual(r["reason"],"SETTLEMENT_UNVERIFIED")
+        self.assertEqual(self.calls,[])
+
+    def test_duplicate_rule_denied(self):
+        r=self.run_capture(verified_settlement=replace(self.policy,rules=self.policy.rules+(self.policy.rules[0],)))
+        self.assertEqual(r["reason"],"SETTLEMENT_UNVERIFIED")
+        self.assertEqual(self.calls,[])
+
+    def test_wrong_market_does_not_authorize_points(self):
+        rules=tuple(replace(rule,market="player_rebounds") for rule in self.policy.rules)
+        r=self.run_capture(verified_settlement=replace(self.policy,rules=rules))
+        self.assertEqual(r["reason"],"NO_SETTLEMENT_APPROVED_PAIRS")
         self.assertEqual(self.calls,[])
 
     def test_expired_or_future_capture(self):
@@ -137,6 +180,18 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(len(r["slate"]["research_candidates"]),1)
         self.assertIn("AI_CONTEXT_UNAVAILABLE",r["ai_review"]["reviewed"][0]["decision"]["reasons"])
         self.assertEqual(self.calls,[])
+
+    def test_expired_scope_stops_second_ai_call(self):
+        start=self.now
+        rules=tuple(replace(rule,valid_until=start+timedelta(seconds=1)) for rule in self.policy.rules)
+        def review(model,context):
+            result=self.reviewer(model,context)
+            self.now=start+timedelta(seconds=2)
+            return result
+        r=self.run_capture(verified_settlement=replace(self.policy,rules=rules),reviewer=review)
+        self.assertEqual(len(self.calls),1)
+        self.assertIn("AI_REVIEW_UNAVAILABLE",r["ai_review"]["reviewed"][0]["decision"]["reasons"])
+        self.assertEqual(r["plays"],[])
 
     def test_failed_ai_does_not_promote(self):
         def fail(*args):raise ValueError("synthetic unavailable")
