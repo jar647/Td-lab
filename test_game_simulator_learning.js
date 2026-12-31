@@ -179,3 +179,44 @@ assert.equal(distribution.report([full,post]).frozen_distributions,1);
 assert.equal(distribution.report([firstPrimary,{...full,captured_at:new Date(Date.parse(firstPrimary.captured_at)+1000).toISOString()}]).frozen_distributions,0);
 assert.equal(summarize([post])[0].nba_distribution_research.promotion,false);
 console.log('NBA frozen score distributions: joint reconciliation, exact home spread orientation, pushes, totals, moneyline, immutable pregame evidence, NFL untouched PASS');
+
+const atsValidation=require('./game_nba_ats_validation');
+const asOf=new Date(end+1000).toISOString();
+function atsEntry(r,overrides={}){
+ const f=Date.parse(r.captured_at),o=new Date(f+60000).toISOString(),b=new Date(f+90000).toISOString(),x=new Date(f+120000).toISOString();
+ return {entry_key:'synthetic-entry-'+r.game_id,sport:'NBA',cohort:r.mode==='candidate-shadow'?'scheduled_candidate':'scheduled_primary',
+  game_id:r.game_id,forecast_ref:r.key,model_version:r.model_version,provider_event_id:'synthetic-'+r.game_id,market:'spreads',
+  forecast_at:r.captured_at,forecast_start:r.starts_at,tipoff:r.starts_at,board_fetched_at:b,observed_at:o,last_observed_at:o,recorded_at:x,
+  model_value:r.forecast.margin,market_value:9.5,first_line:-9.5,second_line:9.5,first_price:-110,second_price:-110,...overrides};
+}
+const forward=atsEntry(post);
+const review=(rows,entries)=>atsValidation.audit(rows,entries,{asOf,settlementVerified:true});
+let ar=review([post],[forward]);
+assert.equal(ar.coverage.eligible,1);
+assert.equal(ar.groups[0].favorite_more_likely,1);
+assert.equal(ar.groups[0].predicted_favorite_cover_rate,.6);
+assert.equal(ar.groups[0].observed_favorite_cover_rate,1);
+assert.equal(ar.groups[0].observed_underdog_cover_rate,0);
+assert(Math.abs(ar.groups[0].model_conditional_brier-.16)<1e-9);
+assert.equal(ar.groups[0].market_conditional_brier,.25);
+assert.equal(ar.groups[0].promotion,false);
+let push=review([post],[atsEntry(post,{market_value:10,first_line:-10,second_line:10})]).groups[0];
+assert.equal(push.push_games,1);assert.equal(push.decisive_favorite_games,0);assert.equal(push.model_conditional_brier,null);
+let awayFav=review([grade(full,{home:100,away:105},end)],[atsEntry(full,{market_value:-4.5,first_line:4.5,second_line:-4.5})]).groups[0];
+assert.equal(awayFav.underdog_more_likely,1);assert.equal(awayFav.predicted_favorite_cover_rate,.4);assert.equal(awayFav.observed_favorite_cover_rate,1);
+let pickem=review([post],[atsEntry(post,{market_value:0,first_line:0,second_line:0})]).groups[0];
+assert.equal(pickem.pickem_games,1);assert.equal(pickem.decisive_favorite_games,0);
+assert.equal(review([post],[forward,{...forward,entry_key:'revision'}]).coverage.duplicate_or_ambiguous,2);
+assert.equal(review([post],[{...forward,forecast_ref:'missing'}]).coverage.missing_forecast,1);
+assert.equal(review([post],[{...forward,model_version:'other'}]).coverage.forecast_mismatch,1);
+assert.equal(review([post],[{...forward,second_line:8}]).coverage.invalid_pair_or_timing,1);
+assert.equal(review([post],[{...forward,recorded_at:post.starts_at}]).coverage.invalid_pair_or_timing,1);
+assert.equal(review([post],[{...forward,forecast_start:new Date(Date.parse(post.starts_at)+1).toISOString()}]).coverage.forecast_mismatch,1);
+assert.equal(review([firstPrimary],[atsEntry(firstPrimary)]).coverage.missing_distribution,1);
+assert.equal(review([full],[atsEntry(full)]).coverage.awaiting_grade,1);
+assert.equal(review([{...post,grade:{...post.grade,graded_at:new Date(end+2000).toISOString()}}],[forward]).coverage.invalid_grade,1);
+assert.equal(review([post],[{...forward,market_value:-9.5}]).coverage.invalid_pair_or_timing,1);
+const blocked=atsValidation.audit([post],[forward],{asOf});
+assert.equal(blocked.status,'SETTLEMENT_UNVERIFIED');assert.equal(blocked.groups.length,0);
+assert(!JSON.stringify(ar).includes(forward.entry_key));assert(!JSON.stringify(ar).includes(forward.provider_event_id));
+console.log('NBA ATS calibration: exact forecast/quote join, strict chronology, favorite/underdog and push grading, no raw odds exported PASS');
