@@ -16,6 +16,9 @@ def context_router(records, feeds, starts, now, allowed_sources):
         events=maps[(sport,"event")]
         if contract.event not in events:
             raise ValueError("Unverified event")
+        if contract.market in ("h2h","spreads","totals"):
+            # No verified team-context adapter yet. Do not send player context.
+            raise ValueError("Game context not verified")
         if sport=="NBA":
             return nba(contract,feeds[sport],players,now,start)
         return nfl(contract,feeds[sport],players,events,now,start)
