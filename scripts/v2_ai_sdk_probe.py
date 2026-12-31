@@ -3,7 +3,9 @@ import json
 import os
 from scripts.v2_dual_review import MODELS
 
-BASE_URL="https://api.groq.com/openai/v1"
+# SDK 1.7.0 resource paths already include /openai/v1.
+# This host-only base is verified by the actual SDK mock-wire self-test.
+BASE_URL="https://api.groq.com"
 
 def official_client(key,transport=None):
     import httpx
