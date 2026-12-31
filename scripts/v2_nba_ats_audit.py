@@ -7,12 +7,13 @@ coverage and validation blocks; never a live recommendation.
 import datetime as dt
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
 from urllib.parse import urlencode
 
-from scripts.propline_store import PrivateStore
+from scripts.propline_store import PrivateStore, StoreUnavailable
 
 TABLE = "prop_shop_game_forward_markets"
 COLUMNS = ("entry_key,sport,cohort,game_id,forecast_ref,model_version,provider_event_id,"
@@ -67,15 +68,37 @@ def run(store, ledger, now, runner=subprocess.run):
             "db_reads":1,"promotion":False}
 
 
+def safe_failure(exc):
+    # Only a fixed classification, never the exception text/response body.
+    if isinstance(exc,StoreUnavailable):
+        match=re.fullmatch(r"Private store HTTP ([45][0-9]{2})",str(exc))
+        if match:
+            return "PRIVATE_STORE_HTTP_"+match.group(1)
+        if str(exc)=="Missing or unexpected private store configuration":
+            return "PRIVATE_STORE_CONFIGURATION_UNAVAILABLE"
+        return "PRIVATE_STORE_TRANSPORT_OR_RESPONSE_UNAVAILABLE"
+    if isinstance(exc,FileNotFoundError):
+        return "AUDIT_INPUT_MISSING"
+    if isinstance(exc,subprocess.TimeoutExpired):
+        return "AUDIT_EVALUATION_TIMEOUT"
+    if isinstance(exc,ValueError):
+        if str(exc)=="Private audit evaluation failed":
+            return "AUDIT_EVALUATION_FAILED"
+        if str(exc)=="Private audit coverage did not reconcile":
+            return "AUDIT_COVERAGE_MISMATCH"
+        return "AUDIT_INPUT_OR_RESULT_INVALID"
+    return "AUDIT_UNAVAILABLE"
+
+
 def main():
     try:
         ledger=json.loads(Path(sys.argv[1]).read_text())
         store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY",""))
         out=run(store,ledger,dt.datetime.now(dt.timezone.utc))
         print("NBA_ATS_PRIVATE_AUDIT",json.dumps(out,separators=(",",":")))
-    except Exception:
+    except Exception as exc:
         # Never print exceptions or captured stderr: they could contain private rows.
-        print('NBA_ATS_PRIVATE_AUDIT {"status":"UNAVAILABLE","provider_requests":0}')
+        print("NBA_ATS_PRIVATE_AUDIT",json.dumps({"status":safe_failure(exc),"provider_requests":0},separators=(",",":")))
         raise SystemExit(1) from None
 
 
