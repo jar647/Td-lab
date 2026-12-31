@@ -34,12 +34,12 @@ target as (
   exists(select 1 from guard) as guard_present,
   coalesce((select relrowsecurity and relforcerowsecurity from target),false) as forced_rls,
   coalesce((select r.anon is not null and r.authenticated is not null and r.service_role is not null and
-    not exists(select 1 from unnest(array[r.anon,r.authenticated]) as role_id cross join unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) as p where has_table_privilege(role_id,t.oid,p))
+    not exists(select 1 from unnest(array[r.anon,r.authenticated]) as role_id cross join unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] || case when current_setting('server_version_num')::int>=170000 then array['MAINTAIN']::text[] else array[]::text[] end) as p where has_table_privilege(role_id,t.oid,p))
     and not exists(select 1 from aclexplode(coalesce(t.relacl,acldefault('r',t.relowner))) a where a.grantee not in (t.relowner,r.service_role))
     and t.relowner not in (r.anon,r.authenticated,r.service_role)
     from target t cross join roles r),false) as clients_blocked,
   coalesce((select has_table_privilege(r.service_role,t.oid,'SELECT') and has_table_privilege(r.service_role,t.oid,'INSERT')
-    and not exists(select 1 from unnest(array['UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) as p where has_table_privilege(r.service_role,t.oid,p))
+    and not exists(select 1 from unnest(array['UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] || case when current_setting('server_version_num')::int>=170000 then array['MAINTAIN']::text[] else array[]::text[] end) as p where has_table_privilege(r.service_role,t.oid,p))
     and not exists(select 1 from aclexplode(coalesce(t.relacl,acldefault('r',t.relowner))) a where a.grantee=r.service_role and (a.privilege_type not in ('SELECT','INSERT') or a.is_grantable))
     from target t cross join roles r),false) as server_insert_select_only,
   coalesce((select not g.prosecdef and g.proowner not in (r.anon,r.authenticated,r.service_role)
