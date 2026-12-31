@@ -220,3 +220,27 @@ const blocked=atsValidation.audit([post],[forward],{asOf});
 assert.equal(blocked.status,'SETTLEMENT_UNVERIFIED');assert.equal(blocked.groups.length,0);
 assert(!JSON.stringify(ar).includes(forward.entry_key));assert(!JSON.stringify(ar).includes(forward.provider_event_id));
 console.log('NBA ATS calibration: exact forecast/quote join, strict chronology, favorite/underdog and push grading, no raw odds exported PASS');
+
+const slateReceipt=require('./game_nba_slate_receipt');
+const item=slateReceipt.privateFree(full),provenance={input_commit:'a'.repeat(40),engine_commit:'b'.repeat(40),started_at:new Date(now-1000).toISOString()};
+const cov=[{game_id:item.game_id,home_team:item.home_team,away_team:item.away_team,starts_at:item.starts_at,status:'CAPTURED'}];
+const receipt=slateReceipt.seal(provenance,cov,[item],new Date(Date.parse(item.captured_at)+1000).toISOString());
+assert(slateReceipt.verify(receipt));
+assert(!slateReceipt.verify({...receipt,records:[{...item,forecast:{...item.forecast,margin:100}}]}));
+assert.throws(()=>slateReceipt.seal(provenance,cov.concat(cov),[item],receipt.completed_at),/Invalid receipt/);
+assert.throws(()=>slateReceipt.seal(provenance,cov,[{...item,grade:post.grade}],receipt.completed_at),/Invalid receipt/);
+assert.throws(()=>slateReceipt.seal(provenance,[{...cov[0],status:'PREGAME_MODEL_HELD'}],[item],receipt.completed_at),/Invalid receipt/);
+const finalGame={id:item.game_id,home:item.home_team,away:item.away_team,date:item.starts_at,season_type:2,status:'STATUS_FINAL',
+ players:[...Array.from({length:8},(_,i)=>({team:item.home_team,stats:{PTS:i===0?17:14}})),
+          ...Array.from({length:8},(_,i)=>({team:item.away_team,stats:{PTS:i===0?14:13}}))]};
+const gradeFeed={generated_at:new Date(end-1).toISOString(),games:[finalGame]};
+const resultSlate=slateReceipt.gradeSlate(receipt,gradeFeed,end);
+assert.equal(resultSlate.coverage.graded,1);
+assert.equal(resultSlate.graded[0].grade.actual.home,115);
+assert.equal(resultSlate.graded[0].grade.actual.away,105);
+assert.equal(resultSlate.receipt_digest,receipt.digest);
+assert.equal(receipt.records[0].grade,null);
+assert.equal(slateReceipt.gradeSlate(receipt,{...gradeFeed,games:[{...finalGame,status:'STATUS_SCHEDULED'}]},end).coverage.awaiting_final,1);
+assert.equal(slateReceipt.gradeSlate(receipt,{...gradeFeed,games:[{...finalGame,home:'other'}]},end).coverage.fixture_mismatch,1);
+assert.throws(()=>slateReceipt.gradeSlate(receipt,{...gradeFeed,generated_at:new Date(end+1).toISOString()},end),/Invalid grading input/);
+console.log('NBA prospective slate receipt: verified independent forecasts, immutable evidence, strict final grading, no raw odds PASS');
