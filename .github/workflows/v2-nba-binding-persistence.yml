@@ -1,0 +1,56 @@
+name: V2 NBA private binding persistence tests
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/workflows/v2-nba-binding-persistence.yml'
+      - 'scripts/sql/v2_nba_research_bindings_proposed.sql'
+      - 'tests/v2_nba_binding_sql.sql'
+      - 'tests/v2_nba_binding_roles.sql'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: isolated-test-only
+          POSTGRES_DB: binding_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: isolated-test-only
+      PGDATABASE: binding_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify application regressions
+        run: |
+          python -m unittest discover -s tests -p 'test_v2_nba_binding_persistence.py' -v
+          python -m unittest discover -s tests -p 'test_v2_nba_board_binding.py' -v
+          node test_game_simulator_learning.js
+      - name: Test exact proposed schema and role grants in disposable PostgreSQL
+        run: |
+          psql --version
+          psql -v ON_ERROR_STOP=1 -f tests/v2_nba_binding_roles.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/sql/v2_nba_research_bindings_proposed.sql
+          psql -v ON_ERROR_STOP=1 -f tests/v2_nba_binding_sql.sql
