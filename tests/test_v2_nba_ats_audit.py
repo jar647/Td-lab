@@ -2,7 +2,8 @@ import datetime as dt
 import json
 from types import SimpleNamespace
 import unittest
-from scripts.v2_nba_ats_audit import run,MAX_ENTRIES
+from scripts.v2_nba_ats_audit import run,MAX_ENTRIES,safe_failure
+from scripts.propline_store import StoreUnavailable
 
 class Store:
     def __init__(self,rows):
@@ -29,6 +30,10 @@ class PrivateAuditTests(unittest.TestCase):
             return SimpleNamespace(returncode=0,stdout=json.dumps({"version":"nba-ats-calibration-research-v1","status":"SETTLEMENT_UNVERIFIED","groups":[{"price":-123}]}))
         with self.assertRaises(ValueError):
             run(Store([]),{"records":[]},dt.datetime.now(dt.timezone.utc),runner)
+    def test_safe_failure_categories(self):
+        self.assertEqual(safe_failure(StoreUnavailable("Private store HTTP 402")),"PRIVATE_STORE_HTTP_402")
+        self.assertEqual(safe_failure(StoreUnavailable("private quote -123")),"PRIVATE_STORE_TRANSPORT_OR_RESPONSE_UNAVAILABLE")
+        self.assertEqual(safe_failure(ValueError("private quote -123")),"AUDIT_INPUT_OR_RESULT_INVALID")
     def test_no_raw_stderr(self):
         def runner(*a,**k):
             return SimpleNamespace(returncode=1,stdout="",stderr="private price")
