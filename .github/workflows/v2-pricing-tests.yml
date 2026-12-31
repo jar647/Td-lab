@@ -3,6 +3,9 @@ on:
   push:
     branches: [prop-shop-v2]
     paths:
+      - 'nba_game_context.py'
+      - 'nba_lineup_fallback.py'
+      - 'test_nba_game_context.py'
       - 'scripts/v2_*.py'
       - 'tests/test_v2_*.py'
       - 'game_strength_margin_shadow.js'
@@ -16,6 +19,9 @@ on:
       - '.github/workflows/v2-pricing-tests.yml'
   pull_request:
     paths:
+      - 'nba_game_context.py'
+      - 'nba_lineup_fallback.py'
+      - 'test_nba_game_context.py'
       - 'scripts/v2_*.py'
       - 'tests/test_v2_*.py'
       - 'game_strength_margin_shadow.js'
@@ -39,6 +45,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p 'test_v2_*.py' -v
+      - run: python -m unittest test_nba_game_context -v
       - run: python -m unittest discover -s tests -p 'test_propline_history.py' -v
       - run: python -m unittest discover -s tests -p 'test_nba_crossbook_forward.py' -v
       - uses: actions/setup-node@v4
@@ -46,3 +53,4 @@ jobs:
           node-version: '22'
       - run: node --test test_game_strength_margin_shadow.js
       - run: node test_game_simulator_learning.js
+

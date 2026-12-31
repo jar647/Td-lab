@@ -81,22 +81,34 @@ def _build_evidence(quote,board,captured_at,context,rosters,now,*,prepared):
     event=locate_event(board,quote)
     home,away=event.get("home_team"),event.get("away_team")
     source=context["sources"]["lineups"]
-    require(source.get("status")=="ok" and isinstance(source.get("url"),str))
-    url=urlsplit(source["url"])
-    require(url.scheme=="https" and url.netloc=="stats.nba.com" and not url.query and not url.fragment
-            and re.fullmatch(r"/js/data/leaders/00_daily_lineups_\d{8}\.json",url.path))
-    # Source and own game observation must both be current and pregame.
     current=fresh(context.get("generated_at"),now,timedelta(minutes=15))
-    lineup_time=fresh(source.get("retrieved_at"),now,timedelta(minutes=15))
     injury=context["availability"]
     injury_time=fresh(injury.get("generated_at"),now,timedelta(minutes=15))
     roster_time=fresh(rosters.get("generated_at"),now,timedelta(hours=24))
-    require(current and lineup_time and injury_time and roster_time and injury.get("source")=="ESPN" and injury.get("status")=="ok")
+    require(current and injury_time and roster_time and injury.get("source")=="ESPN" and injury.get("status")=="ok")
     require(isinstance(rosters.get("source"),str) and rosters["source"].startswith("ESPN team rosters"))
-    game=unique(g for g in context["games"].values() if stamp(g.get("tipoff"))==quote.start
-                and set(g.get("teams",{}))=={home,away})
+    exact=lambda g:stamp(g.get("tipoff"))==quote.start and set(g.get("teams",{}))=={home,away}
+    official=[g for g in context["games"].values() if exact(g)]
+    if official:
+        game=unique(official)
+        require(source.get("status")=="ok" and isinstance(source.get("url"),str))
+        url=urlsplit(source["url"])
+        require(url.scheme=="https" and url.netloc=="stats.nba.com" and not url.query and not url.fragment
+                and re.fullmatch(r"/js/data/leaders/00_daily_lineups_\d{8}\.json",url.path))
+        lineup_time=fresh(source.get("retrieved_at"),now,timedelta(minutes=15))
+    else:
+        # The NBA-owned CDN fallback is not confirmation; use only strictly
+        # identified, fresh, expected starter hints, never override official data.
+        fallback=context.get("sources",{}).get("lineup_fallback",{})
+        require(fallback.get("status")=="expected" and fallback.get("url")=="https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json")
+        game=unique(g for g in context.get("fallback_games",{}).values() if exact(g))
+        require(game.get("source")=="NBA_CDN_PREGAME_EXPECTED" and isinstance(game.get("nba_game_id"),str)
+                and re.fullmatch(r"\d{10}",game["nba_game_id"])
+                and game.get("source_url")=="https://cdn.nba.com/static/json/liveData/boxscore/boxscore_"+game["nba_game_id"]+".json"
+                and all(t.get("status")=="EXPECTED" and not t.get("roster") for t in game["teams"].values()))
+        lineup_time=fresh(game.get("observed_at"),now,timedelta(minutes=15))
     observed=fresh(game.get("observed_at"),now,timedelta(minutes=15))
-    require(observed and all(t<quote.start for t in (current,lineup_time,injury_time,roster_time,observed)))
+    require(lineup_time and observed and all(t<quote.start for t in (current,lineup_time,injury_time,roster_time,observed)))
     name,espn_id,team=identity(event,quote,rosters,game)
     entries=[]
     for t,info in game["teams"].items():

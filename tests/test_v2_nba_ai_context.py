@@ -81,6 +81,18 @@ class NBAContextTests(unittest.TestCase):
     def test_conflicting_injury_id(self):
         self.context["availability"]["injuries"]=[{"player_id":"999","player":"Test Player","team":"Home","status":"Out"}]
         with self.assertRaises(ValueError): self.evidence()
+    def test_expected_cdn_fallback_not_confirmation(self):
+        game=self.context["games"].pop("espn-game")
+        game.update(source="NBA_CDN_PREGAME_EXPECTED",nba_game_id="0022600480",
+                    source_url="https://cdn.nba.com/static/json/liveData/boxscore/boxscore_0022600480.json")
+        for t in game["teams"].values():t["status"]="EXPECTED"
+        self.context["fallback_games"]={"espn-game":game}
+        self.context["sources"]["lineups"]["status"]="unavailable"
+        self.context["sources"]["lineup_fallback"]={"status":"expected","url":"https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json"}
+        e=self.evidence()
+        self.assertEqual((e.injury,e.role,e.lineup),("UNKNOWN","UNCERTAIN","UNCERTAIN"))
+        game["teams"]["Home"]["status"]="CONFIRMED"
+        with self.assertRaises(ValueError): self.evidence()
     def test_no_numeric_assumption(self):
         self.rosters["players"]["1200"]["name"]="Different Player"
         with self.assertRaises(ValueError): self.evidence()

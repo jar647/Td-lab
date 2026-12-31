@@ -1,0 +1,42 @@
+name: V2 free lineup recovery probe
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - 'nba_lineup_fallback.py'
+      - '.github/workflows/v2-lineup-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production-feed
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify availability of free NBA fallback without publishing data
+        run: |
+          python - <<'PY'
+          import datetime as dt,json,pathlib
+          from zoneinfo import ZoneInfo
+          from nba_game_context import fetch
+          from nba_lineup_fallback import recover,stamp
+          now=dt.datetime.now(dt.timezone.utc)
+          day=now.astimezone(ZoneInfo("America/New_York")).date()
+          feed=json.loads(pathlib.Path("production-feed/data/nba_games.json").read_text())
+          context=json.loads(pathlib.Path("production-feed/data/nba_game_context.json").read_text())
+          current=context.get("sources",{}).get("lineups",{})
+          upcoming=[g for g in feed["games"] if g.get("status")=="STATUS_SCHEDULED" and (t:=stamp(g.get("date"))) and now<t and t.astimezone(ZoneInfo("America/New_York")).date()==day]
+          official={}
+          if current.get("status")=="ok" and (t:=stamp(current.get("retrieved_at"))) and dt.timedelta(0)<=now-t<=dt.timedelta(minutes=15):
+              official={gid:g for gid,g in context["games"].items() if (t:=stamp(g.get("observed_at"))) and dt.timedelta(0)<=now-t<=dt.timedelta(minutes=15)}
+          games,source=recover(upcoming,official,{},now,day,fetch)
+          print("LINEUP_PROBE",json.dumps({"primary_status":current.get("status"),"upcoming":len(upcoming),"fresh_official":len(official),"fallback_expected":len(games),"fallback_reason":source["reason"],"free_requests":source["requests"]}))
+          PY

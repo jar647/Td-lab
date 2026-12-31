@@ -2,6 +2,7 @@
 """Free NBA.com lineups/tracking + ESPN availability. Never infer confirmed starters."""
 import concurrent.futures,datetime,json,pathlib,urllib.request,urllib.parse,unicodedata,re
 from zoneinfo import ZoneInfo
+from nba_lineup_fallback import recover
 ROOT=pathlib.Path(__file__).resolve().parent
 LINEUPS='https://stats.nba.com/js/data/leaders/00_daily_lineups_{day}.json'
 DEFENSE='https://stats.nba.com/stats/leaguedashptdefend'
@@ -61,6 +62,8 @@ def collect(root=ROOT,now=None,loader=fetch):
   away,home=[codes.get(t.get('teamAbbreviation')) for t in sides];matches=[g for g in upcoming if g['home']==home and g['away']==away]
   if len(matches)!=1 or official.get('gameStatus')!=1:continue
   g=matches[0];payload['games'][str(g['id'])]={'nba_game_id':official.get('gameId'),'tipoff':g['date'],'observed_at':stamp,'teams':{away:parse_lineup(sides[0]),home:parse_lineup(sides[1])}}
+ # Keep CDN evidence separate; existing consumers never mistake it for official confirmation.
+ payload['fallback_games'],payload['sources']['lineup_fallback']=recover(upcoming,payload['games'],old,now,day,loader)
  if same_day:
   payload['defenders']=old.get('defenders',{});payload['matchups']=old.get('matchups',[]);payload['sources']['tracking']=tracked
  else:
@@ -85,3 +88,4 @@ def collect(root=ROOT,now=None,loader=fetch):
  return payload
 if __name__=='__main__':
  d=collect();print('NBA context:',len(d['games']),'games;',len(d['defenders']),'defenders;',len(d['matchups']),'historical matchup pairs')
+
