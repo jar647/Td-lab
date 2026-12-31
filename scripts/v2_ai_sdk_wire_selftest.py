@@ -20,6 +20,7 @@ def check():
     factory=lambda key:official_client(key,transport=httpx.MockTransport(mock))
     assert sdk_catalog("mock-key",factory)["status"]=="SDK_CATALOG_VERIFIED"
     assert sdk_chat("mock-key",factory)["status"]=="SDK_CHAT_VERIFIED"
+    print("V2_AI_SDK_MOCK_URLS",json.dumps(observed))
     assert observed==[("GET","https://api.groq.com/openai/v1/models"),
                       ("POST","https://api.groq.com/openai/v1/chat/completions")]
     print("V2_AI_SDK_WIRE_VERIFIED",len(observed),"mock calls; no live requests")
