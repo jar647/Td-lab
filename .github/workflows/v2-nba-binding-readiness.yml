@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: isolated-test-only
           POSTGRES_DB: readiness_test
@@ -42,6 +42,7 @@ jobs:
           echo "$missing"
           [[ "$missing" == SCHEMA_MISSING* ]]
           psql -v ON_ERROR_STOP=1 -f scripts/sql/v2_nba_research_bindings_proposed.sql
+          psql -v ON_ERROR_STOP=1 -f tests/v2_nba_binding_sql.sql
           reviewed=$(psql -v ON_ERROR_STOP=1 -AtF '|' -f scripts/sql/v2_nba_binding_readiness.sql)
           echo "$reviewed"
           [[ "$reviewed" =~ ^REFERENCE_NOT_PINNED\|t\|t\|t\|t\|t\|t\|[a-f0-9]{64}$ ]]
