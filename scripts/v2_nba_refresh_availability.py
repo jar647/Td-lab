@@ -10,7 +10,8 @@ from nba_injuries import ESPN, fetch, espn
 
 def refresh(diagnosis, destination):
     tip = dt.datetime.fromisoformat(diagnosis["starts_at"].replace("Z", "+00:00"))
-    if diagnosis["status"] != "STALE_NEAR_TIP_HOLD_VERIFIED" or tip <= dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=20):
+    now = dt.datetime.now(dt.timezone.utc)
+    if diagnosis["status"] not in ("STALE_NEAR_TIP_HOLD_VERIFIED", "STALE_NEAR_TIP_REFRESH_REQUIRED") or not now + dt.timedelta(minutes=20) < tip <= now + dt.timedelta(minutes=90):
         raise ValueError("Outside safe pregame recovery window; no request")
     body = fetch(ESPN)
     retrieved = dt.datetime.now(dt.timezone.utc)
