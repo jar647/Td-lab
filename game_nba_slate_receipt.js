@@ -168,8 +168,13 @@ function loadFresh(g){
 function run(feedDir,inputCommit,engineCommit){
  const read=n=>JSON.parse(fs.readFileSync(path.join(feedDir,n),'utf8'));
  const data={feed:read('nba_games.json'),injuries:read('nba_injuries.json'),rosters:read('nba_rosters.json'),gameContext:read('nba_game_context.json')};
+ return runData(data,inputCommit,engineCommit);
+}
+// Dependency injection is limited to the research runner for offline regression tests.
+// The CLI calls this with the real engine, clock and free-source loader.
+function runData(data,inputCommit,engineCommit,{loader=loadFresh,api=engine,engineVersion=version()}={}){
  const now=Date.now(),games=slate(data.feed,now),meta={input_commit:inputCommit,engine_commit:engineCommit,started_at:iso(now)};
- const coverage=[],records=[],v=version(),gate=availabilityGate(data,loadFresh);
+ const coverage=[],records=[],v=engineVersion,gate=availabilityGate(data,loader);
  for(const g of games){
   const c=fixture(g);let model,sim,row,choice,started,availability;
   const hold=status=>coverage.push({...c,status});
@@ -178,7 +183,7 @@ function run(feedDir,inputCommit,engineCommit){
    for(let attempt=0;attempt<2;attempt++){
     choice=gate.select(g);
     if(choice.status!=='READY')break;
-    model=engine.nbaGame(g,data.feed,{injuries:choice.injuries,rosters:data.rosters,gameContext:data.gameContext,now:Date.now(),integrateStrength:true,allowScoreFallback:false});
+    model=api.nbaGame(g,data.feed,{injuries:choice.injuries,rosters:data.rosters,gameContext:data.gameContext,now:Date.now(),integrateStrength:true,allowScoreFallback:false});
     if(model.rotationFallback||model.strengthError||!model.possessionModel?.strengthAnchor)throw Error('Unavailable');
     started=Date.now();availability=model.possessionModel.inputTimes.injuries;
     if(stamp(g.date)<=started+BUFFER){choice={status:'TOO_CLOSE_TO_TIP'};break;}
@@ -189,7 +194,7 @@ function run(feedDir,inputCommit,engineCommit){
   if(choice.status!=='READY'){hold(choice.status);continue;}
   try{
    row=capture([],{sport:'NBA',mode:'ui-strength',game_id:String(g.id),starts_at:g.date,model},v,started,
-    {simulate(...args){sim=engine.simulate(...args);return sim;}});
+    {simulate(...args){sim=api.simulate(...args);return sim;}});
   }catch{hold('FULL_SIMULATION_HELD');continue;}
   try{testSameDraws(row,sim);}catch{hold('DISTRIBUTION_HELD');continue;}
   const frozen=privateFree(row);
@@ -208,4 +213,4 @@ if(require.main===module){
   if(!r.records.length)process.exitCode=1;
  }catch{console.log('NBA_SLATE_RECEIPT {"status":"UNAVAILABLE","provider_requests":0,"db_requests":0}');process.exitCode=1;}
 }
-module.exports={slate,privateFree,seal,verify,gradeSlate,availabilityGate,freshForGame};
+module.exports={slate,privateFree,seal,verify,gradeSlate,availabilityGate,freshForGame,runData};
