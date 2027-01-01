@@ -52,7 +52,7 @@ jobs:
         run: |
           gh api repos/$GITHUB_REPOSITORY/actions/runs/52637850113 > "$RUNNER_TEMP/run.json"
           gh api repos/$GITHUB_REPOSITORY/actions/runs/52637850113/jobs > "$RUNNER_TEMP/jobs.json"
-          gh api repos/$GITHUB_REPOSITORY/actions/jobs/162892319436/logs > "$RUNNER_TEMP/publish.log"
+          gh api --allow-escape-sequences repos/$GITHUB_REPOSITORY/actions/jobs/162892319436/logs > "$RUNNER_TEMP/publish.log"
           python scripts/v2_nba_historical_publication.py "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/jobs.json" "$RUNNER_TEMP/publish.log" "$(git -C pregame rev-parse HEAD)" "$RUNNER_TEMP/historical-publication.json"
           test "$(git -C graded rev-parse HEAD)" = cd574b13e59df45bae19e46889d9fed73bbc8813
       - name: Match unchanged original predictions to verified public finals
