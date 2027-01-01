@@ -11,7 +11,8 @@ from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 import re
 from scripts.v2_nba_ai_context import exact_name, fresh
-from scripts.nba_crossbook_coverage_probe import SPORT, MARKETS, stamp
+from scripts.nba_crossbook_coverage_probe import SPORT, stamp
+from scripts.v2_nba_prop_markets import SUPPORTED_PROP_MARKETS
 from scripts.v2_market_contracts import aware
 
 LINEUP_MAX_AGE=timedelta(hours=6)  # matches existing NBA role-context window
@@ -97,7 +98,7 @@ def provider_name_key(event,contract):
     gate. Conflicting player descriptions or duplicate IDs for the same name
     across the target board hold the prop instead of guessing an alias.
     """
-    if contract.market not in MARKETS or not re.fullmatch(r"nba:[0-9]+",contract.participant or ""):
+    if contract.market not in SUPPORTED_PROP_MARKETS or not re.fullmatch(r"nba:[0-9]+",contract.participant or ""):
         return None
     if event.get("sport_key")!=SPORT or str(event.get("id"))!=contract.event:
         return None
@@ -106,7 +107,7 @@ def provider_name_key(event,contract):
         if len(books)!=1: return None
         names=set();sides=set();ids_by_name={}
         for m in books[0]["markets"]:
-            if m.get("key") not in MARKETS or m.get("period") or m.get("team"): continue
+            if m.get("key") not in SUPPORTED_PROP_MARKETS or m.get("period") or m.get("team"): continue
             for o in m["outcomes"]:
                 pid=o.get("player_id");name=exact_name(o.get("description"))
                 if name and isinstance(pid,str): ids_by_name.setdefault(name,set()).add(pid)

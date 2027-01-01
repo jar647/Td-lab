@@ -5,7 +5,17 @@
 const crypto=require('node:crypto');
 const zlib=require('node:zlib');
 const N=100000,AGE=300000,VERSION='nba-aligned-prop-evidence-v2';
-const MARKETS={player_points:'points',player_rebounds:'rebounds',player_assists:'assists'};
+const MARKETS={player_points:'points',player_rebounds:'rebounds',player_assists:'assists',
+ player_points_rebounds_assists:'PRA',player_points_rebounds:'Points + Rebounds',
+ player_points_assists:'Points + Assists',player_rebounds_assists:'Rebounds + Assists',
+ player_threes:'threes',player_steals:'steals',player_blocks:'blocks',player_blocks_steals:'Steals + Blocks'};
+const CORE_MARKETS=Object.keys(MARKETS).slice(0,3);
+const COMPONENTS={'PRA':['points','rebounds','assists'],'Points + Rebounds':['points','rebounds'],
+ 'Points + Assists':['points','assists'],'Rebounds + Assists':['rebounds','assists'],'Steals + Blocks':['steals','blocks']};
+function selectedMarkets(keys){
+ if(!Array.isArray(keys)||!keys.length||new Set(keys).size!==keys.length||keys.some(k=>typeof k!=='string'||!Object.hasOwn(MARKETS,k)))fail();
+ return keys.map(k=>MARKETS[k]);
+}
 const stamp=x=>typeof x==='string'&&/(?:Z|[+-]\d\d:\d\d)$/.test(x)?Date.parse(x):NaN;
 const iso=x=>new Date(x).toISOString();
 const id=x=>typeof x==='string'&&/^\d+$/.test(x);
@@ -64,7 +74,8 @@ function eligibility(row){
 }
 // Accept only the in-memory output of the trusted, single game-first run.
 // Exported separately for deterministic tests; never accept it from a client.
-function sealAligned(game,roster,crosswalk,analysis,started,finished){
+function sealAligned(game,roster,crosswalk,analysis,started,finished,marketKeys=CORE_MARKETS){
+ const selected=selectedMarkets(marketKeys);
  const f=fixture(game),tip=stamp(f.starts_at),g=analysis?.gameOutcomes;
  if(!finite(started)||!finite(finished)||started>finished||finished>=tip||
     game.status!=='STATUS_SCHEDULED'||analysis?.reason!==null||stamp(analysis.generatedAt)!==started||
@@ -82,7 +93,7 @@ function sealAligned(game,roster,crosswalk,analysis,started,finished){
   const rows=analysis.rows.filter(r=>String(r.playerId)===p.model_player_id&&Object.values(MARKETS).includes(r.market));
   const minutes=analysis.playerMinutes[p.model_player_id];
   const markets={};
-  for(const market of Object.values(MARKETS)){
+  for(const market of selected){
    const group=rows.filter(r=>r.market===market);
    if(group.some(r=>r.gameId!==f.game_id||r.team!==p.team||exactName(r.name)!==p.name_key||r.outcomeSetId!==g.outcomeSetId||
       !['over','under'].includes(r.side)||!['games','injuries','rosters'].every(k=>r.inputTimes?.[k]===analysis.inputTimes[k]))||
@@ -92,6 +103,17 @@ function sealAligned(game,roster,crosswalk,analysis,started,finished){
    // Both directions must preserve the identical ordered draw outcomes.
    if(group.some(r=>r.samples!==group[0].samples))fail();
    const values=pack(group[0].samples);
+   if(Object.hasOwn(COMPONENTS,market)){
+    const components=COMPONENTS[market].map(m=>{
+     const c=rows.filter(r=>r.market===m);
+     if(!c.length||new Set(c.map(r=>r.side)).size!==c.length||c.some(r=>r.gameId!==f.game_id||
+       r.team!==p.team||exactName(r.name)!==p.name_key||r.outcomeSetId!==g.outcomeSetId||
+       !['over','under'].includes(r.side)||!['games','injuries','rosters'].every(k=>r.inputTimes?.[k]===analysis.inputTimes[k])||
+       r.samples!==c[0].samples))fail();
+     pack(c[0].samples);return c[0].samples;
+    });
+    for(let i=0;i<N;i++)if(group[0].samples[i]!==components.reduce((sum,c)=>sum+c[i],0))fail();
+   }
    if(!Array.isArray(minutes)||minutes.length!==N||minutes.some((v,i)=>v===0&&group[0].samples[i]!==0))fail();
    markets[market]={sides:accepted.map(r=>r.side).sort(),values};
   }
@@ -105,7 +127,8 @@ function sealAligned(game,roster,crosswalk,analysis,started,finished){
   started_at:iso(started),completed_at:iso(finished),input_times:analysis.inputTimes,home,away,players};
  return {...data,digest:hash(data)};
 }
-function captureAligned(game,feed,injuries,roster,context,crosswalk,clock=Date.now){
+function captureAligned(game,feed,injuries,roster,context,crosswalk,clock=Date.now,marketKeys=CORE_MARKETS){
+ selectedMarkets(marketKeys);
  const started=clock();
  // Run identity checks before the expensive simulation, even if no props
  // survive. Odds and candidate lines never enter the model.
@@ -115,7 +138,7 @@ function captureAligned(game,feed,injuries,roster,context,crosswalk,clock=Date.n
     matches[0].status!==game.status||!same(fixture(game),fixture(matches[0])))fail();
  const analysis=require('./nba_game_first').analyze(game,feed,injuries,roster,context,started,
   {count:N,mainOnly:true,includeUnderResearch:true,includeAlignedParticipation:true});
- return sealAligned(game,roster,crosswalk,analysis,started,clock());
+ return sealAligned(game,roster,crosswalk,analysis,started,clock(),marketKeys);
 }
 function evaluateAligned(receipt,publication,ticket,capturedAt,asOf){
  const hold=status=>({status,joint:null});
@@ -171,7 +194,7 @@ function evaluateAligned(receipt,publication,ticket,capturedAt,asOf){
    settlement_verified:false,validated:false,promotion:false}};
  }catch{return hold('ALIGNED_EVIDENCE_INVALID');}
 }
-module.exports={captureAligned,sealAligned,evaluateAligned,identityMap};
+module.exports={captureAligned,sealAligned,evaluateAligned,identityMap,MARKETS,CORE_MARKETS};
 if(require.main===module){
  try{
   const raw=require('node:fs').readFileSync(0,'utf8');

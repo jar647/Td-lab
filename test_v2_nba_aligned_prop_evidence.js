@@ -95,3 +95,40 @@ test('publication object digest must bind the exact stored receipt',()=>{
  assert.equal(go(ticket(prop,money),receipt,{...pub,object_digest:'f'.repeat(64)}).status,'PUBLICATION_UNVERIFIED');
 });
 
+
+function expanded(){
+ const a=analysis(),base=a.rows[0],r=fill(i=>[6,4,0,3][i]),ast=fill(i=>[7,2,0,4][i]),
+  st=fill(i=>[1,0,0,2][i]),bl=fill(i=>[0,1,0,1][i]),th=fill(i=>[2,1,0,1][i]);
+ const rows={rebounds:r,assists:ast,steals:st,blocks:bl,threes:th,
+  'PRA':base.samples.map((v,i)=>v+r[i]+ast[i]),'Points + Rebounds':base.samples.map((v,i)=>v+r[i]),
+  'Points + Assists':base.samples.map((v,i)=>v+ast[i]),'Rebounds + Assists':r.map((v,i)=>v+ast[i]),
+  'Steals + Blocks':st.map((v,i)=>v+bl[i])};
+ for(const [market,samples] of Object.entries(rows))a.rows.push({...base,market,samples});
+ return a;
+}
+test('expanded market selection is explicit, same-draw sums are checked',()=>{
+ const {MARKETS,CORE_MARKETS}=require('./game_nba_aligned_prop_evidence');
+ const a=expanded(),keys=Object.keys(MARKETS);
+ const def=sealAligned(game,roster,mapping,a,started,finished);
+ assert.deepEqual(Object.keys(def.players[0].markets),CORE_MARKETS.map(k=>MARKETS[k]));
+ const r=sealAligned(game,roster,mapping,a,started,finished,keys);
+ assert.deepEqual(Object.keys(r.players[0].markets),Object.values(MARKETS));
+ const p={...pub,receipt_digest:r.digest,object_digest:objectDigest(r)};
+ for(const k of keys){
+  const x=go(ticket(quote(k,'nba:100','over',1.5),money),r,p);
+  assert.equal(x.status,'ALIGNED_RESEARCH_VERIFIED');assert.equal(x.joint.draws,N);
+  assert.equal(x.joint.promotion,false);
+ }
+ assert.equal(go(ticket(quote('player_points_rebounds_assists','nba:100','over',22.5),money)).status,'PLAYER_EVIDENCE_HELD');
+ assert.equal(go(ticket(quote('player_points_rebounds_assists','nba:100','over',22.5),money),r,p).joint.all_win_probability,.25);
+ for(const bad of [[],['player_fake'],['player_points','player_points']])assert.throws(()=>sealAligned(game,roster,mapping,a,started,finished,bad));
+ a.rows.find(r=>r.market==='PRA').samples[0]++;
+ assert.throws(()=>sealAligned(game,roster,mapping,a,started,finished,['player_points_rebounds_assists']));
+});
+test('expanded components cannot use different outcome sets or missing stats',()=>{
+ for(const mutate of [a=>a.rows.find(r=>r.market==='rebounds').outcomeSetId='other',
+   a=>a.rows=a.rows.filter(r=>r.market!=='assists')]){
+  const a=expanded();mutate(a);
+  assert.throws(()=>sealAligned(game,roster,mapping,a,started,finished,['player_points_rebounds_assists']));
+ }
+});

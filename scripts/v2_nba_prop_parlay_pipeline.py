@@ -13,7 +13,9 @@ from scripts.v2_nba_game_parlay_pipeline import _payload, ROOT, _group_tickets, 
 from scripts.propline_provider import stamp
 from scripts.v2_nba_research_pipeline import run_capture
 from scripts.v2_parlay_candidates import construct
-from scripts.v2_settlement_scope import GAME_MARKETS, MARKETS
+from scripts.v2_settlement_scope import GAME_MARKETS
+from scripts.v2_nba_prop_markets import CORE_PROP_MARKETS, SUPPORTED_PROP_MARKETS, selected_prop_markets
+from scripts.v2_parlay_pricing import TicketQuote, evaluate as evaluate_price
 from scripts.v2_market_contracts import aware
 from scripts.v2_nba_player_crosswalk import provider_name_key
 
@@ -41,7 +43,7 @@ def validate_joint(row,n,markets=None):
             or type(b["count"]) is not int or b["count"]<=0):
             raise ValueError("Invalid outcome bin")
         key=tuple(b["outcomes"])
-        if markets is not None and any(v=="no_action" and m not in MARKETS for v,m in zip(key,markets)):
+        if markets is not None and any(v=="no_action" and m not in SUPPORTED_PROP_MARKETS for v,m in zip(key,markets)):
             raise ValueError("Non-participation on a game leg")
         if key in seen: raise ValueError("Duplicate outcome bin")
         seen.add(key);total+=b["count"]
@@ -54,7 +56,7 @@ def validate_joint(row,n,markets=None):
 def _verified_payload(ticket,events):
     p=_payload(ticket,events)
     for q,leg in zip(ticket['legs'],p['legs']):
-        if q.contract.market in MARKETS:
+        if q.contract.market in SUPPORTED_PROP_MARKETS:
             leg['name_key']=provider_name_key(events[q.contract.event],q.contract)
     return p
 
@@ -77,7 +79,7 @@ def _evaluate_groups(evidence,game_receipt,game_publication,groups,events,captur
     # One aligned run per fixture for every group containing a player. Never
     # splice independently simulated scores onto a player draw or choose the
     # engine according to which probability looks better.
-    aligned=[i for i,t in enumerate(groups) if any(q.contract.market in MARKETS for q in t["legs"])]
+    aligned=[i for i,t in enumerate(groups) if any(q.contract.market in SUPPORTED_PROP_MARKETS for q in t["legs"])]
     aligned_set=set(aligned)
     game=[i for i in range(len(groups)) if i not in aligned_set]
     result=[None]*len(groups)
@@ -94,7 +96,7 @@ def _group_diagnostics(ticket,groups,indices,results):
     for i in indices:
         g=groups[i];r=results[i];j=r["joint"]
         d={"leg_indices":[ticket["legs"].index(q) for q in g["legs"]],"status":r["status"],
-           "source":"ALIGNED_PLAYER_GAME" if any(q.contract.market in MARKETS for q in g["legs"]) else "FROZEN_GAME_SCORE"}
+           "source":"ALIGNED_PLAYER_GAME" if any(q.contract.market in SUPPORTED_PROP_MARKETS for q in g["legs"]) else "FROZEN_GAME_SCORE"}
         if j is not None:
             d.update(draws=j["draws"],
                 no_action_draws=sum(b["count"] for b in j["outcome_counts"] if "no_action" in b["outcomes"]),
@@ -104,7 +106,7 @@ def _group_diagnostics(ticket,groups,indices,results):
 
 def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence,
                      game_receipt=None,game_publication=None,legs=2,kind="SGP",
-                     max_pool=16,max_tickets=64,clock=lambda:datetime.now(timezone.utc)):
+                     max_pool=16,max_tickets=64,prop_markets=CORE_PROP_MARKETS,ticket_quotes=(),clock=lambda:datetime.now(timezone.utc)):
     """Cross-book screen, then exact same-game group counts or cross-game bounds.
 
     Each game group is resolved independently using a verified pregame receipt.
@@ -115,14 +117,20 @@ def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence
         (kind=="SGP" and legs>3) or (kind=="MIXED" and legs<3) or type(max_tickets) is not int or
         not 1<=max_tickets<=MAX_TICKETS or not isinstance(evidence,(list,tuple)) or len(evidence)>16):
         raise ValueError("Invalid player parlay policy")
+    selected=selected_prop_markets(prop_markets)
+    if not isinstance(ticket_quotes,(tuple,list)) or len(ticket_quotes)>64 or any(
+        not isinstance(q,TicketQuote) or not isinstance(q.contracts,tuple) or not 2<=len(q.contracts)<=6 for q in ticket_quotes):
+        raise ValueError("Invalid combined price evidence")
     now=clock();board=deepcopy(board);evidence=deepcopy(evidence)
+    ticket_quotes=deepcopy(ticket_quotes)
     game_receipt=deepcopy(game_receipt);game_publication=deepcopy(game_publication)
-    cap=run_capture(board,captured_at,receipt_id,verified_settlement=verified_settlement,clock=lambda:now)
+    cap=run_capture(board,captured_at,receipt_id,verified_settlement=verified_settlement,clock=lambda:now,prop_markets=selected)
     out={"status":"RESEARCH_ONLY","capture_status":cap["capture_status"],"reason":cap["reason"],
          "eligible_combinations":0,"tickets":[],"plays":[],"promotion":False}
     if cap["capture_status"]!="ANALYZED": return out
+    out["prop_market_coverage"]=cap["prop_market_coverage"]
     pool=[(r["target_quote"],r["decision"]["conservative_conditional_ev"])
-          for r in cap["slate"]["research_candidates"] if r["contract"].market in (*MARKETS,*GAME_MARKETS)]
+          for r in cap["slate"]["research_candidates"] if r["contract"].market in (*selected,*GAME_MARKETS)]
     built=construct(pool,now,legs=legs,kind=kind,max_pool=max_pool,max_tickets=max_tickets,
                     require_player=True,max_same_game=3)
     tickets=built["tickets"]
@@ -150,6 +158,24 @@ def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence
             r={"status":"CROSS_GAME_BOUNDS_ONLY","joint":_cross_game_bounds([g["joint"] for g in group_rows])}
         row={**t,"status":"PASS","joint_status":r["status"],"joint":r["joint"],
              "diagnostics":None,"promotion":False}
+        # Never synthesize a ticket price or treat all-win frequency as return.
+        contracts={q.contract for q in t["legs"]}
+        try:
+            matches=[q for q in ticket_quotes if len(q.contracts)==len(contracts) and set(q.contracts)==contracts]
+            row["quote_status"]="ACTUAL_TICKET_QUOTE_REQUIRED"
+            if len(matches)>1:
+                row["quote_status"]="INVALID_OR_AMBIGUOUS_COMBINED_QUOTE"
+            elif len(matches)==1:
+                q=matches[0]
+                if type(q.price) is not int or not 100<=abs(q.price)<=100000:
+                    raise ValueError("Invalid combined American price")
+                if r["status"]=="EVALUATION_EXPIRED":
+                    row["quote_status"]="EVALUATION_EXPIRED"
+                else:
+                    row["diagnostics"]=evaluate_price(t["legs"],q,finished)
+                    row["quote_status"]="ACTUAL_QUOTE_DIAGNOSTIC_ONLY"
+        except (TypeError,ValueError,AttributeError):
+            row["quote_status"]="INVALID_OR_AMBIGUOUS_COMBINED_QUOTE"
         if multi:
             row["group_statuses"]=[g["status"] for g in group_rows]
             if r["joint"] is not None:row["group_diagnostics"]=_group_diagnostics(t,groups,indices,rows)
@@ -157,6 +183,7 @@ def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence
     return out
 
 def run_prop_sgps(board,captured_at,receipt_id,*,verified_settlement,evidence,
-                  legs=2,max_pool=16,max_tickets=64,clock=lambda:datetime.now(timezone.utc)):
+                  legs=2,max_pool=16,max_tickets=64,prop_markets=CORE_PROP_MARKETS,ticket_quotes=(),clock=lambda:datetime.now(timezone.utc)):
     return run_prop_parlays(board,captured_at,receipt_id,verified_settlement=verified_settlement,
-                            evidence=evidence,legs=legs,kind="SGP",max_pool=max_pool,max_tickets=max_tickets,clock=clock)
+                            evidence=evidence,legs=legs,kind="SGP",max_pool=max_pool,max_tickets=max_tickets,
+                            prop_markets=prop_markets,ticket_quotes=ticket_quotes,clock=clock)

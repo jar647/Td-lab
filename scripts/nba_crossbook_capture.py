@@ -7,12 +7,15 @@ import re
 import uuid
 from scripts.nba_crossbook_coverage_probe import BOOKS, MARKETS, SPORT, UTC, stamp, good_price, good_point
 
+from scripts.v2_nba_prop_markets import selected_prop_markets
+
 MAX_AGE = 900
 MAX_SKEW = 120
 MAX_PAYLOAD = 900000
 TABLE = "prop_shop_nba_crossbook_pairs"
 
-def normalize(data, captured, capture_id):
+def normalize(data, captured, capture_id, *, prop_markets=MARKETS):
+    selected=selected_prop_markets(prop_markets)
     if not isinstance(data,list) or captured.tzinfo is None:
         raise ValueError("Invalid NBA board")
     candidates = collections.defaultdict(lambda: collections.defaultdict(set))
@@ -31,7 +34,7 @@ def normalize(data, captured, capture_id):
             for m in b.get("markets",[]):
                 market=m.get("key")
                 updated=stamp(m.get("last_update"))
-                if market not in MARKETS or m.get("period") or m.get("team") or m.get("suspended_at") or m.get("is_stale") is True:
+                if market not in selected or m.get("period") or m.get("team") or m.get("suspended_at") or m.get("is_stale") is True:
                     continue
                 if not updated or not 0 <= (captured-updated).total_seconds() <= MAX_AGE:
                     rejected["market_timestamp"]+=1

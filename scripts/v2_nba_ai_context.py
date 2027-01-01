@@ -11,6 +11,7 @@ from scripts.nba_crossbook_coverage_probe import SPORT, stamp
 from scripts.v2_nba_pair_adapter import normalize_pairs
 from scripts.v2_game_pairs import normalize as normalize_game_pairs
 from scripts.v2_settlement_scope import GAME_MARKETS
+from scripts.v2_nba_prop_markets import CORE_PROP_MARKETS
 from scripts.v2_verified_ai import IndependentContext, review_verified_queue
 
 def exact_name(value):
@@ -220,15 +221,15 @@ def _build_game_evidence(quote,board,captured_at,context,now,*,prepared):
                               injury_status,"UNKNOWN","CONFIRMED" if confirmed else "UNCERTAIN","UNKNOWN")
 
 
-def build_evidence(quote,board,captured_at,context,rosters,now,*,verified_settlement):
+def build_evidence(quote,board,captured_at,context,rosters,now,*,verified_settlement,prop_markets=CORE_PROP_MARKETS):
     if quote.contract.market in GAME_MARKETS:
         prepared=normalize_game_pairs(board,captured_at,verified_settlement)
         return _build_game_evidence(quote,board,captured_at,context,now,prepared=prepared)
-    rows,_=normalize(board,captured_at,"context-only")
-    prepared=normalize_pairs(rows,now,verified_settlement)
+    rows,_=normalize(board,captured_at,"context-only",prop_markets=prop_markets)
+    prepared=normalize_pairs(rows,now,verified_settlement,prop_markets=prop_markets)
     return _build_evidence(quote,board,captured_at,context,rosters,now,prepared=prepared)
 
-def review_capture(slate,budget,board,captured_at,context,rosters,reviewer,*,verified_settlement,clock):
+def review_capture(slate,budget,board,captured_at,context,rosters,reviewer,*,verified_settlement,clock,prop_markets=CORE_PROP_MARKETS):
     """One ranked queue and one budget for props and full-game research."""
     require(slate.get("status")=="RESEARCH_ONLY" and slate.get("plays")==[])
     now=clock()
@@ -236,8 +237,8 @@ def review_capture(slate,budget,board,captured_at,context,rosters,reviewer,*,ver
     prepared=[]
     prepared_game=[]
     if any(c.market not in GAME_MARKETS for c in quotes):
-        rows,_=normalize(board,captured_at,"context-only")
-        prepared=normalize_pairs(rows,now,verified_settlement)
+        rows,_=normalize(board,captured_at,"context-only",prop_markets=prop_markets)
+        prepared=normalize_pairs(rows,now,verified_settlement,prop_markets=prop_markets)
     if any(c.market in GAME_MARKETS for c in quotes):
         prepared_game=normalize_game_pairs(board,captured_at,verified_settlement)
     def evidence_for(contract):

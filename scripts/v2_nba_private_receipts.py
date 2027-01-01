@@ -29,7 +29,8 @@ HEX=re.compile(r"[a-f0-9]{64}")
 ID=re.compile(r"[0-9]+")
 B64=re.compile(r"[A-Za-z0-9+/]+={0,2}")
 SCHEMA="nba-aligned-prop-evidence-v2"
-MARKETS={"points","rebounds","assists"}
+from scripts.v2_nba_prop_markets import MODEL_PROP_MARKETS
+MARKETS=set(MODEL_PROP_MARKETS.values())
 ROOT_FIELDS={"schema","status","promotion","draws","fixture","provider_event_id","outcome_set","model",
              "started_at","completed_at","input_times","home","away","players","digest"}
 PLAYER_FIELDS={"provider_player_id","model_player_id","team","name_key","verified_at","valid_until","source","participation","markets"}

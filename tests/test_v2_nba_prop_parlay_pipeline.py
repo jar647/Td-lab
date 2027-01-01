@@ -209,3 +209,60 @@ class PropParlayTests(unittest.TestCase):
         self.assertEqual(x["eligible_combinations"],3)
         self.assertEqual(len(x["tickets"]),1)
         self.assertTrue(x["search_truncated"])
+
+    def test_expanded_opt_in_and_settlement_gate(self):
+        from scripts.v2_nba_prop_markets import MODEL_PROP_MARKETS, CORE_PROP_MARKETS
+        from scripts.nba_crossbook_capture import normalize
+        from scripts.v2_nba_research_pipeline import run_capture
+        from scripts.v2_nba_pair_adapter import normalize_pairs
+        market="player_points_rebounds_assists"
+        for b in self.board[0]["bookmakers"]:
+            b["markets"][1]["key"]=market
+        rules=tuple(PairRule(b,market,"test","test","synthetic_scope","synthetic_scope",
+            NOW-timedelta(hours=1),NOW+timedelta(hours=1)) for b in ("hardrock","draftkings","fanduel","betmgm"))
+        scope=SettlementScope("synthetic_scope",self.policy.rules+rules)
+        self.assertEqual(normalize(self.board,self.capture,"test")[0],[])
+        rows,_=normalize(self.board,self.capture,"test",prop_markets=[market])
+        self.assertEqual(len(rows),4)
+        self.assertEqual(normalize_pairs(rows,NOW,"test"),[])
+        self.assertEqual(len(normalize_pairs(rows,NOW,"test",prop_markets=[market])),8)
+        a=self.run_sgp(prop_markets=[market],verified_settlement=self.policy)
+        self.assertEqual(a["tickets"],[])
+        self.assertEqual(a["prop_market_coverage"][market]["settlement_approved"],0)
+        a=self.run_sgp(prop_markets=[market],verified_settlement=scope)
+        self.assertEqual(a["tickets"][0]["joint_status"],"PLAYER_EVIDENCE_HELD")
+        self.assertEqual(a["prop_market_coverage"][market],dict(paired=4,settlement_approved=4,fresh=4,candidate_sides=1))
+        script=NODE.replace("const receipt=sealAligned(game,roster,m,analysis,started,started+1000);",
+          """const r=fill(i=>[6,4,0,3][i]),a=fill(i=>[7,2,0,4][i]);
+          analysis.rows.push({...row,market:'rebounds',samples:r},{...row,market:'assists',samples:a},
+           {...row,market:'PRA',samples:samples.map((v,i)=>v+r[i]+a[i])});
+          const receipt=sealAligned(game,roster,m,analysis,started,started+1000,['player_points_rebounds_assists']);""")
+        x=subprocess.run(["node","-e",script],input=json.dumps({"tip":self.tip,"now":NOW.isoformat()}),text=True,capture_output=True,check=True)
+        evidence=json.loads(x.stdout)
+        a=self.run_sgp(prop_markets=[market],verified_settlement=scope,evidence=[evidence])
+        self.assertEqual(a["tickets"][0]["joint_status"],"ALIGNED_RESEARCH_VERIFIED")
+        self.assertEqual(a["tickets"][0]["joint"]["all_win_probability"],.25)
+        for b in self.board[0]["bookmakers"]:
+            if b["key"]!="hardrock":
+                for o in b["markets"][1]["outcomes"]:o["point"]=16
+        self.assertEqual(self.run_sgp(prop_markets=[market],verified_settlement=scope)["tickets"],[])
+        self.assertEqual(tuple(MODEL_PROP_MARKETS)[:3],CORE_PROP_MARKETS)
+        js=subprocess.run(["node","-e","console.log(JSON.stringify(require('./game_nba_aligned_prop_evidence').MARKETS))"],text=True,capture_output=True,check=True)
+        self.assertEqual(json.loads(js.stdout),MODEL_PROP_MARKETS)
+
+    def test_exact_combined_price_is_diagnostic_only(self):
+        from dataclasses import replace
+        from scripts.v2_parlay_pricing import TicketQuote
+        original=self.run_sgp()["tickets"][0]
+        quote=TicketQuote(tuple(q.contract for q in original["legs"]),"hardrock",500,NOW)
+        self.assertEqual(original["quote_status"],"ACTUAL_TICKET_QUOTE_REQUIRED")
+        t=self.run_sgp(ticket_quotes=[quote])["tickets"][0]
+        self.assertEqual(t["quote_status"],"ACTUAL_QUOTE_DIAGNOSTIC_ONLY")
+        self.assertAlmostEqual(t["diagnostics"]["break_even"],1/6)
+        self.assertIsNone(t["diagnostics"]["expected_return"])
+        self.assertNotIn("all_win_return_assuming_other_outcomes_lose",t["diagnostics"])
+        for quotes in ([quote,quote],[replace(quote,book="draftkings")],
+                       [replace(quote,observed=NOW-timedelta(minutes=3))],[replace(quote,price=500.5)]):
+            t=self.run_sgp(ticket_quotes=quotes)["tickets"][0]
+            self.assertEqual(t["quote_status"],"INVALID_OR_AMBIGUOUS_COMBINED_QUOTE")
+            self.assertIsNone(t["diagnostics"])

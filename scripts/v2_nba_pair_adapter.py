@@ -5,7 +5,10 @@ from decimal import Decimal
 from scripts.v2_market_contracts import Contract, Quote, compare, aware
 from scripts.nba_crossbook_coverage_probe import BOOKS, MARKETS, stamp, good_price, good_point
 
-def normalize_pairs(rows, now, verified_settlement):
+from scripts.v2_nba_prop_markets import selected_prop_markets
+
+def normalize_pairs(rows, now, verified_settlement, *, prop_markets=MARKETS):
+    selected=selected_prop_markets(prop_markets)
     rows=list(rows)
     if not aware(now) or not isinstance(verified_settlement,str) or not verified_settlement.strip():
         raise ValueError("Settlement equivalence not verified")
@@ -18,7 +21,7 @@ def normalize_pairs(rows, now, verified_settlement):
     quotes=[]
     for r in rows:
         book,market=r.get("book"),r.get("market")
-        if book not in BOOKS or market not in MARKETS:
+        if book not in BOOKS or market not in selected:
             continue
         event,pid=r.get("event_id"),r.get("player_id")
         start,captured=stamp(r.get("tipoff")),stamp(r.get("captured_at"))

@@ -8,6 +8,7 @@ same action/void conditions; differing conditions cannot be combined.
 from dataclasses import dataclass
 from datetime import datetime
 from scripts.nba_crossbook_coverage_probe import BOOKS, MARKETS
+from scripts.v2_nba_prop_markets import SUPPORTED_PROP_MARKETS
 from scripts.v2_market_contracts import aware
 
 # Full game two-sided markets share the same explicit settlement proof gate.
@@ -42,7 +43,7 @@ class SettlementScope:
         approved = set()
         for rule in self.rules:
             if (not isinstance(rule,PairRule) or rule.book not in BOOKS
-                or rule.market not in (*MARKETS, *GAME_MARKETS)):
+                or rule.market not in (*SUPPORTED_PROP_MARKETS, *GAME_MARKETS)):
                 raise ValueError("Invalid settlement evidence")
             key = (rule.book,rule.market)
             if key in seen:
