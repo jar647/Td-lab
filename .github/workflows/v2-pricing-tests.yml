@@ -17,6 +17,8 @@ on:
       - 'game_nba_prospective_learning.js'
       - 'game_nba_prospective_candidate_grade.js'
       - 'game_nba_learning_observations.js'
+      - 'game_nba_historical_score_import.js'
+      - 'test_v2_nba_historical_score_import.js'
       - 'test_v2_nba_prospective_candidate_grade.js'
       - 'game_nba_pregame_learning_flow.js'
       - 'test_v2_nba_prospective_learning.js'
@@ -53,6 +55,8 @@ on:
       - 'game_nba_prospective_learning.js'
       - 'game_nba_prospective_candidate_grade.js'
       - 'game_nba_learning_observations.js'
+      - 'game_nba_historical_score_import.js'
+      - 'test_v2_nba_historical_score_import.js'
       - 'test_v2_nba_prospective_candidate_grade.js'
       - 'game_nba_pregame_learning_flow.js'
       - 'test_v2_nba_prospective_learning.js'
@@ -98,6 +102,7 @@ jobs:
       - run: node test_v2_nba_checkpoint_learning.js
       - run: node test_v2_nba_prospective_learning.js
       - run: node test_v2_nba_prospective_candidate_grade.js
+      - run: node test_v2_nba_historical_score_import.js
       - run: node test_v2_nba_final_score_gate.js
       - run: node test_v2_nba_spread_completion.js
 

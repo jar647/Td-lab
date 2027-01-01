@@ -1,0 +1,68 @@
+name: V2 NBA historical score evidence import
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/workflows/v2-nba-historical-score-import.yml'
+      - 'game_nba_historical_score_import.js'
+      - 'scripts/v2_nba_historical_publication.py'
+      - 'test_v2_nba_historical_score_import.js'
+      - 'tests/test_v2_nba_historical_publication.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: v2-nba-historical-score-import
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/prop-shop-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test historical score-only gates
+        run: |
+          python -m unittest discover -s tests -p test_v2_nba_historical_publication.py -v
+          node test_v2_nba_historical_score_import.js
+      - uses: actions/checkout@v4
+        with:
+          ref: '1270b05ba57e3ac4a929e6093815df041a921484'
+          path: pregame
+          sparse-checkout: data/game_simulator_learning.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 'cd574b13e59df45bae19e46889d9fed73bbc8813'
+          path: graded
+          sparse-checkout: |
+            data/game_simulator_learning.json
+            data/nba_games.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Authenticate the original pre-tip GitHub CI publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/52637850113 > "$RUNNER_TEMP/run.json"
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/52637850113/jobs > "$RUNNER_TEMP/jobs.json"
+          gh api repos/$GITHUB_REPOSITORY/actions/jobs/162892319436/logs > "$RUNNER_TEMP/publish.log"
+          python scripts/v2_nba_historical_publication.py "$RUNNER_TEMP/run.json" "$RUNNER_TEMP/jobs.json" "$RUNNER_TEMP/publish.log" "$(git -C pregame rev-parse HEAD)" "$RUNNER_TEMP/historical-publication.json"
+          test "$(git -C graded rev-parse HEAD)" = cd574b13e59df45bae19e46889d9fed73bbc8813
+      - name: Match unchanged original predictions to verified public finals
+        run: node game_nba_historical_score_import.js pregame/data/game_simulator_learning.json graded/data/game_simulator_learning.json graded/data/nba_games.json "$RUNNER_TEMP/historical-publication.json" "$RUNNER_TEMP/historical-observations.json"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: nba-v2-historical-score-observations
+          path: |
+            ${{ runner.temp }}/historical-publication.json
+            ${{ runner.temp }}/historical-observations.json
+          retention-days: 30
+          if-no-files-found: error
