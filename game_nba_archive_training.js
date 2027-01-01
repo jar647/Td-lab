@@ -4,6 +4,7 @@
 // chronology again before allowing any score-mean learning.
 const crypto=require('node:crypto');
 const {grade}=require('./game_simulator_learning');
+const {pairedErrors,cumulative}=require('./game_nba_paired_score_metrics');
 const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),stamp=Date.parse,finite=Number.isFinite;
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -48,6 +49,21 @@ function verifyArchive(archive,artifact){
  }
  if(archive.groups.length!==counts.size||new Set(archive.groups.map(g=>g.group)).size!==counts.size||
  archive.groups.some(g=>g.verified_games!==counts.get(g.group)||g.training_minimum!==30))throw Error('Archive group counts mismatch');
+ // Older immutable archives predate cumulative paired validation. New
+ // archives include a recomputable review, never used as training outcomes.
+ if(archive.paired_evaluation!==undefined){
+  const review=archive.paired_evaluation,pairs=review?.pairs;
+  if(!Array.isArray(pairs))throw Error('Invalid cumulative paired evidence');
+  const byGame=new Map(archive.rows.map(r=>[r.game_id,r]));
+  for(const p of pairs){
+   const r=byGame.get(p.game_id);
+   if(!r||r.historical_score_only||p.group!==r.group||!sha(p.decision_digest)||
+    p.outcome_report_digest!==r.verified_outcome.source_report_digest||!archive.sources.some(s=>s.artifact_id===p.artifact_id&&s.added>0))throw Error('Unlinked cumulative paired result');
+   const errors=pairedErrors(r.forecast,p.candidate_forecast,r.grade.actual);
+   if(!eq(errors.baseline,p.baseline)||!eq(errors.candidate,p.candidate))throw Error('Invalid cumulative paired errors');
+  }
+  if(!eq(cumulative([...counts.keys()],pairs),review))throw Error('Cumulative paired review mismatch');
+ }
  return {rows:archive.rows,head:{digest}};
 }
 module.exports={verifyArchive,NAME};
