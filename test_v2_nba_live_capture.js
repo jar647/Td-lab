@@ -39,6 +39,21 @@ function testSameDraws(row,sim){
   assert.equal(first.win+first.loss+first.push,RUNS);
   checked++;
  }
+ // Validate exact combined game outcomes directly from the retained sim bins.
+ // Diagnostic lines are arbitrary; this is not a sportsbook ticket.
+ const legs=[{game_id:row.game_id,market:'h2h',side:'home',line:null},
+  {game_id:row.game_id,market:'spreads',side:'home',line:-4.5},
+  {game_id:row.game_id,market:'totals',side:'over',line:220.5}];
+ const joint=distribution.jointGameCounts(row,legs);
+ const direct={};
+ for(const [key,n] of Object.entries(sim.scoreBins.joint)){
+  const [h,a]=key.split(',').map(Number);
+  const k=[h-a,h-a-4.5,h+a-220.5].map(v=>v>0?'win':v<0?'loss':'push').join(',');
+  direct[k]=(direct[k]||0)+n;
+ }
+ assert.deepEqual(Object.fromEntries(joint.outcome_counts.map(x=>[x.outcomes.join(','),x.count])),direct);
+ assert.equal(joint.all_win_count,direct['win,win,win']||0);
+ assert.equal(joint.validated,false);
  // All thresholds must be monotone in the expected home/over direction.
  const spreads=diagnostics.filter(([m])=>m==='spread').map(([m,l])=>distribution.countsAtLine(row,m,l).first.win);
  const totals=diagnostics.filter(([m])=>m==='total').map(([m,l])=>distribution.countsAtLine(row,m,l).first.win);
@@ -57,7 +72,7 @@ function run(feedDir){
  const read=name=>JSON.parse(fs.readFileSync(path.join(feedDir,name),'utf8'));
  const feed=read('nba_games.json'),injuries=read('nba_injuries.json'),rosters=read('nba_rosters.json'),gameContext=read('nba_game_context.json');
  const now=Date.now(),games=selectGames(feed,now),out={status:'HELD',scheduled_candidates:games.length,
-  preflight_attempts:0,preflight_held:0,draws:0,thresholds_checked:0,provider_requests:0,db_requests:0,promotion:false};
+  preflight_attempts:0,preflight_held:0,draws:0,thresholds_checked:0,joint_tickets_checked:0,provider_requests:0,db_requests:0,promotion:false};
  if(!games.length)return {...out,status:'NO_UPCOMING_GAME'};
  // Try in schedule order only; never select on odds, simulation output, or
  // results. Limit preflight attempts; simulate only the first supported game.
@@ -79,7 +94,7 @@ function run(feedDir){
  catch{return {...out,status:'FULL_SIMULATION_HELD'};}
  if(!row)return {...out,status:'NO_CAPTURE'};
  out.draws=row.draws;
- try{out.thresholds_checked=testSameDraws(row,sim);}
+ try{out.thresholds_checked=testSameDraws(row,sim);out.joint_tickets_checked=1;}
  catch{return {...out,status:'DISTRIBUTION_ACCEPTANCE_FAILED'};}
  return {...out,status:'REAL_PREGAME_CAPTURE_VERIFIED'};
 }

@@ -451,3 +451,45 @@ console.log('NBA prospective slate receipt: verified independent forecasts, immu
  assert.throws(()=>gameMarketCoverage({...receipt,digest:'bad'},manifest,[chunk(rows)],t),/Unverified/);
  console.log('NBA exact game market coverage: spreads, moneyline and totals; chronology, alternate rejection, isolated market failures, aggregate-only PASS');
 }
+
+{
+ const crypto=require('node:crypto'),D=require('./game_nba_distribution_shadow');
+ const game_id=full.game_id;
+ const leg=(market,side,line)=>({game_id,market,side,line});
+ const ml=leg('h2h','home',null),over=leg('totals','over',210.5),under=leg('totals','under',210.5);
+ assert.equal(full.nba_score_distribution.version,D.JOINT_VERSION);
+ assert.deepEqual(full.nba_score_distribution.joint,[[100,105,40000],[115,105,60000]]);
+ const positive=D.jointGameCounts(full,[ml,over]);
+ assert.equal(positive.all_win_count,60000);assert.equal(positive.all_win_probability,.6);
+ assert.notEqual(positive.all_win_probability,.6*.6);
+ assert(positive.monte_carlo_lower_bound<.6);
+ assert.equal(D.jointGameCounts(full,[ml,under]).all_win_count,0);
+ const push=D.jointGameCounts(full,[leg('spreads','home',-10),over]);
+ assert.deepEqual(push.outcome_counts,[{outcomes:['loss','loss'],count:40000},{outcomes:['push','win'],count:60000}]);
+ assert.equal(push.all_win_count,0);
+ const away=D.jointGameCounts(full,[leg('spreads','away',4.5),under]);
+ assert.equal(away.all_win_count,40000);
+ const triple=D.jointGameCounts(full,[ml,leg('spreads','home',-9.5),over]);
+ assert.equal(triple.all_win_count,60000);
+ assert.equal(triple.settlement_verified,false);assert.equal(triple.validated,false);assert.equal(triple.promotion,false);
+ assert.equal(triple.outcome_counts.reduce((s,x)=>s+x.count,0),100000);
+ assert.throws(()=>D.jointGameCounts(full,[ml,{...over,game_id:'other'}]),/Invalid or duplicate/);
+ assert.throws(()=>D.jointGameCounts(full,[ml,,over]),/Invalid or duplicate/);
+ assert.throws(()=>D.jointGameCounts(full,[ml,leg('h2h','away',null)]),/Invalid or duplicate/);
+ assert.throws(()=>D.jointGameCounts(full,[ml,leg('totals','over',210.25)]),/Invalid same-game/);
+ assert.throws(()=>D.jointGameCounts(full,[ml,leg('player_points','over',20.5)]),/Invalid same-game/);
+ const tampered=JSON.parse(JSON.stringify(full));tampered.nba_score_distribution.joint[0][2]++;
+ assert(!D.verified(tampered));
+ const {joint,digest,...oldFields}=full.nba_score_distribution;
+ const old={...oldFields,version:D.VERSION};
+ const legacy={...full,nba_score_distribution:{...old,digest:crypto.createHash('sha256').update(JSON.stringify(old)).digest('hex')}};
+ assert(D.verified(legacy),'original marginal-only receipts remain readable');
+ assert.deepEqual(D.countsAtLine(legacy,'spread',-9.5),D.countsAtLine(full,'spread',-9.5));
+ assert.throws(()=>D.jointGameCounts(legacy,[ml,over]),/No verified frozen joint/);
+ // Re-seal an old-style receipt using the original field contract; never
+ // mutate an existing receipt or pretend the old marginals encode joint draws.
+ const oldReceipt=slateReceipt.seal(provenance,cov,[slateReceipt.privateFree(legacy)],receipt.completed_at);
+ assert(slateReceipt.verify(oldReceipt));assert(slateReceipt.verify(receipt));
+ assert(!JSON.stringify(triple).includes('american_odds'));
+ console.log('NBA joint game outcomes: authentic same-draw correlation, oriented spread pushes, legacy receipt compatibility, no promotion PASS');
+}
