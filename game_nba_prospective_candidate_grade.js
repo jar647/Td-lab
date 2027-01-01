@@ -8,8 +8,9 @@ const {recoverProspective,staleNonfinal}=require('./game_nba_final_recovery');
 const {verifySidecar}=require('./game_nba_prospective_learning');
 const {grade}=require('./game_simulator_learning');
 const {batch}=require('./game_nba_learning_observations');
+const {pairedErrors,aggregate}=require('./game_nba_paired_score_metrics');
 const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
-const stamp=Date.parse,finite=Number.isFinite,mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;
+const stamp=Date.parse,finite=Number.isFinite;
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function prelim(receipt,feed,commit,asOf){
  if(!verify(receipt)||!Array.isArray(feed?.games)||!(/^[a-f0-9]{40}$/).test(commit)||!finite(asOf)||
@@ -53,24 +54,6 @@ async function prepareOutcome(target,feed,commit,{clock=Date.now,summaryLoad}={}
   results_source:'ESPN_SUMMARY_MIXED_FEED_RECOVERY',results_commit_role:'original_feed_reference',
   stale_feed_generated_at:feed.generated_at,result_recovery:recovered.evidence,games,coverage};
  return {...p,digest:hash(p)};
-}
-function pairedErrors(forecast,candidate,actual){
- if(!candidate||candidate.method!=='frozen-shrunk-score-bias-v1'||!Number.isInteger(candidate.training_games)||candidate.training_games<30||candidate.training_games>100||
- ![forecast.home,forecast.away,forecast.margin,forecast.total,candidate.home,candidate.away,candidate.margin,candidate.total,actual.home,actual.away].every(finite)||
- !Number.isInteger(actual.home)||!Number.isInteger(actual.away)||actual.home===actual.away||
- Math.abs(candidate.home-forecast.home)>3.000000001||Math.abs(candidate.away-forecast.away)>3.000000001||
- Math.abs(candidate.margin-(candidate.home-candidate.away))>1e-8||Math.abs(candidate.total-(candidate.home+candidate.away))>1e-8)throw Error('Invalid paired candidate');
- const err=f=>({home:f.home-actual.home,away:f.away-actual.away,margin:f.margin-(actual.home-actual.away),total:f.total-(actual.home+actual.away)});
- return {baseline:err(forecast),candidate:err(candidate)};
-}
-function aggregate(pairs){
- if(new Set(pairs.map(p=>p.game_id)).size!==pairs.length)throw Error('Duplicate paired game');
- const metrics=k=>Object.fromEntries(['home','away','margin','total'].map(m=>[m,{mae:mean(pairs.map(p=>Math.abs(p[k][m]))),bias:mean(pairs.map(p=>p[k][m]))}]));
- const baseline=metrics('baseline'),candidate=metrics('candidate');
- const improvement=k=>baseline[k].mae>0?(baseline[k].mae-candidate[k].mae)/baseline[k].mae:null;
- const margin=improvement('margin'),total=improvement('total');
- return {paired_games:pairs.length,baseline,candidate,margin_improvement:margin,total_improvement:total,
-  status:pairs.length>=100&&margin>=.05&&total>=.05?'REVIEW_ONLY':'INSUFFICIENT_OR_NO_IMPROVEMENT',promotion:false};
 }
 async function evaluate(original,recovery,anchor,chain,target,historyArtifact,sidecar,publishedArtifact,feed,commit,{clock=Date.now,scoreboardLoad,summaryLoad}={}){
  // Before any network request, authenticate exact candidate decisions and
