@@ -6,6 +6,8 @@ on:
       - '.github/workflows/v2-nba-observation-archive.yml'
       - '.github/v2-nba-observation-archive.json'
       - 'game_nba_learning_observations.js'
+      - 'game_nba_paired_score_metrics.js'
+      - 'test_v2_nba_prospective_candidate_grade.js'
       - 'scripts/v2_nba_observation_archive.py'
       - 'tests/test_v2_nba_observation_archive.py'
 permissions:
@@ -29,6 +31,8 @@ jobs:
           node-version: '22'
       - name: Test archive request and byte verification
         run: python -m unittest discover -s tests -p test_v2_nba_observation_archive.py -v
+      - name: Verify cross-slate review gate
+        run: node test_v2_nba_prospective_candidate_grade.js
       - name: Verify append-only manifest against prior commit
         env:
           BEFORE: ${{ github.event.before }}
