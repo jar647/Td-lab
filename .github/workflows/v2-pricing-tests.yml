@@ -9,6 +9,9 @@ on:
       - 'scripts/v2_*.py'
       - 'scripts/v2_nba_expanded_capture_draft.sql'
       - 'scripts/v2_nba_expanded_capture_preflight.sql'
+      - 'scripts/v2_nba_aligned_receipt_preflight.sql'
+      - 'docs/v2_nba_private_receipt_schema.sql'
+      - 'tests/sql/test_v2_nba_private_receipt_schema.sql'
       - 'tests/test_v2_nba_expanded_capture_sql.sql'
       - 'tests/test_v2_*.py'
       - 'game_nba_aligned_prop_evidence.js'
@@ -56,6 +59,9 @@ on:
       - 'scripts/v2_*.py'
       - 'scripts/v2_nba_expanded_capture_draft.sql'
       - 'scripts/v2_nba_expanded_capture_preflight.sql'
+      - 'scripts/v2_nba_aligned_receipt_preflight.sql'
+      - 'docs/v2_nba_private_receipt_schema.sql'
+      - 'tests/sql/test_v2_nba_private_receipt_schema.sql'
       - 'tests/test_v2_nba_expanded_capture_sql.sql'
       - 'tests/test_v2_*.py'
       - 'game_nba_aligned_prop_evidence.js'
@@ -153,3 +159,7 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_expanded_capture_preflight.sql | grep -Fx 'EXPANDED_SCHEMA_HELD|f|f|f|f'
           psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -f tests/test_v2_nba_expanded_capture_sql.sql
           psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_expanded_capture_preflight.sql | grep -Fx 'EXPANDED_SCHEMA_VERIFIED|t|t|t|f'
+          psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_aligned_receipt_preflight.sql | grep -Fx 'ALIGNED_SCHEMA_HELD|f|f|f|f'
+          psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -f docs/v2_nba_private_receipt_schema.sql
+          psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -f tests/sql/test_v2_nba_private_receipt_schema.sql
+          psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_aligned_receipt_preflight.sql | grep -Fx 'ALIGNED_SCHEMA_VERIFIED|t|t|t|f'
