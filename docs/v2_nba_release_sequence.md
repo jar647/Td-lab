@@ -42,12 +42,23 @@ fail-closed; zero qualifying plays is an acceptable result.
    authorized expanded-market source is needed; prefer replacing an existing
    NBA capture slot, never adding polling or silently widening provider cost.
    Before requesting broader market parameters, confirm provider entitlement
-   and quota accounting. No provider fetch is implemented or triggered by
-   this readiness module.
+   and quota accounting. The disabled-by-default replacement in
+   `scripts/v2_nba_expanded_slot.py` can be explicitly injected into
+   `capture_due_slot`/the existing forward runner from a trusted private
+   environment. It requires fresh readiness evidence and exact query
+   entitlement, with verified one-unit cost for both the old and expanded
+   request. It requests all eleven prop markets across the existing books,
+   once, using the existing writer lease and no retries. Game-market requests
+   are not widened by this step. A mismatch in returned quota accounting or
+   failed expanded receipt leaves the legacy core archive intact and holds
+   further provider work in that run. No scheduled invocation, entitlement
+   confirmation or production activation has been made.
 7. For a wholly pregame authentic raw snapshot, use the existing verified
    player crosswalk and publish aligned draws before odds observation.
-   Run the private `run_expanded_pilot` with one authorized expanded storage
-   attempt, same snapshot, verified scope, and no AI requests by default.
+   For a supplied snapshot use `run_expanded_pilot` with one authorized expanded
+   storage attempt. For a verified replacement slot use its private
+   `verified_snapshot()` handoff and existing archive binding; never publish
+   the same capture twice. Require verified scope and no AI requests by default.
    Compare cross-book coverage, hold missing peer books, invalid settlement,
    identity/chronology mismatch, unverified combined quotes or missing
    aligned evidence. Only aggregate counts may leave the private boundary.

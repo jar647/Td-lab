@@ -153,7 +153,23 @@ def probe_results(store,api,clock):
     _,report=parse_results(data,event,tipoff,clock(),str(uuid.uuid4()))
     return report
 
-def main():
+def capture_due_slot(store,api,clock,work,starts,*,force=False,expanded_slot=None):
+    """One existing due slot; expanded execution is explicit and never forced."""
+    if not due_capture(work,starts,clock(),force):
+        return "NOT_DUE"
+    if expanded_slot is not None:
+        if force:
+            return {"status":"EXPANDED_FORCE_HELD","provider_requests":0,"stop_provider":True}
+        from scripts.v2_nba_expanded_slot import ExpandedSlot
+        if not isinstance(expanded_slot,ExpandedSlot):
+            raise ValueError("Invalid expanded slot")
+        return expanded_slot.run(store,api,clock)
+    from scripts.propline_provider import reserve_reached
+    if reserve_reached(api.quota,clock()):
+        return "NOT_DUE"
+    return capture.run(store,api,clock)
+
+def main(*,expanded_slot=None):
     from scripts.propline_history import HistoryAPI
     from scripts.propline_provider import ProviderUnavailable,reserve_reached
     from scripts.propline_store import PrivateStore,StoreUnavailable
@@ -175,14 +191,15 @@ def main():
                     work=store._request("rpc/prop_shop_nba_crossbook_work",{})
                     if not isinstance(work,dict) or not isinstance(work.get("bytes"),int): raise ValueError("Invalid work state")
                     out={"status":"RESEARCH_ONLY","capture":"NOT_DUE","grade":"NOT_DUE"}
-                    if "--probe-results" in sys.argv:
+                    if "--probe-results" in sys.argv and expanded_slot is None:
                         out["result_probe"]=probe_results(store,api,clock)
-                    if due_capture(work,(boards.get(SPORT) or {}).get("event_starts",[]),now,"--force-capture" in sys.argv):
-                        if not reserve_reached(api.quota,clock()):
-                            out["capture"]=capture.run(store,api,clock)
-                            if out["capture"]["status"]=="PRIVATE_CAPTURE_VERIFIED":
-                                out["new_frozen_hypotheses"]=store._request("rpc/prop_shop_nba_crossbook_freeze",{})
-                    if (api.calls<2 and work.get("grade_target") and work["grade_attempts_today"]<MAX_DAILY_GRADES
+                    out["capture"]=capture_due_slot(store,api,clock,work,
+                        (boards.get(SPORT) or {}).get("event_starts",[]),force="--force-capture" in sys.argv,expanded_slot=expanded_slot)
+                    if isinstance(out["capture"],dict) and (out["capture"]["status"]=="PRIVATE_CAPTURE_VERIFIED" or
+                            out["capture"].get("core",{}).get("status")=="PRIVATE_CAPTURE_VERIFIED"):
+                        out["new_frozen_hypotheses"]=store._request("rpc/prop_shop_nba_crossbook_freeze",{})
+                    if (not (isinstance(out["capture"],dict) and out["capture"].get("stop_provider"))
+                        and api.calls<2 and work.get("grade_target") and work["grade_attempts_today"]<MAX_DAILY_GRADES
                         and work["bytes"]<MAX_BYTES and not reserve_reached(api.quota,clock())):
                         out["grade"]=grade(store,api,work["grade_target"],clock)
                     out["report"]=store._request("rpc/prop_shop_nba_crossbook_report",{})

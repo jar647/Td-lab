@@ -48,6 +48,8 @@ on:
       - 'test_game_simulator_learning.js'
       - 'scripts/propline_history.py'
       - 'scripts/nba_crossbook_forward.py'
+      - 'scripts/nba_crossbook_capture.py'
+      - 'tests/test_nba_crossbook_capture.py'
       - 'tests/test_propline_history.py'
       - 'tests/test_nba_crossbook_forward.py'
       - '.github/workflows/v2-pricing-tests.yml'
@@ -98,6 +100,8 @@ on:
       - 'test_game_simulator_learning.js'
       - 'scripts/propline_history.py'
       - 'scripts/nba_crossbook_forward.py'
+      - 'scripts/nba_crossbook_capture.py'
+      - 'tests/test_nba_crossbook_capture.py'
       - 'tests/test_propline_history.py'
       - 'tests/test_nba_crossbook_forward.py'
       - '.github/workflows/v2-pricing-tests.yml'
@@ -119,6 +123,7 @@ jobs:
       - run: python -m unittest test_nba_game_context -v
       - run: python -m unittest discover -s tests -p 'test_propline_history.py' -v
       - run: python -m unittest discover -s tests -p 'test_nba_crossbook_forward.py' -v
+      - run: python -m unittest discover -s tests -p 'test_nba_crossbook_capture.py' -v
       - run: node --check nba_game_first.js
       - run: node --test test_v2_nba_aligned_prop_evidence.js
       - run: node --test test_game_strength_margin_shadow.js

@@ -87,10 +87,12 @@ def summary(rows):
 def run(store, api, clock):
     data=api.get("/sports/"+SPORT+"/odds",bookmakers=",".join(BOOKS),
                  markets=",".join(MARKETS),max_age=MAX_AGE)
-    captured=clock()
-    receipt=str(uuid.uuid4())
+    return persist_core(store,data,clock(),str(uuid.uuid4()),provider_requests=api.calls)
+
+def persist_core(store,data,captured,receipt,*,provider_requests):
+    """Archive the legacy core pairs from a supplied board without another pull."""
     rows, rejected=normalize(data,captured,receipt)
-    out={"status":"NO_CONFIRMED_PAIRS","provider_requests":api.calls,"rejected":rejected,**summary(rows)}
+    out={"status":"NO_CONFIRMED_PAIRS","provider_requests":provider_requests,"rejected":rejected,**summary(rows)}
     if not rows:
         return out
     # One atomic POST: no partially published capture. Refuse oversized
