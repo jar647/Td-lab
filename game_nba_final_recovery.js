@@ -55,8 +55,8 @@ async function loadSummary(id){
  if(body.length>5000000)throw Error('Summary response exceeds limit');
  return {body,retrieved_at:new Date().toISOString()};
 }
-async function recover(all,{load=loadSummary,clock=Date.now,skip=new Set()}={}){
- if(!Array.isArray(all)||all.length!==MAX_GAMES||new Set(all.map(r=>r.game_id)).size!==all.length)throw Error('Invalid recovery scope');
+async function recoverSelection(all,{load=loadSummary,clock=Date.now,skip=new Set()}={}){
+ if(!Array.isArray(all)||new Set(all.map(r=>r.game_id)).size!==all.length)throw Error('Invalid recovery scope');
  if(!(skip instanceof Set)||[...skip].some(id=>!all.some(r=>r.game_id===id)))throw Error('Invalid retained game scope');
  const started=clock(),games=[],evidence=[];
  let requests=0;
@@ -80,6 +80,16 @@ async function recover(all,{load=loadSummary,clock=Date.now,skip=new Set()}={}){
  for(const r of all)if(!present.has(r.game_id))games.push({id:r.game_id,date:r.starts_at,status:'STATUS_SCHEDULED',season_type:2,home:r.home_team,away:r.away_team,players:[]});
  const completed=clock();
  return {feed:{generated_at:new Date(completed).toISOString(),games},evidence:{source:'ESPN summary',started_at:new Date(started).toISOString(),completed_at:new Date(completed).toISOString(),requests,finals:present.size,games:evidence}};
+}
+// Keep the old pilot's exact four-fixture contract. A prospective slate may
+// recover a bounded subset of up to 15 NBA games, never a historical sweep.
+async function recover(all,opts={}){
+ if(!Array.isArray(all)||all.length!==MAX_GAMES)throw Error('Invalid recovery scope');
+ return recoverSelection(all,opts);
+}
+async function recoverProspective(all,opts={}){
+ if(!Array.isArray(all)||all.length<1||all.length>15)throw Error('Invalid prospective recovery scope');
+ return recoverSelection(all,opts);
 }
 function recoveryProvenance(preliminary,staleFeed,evidence){
  const {digest,...p}=preliminary;
@@ -132,4 +142,4 @@ if(require.main===module){
   result_recovery:report.result_recovery??null,scoreboard:report.scoreboard,provider_requests:0,db_requests:0,promotion:false}));
  }catch(e){console.log('NBA_FINAL_RECOVERY_HELD',JSON.stringify({reason:e.message,promotion:false}));process.exitCode=1;}})();
 }
-module.exports={normalize,recover,run,recoveryProvenance,staleNonfinal};
+module.exports={normalize,recover,run,recoveryProvenance,staleNonfinal,recoverProspective};
