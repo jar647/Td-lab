@@ -187,10 +187,10 @@ test('NBA explorer page wires status to private market checks, not legacy status
  const source=page.slice(page.indexOf('function rememberNBAGameOdds('),page.indexOf('function nbaPriceStampFresh('));
  const status={},select={value:'0'};
  const sandbox={Date,$:id=>id==='nba-market-status'?status:select,games:[{id:'g'}],nbaPrivateGameSnapshot:null,nbaPrivateQuotes:[],
-   window:{CookGameCaptureConfig:{signedIn:()=>true},PropShopPrivateOdds:api}};
+   window:{CookGameCaptureConfig:{signedIn:()=>true},PropShopPrivateOdds:{...api,client:{nbaGenerationState:()=>({version:'test-version',available:true})}}}};
  vm.createContext(sandbox);vm.runInContext(source,sandbox);
  const recent=new Date(Date.now()-60000).toISOString(),future=new Date(Date.now()+3600000).toISOString();
- sandbox.rememberNBAGameOdds({id:'g',date:future},{groups:['spreads'],observedAt:recent});
+ sandbox.rememberNBAGameOdds({id:'g',date:future},{groups:['spreads'],observedAt:recent,boardGeneration:'test-version'});
  assert.match(status.textContent,/Selected game: spread/);
  sandbox.window.CookGameCaptureConfig.signedIn=()=>false;sandbox.renderNBAMarketStatus();
  assert.match(status.textContent,/sign in/);
@@ -287,4 +287,80 @@ test('NBA 429 honors longer Retry-After and makes no data request',async()=>{
  assert.equal(calls,1);
  tick+=300001;
  await assert.rejects(client.board('basketball_nba','1'),/unavailable/);assert.equal(calls,2);
+});
+
+test('NBA generation change holds all previous-gen player quotes until refreshed',async()=>{
+ const api=require('../propline_private_client');
+ let tick=now,version=q.observed_at,releaseSecond,delay=false,boardReads=0;
+ const client=createClient({clock:()=>tick,credential:async()=>({accessToken:'session',publishableKey:'public'}),fetchImpl:async(url)=>{
+  if(url.includes('board_manifest'))return {ok:true,json:async()=>[{fetched_at:version,quote_count:2}]};
+  const id=new URL(url).searchParams.get('provider_event_id').slice(3);boardReads++;
+  const payload={ok:true,json:async()=>[{provider_event_id:id,chunk_index:0,quote_count:1,fetched_at:version,markets:[{...q,provider_event_id:id,observed_at:version}]}]};
+  if(delay&&id==='2')return new Promise(resolve=>{releaseSecond=()=>resolve(payload)});
+  return payload;
+ }});
+ const make=(id,raw)=>api.nbaBridge({id,home:e.home,away:e.away},raw,[{players:[{id:'p',name:'Player One',team:e.away}]}],{teams:{[e.away]:['p']}});
+ const a=make('a',await client.board('basketball_nba','1')),b=make('b',await client.board('basketball_nba','2'));
+ const ca={gameId:'a',playerId:'p',market:'points',side:'over'},cb={...ca,gameId:'b'};
+ assert.equal(a[0].board_generation,version);
+ assert.equal(api.mainNBAQuote(ca,api.currentNBAQuotes([...a,...b],client.nbaGenerationState()),tick).line,23.5);
+ tick+=60000;version=new Date(tick-1000).toISOString();delay=true;
+ const current=make('a',await client.board('basketball_nba','1'));
+ const pending=client.board('basketball_nba','2');
+ await new Promise(resolve=>setImmediate(resolve));
+ const mixed=api.currentNBAQuotes([...current,...b],client.nbaGenerationState());
+ assert.equal(api.mainNBAQuote(ca,mixed,tick).line,23.5);
+ assert.equal(api.mainNBAQuote(cb,mixed,tick),null);
+ assert.equal(api.mainNBAQuoteState(cb,mixed,tick).status,'held');
+ releaseSecond();const next=make('b',await pending);
+ assert.equal(api.mainNBAQuote(cb,api.currentNBAQuotes([...current,...next],client.nbaGenerationState()),tick).line,23.5);
+ assert.equal(boardReads,4);
+});
+
+test('NBA cooldown, invalid manifest and session clear hold existing generation prices',async()=>{
+ const api=require('../propline_private_client');
+ let tick=now,mode='ok';
+ const client=createClient({clock:()=>tick,credential:async()=>({accessToken:'session',publishableKey:'public'}),fetchImpl:async(url)=>{
+  if(url.includes('board_manifest'))return mode==='402'?{ok:false,status:402}:{ok:true,json:async()=>mode==='invalid'?[]:[{fetched_at:q.observed_at,quote_count:1}]};
+  return {ok:true,json:async()=>[{provider_event_id:'1',chunk_index:0,quote_count:1,fetched_at:q.observed_at,markets:[q]}]};
+ }});
+ const quote={...(await client.board('basketball_nba','1'))[0],game_id:'g',player_id:'p',side:'over'};
+ assert.equal(client.nbaGenerationState().available,true);
+ const candidate={gameId:'g',playerId:'p',market:'points',side:'over'};
+ for(const next of ['invalid','402']){
+  tick+=60000;mode=next;
+  await assert.rejects(client.board('basketball_nba','1'));
+  assert.equal(client.nbaGenerationState().available,false);
+  const current=api.currentNBAQuotes([quote],client.nbaGenerationState());
+  assert.equal(api.mainNBAQuote(candidate,current,tick),null);
+  assert.equal(api.mainNBAQuoteState(candidate,current,tick).status,'held');
+ }
+ client.clear();assert.equal(client.nbaGenerationState().available,false);
+ assert.equal(api.mainNBAQuote(candidate,api.currentNBAQuotes([quote],client.nbaGenerationState()),tick),null);
+});
+
+test('NBA status no longer calls earlier generation game odds and props current',()=>{
+ const api=require('../propline_private_client'),v=q.observed_at;
+ const snap={gameId:'g',tipoff:e.commence_time,observedAt:v,groups:['spreads'],boardGeneration:v};
+ const prop={...q,game_id:'g',bookmaker:'hardrockbet',board_generation:v};
+ const params={signedIn:true,gameId:'g',gameSnapshot:snap,propQuotes:[prop],now};
+ assert.match(api.nbaExplorerStatus({...params,generationState:{available:true,version:v}}),/Selected game: spread/);
+ const held=api.nbaExplorerStatus({...params,generationState:{available:true,version:new Date(now).toISOString()}});
+ assert.doesNotMatch(held,/Selected game: spread|1 fresh matched/);
+ assert.match(held,/last confirmed only/);
+});
+
+test('actual NBA page quote action refuses a previous generation',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),api=require('../propline_private_client'),page=fs.readFileSync('nba.html','utf8');
+ let state={available:true,version:q.observed_at};
+ const quote={...q,game_id:'g',player_id:'p',side:'over',bookmaker:'hardrockbet',board_generation:q.observed_at};
+ const sandbox={Date:class extends Date{static now(){return now}},nbaPrivateQuotes:[quote],nbaPrivateGameStates:new Map(),
+  window:{CookGameCaptureConfig:{signedIn:()=>true},PropShopPrivateOdds:{...api,client:{nbaGenerationState:()=>state}}}};
+ vm.createContext(sandbox);
+ vm.runInContext(page.slice(page.indexOf('function nbaPrivateQuoteFor('),page.indexOf('function nbaPrivateValue(')),sandbox);
+ const c={gameId:'g',playerId:'p',market:'points',side:'over'};
+ assert.equal(sandbox.nbaPrivateQuoteFor(c,23.5).line,23.5);
+ state={available:true,version:new Date(now).toISOString()};
+ assert.equal(sandbox.nbaPrivateQuoteFor(c,23.5),null);
+ assert.equal(sandbox.nbaMainQuoteState(c).status,'held');
 });

@@ -258,3 +258,19 @@ If quota metadata expires during the reads, the operator reports a hold
 rather than renewing it automatically. No provider calls, database writes,
 retries, schedules, or promotion. Success means ready for the supplied
 snapshot private pilot, **not** a live deployment or validated betting edge.
+
+## Browser generation coherence (development)
+
+All authenticated NBA board rows carry their pinned manifest generation
+through the existing player-name bridge. The current generation is checked
+again when displaying the private odds panel, building exact Hard Rock
+player quotes, or displaying the selected game's paired-market status.
+A previous game's older generation is held as last-confirmed evidence
+while a newer game is downloading; it cannot be selected for a ticket.
+An invalid/regressed manifest, expired generation, 402/429 cooldown or
+session clear holds the old rows. A successful same-generation refresh may
+reuse existing board bytes without a price flicker or another download.
+This adds no REST queries, no provider requests, and no new persistence.
+The NFL path, model and actual displayed market lines are unchanged.
+Offline tests cover the actual page action wiring and cross-game transition;
+signed-in production verification is still required after REST recovery.
