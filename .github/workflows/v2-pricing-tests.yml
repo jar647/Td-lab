@@ -9,6 +9,12 @@ on:
       - 'scripts/v2_*.py'
       - 'tests/test_v2_*.py'
       - 'game_nba_slate_receipt.js'
+      - 'game_nba_final_recovery.js'
+      - 'test_v2_nba_final_recovery.js'
+      - 'game_nba_final_score_gate.js'
+      - 'test_v2_nba_final_score_gate.js'
+      - 'game_nba_spread_completion.js'
+      - 'test_v2_nba_spread_completion.js'
       - 'game_nba_ats_validation.js'
       - 'game_nba_distribution_shadow.js'
       - 'game_strength_margin_shadow.js'
@@ -28,6 +34,12 @@ on:
       - 'scripts/v2_*.py'
       - 'tests/test_v2_*.py'
       - 'game_nba_slate_receipt.js'
+      - 'game_nba_final_recovery.js'
+      - 'test_v2_nba_final_recovery.js'
+      - 'game_nba_final_score_gate.js'
+      - 'test_v2_nba_final_score_gate.js'
+      - 'game_nba_spread_completion.js'
+      - 'test_v2_nba_spread_completion.js'
       - 'game_nba_ats_validation.js'
       - 'game_nba_distribution_shadow.js'
       - 'game_strength_margin_shadow.js'
@@ -59,4 +71,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_nba_crossbook_forward.py' -v
       - run: node --test test_game_strength_margin_shadow.js
       - run: node test_game_simulator_learning.js
+      - run: node test_v2_nba_final_recovery.js
+      - run: node test_v2_nba_final_score_gate.js
+      - run: node test_v2_nba_spread_completion.js
 

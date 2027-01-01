@@ -79,6 +79,13 @@ async function recover(all,{load=loadSummary,clock=Date.now}={}){
  const completed=clock();
  return {feed:{generated_at:new Date(completed).toISOString(),games},evidence:{source:'ESPN summary',started_at:new Date(started).toISOString(),completed_at:new Date(completed).toISOString(),requests,finals:present.size,games:evidence}};
 }
+function recoveryProvenance(preliminary,staleFeed,evidence){
+ const {digest,...p}=preliminary;
+ const enriched={...p,results_source:'ESPN_SUMMARY_STALE_FEED_RECOVERY',results_commit_role:'stale_feed_reference_only',
+  stale_feed_generated_at:staleFeed.generated_at,result_recovery:evidence,
+  games:p.games.map(g=>g.status==='GRADED'?{...g,actual:{...g.actual,source:'ESPN summary player box score'}}:g)};
+ return {...enriched,digest:hash(JSON.stringify(enriched))};
+}
 async function run(original,recovery,feed,commit,{clock=Date.now,load=loadSummary,scoreboardLoad}={}){
  const all=verifyCohort(original,recovery);
  const now=clock(),baseline=gradeCohort(original,recovery,feed,commit,now);
@@ -88,10 +95,7 @@ async function run(original,recovery,feed,commit,{clock=Date.now,load=loadSummar
   return await crosscheck(baseline,{clock,...(scoreboardLoad?{load:scoreboardLoad}:{})});
  const recovered=await recover(all,{load,clock});
  const preliminary=gradeCohort(original,recovery,recovered.feed,commit,clock());
- const {digest,...p}=preliminary;
- const enriched={...p,results_source:'ESPN_SUMMARY_STALE_FEED_RECOVERY',results_commit_role:'stale_feed_reference_only',
-  stale_feed_generated_at:feed.generated_at,result_recovery:recovered.evidence};
- const checked=await crosscheck({...enriched,digest:hash(JSON.stringify(enriched))},{clock,...(scoreboardLoad?{load:scoreboardLoad}:{})});
+ const checked=await crosscheck(recoveryProvenance(preliminary,feed,recovered.evidence),{clock,...(scoreboardLoad?{load:scoreboardLoad}:{})});
  return checked;
 }
 if(require.main===module){
@@ -104,4 +108,4 @@ if(require.main===module){
   result_recovery:report.result_recovery??null,scoreboard:report.scoreboard,provider_requests:0,db_requests:0,promotion:false}));
  }catch(e){console.log('NBA_FINAL_RECOVERY_HELD',JSON.stringify({reason:e.message,promotion:false}));process.exitCode=1;}})();
 }
-module.exports={normalize,recover,run};
+module.exports={normalize,recover,run,recoveryProvenance};

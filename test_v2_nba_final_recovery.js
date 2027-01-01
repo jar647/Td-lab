@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict'),{normalize,recover}=require('./game_nba_final_recovery');
+const assert=require('node:assert/strict'),{normalize,recover,recoveryProvenance}=require('./game_nba_final_recovery');
 const now=Date.parse('2027-01-01T03:00:00Z'),iso=t=>new Date(t).toISOString();
 const record=(id,age)=>({game_id:id,home_team:'Home Team',away_team:'Away Team',starts_at:iso(now-age*60000)});
 const r=record('1',180),status={type:{name:'STATUS_FINAL',completed:true}};
@@ -21,6 +21,10 @@ assert.equal(normalize(r,altered(d=>d.header.competitions[0].competitors[0].scor
 assert.equal(normalize(r,altered(d=>d.boxscore.players[0].statistics[0].labels.pop())).status,'SUMMARY_BOX_SCORE_INVALID');
 assert.equal(normalize(r,altered(d=>d.boxscore.players[0].statistics[0].athletes.push({didNotPlay:true,stats:[]}))).status,'SUMMARY_FINAL_VALIDATED');
 (async()=>{
+ const old={schema:'nba-cohort-grading-v1',games:[{status:'GRADED',actual:{home:112,away:105,source:'old feed'}},{status:'AWAITING_VERIFIED_FINAL',actual:null}],digest:'unused'};
+ const enriched=recoveryProvenance(old,{generated_at:iso(now-1000)},{requests:1});
+ assert.equal(enriched.games[0].actual.source,'ESPN summary player box score');assert.equal(enriched.games[1].actual,null);assert.equal(old.games[0].actual.source,'old feed');
+ assert.equal(enriched.results_commit_role,'stale_feed_reference_only');
  const all=[r,record('2',119),record('3',-5),record('4',5000)];
  let calls=[];
  const out=await recover(all,{clock:()=>now,load:async id=>{calls.push(id);return {body:JSON.stringify(detail(r)),retrieved_at:iso(now)};}});
