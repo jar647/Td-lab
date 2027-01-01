@@ -109,8 +109,9 @@ function countsAtLine(r,market,line){
 }
 
 function jointGameCounts(r,legs){
- if(!verified(r)||r.nba_score_distribution.version!==JOINT_VERSION)throw Error('No verified frozen joint distribution');
- if(!Array.isArray(legs)||legs.length<2||legs.length>3)throw Error('Invalid same-game legs');
+ if(!verified(r))throw Error('No verified frozen joint distribution');
+ if(!Array.isArray(legs)||legs.length<1||legs.length>3)throw Error('Invalid same-game legs');
+ if(legs.length>1&&r.nba_score_distribution.version!==JOINT_VERSION)throw Error('No verified frozen joint distribution');
  const markets=new Set();
  const checks=Array.from(legs,q=>{
   if(q?.game_id!==r.game_id||markets.has(q.market))throw Error('Invalid or duplicate game market');
@@ -126,9 +127,19 @@ function jointGameCounts(r,legs){
   throw Error('Invalid same-game market line');
  });
  const counts=new Map();
- for(const [h,a,n] of r.nba_score_distribution.joint){
-  const key=checks.map(fn=>{const v=fn(h,a);return v>0?'win':v<0?'loss':'push';}).join(',');
-  counts.set(key,(counts.get(key)||0)+n);
+ if(r.nba_score_distribution.version===JOINT_VERSION){
+  for(const [h,a,n] of r.nba_score_distribution.joint){
+   const key=checks.map(fn=>{const v=fn(h,a);return v>0?'win':v<0?'loss':'push';}).join(',');
+   counts.set(key,(counts.get(key)||0)+n);
+  }
+ }else{
+  // Exactly one leg needs only its corresponding verified marginal. Legacy
+  // receipts must never supply a multi-leg same-game joint estimate.
+  const q=legs[0],market=q.market==='h2h'?'moneyline':q.market==='spreads'?'spread':'total';
+  const second=['away','under'].includes(q.side);
+  const line=q.market==='spreads'&&second?-q.line:q.line;
+  const single=countsAtLine(r,market,line)[second?'second':'first'];
+  for(const [outcome,n] of Object.entries(single))if(n>0)counts.set(outcome,n);
  }
  const rows=[...counts].sort(([x],[y])=>x.localeCompare(y)).map(([k,count])=>({outcomes:k.split(','),count}));
  const allWins=counts.get(Array(legs.length).fill('win').join(','))||0;

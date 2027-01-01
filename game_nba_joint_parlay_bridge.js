@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const {verify}=require('./game_nba_slate_receipt');
 const {jointGameCounts,JOINT_VERSION}=require('./game_nba_distribution_shadow');
 const stamp=x=>typeof x==='string'&&/(?:Z|[+-]\d\d:\d\d)$/.test(x)?Date.parse(x):NaN;
-const finite=Number.isFinite,AGE=5*60000,MAX_TICKETS=64;
+const finite=Number.isFinite,AGE=5*60000,MAX_TICKETS=384;
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 function evaluateBatch(x){
  const {receipt,publication,tickets}=x||{},now=stamp(x?.asOf),capture=stamp(x?.capturedAt),pub=stamp(publication?.published_at);
@@ -25,11 +25,11 @@ function evaluateBatch(x){
    if(t?.fixture_ambiguous===true)return {status:'FIXTURE_UNVERIFIED',joint:null};
    if(typeof t?.provider_event_id!=='string'||!t.provider_event_id||!finite(start)||now>=start||
       typeof t.home!=='string'||typeof t.away!=='string'||t.home===t.away||
-      !Array.isArray(t.legs)||t.legs.length<2||t.legs.length>3)return {status:'INVALID_TICKET_FIXTURE',joint:null};
+      !Array.isArray(t.legs)||t.legs.length<1||t.legs.length>3)return {status:'INVALID_TICKET_FIXTURE',joint:null};
    const matched=receipt.records.filter(r=>r.home_team===t.home&&r.away_team===t.away&&stamp(r.starts_at)===start);
    if(matched.length!==1)return {status:'FIXTURE_UNVERIFIED',joint:null};
    const r=matched[0];
-   if(r.nba_score_distribution.version!==JOINT_VERSION)return {status:'JOINT_DISTRIBUTION_UNAVAILABLE',joint:null};
+   if(t.legs.length>1&&r.nba_score_distribution.version!==JOINT_VERSION)return {status:'JOINT_DISTRIBUTION_UNAVAILABLE',joint:null};
    const f=stamp(r.captured_at);
    const legs=[];
    for(const q of t.legs){

@@ -5,7 +5,7 @@ from datetime import datetime, timezone, timedelta
 import json
 import subprocess
 import unittest
-from scripts.v2_nba_game_parlay_pipeline import run_game_sgps
+from scripts.v2_nba_game_parlay_pipeline import run_game_sgps, run_game_parlays
 from scripts.v2_parlay_pricing import TicketQuote
 from scripts.v2_settlement_scope import PairRule, SettlementScope
 from scripts.v2_nba_research_pipeline import run_capture
@@ -15,7 +15,7 @@ NODE=r"""
 const crypto=require('node:crypto'),fs=require('node:fs');
 const {freeze,VERSION}=require('./game_nba_distribution_shadow');
 const {seal,privateFree}=require('./game_nba_slate_receipt');
-const {now,tip,legacy}=JSON.parse(fs.readFileSync(0,'utf8'));
+const {now,tip,legacy,fixtures}=JSON.parse(fs.readFileSync(0,'utf8'));
 const iso=t=>new Date(t).toISOString(),t=Date.parse(now);
 const r={key:'synthetic-key',sport:'NBA',mode:'ui-strength',group:'synthetic-group',engine_version:'synthetic-engine',model_version:'synthetic-model',
  game_id:'official-test-fixture',starts_at:tip,captured_at:iso(t-180000),home_team:'Home',away_team:'Away',draws:100000,seed:6472026,
@@ -27,10 +27,17 @@ r.nba_score_distribution=freeze(r,sim);
 if(legacy){const {joint,digest,...f}=r.nba_score_distribution,p={...f,version:VERSION};
  r.nba_score_distribution={...p,digest:crypto.createHash('sha256').update(JSON.stringify(p)).digest('hex')};}
 const meta={input_commit:'a'.repeat(40),engine_commit:'b'.repeat(40),started_at:iso(t-181000)};
-const coverage=[{game_id:r.game_id,home_team:r.home_team,away_team:r.away_team,starts_at:r.starts_at,status:'CAPTURED'}];
-const receipt=seal(meta,coverage,[privateFree(r)],iso(t-179000));
+const records=(fixtures||[{game_id:r.game_id,home_team:r.home_team,away_team:r.away_team,starts_at:r.starts_at}]).map(f=>{
+ const row={...r,...f,key:'synthetic-'+f.game_id};
+ row.nba_score_distribution=freeze(row,sim);
+ if(legacy){const {joint,digest,...fields}=row.nba_score_distribution,p={...fields,version:VERSION};
+  row.nba_score_distribution={...p,digest:crypto.createHash('sha256').update(JSON.stringify(p)).digest('hex')};}
+ return privateFree(row);
+});
+const coverage=records.map(r=>({game_id:r.game_id,home_team:r.home_team,away_team:r.away_team,starts_at:r.starts_at,status:'CAPTURED'}));
+const receipt=seal(meta,coverage,records,iso(t-179000));
 const publication={status:'PREGAME_PUBLICATION_VERIFIED',artifact_id:1,artifact_digest:'sha256:'+'c'.repeat(64),
- published_at:iso(t-175000),receipt_digest:receipt.digest,sidecar_digest:'d'.repeat(64),decisions:1,candidates:0,promotion:false};
+ published_at:iso(t-175000),receipt_digest:receipt.digest,sidecar_digest:'d'.repeat(64),decisions:records.length,candidates:0,promotion:false};
 process.stdout.write(JSON.stringify({receipt,publication}));
 """
 class FrozenGameParlayTests(unittest.TestCase):
@@ -52,8 +59,8 @@ class FrozenGameParlayTests(unittest.TestCase):
              PairRule(b,m,"synthetic","synthetic_rules","synthetic_full_game","synthetic_full_game",
                       NOW-timedelta(hours=1),NOW+timedelta(hours=1)) for b in books for m in markets))
         self.receipt,self.publication=self.frozen()
-    def frozen(self,legacy=False):
-        r=subprocess.run(["node","-e",NODE],input=json.dumps({"now":NOW.isoformat(),"tip":self.tip,"legacy":legacy}),
+    def frozen(self,legacy=False,fixtures=None):
+        r=subprocess.run(["node","-e",NODE],input=json.dumps({"now":NOW.isoformat(),"tip":self.tip,"legacy":legacy,"fixtures":fixtures}),
                          text=True,capture_output=True,check=True)
         p=json.loads(r.stdout);return p["receipt"],p["publication"]
     def run_sgps(self,**kw):
@@ -140,3 +147,89 @@ class FrozenGameParlayTests(unittest.TestCase):
         times=iter((NOW,NOW+timedelta(seconds=2)))
         t=self.run_sgps(verified_settlement=policy,clock=lambda:next(times))["tickets"][0]
         self.assertEqual(t["joint_status"],"EVALUATION_EXPIRED")
+
+    def add_second_game(self,with_receipt=True):
+        other=deepcopy(self.board[0]);other["id"]="992";other["home_team"]="Home Two";other["away_team"]="Away Two"
+        other["commence_time"]=(NOW+timedelta(hours=3)).isoformat()
+        for b in other["bookmakers"]:
+            for m in b["markets"]:
+                for o in m["outcomes"]:
+                    if o["name"] in ("Home","Away"): o["name"]+=" Two"
+        self.board.append(other)
+        if with_receipt:
+            fixtures=[{"game_id":"official-"+str(e["id"]),"home_team":e["home_team"],"away_team":e["away_team"],
+                       "starts_at":e["commence_time"]} for e in self.board]
+            self.receipt,self.publication=self.frozen(fixtures=fixtures)
+    def multi(self,**kw):
+        opts=dict(verified_settlement=self.policy,receipt=self.receipt,publication=self.publication,legs=2,
+                  kind="MULTI_GAME",clock=lambda:self.now)
+        opts.update(kw)
+        return run_game_parlays(self.board,self.capture,"synthetic-board",**opts)
+    def test_multi_game_bounds_with_exact_combined_quote(self):
+        self.add_second_game()
+        selected=tuple(c for c in self.contracts() if c.market=="h2h")
+        out=self.multi(ticket_quotes=(TicketQuote(selected,"hardrock",500,NOW),))
+        self.assertEqual(out["eligible_combinations"],9)
+        self.assertEqual(len(out["tickets"]),9)
+        priced=[t for t in out["tickets"] if "research_return_bounds_assuming_other_outcomes_lose" in t]
+        self.assertEqual(len(priced),1)
+        j=priced[0]["joint"]
+        self.assertEqual(priced[0]["joint_status"],"CROSS_GAME_BOUNDS_ONLY")
+        self.assertIsNone(j["all_win_probability"])
+        self.assertAlmostEqual(j["all_win_probability_bounds"][0],.2)
+        self.assertAlmostEqual(j["all_win_probability_bounds"][1],.6)
+        self.assertLess(j["monte_carlo_bounds"][0],.2);self.assertGreater(j["monte_carlo_bounds"][1],.6)
+        self.assertFalse(j["cross_game_dependence_verified"])
+        self.assertIsNone(priced[0]["diagnostics"]["expected_return"])
+        self.assertAlmostEqual(priced[0]["research_return_bounds_assuming_other_outcomes_lose"][0],.2*6-1)
+        for t in out["tickets"]:
+            self.assertEqual(t["joint_status"],"CROSS_GAME_BOUNDS_ONLY")
+            self.assertIsNone(t["joint"]["all_win_probability"])
+        self.assertEqual(out["plays"],[]);self.assertFalse(out["promotion"])
+    def test_mixed_group_uses_same_game_correlation_not_independent_legs(self):
+        self.add_second_game()
+        out=self.multi(kind="MIXED",legs=3)
+        self.assertEqual(out["eligible_combinations"],18)
+        for t in out["tickets"]:
+            j=t["joint"]
+            self.assertEqual(j["game_groups"],2)
+            self.assertAlmostEqual(j["all_win_probability_bounds"][0],.2)
+            self.assertAlmostEqual(j["all_win_probability_bounds"][1],.6)
+            self.assertIn("ACTUAL_TICKET_QUOTE_REQUIRED",t["diagnostics"]["reasons"])
+    def test_missing_game_holds_entire_ticket(self):
+        self.add_second_game(with_receipt=False)
+        out=self.multi()
+        self.assertEqual(out["eligible_combinations"],9)
+        for t in out["tickets"]:
+            self.assertEqual(t["joint_status"],"GAME_GROUP_EVIDENCE_HELD")
+            self.assertIn("FIXTURE_UNVERIFIED",t["group_statuses"])
+            self.assertIsNone(t["joint"]);self.assertIsNone(t["diagnostics"])
+    def test_group_batch_deduplicates_single_game_evidence(self):
+        from scripts.v2_nba_game_parlay_pipeline import _group_tickets
+        from scripts.v2_parlay_candidates import construct
+        self.add_second_game()
+        r=run_capture(self.board,self.capture,"synthetic-board",verified_settlement=self.policy,clock=lambda:self.now)
+        pool=[(x["target_quote"],x["decision"]["conservative_conditional_ev"]) for x in r["slate"]["research_candidates"]]
+        built=construct(pool,self.now,legs=2,kind="MULTI_GAME")
+        groups,layout=_group_tickets(built["tickets"])
+        self.assertEqual(len(groups),6)
+        self.assertEqual(len(layout),9)
+        self.assertTrue(all(len(x)==2 for x in layout))
+    def test_multi_bounds_can_be_zero_and_never_claim_independence(self):
+        from scripts.v2_nba_game_parlay_pipeline import _cross_game_bounds
+        result=_cross_game_bounds([{"draws":100000,"all_win_probability":.5} for _ in range(4)])
+        self.assertEqual(result["all_win_probability_bounds"],[0,.5])
+        self.assertIsNone(result["all_win_probability"])
+        self.assertFalse(result["validated"])
+
+    def test_legacy_single_leg_groups_valid_but_legacy_mixed_groups_held(self):
+        self.add_second_game()
+        fixtures=[{"game_id":"official-"+str(e["id"]),"home_team":e["home_team"],"away_team":e["away_team"],
+                   "starts_at":e["commence_time"]} for e in self.board]
+        self.receipt,self.publication=self.frozen(legacy=True,fixtures=fixtures)
+        out=self.multi()
+        self.assertTrue(all(t["joint_status"]=="CROSS_GAME_BOUNDS_ONLY" for t in out["tickets"]))
+        for t in out["tickets"]: self.assertAlmostEqual(t["joint"]["all_win_probability_bounds"][0],.2)
+        out=self.multi(legs=3,kind="MIXED")
+        self.assertTrue(all(t["joint_status"]=="GAME_GROUP_EVIDENCE_HELD" for t in out["tickets"]))
+        self.assertTrue(all("JOINT_DISTRIBUTION_UNAVAILABLE" in t["group_statuses"] for t in out["tickets"]))
