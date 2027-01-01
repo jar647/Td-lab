@@ -9,6 +9,8 @@ from urllib.parse import urlsplit
 from scripts.nba_crossbook_capture import normalize
 from scripts.nba_crossbook_coverage_probe import SPORT, stamp
 from scripts.v2_nba_pair_adapter import normalize_pairs
+from scripts.v2_game_pairs import normalize as normalize_game_pairs
+from scripts.v2_settlement_scope import GAME_MARKETS
 from scripts.v2_verified_ai import IndependentContext, review_verified_queue
 
 def exact_name(value):
@@ -159,18 +161,87 @@ def _build_evidence(quote,board,captured_at,context,rosters,now,*,prepared):
     return IndependentContext(quote.contract,min(current,lineup_time,injury_time,observed),
                               injury_status,role,lineup,"UNKNOWN")
 
+def _build_game_evidence(quote,board,captured_at,context,now,*,prepared):
+    """Team-level context only. No player or price identifiers leave the app."""
+    require(quote.contract.sport=="NBA" and quote.contract.market in GAME_MARKETS
+            and quote.book=="hardrock" and quote in prepared)
+    require(timedelta(0)<=now-captured_at<=timedelta(minutes=5) and now<quote.start
+            and captured_at+timedelta(minutes=2)<quote.start<=captured_at+timedelta(hours=24))
+    event=locate_event(board,quote)
+    home,away=event.get("home_team"),event.get("away_team")
+    require(all(isinstance(t,str) and t for t in (home,away)) and home!=away)
+    current=fresh(context.get("generated_at"),now,timedelta(minutes=15))
+    injury=context["availability"]
+    injury_time=fresh(injury.get("generated_at"),now,timedelta(minutes=15))
+    require(current and injury_time and injury.get("source")=="ESPN" and injury.get("status")=="ok"
+            and isinstance(injury.get("injuries"),list))
+    exact=lambda g:stamp(g.get("tipoff"))==quote.start and set(g.get("teams",{}))=={home,away}
+    official=[g for g in context["games"].values() if exact(g)]
+    if official:
+        game=unique(official)
+        source=context["sources"]["lineups"]
+        require(source.get("status")=="ok" and isinstance(source.get("url"),str))
+        url=urlsplit(source["url"])
+        require(url.scheme=="https" and url.netloc=="stats.nba.com" and not url.query and not url.fragment
+                and re.fullmatch(r"/js/data/leaders/00_daily_lineups_\d{8}\.json",url.path))
+        lineup_time=fresh(source.get("retrieved_at"),now,timedelta(minutes=15))
+    else:
+        fallback=context.get("sources",{}).get("lineup_fallback",{})
+        require(fallback.get("status")=="expected" and fallback.get("url")=="https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json")
+        game=unique(g for g in context.get("fallback_games",{}).values() if exact(g))
+        require(game.get("source")=="NBA_CDN_PREGAME_EXPECTED" and isinstance(game.get("nba_game_id"),str)
+                and re.fullmatch(r"\d{10}",game["nba_game_id"])
+                and game.get("source_url")=="https://cdn.nba.com/static/json/liveData/boxscore/boxscore_"+game["nba_game_id"]+".json"
+                and all(t.get("status")=="EXPECTED" and not t.get("roster") for t in game["teams"].values()))
+        lineup_time=fresh(game.get("observed_at"),now,timedelta(minutes=15))
+    observed=fresh(game.get("observed_at"),now,timedelta(minutes=15))
+    require(lineup_time and observed and lineup_time<=observed and all(t<quote.start for t in (current,lineup_time,injury_time,observed)))
+    ids=set()
+    names=set()
+    confirmed=bool(official)
+    inactive=False
+    for info in game["teams"].values():
+        starters=info.get("starters")
+        require(info.get("status") in ("EXPECTED","PROJECTED","CONFIRMED")
+                and isinstance(starters,list) and len(starters)==5 and isinstance(info.get("roster"),list))
+        confirmed=confirmed and info["status"]=="CONFIRMED"
+        for p in starters:
+            pid=p.get("nba_id")
+            name=exact_name(p.get("name"))
+            require(isinstance(pid,str) and pid.isdigit() and pid not in ids and name and name not in names)
+            ids.add(pid);names.add(name)
+            confirmed=confirmed and p.get("status")=="Confirmed" and p.get("availability")=="Active"
+            inactive=inactive or p.get("availability")=="Inactive"
+    # A clean injury report is not proof every team member is healthy. Do not
+    # claim minutes, rotation, tactical certainty or matchup advantage.
+    injury_status="UNCERTAIN" if inactive or any(isinstance(r,dict) and r.get("team") in (home,away)
+         and str(r.get("status","")).upper()!="ACTIVE" for r in injury["injuries"]) else "UNKNOWN"
+    return IndependentContext(quote.contract,min(current,lineup_time,injury_time,observed),
+                              injury_status,"UNKNOWN","CONFIRMED" if confirmed else "UNCERTAIN","UNKNOWN")
+
+
 def build_evidence(quote,board,captured_at,context,rosters,now,*,verified_settlement):
+    if quote.contract.market in GAME_MARKETS:
+        prepared=normalize_game_pairs(board,captured_at,verified_settlement)
+        return _build_game_evidence(quote,board,captured_at,context,now,prepared=prepared)
     rows,_=normalize(board,captured_at,"context-only")
     prepared=normalize_pairs(rows,now,verified_settlement)
     return _build_evidence(quote,board,captured_at,context,rosters,now,prepared=prepared)
 
 def review_capture(slate,budget,board,captured_at,context,rosters,reviewer,*,verified_settlement,clock):
-    """Opt-in integration. Read existing data only; all output stays research-only."""
+    """One ranked queue and one budget for props and full-game research."""
     require(slate.get("status")=="RESEARCH_ONLY" and slate.get("plays")==[])
     now=clock()
-    rows,_=normalize(board,captured_at,"context-only")
-    prepared=normalize_pairs(rows,now,verified_settlement)
     quotes={row["contract"]:row["target_quote"] for row in slate["research_candidates"]}
+    prepared=[]
+    prepared_game=[]
+    if any(c.market not in GAME_MARKETS for c in quotes):
+        rows,_=normalize(board,captured_at,"context-only")
+        prepared=normalize_pairs(rows,now,verified_settlement)
+    if any(c.market in GAME_MARKETS for c in quotes):
+        prepared_game=normalize_game_pairs(board,captured_at,verified_settlement)
     def evidence_for(contract):
+        if contract.market in GAME_MARKETS:
+            return _build_game_evidence(quotes[contract],board,captured_at,context,clock(),prepared=prepared_game)
         return _build_evidence(quotes[contract],board,captured_at,context,rosters,clock(),prepared=prepared)
     return review_verified_queue(slate,budget,evidence_for,reviewer,clock=clock)
