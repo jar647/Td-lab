@@ -28,3 +28,14 @@ class CandidateTests(unittest.TestCase):
     def test_mixed(self):
         r=construct([(self.q("1","a"),.1),(self.q("1","b"),.2),(self.q("2","c"),.3)],self.now,legs=3,kind="MIXED")
         self.assertEqual(len(r["tickets"]),1)
+
+    def test_player_filter_precedes_ranking_and_budget(self):
+        pool=[(self.q("1","Home","h2h"),.9),(self.q("2","Away","h2h"),.8),(self.q("3","p"),.1)]
+        r=construct(pool,self.now,legs=2,kind="MULTI_GAME",max_tickets=1,require_player=True)
+        self.assertEqual(r["eligible_combinations"],2)
+        self.assertTrue(any(q.contract.market.startswith("player_") for q in r["tickets"][0]["legs"]))
+    def test_max_three_same_game_groups(self):
+        pool=[(self.q("1",str(i)),.2) for i in range(4)]+[(self.q("2","other"),.3)]
+        r=construct(pool,self.now,legs=5,kind="MIXED",max_same_game=3,require_player=True)
+        self.assertEqual(r["eligible_combinations"],0)
+        self.assertEqual(construct(pool,self.now,legs=5,kind="MIXED")["eligible_combinations"],1)

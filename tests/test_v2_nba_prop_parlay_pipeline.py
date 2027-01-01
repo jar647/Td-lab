@@ -4,8 +4,9 @@ from datetime import datetime, timezone, timedelta
 import json
 import subprocess
 import unittest
-from scripts.v2_nba_prop_parlay_pipeline import run_prop_sgps, validate_joint
+from scripts.v2_nba_prop_parlay_pipeline import run_prop_sgps, run_prop_parlays, validate_joint
 from scripts.v2_settlement_scope import PairRule, SettlementScope
+from test_v2_nba_game_parlay_pipeline import NODE as GAME_NODE
 
 NOW=datetime(2027,1,1,15,tzinfo=timezone.utc)
 NODE=r"""
@@ -86,3 +87,125 @@ class PropParlayTests(unittest.TestCase):
             bad=deepcopy(r);bad["joint"][key]=value
             with self.assertRaises(ValueError):validate_joint(bad,2)
 
+
+    def second_game(self,props=True,game=True,spreads=False):
+        b=deepcopy(self.board[0]);b["id"]="992";b["home_team"]="Home Two";b["away_team"]="Away Two"
+        b["commence_time"]=(NOW+timedelta(hours=3)).isoformat()
+        for book in b["bookmakers"]:
+            for market in book["markets"]:
+                for o in market["outcomes"]:
+                    if o["name"] in ("Home","Away"):o["name"]+=" Two"
+                    if o.get("player_id"):
+                        o.update(player_id="nba:200",description="Beta Player")
+            if spreads:
+                market=deepcopy(book["markets"][0]);market["key"]="spreads"
+                for o,line in zip(market["outcomes"],(-3.5,3.5)):o["point"]=line
+                book["markets"].append(market)
+            book["markets"]=[m for m in book["markets"] if (props or m["key"]!="player_points") and (game or m["key"]!="h2h")]
+        if spreads:
+            self.policy=SettlementScope(self.policy.rule_id,self.policy.rules+tuple(
+                PairRule(b["key"],"spreads","test","test",self.policy.rule_id,self.policy.rule_id,NOW-timedelta(hours=1),NOW+timedelta(hours=1))
+                for b in b["bookmakers"]))
+        self.board.append(b)
+        code=NODE.replace("'Home'","'Home Two'").replace("'Away'","'Away Two'").replace("teams:{Home:","teams:{'Home Two':").replace(",Away:",",'Away Two':")
+        code=code.replace("'999'","'998'").replace("'123'","'456'").replace("'789'","'987'")
+        code=code.replace("nba:100","nba:200").replace("Alpha Player","Beta Player").replace("alpha player","beta player").replace("[20,10,0,15]","[20,30,0,15]")
+        x=subprocess.run(["node","-e",code],input=json.dumps({"tip":b["commence_time"],"now":NOW.isoformat()}),text=True,capture_output=True,check=True)
+        return json.loads(x.stdout)
+    def frozen(self,legacy=False):
+        fixtures=[{"game_id":"official-"+e["id"],"home_team":e["home_team"],"away_team":e["away_team"],"starts_at":e["commence_time"]} for e in self.board]
+        p=subprocess.run(["node","-e",GAME_NODE],input=json.dumps({"now":NOW.isoformat(),"tip":self.tip,"legacy":legacy,"fixtures":fixtures}),text=True,capture_output=True,check=True)
+        return json.loads(p.stdout)
+    def mixed(self,**kw):
+        opts=dict(verified_settlement=self.policy,evidence=[self.evidence],clock=lambda:NOW,kind="MIXED",legs=3)
+        opts.update(kw)
+        return run_prop_parlays(self.board,self.capture,"synthetic-board",**opts)
+    def remove_market(self,event,market):
+        for b in self.board[event]["bookmakers"]:b["markets"]=[m for m in b["markets"] if m["key"]!=market]
+    def assert_bounds(self,row,lower,upper):
+        self.assertEqual(row["joint_status"],"CROSS_GAME_BOUNDS_ONLY")
+        j=row["joint"];self.assertEqual(j["all_win_probability_bounds"],[lower,upper])
+        self.assertIsNone(j["all_win_probability"]);self.assertFalse(j["cross_game_dependence_verified"])
+        self.assertFalse(j["settlement_verified"]);self.assertFalse(j["promotion"]);self.assertIsNone(row["diagnostics"])
+    def test_multi_player_props_different_games(self):
+        second=self.second_game(game=False);self.remove_market(0,"h2h")
+        x=self.mixed(kind="MULTI_GAME",legs=2,evidence=[self.evidence,second])
+        self.assertEqual(x["eligible_combinations"],1)
+        t=x["tickets"][0];self.assert_bounds(t,0,.25)
+        self.assertEqual([g["all_win_probability"] for g in t["joint"]["game_group_probabilities"]],[.25,.5])
+        self.assertEqual([g["no_action_draws"] for g in t["group_diagnostics"]],[25000,25000])
+        self.assertEqual(x["plays"],[])
+    def test_mixed_player_game_group_and_frozen_game_single(self):
+        self.second_game(props=False)
+        frozen=self.frozen(legacy=True)
+        t=self.mixed(game_receipt=frozen["receipt"],game_publication=frozen["publication"])["tickets"][0]
+        self.assert_bounds(t,0,.25)
+        self.assertEqual(t["group_statuses"],["ALIGNED_RESEARCH_VERIFIED","JOINT_RESEARCH_VERIFIED"])
+        self.assertEqual([g["all_win_probability"] for g in t["joint"]["game_group_probabilities"]],[.25,.6])
+        self.assertEqual([g["source"] for g in t["group_diagnostics"]],["ALIGNED_PLAYER_GAME","FROZEN_GAME_SCORE"])
+    def test_mixed_two_game_markets_must_have_joint_score_evidence(self):
+        self.second_game(props=False,spreads=True);self.remove_market(0,"h2h")
+        for legacy in (False,True):
+            frozen=self.frozen(legacy=legacy)
+            t=self.mixed(game_receipt=frozen["receipt"],game_publication=frozen["publication"])["tickets"][0]
+            if legacy:
+                self.assertEqual(t["joint_status"],"GAME_GROUP_EVIDENCE_HELD")
+                self.assertIn("JOINT_DISTRIBUTION_UNAVAILABLE",t["group_statuses"])
+                self.assertIsNone(t["joint"])
+            else:
+                self.assert_bounds(t,0,.25)
+                self.assertIn("FROZEN_GAME_SCORE",[g["source"] for g in t["group_diagnostics"]])
+    def test_missing_group_holds_entire_ticket(self):
+        self.second_game(game=False);self.remove_market(0,"h2h")
+        t=self.mixed(kind="MULTI_GAME",legs=2)["tickets"][0]
+        self.assertEqual(t["joint_status"],"GAME_GROUP_EVIDENCE_HELD")
+        self.assertIsNone(t["joint"]);self.assertNotIn("group_diagnostics",t)
+    def test_missing_game_receipt_holds_game_only_group(self):
+        self.second_game(props=False)
+        t=self.mixed()["tickets"][0]
+        self.assertEqual(t["joint_status"],"GAME_GROUP_EVIDENCE_HELD")
+        self.assertIsNone(t["joint"])
+    def test_expiry_while_evaluation_running(self):
+        code=NODE.replace("valid_until:iso(Date.parse(tip)+1000)","valid_until:iso(t+1000)")
+        p=subprocess.run(["node","-e",code],input=json.dumps({"tip":self.tip,"now":NOW.isoformat()}),text=True,capture_output=True,check=True)
+        clock=iter((NOW,NOW+timedelta(seconds=2)))
+        t=self.run_sgp(evidence=[json.loads(p.stdout)],clock=lambda:next(clock))["tickets"][0]
+        self.assertEqual(t["joint_status"],"EVALUATION_EXPIRED");self.assertIsNone(t["joint"])
+    def test_reversed_duplicate_fixture_holds(self):
+        b=deepcopy(self.board[0]);b["id"]="992";b["home_team"],b["away_team"]=b["away_team"],b["home_team"]
+        self.board.append(b)
+        rows=self.run_sgp()["tickets"]
+        self.assertEqual(len(rows),2)
+        self.assertTrue(all(t["joint_status"]=="FIXTURE_UNVERIFIED" for t in rows))
+    def test_no_action_never_allowed_on_game_leg(self):
+        t=self.run_sgp()["tickets"][0];r={"status":t["joint_status"],"joint":deepcopy(t["joint"])}
+        markets=[q.contract.market for q in t["legs"]]
+        index=markets.index("h2h")
+        b=next(b for b in r["joint"]["outcome_counts"] if "no_action" in b["outcomes"])
+        b["outcomes"][index]="no_action"
+        with self.assertRaises(ValueError):validate_joint(r,2,markets)
+    def test_six_game_ticket_returns_bounds_not_independence(self):
+        self.second_game(props=False)
+        self.remove_market(0,"h2h")
+        for i in range(3,7):
+            event=deepcopy(self.board[1]);event["id"]=str(990+i)
+            event["home_team"]="Home "+str(i);event["away_team"]="Away "+str(i)
+            event["commence_time"]=(NOW+timedelta(hours=i)).isoformat()
+            for b in event["bookmakers"]:
+                for o,name in zip(b["markets"][0]["outcomes"],(event["home_team"],event["away_team"])):o["name"]=name
+            self.board.append(event)
+        frozen=self.frozen()
+        x=self.mixed(kind="MULTI_GAME",legs=6,game_receipt=frozen["receipt"],game_publication=frozen["publication"])
+        self.assertEqual(x["eligible_combinations"],1)
+        t=x["tickets"][0];self.assert_bounds(t,0,.25)
+        self.assertEqual(t["joint"]["game_groups"],6)
+        self.assertEqual(len(t["group_diagnostics"]),6)
+        self.assertEqual(sum(len(g["leg_indices"]) for g in t["group_diagnostics"]),6)
+    def test_search_truncation_is_explicit(self):
+        second=self.second_game()
+        frozen=self.frozen()
+        x=self.mixed(kind="MULTI_GAME",legs=2,max_tickets=1,evidence=[self.evidence,second],
+                     game_receipt=frozen["receipt"],game_publication=frozen["publication"])
+        self.assertEqual(x["eligible_combinations"],3)
+        self.assertEqual(len(x["tickets"]),1)
+        self.assertTrue(x["search_truncated"])

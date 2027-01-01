@@ -1,9 +1,9 @@
 # V2 NBA aligned player/game research (private, not production)
 
 The existing cross-book research screen remains the first gate. This change adds a
-separate same-game player/combined-game market diagnostic to the V2 branch.
+player-containing same-game, multi-game and mixed-game market diagnostic to the V2 branch.
 It currently covers exact full-game main points, rebounds and assists props,
-and moneyline/spread/total legs; 2–3 legs; one prop per player. It does not
+and moneyline/spread/total legs; 2–6 legs, max three per game, one prop per player. It does not
 replace, or combine draws with, the separate independent score receipt.
 
 ## Trust boundary
@@ -29,7 +29,8 @@ replace, or combine draws with, the separate independent score receipt.
   committed to the public repository.
 - `run_prop_sgps` rebuilds cross-book research candidates from exact fresh
   Hard Rock main quotes and settlement-scoped reference prices, then checks
-  aligned evidence for each player-containing candidate. Unsupported games,
+  aligned evidence for each player-containing candidate. `run_prop_parlays`
+  also constructs multi-game and mixed-game candidates from the same screen. Unsupported games,
   wrong player IDs, ambiguous fixtures and stale quotes hold the ticket.
   Search is bounded; truncated searches are marked.
 - The joint count distinguishes win/loss/push/no-action. No-action is not a
@@ -49,8 +50,7 @@ coverage). The runner prints aggregate counts and no private receipt.
 Real Hard Rock name/ID corroboration on the live private board and hosted
 private publication still need verification. The reviewed draft and bounded
 server-only adapter are in the files described below. No
-model calibration or profitability is inferred. Props in multi-game tickets
-and expanded player markets remain a separate step.
+model calibration or profitability is inferred. Expanded player markets and actual combined settlement/pricing remain separate steps.
 
 ## Private publication pilot (not deployed)
 
@@ -88,3 +88,27 @@ and expanded player markets remain a separate step.
   and actual monthly egress before adding automated tasks. No cleanup or
   scheduler changes made here.
 
+
+## Multi-game and mixed-game player tickets
+
+`run_prop_parlays(..., kind="MULTI_GAME" | "MIXED", legs=2..6)` evaluates
+only player-containing candidates. A same-game group is limited to at most
+three legs. Player-only and mixed player/game groups use the one aligned
+receipt for that fixture. A game-only group uses the existing independently
+verified frozen score receipt (pass `game_receipt` and `game_publication`);
+legacy marginal receipts support only single-leg game groups. The engines
+are selected by leg type, never by which result seems more favorable. The
+same-game constructor uses exact quote and player constraints before the
+candidate ticket limit; the pool and result limits are explicitly reported
+if truncated. Duplicate groups are evaluated once. One pass over the existing
+private board; no new API/database calls.
+
+Separate games never share draw indices or assume independence. The engine
+returns Fréchet all-win probability bounds and approximate simultaneous
+Monte Carlo bounds using the existing game-only math. These are research
+intervals, not calibrated probabilities, exact joint prices or payout EV.
+No-action/push counts are preserved per verified group; no-action cannot be
+assigned to a game leg. A missing group holds the entire ticket. Source
+identity expiry is rechecked after evaluation, just like quote freshness.
+A provider fixture duplicated with reversed home/away also holds both IDs.
+No ticket is promoted and no missing prices or outcomes are reconstructed.

@@ -133,7 +133,7 @@ function evaluateAligned(receipt,publication,ticket,capturedAt,asOf){
   if(ticket?.fixture_ambiguous!==false||!id(ticket?.provider_event_id)||(receipt.provider_event_id!==null&&ticket.provider_event_id!==receipt.provider_event_id)||
      ticket.home!==receipt.fixture.home_team||ticket.away!==receipt.fixture.away_team||stamp(ticket.starts_at)!==start||
      !Array.isArray(ticket.legs)||ticket.legs.length<1||ticket.legs.length>3)return hold('FIXTURE_UNVERIFIED');
-  const h=unpack(receipt.home),a=unpack(receipt.away),legs=[],used=new Set(),contracts=new Set(),gameMarkets=new Set();
+  const h=unpack(receipt.home),a=unpack(receipt.away),legs=[],used=new Set(),contracts=new Set(),gameMarkets=new Set();let identityExpiry=Infinity;
   for(const q of ticket.legs){
    const first=stamp(q?.observed),last=stamp(q?.last_observed),key=JSON.stringify([q.market,q.participant,q.side,q.line]);
    if(q.event!==ticket.provider_event_id||!finite(first)||!finite(last)||first>last||last-first>120000||
@@ -148,6 +148,7 @@ function evaluateAligned(receipt,publication,ticket,capturedAt,asOf){
     if(!pid(q.participant)||!m||!m.sides.includes(q.side)||!['over','under'].includes(q.side)||
        stamp(p.verified_at)>stamp(receipt.started_at)||!finite(stamp(p.valid_until))||stamp(p.valid_until)<=now||
        !finite(q.line)||q.line<0||!Number.isSafeInteger(q.line*2))return hold('PLAYER_EVIDENCE_HELD');
+    identityExpiry=Math.min(identityExpiry,stamp(p.valid_until));
     const v=unpack(m.values),played=unpack(p.participation);
     legs.push(i=>{const j=i*2,active=played.readUInt16LE(j);if(active>1)fail();if(!active)return 'no_action';
      const d=(v.readUInt16LE(j)-q.line)*(q.side==='over'?1:-1);return d>0?'win':d<0?'loss':'push';});
@@ -166,7 +167,7 @@ function evaluateAligned(receipt,publication,ticket,capturedAt,asOf){
   const bins=new Map();let wins=0;
   for(let i=0;i<N;i++){const outcomes=legs.map(fn=>fn(i)),key=outcomes.join('|');bins.set(key,(bins.get(key)||0)+1);if(outcomes.every(x=>x==='win'))wins++;}
   return {status:'ALIGNED_RESEARCH_VERIFIED',joint:{status:'RESEARCH_ONLY',draws:N,all_win_count:wins,
-   all_win_probability:wins/N,outcome_counts:[...bins].map(([k,count])=>({outcomes:k.split('|'),count})),
+   all_win_probability:wins/N,identity_valid_until:iso(identityExpiry),outcome_counts:[...bins].map(([k,count])=>({outcomes:k.split('|'),count})),
    settlement_verified:false,validated:false,promotion:false}};
  }catch{return hold('ALIGNED_EVIDENCE_INVALID');}
 }
@@ -176,8 +177,9 @@ if(require.main===module){
   const raw=require('node:fs').readFileSync(0,'utf8');
   if(Buffer.byteLength(raw)>32000000)fail();
   const x=JSON.parse(raw);
-  if(!Array.isArray(x.tickets)||x.tickets.length>64||!Array.isArray(x.evidence)||x.evidence.length>16)fail();
+  if(!Array.isArray(x.tickets)||x.tickets.length>384||!Array.isArray(x.evidence)||x.evidence.length>16)fail();
   const result=x.tickets.map(t=>{
+   if(t?.fixture_ambiguous===true)return {status:'FIXTURE_UNVERIFIED',joint:null};
    const matched=x.evidence.filter(e=>e.receipt?.fixture?.home_team===t.home&&e.receipt?.fixture?.away_team===t.away&&stamp(e.receipt?.fixture?.starts_at)===stamp(t.starts_at)&&
     (e.receipt?.provider_event_id===null||e.receipt?.provider_event_id===t.provider_event_id));
    return matched.length===1?evaluateAligned(matched[0].receipt,matched[0].publication,t,x.capturedAt,x.asOf):

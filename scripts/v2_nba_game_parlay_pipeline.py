@@ -65,7 +65,7 @@ def _payload(ticket, events):
                           x.contract.period!="full" for x in ticket["legs"]):
         raise ValueError("Invalid exact fixture")
     # Two distinct provider IDs claiming one exact fixture are ambiguous.
-    fixture_ambiguous=sum(1 for other in events.values() if (other.get("home_team"),other.get("away_team"),stamp(other.get("commence_time")))==(e.get("home_team"),e.get("away_team"),tip))!=1
+    fixture_ambiguous=sum(1 for other in events.values() if {other.get("home_team"),other.get("away_team")}=={e.get("home_team"),e.get("away_team")} and stamp(other.get("commence_time"))==tip)!=1
     legs=[]
     for x in ticket["legs"]:
         c=x.contract
