@@ -4,6 +4,9 @@ on:
     branches: [prop-shop-v2]
     paths:
       - '.github/workflows/v2-nba-cohort-grading.yml'
+      - 'game_nba_final_score_gate.js'
+      - 'test_v2_nba_final_score_gate.js'
+      - 'game_nba_cohort_grading.js'
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +23,9 @@ jobs:
         with:
           node-version: '22'
       - name: Verify grading regressions
-        run: node test_game_simulator_learning.js
+        run: |
+          node test_game_simulator_learning.js
+          node test_v2_nba_final_score_gate.js
       - name: Retrieve exact original 3-game frozen receipt
         uses: actions/download-artifact@v4
         with:
@@ -40,7 +45,7 @@ jobs:
           ref: main
           path: production-feed
           persist-credentials: false
-      - name: Grade only verified frozen predictions against existing final box scores
+      - name: Grade only verified frozen predictions against final box scores and matching ESPN scoreboard
         run: |
           node game_nba_cohort_grading.js "$RUNNER_TEMP/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/recovered/recovery.json" production-feed/data/nba_games.json "$(git -C production-feed rev-parse HEAD)" "$RUNNER_TEMP/cohort-grade.json"
       - name: Retain frozen receipts and report separately from production

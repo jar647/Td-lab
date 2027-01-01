@@ -59,11 +59,12 @@ function gradeCohort(original,recovery,feed,resultsCommit,asOf,expected=EXACT){
  return {...report,digest:hash(report)};
 }
 if(require.main===module){
- try{
+ (async()=>{try{
   const [first,second,results,commit,out]=process.argv.slice(2),read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
-  const report=gradeCohort(read(first),read(second),read(results),commit,Date.now());
+  const preliminary=gradeCohort(read(first),read(second),read(results),commit,Date.now());
+  const report=await require('./game_nba_final_score_gate').crosscheck(preliminary);
   fs.writeFileSync(out,JSON.stringify(report,null,2)+'\n',{flag:'wx'});
-  console.log('NBA_COHORT_GRADE',JSON.stringify({frozen:report.frozen,draws:report.draws,coverage:report.coverage,summary:report.summary,digest:report.digest,provider_requests:0,db_requests:0,promotion:false}));
- }catch(e){console.log('NBA_COHORT_GRADE_HELD',JSON.stringify({reason:e.message,promotion:false}));process.exitCode=1;}
+  console.log('NBA_COHORT_GRADE',JSON.stringify({frozen:report.frozen,draws:report.draws,coverage:report.coverage,summary:report.summary,scoreboard:report.scoreboard,digest:report.digest,provider_requests:0,db_requests:0,promotion:false}));
+ }catch(e){console.log('NBA_COHORT_GRADE_HELD',JSON.stringify({reason:e.message,promotion:false}));process.exitCode=1;}})();
 }
 module.exports={verifyCohort,gradeCohort};
