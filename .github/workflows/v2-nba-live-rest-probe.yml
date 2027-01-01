@@ -1,0 +1,67 @@
+name: V2 NBA explicit live REST readiness
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/workflows/v2-nba-live-rest-probe.yml'
+      - '.github/v2-nba-rest-probe-request.json'
+      - 'scripts/v2_nba_rest_probe_request.py'
+      - 'scripts/v2_nba_binding_readiness.py'
+      - 'tests/test_v2_nba_rest_probe_request.py'
+      - 'tests/test_v2_nba_binding_readiness.py'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      authorized: ${{ steps.gate.outputs.authorized }}
+      mode: ${{ steps.gate.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify request and REST probe regressions without secrets
+        run: |
+          python -m unittest discover -s tests -p 'test_v2_nba_rest_probe_request.py' -v
+          python -m unittest discover -s tests -p 'test_v2_nba_binding_readiness.py' -v
+      - name: Check exact intentional request commit
+        id: gate
+        run: python -m scripts.v2_nba_rest_probe_request
+  live:
+    needs: verify
+    if: github.ref == 'refs/heads/prop-shop-v2' && github.run_attempt == 1 && needs.verify.outputs.authorized == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: nba-v2-live-readiness-probe
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recheck nonexpired request immediately before access
+        id: gate
+        run: python -m scripts.v2_nba_rest_probe_request
+      - name: One bounded metadata-only REST probe
+        if: steps.gate.outputs.authorized == 'true' && steps.gate.outputs.mode == 'metadata'
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: python -m scripts.v2_nba_binding_readiness
+      - name: Explicit post-schema identifier-only REST probe
+        if: steps.gate.outputs.authorized == 'true' && steps.gate.outputs.mode == 'research_table'
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: python -m scripts.v2_nba_binding_readiness --research-table

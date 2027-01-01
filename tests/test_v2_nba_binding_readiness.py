@@ -32,3 +32,25 @@ class ReadinessTest(unittest.TestCase):
     def test_invalid_manifest_or_table_response(self):
         with self.assertRaises(ValueError):probe(Store([manifest(-1)]),clock=lambda:NOW)
         with self.assertRaises(ValueError):probe(Store([manifest(),[{"forecast_id":"a"*64,"price":-110}]]),True,lambda:NOW)
+
+class ReadOnlyTransportTest(unittest.TestCase):
+    def test_only_get_allowlist_and_no_retry(self):
+        import urllib.error
+        from scripts.propline_store import PROJECT_URL
+        from scripts.v2_nba_binding_readiness import ReadOnlyProbeStore, MANIFEST, IDENTIFIER
+        calls=[]
+        def opener(req,timeout):
+            calls.append(req)
+            raise urllib.error.HTTPError(req.full_url,402,"blocked",{},None)
+        store=ReadOnlyProbeStore(PROJECT_URL,"synthetic-key",opener)
+        for args in (("other_table",), (MANIFEST,{}), (IDENTIFIER,[])):
+            with self.assertRaises(ValueError):store._request(*args)
+        with self.assertRaises(ValueError):store._request(MANIFEST,upsert=True)
+        self.assertEqual(calls,[])
+        with self.assertRaises(StoreUnavailable):probe(store,True,lambda:NOW)
+        self.assertEqual(len(calls),1)
+        self.assertEqual(calls[0].get_method(),"GET")
+        self.assertTrue(calls[0].full_url.endswith(MANIFEST))
+    def test_redirect_is_denied(self):
+        from scripts.v2_nba_binding_readiness import NoRedirect
+        self.assertIsNone(NoRedirect().redirect_request(None,None,302,"redirect",{},"https://example.invalid"))

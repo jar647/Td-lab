@@ -6,6 +6,16 @@ betting decisions are outside this migration.
 1. After the expected Supabase reset, run a **single** server-only REST metadata
    probe: `python -m scripts.v2_nba_binding_readiness`. Do not retry a 402 or
    make new odds requests; investigate access if it remains unavailable.
+   Use the dedicated secret-backed GitHub Actions workflow
+   `v2-nba-live-rest-probe.yml` on `prop-shop-v2`. To deliberately request
+   a probe, commit **only** `.github/v2-nba-rest-probe-request.json` with
+   `schema: "nba-rest-probe-request-v1"`, a unique 32-character lowercase
+   hex `request_id`, `mode: "metadata"`, and UTC ISO timestamps
+   `issued_at` and `expires_at` (both ending in Z, at most 30 minutes apart).
+   A code push, other branch, expired request or workflow rerun cannot enable
+   the live job. No secret is supplied to the offline gate. The transport
+   only accepts the two read-only paths and rejects redirects.
+   Do not create a second request merely because the first returns 402.
 2. Review the isolated SQL test and proposed schema. Check the existing catalog
    with `scripts/sql/v2_nba_binding_readiness.sql`. `SCHEMA_MISSING` is expected
    before deployment. Use the approved Supabase migration workflow to apply
@@ -17,7 +27,9 @@ betting decisions are outside this migration.
    reviewed definition and repeat isolated tests.
 4. Run `python -m scripts.v2_nba_binding_readiness --research-table` from the
    existing secret-backed server environment. This reads at most one
-   non-quote identifier; output contains aggregate readiness only. Confirm the
+   non-quote identifier; output contains aggregate readiness only. Use the
+   same one-shot request mechanism with `mode: "research_table"` only
+   after step 3 succeeds. Confirm the
    fresh NBA board separately from access. No real quote rows are created
    by readiness checks.
 5. On the next wholly pregame prospective receipt, first call
