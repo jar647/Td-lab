@@ -42,3 +42,32 @@ class BoardBindingTest(unittest.TestCase):
         result=run(s,{},lambda:NOW,runner)
         self.assertEqual(result["status"],"BOARD_CHUNK_LIMIT")
         self.assertEqual(result["db_reads"],6)
+
+    def test_all_market_coverage_same_reads_and_no_private_output(self):
+        from scripts.v2_nba_board_binding import GAME_MARKETS
+        def market_runner(*a,**k):
+            p=json.loads(k["input"])
+            if p.get("preflight"): return runner(*a,**k)
+            self.assertTrue(p["gameMarkets"]);self.assertFalse(p["persist"])
+            c={k:0 for k in FIELDS if k!="frozen"};c["bound"]=1
+            return SimpleNamespace(returncode=0,stdout=json.dumps({
+                "schema":"nba-private-game-market-coverage-v1","frozen":1,
+                "coverage":{m:dict(c) for m in GAME_MARKETS},"settlement_verified":False,
+                "promotion":False,"private_prices":[-110]}))
+        s=Store([[{"sport":SPORT,"fetched_at":NOW.isoformat(),"quote_count":6}],[{"private":"sample"}]])
+        result=run(s,{},lambda:NOW,market_runner,game_markets=True)
+        self.assertEqual(result["status"],"GAME_MARKET_COVERAGE_CHECKED")
+        self.assertEqual(result["db_reads"],2);self.assertEqual(len(s.calls),2)
+        for c in result["coverage"].values(): self.assertEqual(c["bound"],1)
+        self.assertEqual(result["provider_requests"],0);self.assertEqual(result["db_writes"],0)
+        self.assertNotIn("private_prices",result)
+    def test_game_market_coverage_reconciliation_and_read_only(self):
+        from scripts.v2_nba_board_binding import validate_game_market_report,GAME_MARKETS
+        c={k:0 for k in FIELDS if k!="frozen"};c["bound"]=1
+        p={"schema":"nba-private-game-market-coverage-v1","frozen":1,
+           "coverage":{m:dict(c) for m in GAME_MARKETS},"promotion":False,"settlement_verified":False}
+        p["coverage"]["totals"]["bound"]=0
+        with self.assertRaisesRegex(ValueError,"Invalid game market coverage"): validate_game_market_report(p,1,2)
+        s=Store([])
+        with self.assertRaisesRegex(ValueError,"read-only"): run(s,{},lambda:NOW,runner,game_markets=True,persist_enabled=True)
+        self.assertEqual(s.calls,[])

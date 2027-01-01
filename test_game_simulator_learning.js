@@ -420,3 +420,34 @@ console.log('NBA prospective slate receipt: verified independent forecasts, immu
  assert.throws(()=>bind({...receipt,digest:'bad'},manifest,[chunk(quotes)],t),/Unverified/);
  console.log('NBA private board binding: complete generation, exact home/away/tip, post-freeze fresh main pair, no odds output, no settlement promotion PASS');
 }
+
+{
+ const {gameMarketCoverage}=require('./game_nba_board_binding'),minute=60000,t=Date.parse(receipt.completed_at)+minute,ts=x=>new Date(x).toISOString();
+ const row=(market,side,line)=>({provider_event_id:'synthetic-coverage-event',home:item.home_team,away:item.away_team,commence_time:item.starts_at,
+  market,provider_market:market,line_type:'main',player_name:null,threshold:null,side,line,american_odds:-110,observed_at:ts(t-1000)});
+ const rows=[row('spreads',item.home_team,-4.5),row('spreads',item.away_team,4.5),row('h2h',item.home_team,null),row('h2h',item.away_team,null),row('totals','Over',220.5),row('totals','Under',220.5)];
+ const manifest={sport:'basketball_nba',fetched_at:ts(t),quote_count:rows.length};
+ const chunk=(marketRows,index=0)=>({sport:manifest.sport,fetched_at:manifest.fetched_at,provider_event_id:'synthetic-coverage-event',chunk_index:index,quote_count:marketRows.length,markets:marketRows});
+ const run=rs=>gameMarketCoverage(receipt,{...manifest,quote_count:rs.length},[chunk(rs)],t);
+ const all=run(rows);
+ assert.equal(all.frozen,1);
+ for(const market of ['spreads','h2h','totals'])assert.equal(all.coverage[market].bound,1);
+ assert.equal(all.promotion,false);assert.equal(all.settlement_verified,false);
+ assert(!JSON.stringify(all).includes('synthetic-coverage-event'));assert(!JSON.stringify(all).includes('american_odds'));
+ const change=(i,p)=>rows.map((x,j)=>j===i?{...x,...p}:x);
+ assert.equal(run(change(3,{line:0})).coverage.h2h.invalid_quote,1);
+ assert.equal(run(change(5,{line:221.5})).coverage.totals.invalid_quote,1);
+ assert.equal(run(change(5,{line_type:'alternate'})).coverage.totals.missing_or_ambiguous_pair,1);
+ assert.equal(run([...rows,rows[4]]).coverage.totals.missing_or_ambiguous_pair,1);
+ assert.equal(run(change(2,{observed_at:ts(Date.parse(item.captured_at)-1)})).coverage.h2h.quote_precedes_forecast,1);
+ assert.equal(run(change(4,{observed_at:ts(t+1)})).coverage.totals.invalid_quote,1);
+ assert.equal(run(change(4,{observed_at:ts(t-121001)})).coverage.totals.invalid_quote,1);
+ assert.equal(run(change(2,{american_odds:0})).coverage.h2h.invalid_quote,1);
+ assert.equal(run(change(4,{player_name:'not game total'})).coverage.totals.invalid_quote,1);
+ assert.equal(run(change(5,{line:221.5})).coverage.spreads.bound,1);
+ assert.equal(gameMarketCoverage(receipt,manifest,[chunk(rows)],Date.parse(item.starts_at)).coverage.h2h.not_pregame,1);
+ assert.equal(gameMarketCoverage(receipt,{...manifest,fetched_at:ts(t-6*minute)},[],t).coverage.totals.stale_board,1);
+ assert.throws(()=>gameMarketCoverage(receipt,manifest,[chunk(rows.slice(1))],t),/count mismatch/);
+ assert.throws(()=>gameMarketCoverage({...receipt,digest:'bad'},manifest,[chunk(rows)],t),/Unverified/);
+ console.log('NBA exact game market coverage: spreads, moneyline and totals; chronology, alternate rejection, isolated market failures, aggregate-only PASS');
+}

@@ -17,11 +17,13 @@ MAX_CHUNKS=36
 MAX_QUOTES=50000
 FIELDS=("frozen","not_pregame","stale_board","missing_fixture","ambiguous_fixture",
         "missing_or_ambiguous_pair","quote_precedes_forecast","invalid_quote","bound")
+GAME_MARKETS=("spreads","h2h","totals")
 NODE="""
 const fs=require('node:fs'),m=require('./game_nba_board_binding');
 try{const x=JSON.parse(fs.readFileSync(0,'utf8'));
  const now=Date.parse(x.asOf);
  if(x.preflight)process.stdout.write(JSON.stringify({pregame:m.eligible(x.receipt,now).length,frozen:x.receipt.records.length}));
+ else if(x.gameMarkets)process.stdout.write(JSON.stringify(m.gameMarketCoverage(x.receipt,x.manifest,x.chunks,now)));
  else {const bound=m.bind(x.receipt,x.manifest,x.chunks,now);
   process.stdout.write(JSON.stringify(x.persist?bound:bound.report));}
 }catch{process.exitCode=1;}
@@ -33,7 +35,9 @@ def node(payload,runner):
         raise ValueError("Private audit evaluation failed")
     return json.loads(result.stdout)
 
-def run(store,receipt,clock=lambda:dt.datetime.now(dt.timezone.utc),runner=subprocess.run,*,persist_enabled=False):
+def run(store,receipt,clock=lambda:dt.datetime.now(dt.timezone.utc),runner=subprocess.run,*,persist_enabled=False,game_markets=False):
+    if persist_enabled and game_markets:
+        raise ValueError("Game market coverage is read-only")
     now=clock()
     verify=node({"receipt":receipt,"preflight":True,"asOf":now.isoformat()},runner)
     frozen,pregame=verify.get("frozen"),verify.get("pregame")
@@ -64,7 +68,9 @@ def run(store,receipt,clock=lambda:dt.datetime.now(dt.timezone.utc),runner=subpr
         if len(chunks)>MAX_CHUNKS:
             return {"status":"BOARD_CHUNK_LIMIT","db_reads":reads,"db_writes":0,"provider_requests":0,"promotion":False}
         if len(page)<size: break
-    result=node({"receipt":receipt,"manifest":manifest,"chunks":chunks,"asOf":clock().isoformat(),"persist":persist_enabled},runner)
+    result=node({"receipt":receipt,"manifest":manifest,"chunks":chunks,"asOf":clock().isoformat(),"persist":persist_enabled,"gameMarkets":game_markets},runner)
+    if game_markets:
+        return validate_game_market_report(result,frozen,reads)
     report=result.get("report",{}) if persist_enabled else result
     c=report.get("coverage",{})
     if report.get("schema")!="nba-private-board-binding-v1" or set(c)!=set(FIELDS) or any(type(c[k]) is not int or not 0<=c[k]<=frozen for k in FIELDS) or c["frozen"]!=frozen or sum(c[k] for k in FIELDS if k!="frozen")!=frozen or report.get("settlement_verified") is not False or report.get("promotion") is not False:
@@ -83,15 +89,31 @@ def run(store,receipt,clock=lambda:dt.datetime.now(dt.timezone.utc),runner=subpr
             out["status"]="IMMUTABLE_BINDING_CONFLICT" if saved["conflicting_existing"] else "RESEARCH_BINDINGS_PERSISTED"
     return out
 
+def validate_game_market_report(result,frozen,reads):
+    coverage=result.get("coverage")
+    fields=set(FIELDS)-{"frozen"}
+    if (result.get("schema")!="nba-private-game-market-coverage-v1" or
+        type(result.get("frozen")) is not int or result["frozen"]!=frozen or
+        result.get("settlement_verified") is not False or result.get("promotion") is not False or
+        not isinstance(coverage,dict) or set(coverage)!=set(GAME_MARKETS)):
+        raise ValueError("Invalid game market coverage")
+    for c in coverage.values():
+        if (not isinstance(c,dict) or set(c)!=fields or
+            any(type(v) is not int or not 0<=v<=frozen for v in c.values()) or sum(c.values())!=frozen):
+            raise ValueError("Invalid game market coverage")
+    return {"status":"GAME_MARKET_COVERAGE_CHECKED","frozen":frozen,
+            "coverage":{m:{k:coverage[m][k] for k in FIELDS if k!="frozen"} for m in GAME_MARKETS},
+            "settlement_verified":False,"db_reads":reads,"db_writes":0,"provider_requests":0,"promotion":False}
+
 def main():
     try:
         receipt=json.loads(Path(sys.argv[1]).read_text())
         if len(sys.argv)==3 and sys.argv[2]=="--receipt-only":
             proof=node({"receipt":receipt,"preflight":True,"asOf":dt.datetime.now(dt.timezone.utc).isoformat()},subprocess.run)
             result={"status":"RECEIPT_VERIFIED_PRIVATE_READ_NOT_RUN","frozen":proof["frozen"],"pregame":proof["pregame"],"db_reads":0,"db_writes":0,"provider_requests":0,"promotion":False}
-        elif len(sys.argv)==2 or (len(sys.argv)==3 and sys.argv[2]=="--persist-validated"):
+        elif len(sys.argv)==2 or (len(sys.argv)==3 and sys.argv[2] in ("--persist-validated","--game-market-coverage")):
             store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY",""))
-            result=run(store,receipt,persist_enabled=len(sys.argv)==3)
+            result=run(store,receipt,persist_enabled=sys.argv[2:]==["--persist-validated"],game_markets=sys.argv[2:]==["--game-market-coverage"])
         else:
             raise ValueError("Invalid audit input")
         print("NBA_PRIVATE_BOARD_BINDING",json.dumps(result,separators=(",",":")))

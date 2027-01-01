@@ -4,6 +4,10 @@ on:
     branches: [prop-shop-v2]
     paths:
       - '.github/workflows/v2-nba-board-binding.yml'
+      - 'game_nba_board_binding.js'
+      - 'scripts/v2_nba_board_binding.py'
+      - 'test_game_simulator_learning.js'
+      - 'tests/test_v2_nba_board_binding.py'
   workflow_dispatch:
     inputs:
       receipt_run_id:
@@ -13,6 +17,10 @@ on:
         required: true
       read_private_store:
         description: Validate existing fresh private board in memory (no odds pull or write)
+        type: boolean
+        default: false
+      game_market_coverage:
+        description: All three game markets (aggregate only, same board read; no persistence)
         type: boolean
         default: false
 permissions:
@@ -49,4 +57,9 @@ jobs:
         env:
           SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
-        run: python -m scripts.v2_nba_board_binding "$RUNNER_TEMP/receipt/nba-v2-prospective-receipt.json"
+        run: |
+          if [ "${{ inputs.game_market_coverage }}" = "true" ]; then
+            python -m scripts.v2_nba_board_binding "$RUNNER_TEMP/receipt/nba-v2-prospective-receipt.json" --game-market-coverage
+          else
+            python -m scripts.v2_nba_board_binding "$RUNNER_TEMP/receipt/nba-v2-prospective-receipt.json"
+          fi

@@ -74,4 +74,43 @@ function bind(receipt,manifest,chunks,now){
  }
  return finish();
 }
-module.exports={eligible,bind,MAX_CHUNKS,MAX_QUOTES};
+
+// Aggregate-only coverage for all three exact main game markets. This shares
+// the finalized-generation and frozen-receipt checks, not the spread ledger.
+const GAME_MARKETS=['spreads','h2h','totals'];
+function gameMarketCoverage(receipt,manifest,chunks,now){
+ const records=eligible(receipt,now);
+ const fields=['not_pregame','stale_board','missing_fixture','ambiguous_fixture','missing_or_ambiguous_pair','quote_precedes_forecast','invalid_quote','bound'];
+ const coverage=Object.fromEntries(GAME_MARKETS.map(m=>[m,Object.fromEntries(fields.map(k=>[k,k==='not_pregame'?receipt.records.length-records.length:0]))]));
+ const finish=()=>{
+  for(const m of GAME_MARKETS)if(fields.reduce((n,k)=>n+coverage[m][k],0)!==receipt.records.length)throw Error('Market coverage failed reconciliation');
+  return {schema:'nba-private-game-market-coverage-v1',frozen:receipt.records.length,coverage,settlement_verified:false,promotion:false};
+ };
+ if(!records.length)return finish();
+ if(!fresh(stamp(manifest?.fetched_at),now)){for(const m of GAME_MARKETS)coverage[m].stale_board=records.length;return finish();}
+ const board=indexBoard(manifest,chunks,now);
+ for(const r of records){
+  const matches=[...board.groups.values()].filter(g=>g.home===r.home_team&&g.away===r.away_team&&g.tip===stamp(r.starts_at));
+  for(const m of GAME_MARKETS){
+   const c=coverage[m];
+   if(!matches.length){c.missing_fixture++;continue;}
+   if(matches.length!==1){c.ambiguous_fixture++;continue;}
+   const g=matches[0],f=stamp(r.captured_at);
+   const rows=g.rows.filter(q=>q.provider_market===m&&q.market===m&&q.line_type==='main');
+   const [side1,side2]=m==='totals'?['Over','Under']:[g.home,g.away];
+   const a=rows.filter(q=>q.side===side1),b=rows.filter(q=>q.side===side2);
+   if(rows.length!==2||a.length!==1||b.length!==1){c.missing_or_ambiguous_pair++;continue;}
+   const x=a[0],y=b[0],times=[stamp(x.observed_at),stamp(y.observed_at)];
+   const validLine=m==='h2h'?x.line===null&&y.line===null:m==='spreads'?line(x.line)&&y.line===-x.line:
+    finite(x.line)&&x.line>0&&x.line<=500&&Number.isInteger(x.line*2)&&y.line===x.line;
+   if(!validLine||!times.every(t=>fresh(t,now)&&t<=board.fetched)||Math.abs(times[0]-times[1])>120000||
+     [x,y].some(q=>!price(q.american_odds)||q.player_name!==null||q.threshold!==null||q.suspended_at||q.is_stale||q.period||q.team)){
+    c.invalid_quote++;continue;
+   }
+   if(Math.min(...times)<f||board.fetched<f){c.quote_precedes_forecast++;continue;}
+   c.bound++;
+  }
+ }
+ return finish();
+}
+module.exports={eligible,bind,gameMarketCoverage,MAX_CHUNKS,MAX_QUOTES};

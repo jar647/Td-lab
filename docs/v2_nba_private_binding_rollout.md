@@ -51,3 +51,15 @@ betting decisions are outside this migration.
 Test evidence expires according to the GitHub artifact policy. Preserve only
 the verified public forecast receipts and aggregate reports in public research
 artifacts; quote evidence belongs exclusively in the new restricted database.
+
+## Aggregate coverage of NBA main game markets
+
+After REST access and a fresh finalized board have been verified, the same read-only
+binding command accepts `--game-market-coverage`. It checks spreads, moneyline
+(`h2h`) and totals independently, using one board read sequence and exact paired
+main quotes after the forecast freeze and before tipoff. Its public output contains
+only per-market reconciled counts, no odds, selections, or quote identifiers. The
+optional workflow flag selects this mode instead of the existing spread-only mode;
+it does not make an extra board read. This audit does not persist moneyline or total
+bindings, prove settlement equivalence, or permit model promotion. Do not run it while
+REST remains restricted. The spread persistence and NFL paths are unchanged.
