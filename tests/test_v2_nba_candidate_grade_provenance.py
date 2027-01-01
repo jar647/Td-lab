@@ -1,9 +1,15 @@
 import copy
+import hashlib
+import pathlib
+import tempfile
+import warnings
+import zipfile
 import unittest
 
 from scripts.v2_nba_candidate_grade_provenance import (
     CAPTURE, PUBLICATION, HISTORY, CAPTURE_WORKFLOW, HISTORY_WORKFLOW,
     REPOSITORY, BRANCH, verify_run, select_artifact, same_artifact, request_id,
+    unpack_exact, CAPTURE_FILES, PUBLICATION_FILES,
 )
 
 
@@ -59,6 +65,34 @@ class ProvenanceTests(unittest.TestCase):
             changed["workflow_run"][field] = wrong
             with self.subTest(field=field), self.assertRaises(ValueError):
                 select_artifact({"artifacts": [changed]}, run, CAPTURE)
+
+    def test_exact_capture_and_publication_bytes(self):
+        for name, required in ((CAPTURE, CAPTURE_FILES), (PUBLICATION, PUBLICATION_FILES)):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                root = pathlib.Path(directory)
+                archive = root / "bundle.zip"
+                with zipfile.ZipFile(archive, "w") as z:
+                    for entry in required:
+                        z.writestr(entry, "{}")
+                _, a = fixture(name=name)
+                a["digest"] = "sha256:" + hashlib.sha256(archive.read_bytes()).hexdigest()
+                unpack_exact(archive, a, root / "ok")
+                self.assertEqual({p.name for p in (root / "ok").iterdir()}, required)
+                with self.assertRaises(ValueError):
+                    unpack_exact(archive, dict(a, digest="sha256:"+"0"*64), root / "bad")
+                with self.assertRaises(ValueError):
+                    unpack_exact(archive, dict(a, expired=True), root / "expired")
+                for extra in ("../escape.json", sorted(required)[0]):
+                    with warnings.catch_warnings():
+                        warnings.simplefilter("ignore", UserWarning)
+                        with zipfile.ZipFile(archive, "w") as z:
+                            for entry in required:
+                                z.writestr(entry, "{}")
+                            z.writestr(extra, "{}")
+                    digest = "sha256:" + hashlib.sha256(archive.read_bytes()).hexdigest()
+                    with self.assertRaises(ValueError):
+                        unpack_exact(archive, dict(a, digest=digest), root / "extra")
+                self.assertFalse((root / "escape.json").exists())
 
     def test_history_metadata_must_match(self):
         run, a = fixture(HISTORY_WORKFLOW, HISTORY)
