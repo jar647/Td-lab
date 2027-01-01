@@ -106,7 +106,7 @@ def _group_diagnostics(ticket,groups,indices,results):
 
 def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence,
                      game_receipt=None,game_publication=None,legs=2,kind="SGP",
-                     max_pool=16,max_tickets=64,prop_markets=CORE_PROP_MARKETS,ticket_quotes=(),clock=lambda:datetime.now(timezone.utc)):
+                     max_pool=16,max_tickets=64,prop_markets=CORE_PROP_MARKETS,expanded_archive=None,ticket_quotes=(),clock=lambda:datetime.now(timezone.utc)):
     """Cross-book screen, then exact same-game group counts or cross-game bounds.
 
     Each game group is resolved independently using a verified pregame receipt.
@@ -124,9 +124,12 @@ def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence
     now=clock();board=deepcopy(board);evidence=deepcopy(evidence)
     ticket_quotes=deepcopy(ticket_quotes)
     game_receipt=deepcopy(game_receipt);game_publication=deepcopy(game_publication)
-    cap=run_capture(board,captured_at,receipt_id,verified_settlement=verified_settlement,clock=lambda:now,prop_markets=selected)
+    cap=run_capture(board,captured_at,receipt_id,verified_settlement=verified_settlement,clock=lambda:now,prop_markets=selected,expanded_archive=expanded_archive)
     out={"status":"RESEARCH_ONLY","capture_status":cap["capture_status"],"reason":cap["reason"],
          "eligible_combinations":0,"tickets":[],"plays":[],"promotion":False}
+    if "expanded_archive_status" in cap:
+        out["expanded_archive_status"]=cap["expanded_archive_status"]
+        out["archived_expanded_pairs"]=cap["archived_expanded_pairs"]
     if cap["capture_status"]!="ANALYZED": return out
     out["prop_market_coverage"]=cap["prop_market_coverage"]
     pool=[(r["target_quote"],r["decision"]["conservative_conditional_ev"])
@@ -183,7 +186,7 @@ def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence
     return out
 
 def run_prop_sgps(board,captured_at,receipt_id,*,verified_settlement,evidence,
-                  legs=2,max_pool=16,max_tickets=64,prop_markets=CORE_PROP_MARKETS,ticket_quotes=(),clock=lambda:datetime.now(timezone.utc)):
+                  legs=2,max_pool=16,max_tickets=64,prop_markets=CORE_PROP_MARKETS,expanded_archive=None,ticket_quotes=(),clock=lambda:datetime.now(timezone.utc)):
     return run_prop_parlays(board,captured_at,receipt_id,verified_settlement=verified_settlement,
                             evidence=evidence,legs=legs,kind="SGP",max_pool=max_pool,max_tickets=max_tickets,
-                            prop_markets=prop_markets,ticket_quotes=ticket_quotes,clock=clock)
+                            prop_markets=prop_markets,expanded_archive=expanded_archive,ticket_quotes=ticket_quotes,clock=clock)

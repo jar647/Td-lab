@@ -8,6 +8,7 @@ on:
       - 'test_nba_game_context.py'
       - 'scripts/v2_*.py'
       - 'scripts/v2_nba_expanded_capture_draft.sql'
+      - 'scripts/v2_nba_expanded_capture_preflight.sql'
       - 'tests/test_v2_nba_expanded_capture_sql.sql'
       - 'tests/test_v2_*.py'
       - 'game_nba_aligned_prop_evidence.js'
@@ -54,6 +55,7 @@ on:
       - 'test_nba_game_context.py'
       - 'scripts/v2_*.py'
       - 'scripts/v2_nba_expanded_capture_draft.sql'
+      - 'scripts/v2_nba_expanded_capture_preflight.sql'
       - 'tests/test_v2_nba_expanded_capture_sql.sql'
       - 'tests/test_v2_*.py'
       - 'game_nba_aligned_prop_evidence.js'
@@ -147,4 +149,7 @@ jobs:
         env:
           PGPASSWORD: disposable-test-only
           PGPORT: ${{ job.services.postgres.ports[5432] }}
-        run: psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -f tests/test_v2_nba_expanded_capture_sql.sql
+        run: |
+          psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_expanded_capture_preflight.sql | grep -Fx 'EXPANDED_SCHEMA_HELD|f|f|f|f'
+          psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -f tests/test_v2_nba_expanded_capture_sql.sql
+          psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_expanded_capture_preflight.sql | grep -Fx 'EXPANDED_SCHEMA_VERIFIED|t|t|t|f'

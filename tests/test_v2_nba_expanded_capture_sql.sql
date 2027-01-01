@@ -23,8 +23,8 @@ begin
   end if;
  end loop;
  digest:=encode(sha256(convert_to(p,'UTF8')),'hex');
- insert into public.prop_shop_v2_nba_expanded_captures(capture_id,captured_at,pair_count,payload,object_digest)
- values(receipt,t,1,p,digest);
+ insert into public.prop_shop_v2_nba_expanded_captures(capture_id,captured_at,pair_count,payload,object_digest,source_digest)
+ values(receipt,t,1,p,digest,repeat('a',64));
  select stored_at,pair_count into stored,n from public.prop_shop_v2_nba_expanded_captures where capture_id=receipt;
  if stored<t or n<>1 then raise exception 'Storage metadata invalid'; end if;
  if has_column_privilege(current_user,'public.prop_shop_v2_nba_expanded_captures','stored_at','INSERT') then raise exception 'Server timestamp write privilege'; end if;
@@ -33,13 +33,18 @@ begin
  -- Duplicate capture, digest mismatch, stale timestamp, core/invalid market,
  -- duplicate contract, missing fields, invalid line and unknown book fail.
  begin
-  insert into public.prop_shop_v2_nba_expanded_captures(capture_id,captured_at,pair_count,payload,object_digest) values(receipt,t,1,p,digest);
+  insert into public.prop_shop_v2_nba_expanded_captures(capture_id,captured_at,pair_count,payload,object_digest,source_digest) values(receipt,t,1,p,digest,repeat('a',64));
   raise exception 'Duplicate capture accepted';
  exception when unique_violation then null; end;
  begin
-  insert into public.prop_shop_v2_nba_expanded_captures(capture_id,captured_at,pair_count,payload,object_digest)
-   values('00000000-0000-4000-8000-000000000002',t,1,p,repeat('0',64));
+  insert into public.prop_shop_v2_nba_expanded_captures(capture_id,captured_at,pair_count,payload,object_digest,source_digest)
+   values('00000000-0000-4000-8000-000000000002',t,1,p,repeat('0',64),repeat('a',64));
   raise exception 'Bad digest accepted';
+ exception when check_violation then null; end;
+ begin
+  insert into public.prop_shop_v2_nba_expanded_captures(capture_id,captured_at,pair_count,payload,object_digest,source_digest)
+   values('00000000-0000-4000-8000-000000000003',t,1,p,digest,'invalid');
+  raise exception 'Bad source fingerprint accepted';
  exception when check_violation then null; end;
  if prop_shop_v2_expanded_private.valid_capture(p,1,t, t+interval '6 minutes') then raise exception 'Stale capture accepted'; end if;
  if prop_shop_v2_expanded_private.valid_capture(p,1,t,t-interval '1 second') then raise exception 'Future capture accepted'; end if;

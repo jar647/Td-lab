@@ -18,12 +18,13 @@ from scripts.v2_nba_ai_context import review_capture
 from scripts.v2_slate import analyze
 from scripts.v2_settlement_scope import SettlementScope, GAME_MARKETS
 from scripts.v2_nba_prop_markets import CORE_PROP_MARKETS, selected_prop_markets
+from scripts.v2_nba_expanded_capture import EXPANDED, bind_archive
 
 MAX_CAPTURE_AGE = timedelta(minutes=5)
 
 
 def run_capture(board, captured_at, receipt_id, *, verified_settlement,
-                context=None, rosters=None, budget=None, reviewer=None, prop_markets=CORE_PROP_MARKETS,
+                context=None, rosters=None, budget=None, reviewer=None, prop_markets=CORE_PROP_MARKETS, expanded_archive=None,
                 clock=lambda: datetime.now(timezone.utc)):
     """Evaluate only the supplied raw snapshot, never a caller-supplied slate.
 
@@ -69,8 +70,18 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
     event_ids = [str(e.get("id", "")) for e in board]
     if any(not e.isdigit() for e in event_ids) or len(set(event_ids)) != len(event_ids):
         return blocked("INVALID_OR_AMBIGUOUS_EVENT")
+    if expanded_archive is not None and not set(selected)<=set(EXPANDED):
+        return blocked("EXPANDED_ARCHIVE_SCOPE_MISMATCH")
     try:
         rows, rejected = normalize(board, captured_at, receipt_id, prop_markets=selected)
+        if expanded_archive is not None:
+            try:
+                archived=bind_archive(board,captured_at,receipt_id,expanded_archive,now)
+            except (ValueError,TypeError,KeyError,AttributeError,OverflowError):
+                return blocked("EXPANDED_ARCHIVE_UNVERIFIED")
+            rows=[r for r in archived if r["market"] in selected]
+            out["expanded_archive_status"]="EXACT_EXPANDED_SNAPSHOT_VERIFIED"
+            out["archived_expanded_pairs"]=len(rows)
         for m,n in Counter(r['market'] for r in rows).items():out['prop_market_coverage'][m]['paired']=n
         # Match the existing NBA capture window, without pulling another board.
         game_board = [e for e in board if (tip := stamp(e.get("commence_time")))

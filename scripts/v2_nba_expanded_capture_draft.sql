@@ -58,6 +58,7 @@ create table public.prop_shop_v2_nba_expanded_captures (
  pair_count integer not null check(pair_count between 1 and 2500),
  payload text not null check(octet_length(payload) between 1 and 800000),
  object_digest text not null check(object_digest ~ '^[a-f0-9]{64}$'),
+ source_digest text not null check(source_digest ~ '^[a-f0-9]{64}$'),
  check(object_digest=encode(sha256(convert_to(payload,'UTF8')),'hex')),
  check(prop_shop_v2_expanded_private.valid_capture(payload,pair_count,captured_at,stored_at))
 );
@@ -65,5 +66,5 @@ create index prop_shop_v2_nba_expanded_captures_captured_at_idx on public.prop_s
 alter table public.prop_shop_v2_nba_expanded_captures enable row level security;
 revoke all on table public.prop_shop_v2_nba_expanded_captures from public,anon,authenticated,service_role;
 grant select on table public.prop_shop_v2_nba_expanded_captures to service_role;
-grant insert(capture_id,captured_at,pair_count,payload,object_digest) on public.prop_shop_v2_nba_expanded_captures to service_role;
+grant insert(capture_id,captured_at,pair_count,payload,object_digest,source_digest) on public.prop_shop_v2_nba_expanded_captures to service_role;
 commit;

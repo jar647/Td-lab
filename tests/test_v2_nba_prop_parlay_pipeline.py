@@ -242,6 +242,31 @@ class PropParlayTests(unittest.TestCase):
         a=self.run_sgp(prop_markets=[market],verified_settlement=scope,evidence=[evidence])
         self.assertEqual(a["tickets"][0]["joint_status"],"ALIGNED_RESEARCH_VERIFIED")
         self.assertEqual(a["tickets"][0]["joint"]["all_win_probability"],.25)
+        # The archive pilot uses the identical original source and actual
+        # aligned Node bridge, with one synthetic metadata-only storage write.
+        from scripts.v2_nba_expanded_pilot import run_expanded_pilot
+        from scripts.v2_nba_expanded_capture import ExpandedCaptureSession
+        from test_v2_nba_expanded_capture import Transport, PROOF, ID
+        transport=Transport()
+        session=ExpandedCaptureSession(transport,lambda:PROOF,clock=lambda:NOW)
+        pilot=run_expanded_pilot(session,self.board,self.capture,ID,verified_settlement=scope,
+                                evidence=[evidence],clock=lambda:NOW)
+        self.assertEqual(pilot["storage"]["stored_pairs"],4)
+        self.assertEqual(pilot["research"]["expanded_archive_status"],"EXACT_EXPANDED_SNAPSHOT_VERIFIED")
+        self.assertEqual(pilot["research"]["archived_expanded_pairs"],4)
+        self.assertEqual(pilot["research"]["tickets"][0]["joint"]["all_win_probability"],.25)
+        self.assertEqual(pilot["research"]["tickets"][0]["joint_status"],"ALIGNED_RESEARCH_VERIFIED")
+        self.assertEqual(len(transport.calls),1)
+        self.assertEqual(pilot["provider_requests"],0);self.assertFalse(pilot["promotion"]);self.assertEqual(pilot["plays"],[])
+        archive=session.verified_receipt()
+        kw=dict(verified_settlement=scope,prop_markets=[market],expanded_archive=archive,clock=lambda:NOW)
+        tampered=deepcopy(self.board);tampered[0]["bookmakers"][0]["markets"][1]["outcomes"][0]["description"]="Changed Name"
+        self.assertEqual(run_capture(tampered,self.capture,ID,**kw)["reason"],"EXPANDED_ARCHIVE_UNVERIFIED")
+        tampered=deepcopy(self.board);tampered[0]["bookmakers"][0]["markets"][0]["outcomes"][0]["price"]=140
+        self.assertEqual(run_capture(tampered,self.capture,ID,**kw)["reason"],"EXPANDED_ARCHIVE_UNVERIFIED")
+        self.assertEqual(run_capture(self.board,self.capture,"another-capture",**kw)["reason"],"EXPANDED_ARCHIVE_UNVERIFIED")
+        self.assertEqual(run_capture(self.board,self.capture,ID,**{**kw,"prop_markets":["player_points"]})["reason"],"EXPANDED_ARCHIVE_SCOPE_MISMATCH")
+        self.assertEqual(run_capture(self.board,self.capture,ID,**{**kw,"expanded_archive":{}})["reason"],"EXPANDED_ARCHIVE_UNVERIFIED")
         for b in self.board[0]["bookmakers"]:
             if b["key"]!="hardrock":
                 for o in b["markets"][1]["outcomes"]:o["point"]=16

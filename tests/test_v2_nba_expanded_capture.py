@@ -3,14 +3,14 @@ from copy import deepcopy
 from datetime import datetime,timedelta,timezone
 import hashlib
 import json
-from scripts.v2_nba_expanded_capture import EXPANDED,prepare,ExpandedCaptureSession,TABLE
+from scripts.v2_nba_expanded_capture import EXPANDED,prepare,ExpandedCaptureSession,TABLE,restore_pairs,bind_archive,expanded_authorization
 from scripts.propline_store import StoreUnavailable
 
 NOW=datetime(2027,1,1,15,tzinfo=timezone.utc)
 CAP=NOW-timedelta(seconds=10)
 ID="00000000-0000-4000-8000-000000000001"
 PROOF={"status":"RECENT_REST_PROBE_VERIFIED","authorized":True,"proof_run_id":1,
-       "db_requests":0,"promotion":False}
+       "db_requests":0,"promotion":False,"expanded_schema_verified":True}
 
 
 class Transport:
@@ -38,6 +38,7 @@ class ExpandedCaptureTests(unittest.TestCase):
         self.assertEqual(row["pair_count"],32)
         self.assertEqual({p["market"] for p in pairs},set(EXPANDED))
         self.assertEqual(row["object_digest"],hashlib.sha256(row["payload"].encode()).hexdigest())
+        self.assertEqual(len(row["source_digest"]),64)
         self.assertTrue(all("capture_id" not in p and "captured_at" not in p for p in pairs))
     def test_invalid_or_stale_board_held_before_write(self):
         for change in (lambda b:b.append(deepcopy(b[0])),lambda b:b[0].update(sport_key="football_nfl")):
@@ -63,7 +64,7 @@ class ExpandedCaptureTests(unittest.TestCase):
         with self.assertRaises(StoreUnavailable):s.publish(self.board,CAP,ID)
         self.assertEqual(len(t.calls),1)
     def test_ambiguous_or_tampered_ack_never_retries(self):
-        for mutate in (lambda r:[],lambda r:[{**r[0],"pair_count":1}],lambda r:[{**r[0],"object_digest":"0"*64}],
+        for mutate in (lambda r:[],lambda r:[{**r[0],"pair_count":1}],lambda r:[{**r[0],"object_digest":"0"*64}],lambda r:[{**r[0],"source_digest":"0"*64}],
                        lambda r:[{**r[0],"stored_at":(NOW+timedelta(seconds=1)).isoformat()}],
                        lambda r:[{**r[0],"payload":"unexpected"}]):
             t=Transport(mutate);s=self.session(t)
@@ -76,3 +77,40 @@ class ExpandedCaptureTests(unittest.TestCase):
         b["markets"][1]["outcomes"][1].pop("player_id")
         b["markets"][2]["outcomes"][0]["last_seen_at"]=(CAP-timedelta(minutes=8)).isoformat()
         self.assertEqual(prepare(self.board,CAP,ID,NOW)["pair_count"],29)
+
+    def test_exact_source_and_archive_match(self):
+        t=Transport();s=self.session(t)
+        s.publish(self.board,CAP,ID)
+        archive=s.verified_receipt()
+        self.assertEqual(len(restore_pairs(archive,NOW)),32)
+        self.assertEqual(len(bind_archive(self.board,CAP,ID,archive,NOW)),32)
+        changed=deepcopy(self.board)
+        changed[0]["bookmakers"][0]["markets"][0]["outcomes"][0]["description"]="Different Name"
+        with self.assertRaises(ValueError):bind_archive(changed,CAP,ID,archive,NOW)
+        changed=deepcopy(self.board);changed[0]["home_team"]="Other Team"
+        with self.assertRaises(ValueError):bind_archive(changed,CAP,ID,archive,NOW)
+        for mutate in (lambda a:a.update(object_digest="0"*64),
+                       lambda a:a.update(stored_at=(NOW+timedelta(seconds=1)).isoformat()),
+                       lambda a:a.update(pair_count=31),
+                       lambda a:a.update(payload=a["payload"]+" ")):
+            a=deepcopy(archive);mutate(a)
+            with self.assertRaises(ValueError):restore_pairs(a,NOW)
+        a=deepcopy(archive);a["payload"]="[]"
+        a["object_digest"]=hashlib.sha256(a["payload"].encode()).hexdigest()
+        with self.assertRaises(ValueError):restore_pairs(a,NOW)
+        archive["payload"]="changed"
+        self.assertEqual(len(restore_pairs(s.verified_receipt(),NOW)),32)
+
+    def test_schema_preflight_required_and_no_receipt_on_failure(self):
+        transport=Transport();proof={**PROOF,"expanded_schema_verified":False};s=self.session(transport,proof)
+        with self.assertRaises(StoreUnavailable):s.publish(self.board,CAP,ID)
+        with self.assertRaises(StoreUnavailable):s.verified_receipt()
+        self.assertEqual(transport.calls,[])
+
+    def test_compose_schema_and_rest_proofs(self):
+        schema={"status":"EXPANDED_SCHEMA_VERIFIED","table_present":True,"validator_present":True,
+                "permissions_verified":True,"promotion":False}
+        proof={k:v for k,v in PROOF.items() if k!="expanded_schema_verified"}
+        self.assertEqual(expanded_authorization(proof,schema),PROOF)
+        for key,value in (("permissions_verified",False),("table_present",1),("status","EXPANDED_SCHEMA_HELD"),("promotion",True)):
+            with self.assertRaises(StoreUnavailable):expanded_authorization(proof,{**schema,key:value})
