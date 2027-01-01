@@ -91,23 +91,17 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
         return blocked("NO_FRESH_PAIRS")
     slate = analyze(quotes, now)
     out.update(capture_status="ANALYZED", slate=slate)
-    # The private AI adapter still requires verified player identities. Game
-    # math candidates remain research-only and never enter this player path.
-    prop_candidates = [r for r in slate["research_candidates"] if r["contract"].market not in GAME_MARKETS]
     game_candidates = [r for r in slate["research_candidates"] if r["contract"].market in GAME_MARKETS]
-    if game_candidates:
-        out["game_ai_status"] = "NOT_RUN_GAME_CONTEXT_UNBOUND"
     if reviewer is None:
         out["ai_status"] = "DISABLED"
+        if game_candidates: out["game_ai_status"] = "DISABLED"
         return out
     if not slate["research_candidates"]:
         out["ai_status"] = "NO_CANDIDATES"
         return out
-    if not prop_candidates:
-        out["ai_status"] = "GAME_MATH_RESEARCH_ONLY"
-        return out
     if budget is None:
         out["ai_status"] = "BUDGET_REQUIRED"
+        if game_candidates: out["game_ai_status"] = "BUDGET_REQUIRED"
         return out
     # Never spend a review request after the approval window has expired.
     def scoped_reviewer(model, categories):
@@ -117,11 +111,15 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
 
     # Source snapshots are also held private and cannot be changed by callbacks.
     try:
-        review = review_capture({**slate,"research_candidates":prop_candidates}, budget, board, captured_at,
+        review = review_capture(slate, budget, board, captured_at,
                                 deepcopy(context), deepcopy(rosters), scoped_reviewer,
                                 verified_settlement=verified_settlement.rule_id, clock=clock)
     except (ValueError, AttributeError, TypeError):
         out["ai_status"] = "BLOCKED"
+        if game_candidates: out["game_ai_status"] = "BLOCKED"
         return out
     out.update(ai_status="REVIEW_QUEUE_PROCESSED", ai_review=review)
+    if game_candidates:
+        reviewed_games = [r for r in review["reviewed"] if r["contract"].market in GAME_MARKETS]
+        out["game_ai_status"] = "REVIEW_QUEUE_PROCESSED" if reviewed_games else "DEFERRED"
     return out
