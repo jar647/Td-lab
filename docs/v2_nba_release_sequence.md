@@ -224,3 +224,37 @@ expanded capture succeeds, is held, fails, or is not due, the pilot run never
 executes the separate grading/result-probe or full-report path. The ordinary
 scheduled runner retains the existing two-request budget, grading and report.
 This is still disabled by default; no scheduled change or live invocation.
+
+## Executable recovery operator (read-only)
+
+Once there is evidence of the reset, make the existing intentional metadata
+REST request first. After it succeeds, obtain the two catalog preflight rows
+and the release metadata JSON through authenticated management SQL using
+the exact three files in steps 4–5. The catalog results must be current and
+must describe the same private project. Assemble only those aggregate objects
+in a temporary private file with keys `expanded_schema`, `aligned_schema`,
+and `metadata`; the first two are single row objects, and the third is the
+value of the SQL `metadata` column (not the enclosing row). Do not commit
+this file, include odds, or supply customer/user data. Metadata expires
+after 60 seconds, so capture it immediately before the operator run.
+
+From the trusted private environment with authenticated GitHub CLI, run:
+
+    python -m scripts.v2_nba_recovery_operator --catalog-file /private/catalog.json
+
+This is diagnostic-only. It checks the actual remote V2 branch tip, exact
+CI run and both jobs, complete request-only chain (up to four), and latest
+executed recent recovery proof for that tip. It holds before creating a REST
+transport if any evidence is invalid, incomplete, stale or from another SHA.
+It fetches no odds and does not perform migrations. A changed branch tip
+blocks subsequent access.
+
+After valid schema and board/quota evidence, deliberately invoke the same
+operator with `--probe-tables` and freshly sampled metadata. Only this mode
+uses the existing service-role environment variables; it reads at most two
+identifiers, never their values in the output, rechecking proof age and
+branch continuity. The first REST failure or expired proof ends the attempt.
+If quota metadata expires during the reads, the operator reports a hold
+rather than renewing it automatically. No provider calls, database writes,
+retries, schedules, or promotion. Success means ready for the supplied
+snapshot private pilot, **not** a live deployment or validated betting edge.
