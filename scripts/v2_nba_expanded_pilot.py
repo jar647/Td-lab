@@ -7,7 +7,9 @@ existing independent research and settlement gates. No new odds or AI calls.
 """
 from copy import deepcopy
 from datetime import datetime, timezone
-from scripts.v2_nba_expanded_capture import EXPANDED, ExpandedCaptureSession
+from scripts.v2_nba_expanded_capture import EXPANDED, ExpandedCaptureSession, bind_archive
+from scripts.v2_nba_expanded_slot import ExpandedSlot
+from scripts.propline_provider import stamp
 from scripts.v2_nba_prop_parlay_pipeline import run_prop_parlays
 
 
@@ -27,3 +29,27 @@ def run_expanded_pilot(session,board,captured_at,capture_id,*,verified_settlemen
         expanded_archive=session.verified_receipt(),ticket_quotes=ticket_quotes,clock=clock)
     return {"status":"RESEARCH_ONLY","storage":result,"research":research,
             "provider_requests":0,"plays":[],"promotion":False}
+
+
+def run_verified_slot_pilot(slot,*,verified_settlement,evidence,game_receipt=None,
+                            game_publication=None,legs=2,kind="SGP",ticket_quotes=(),
+                            clock=lambda:datetime.now(timezone.utc)):
+    """Research the exact verified replacement snapshot without another write.
+
+    The captured receipt binds the original bytes and chronology; the existing
+    research engine still independently holds missing settlement and aligned
+    evidence. No AI call, provider call, new receipt, or production promotion.
+    """
+    if not isinstance(slot,ExpandedSlot):
+        raise ValueError("Verified expanded slot required")
+    snapshot,archive=slot.verified_snapshot()
+    captured_at=stamp(archive["captured_at"])
+    capture_id=archive["capture_id"]
+    now=clock()
+    bind_archive(snapshot,captured_at,capture_id,archive,now)
+    research=run_prop_parlays(snapshot,captured_at,capture_id,
+        verified_settlement=verified_settlement,evidence=evidence,game_receipt=game_receipt,
+        game_publication=game_publication,legs=legs,kind=kind,prop_markets=EXPANDED,
+        expanded_archive=archive,ticket_quotes=ticket_quotes,clock=lambda:now)
+    return {"status":"RESEARCH_ONLY","capture_status":"PRIVATE_EXPANDED_CAPTURE_VERIFIED",
+            "research":research,"provider_requests":0,"db_requests":0,"plays":[],"promotion":False}

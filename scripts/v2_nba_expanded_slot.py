@@ -17,7 +17,7 @@ from scripts.propline_store import StoreUnavailable
 
 MARKETS=SUPPORTED_PROP_MARKETS
 QUERY={"bookmakers":",".join(core.BOOKS),"markets":",".join(MARKETS),
-       "max_age":core.MAX_AGE}
+       "max_age":core.MAX_AGE,"line_type":"main"}
 PATH="/sports/"+core.SPORT+"/odds"
 
 def authorized(evidence,now):

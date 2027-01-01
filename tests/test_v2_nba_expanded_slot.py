@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from copy import deepcopy
 from datetime import timedelta
 from scripts.v2_nba_expanded_slot import ExpandedSlot,QUERY,PATH
@@ -62,6 +63,7 @@ class ExpandedSlotTests(unittest.TestCase):
         s=self.slot();r=self.run_slot(s)
         self.assertEqual(r["status"],"PRIVATE_CAPTURE_VERIFIED")
         self.assertEqual(self.api.request,(PATH,QUERY));self.assertEqual(self.api.calls,1)
+        self.assertEqual(self.api.request[1]["line_type"],"main")
         self.assertEqual(len(self.store.rows),12);self.assertEqual(r["expanded"]["stored_pairs"],32)
         self.assertEqual(self.store.writes,2)
         board,receipt=s.verified_snapshot()
@@ -111,3 +113,23 @@ class ExpandedSlotTests(unittest.TestCase):
         self.assertEqual(set(self.api.request[1]["markets"].split(",")),
                          {"player_points","player_rebounds","player_assists"})
         self.assertEqual(self.api.calls,1);self.assertEqual(self.store.writes,1)
+
+    def test_verified_slot_research_no_second_write_or_pull(self):
+        from scripts.v2_nba_expanded_pilot import run_verified_slot_pilot
+        s=self.slot()
+        with self.assertRaises(StoreUnavailable):
+            run_verified_slot_pilot(s,verified_settlement=[],evidence=[],clock=lambda:NOW)
+        self.assertEqual(self.run_slot(s)["status"],"PRIVATE_CAPTURE_VERIFIED")
+        original,receipt=s.verified_snapshot()
+        with patch("scripts.v2_nba_expanded_pilot.run_prop_parlays",return_value={"status":"RESEARCH_ONLY","plays":[]}) as research:
+            result=run_verified_slot_pilot(s,verified_settlement=[],evidence=[],clock=lambda:NOW)
+            args,kwargs=research.call_args
+            self.assertEqual(args,(original,NOW,receipt["capture_id"]))
+            self.assertEqual(kwargs["expanded_archive"],receipt)
+            self.assertEqual(result["provider_requests"],0)
+            self.assertEqual(result["db_requests"],0)
+            self.assertEqual(result["plays"],[])
+            self.assertFalse(result["promotion"])
+        self.assertEqual(self.api.calls,1);self.assertEqual(self.store.writes,2)
+        with self.assertRaises(ValueError):
+            run_verified_slot_pilot(s,verified_settlement=[],evidence=[],clock=lambda:NOW+timedelta(minutes=6))

@@ -48,7 +48,9 @@ fail-closed; zero qualifying plays is an acceptable result.
    environment. It requires fresh readiness evidence and exact query
    entitlement, with verified one-unit cost for both the old and expanded
    request. It requests all eleven prop markets across the existing books,
-   once, using the existing writer lease and no retries. Game-market requests
+   once, using the existing writer lease and no retries. The documented
+   `line_type=main` response filter reduces provider transfer; local main,
+   identity and timestamp checks remain mandatory. Game-market requests
    are not widened by this step. A mismatch in returned quota accounting or
    failed expanded receipt leaves the legacy core archive intact and holds
    further provider work in that run. No scheduled invocation, entitlement
@@ -57,8 +59,8 @@ fail-closed; zero qualifying plays is an acceptable result.
    player crosswalk and publish aligned draws before odds observation.
    For a supplied snapshot use `run_expanded_pilot` with one authorized expanded
    storage attempt. For a verified replacement slot use its private
-   `verified_snapshot()` handoff and existing archive binding; never publish
-   the same capture twice. Require verified scope and no AI requests by default.
+   `run_verified_slot_pilot()` private handoff and existing archive binding;
+   never publish the same capture twice. Require verified scope and no AI requests by default.
    Compare cross-book coverage, hold missing peer books, invalid settlement,
    identity/chronology mismatch, unverified combined quotes or missing
    aligned evidence. Only aggregate counts may leave the private boundary.
@@ -69,3 +71,43 @@ fail-closed; zero qualifying plays is an acceptable result.
 Resume from the first held check. A successful disposable SQL test proves the
 draft behavior, not that hosted tables are deployed. A successful private
 pilot is not a production release or proof of profitability.
+
+## Provider documentation review — 2027-01-01
+
+The public provider documentation resolves the **request-unit** question,
+not actual account availability or live book coverage:
+
+- [API reference](https://prop-line.com/docs): bulk sport odds accepts lists
+  of markets and bookmakers, the `line_type=main` filter, and `max_age`.
+  The bulk slate is a single request; quota response headers report the
+  authenticated account's current usage.
+- [Billing-unit explanation](https://prop-line.com/cheapest-player-props-api):
+  the provider bills by request rather than multiplying by the count of
+  markets/books. The existing three-market and replacement eleven-market
+  queries should each debit one request.
+- [NBA reference](https://prop-line.com/nba-odds-api) lists all eleven
+  intended stat categories. Exact codes for the three two-stat combinations
+  are documented in the [PR](https://prop-line.com/odds-api/nba/points-rebounds),
+  [PA](https://prop-line.com/odds-api/nba/points-assists), and
+  [RA](https://prop-line.com/odds-api/nba/rebounds-assists) pages.
+- [Pricing](https://prop-line.com/pricing) distinguishes request and transfer
+  limits. The published Hobby tier is $9/month, 5,000 requests/day and 25 GB
+  compressed transfer/day. [Terms](https://prop-line.com/terms) exclude only
+  Caesars, bet365 and Circa from lower-tier book access. Our five book keys
+  are Hard Rock, DraftKings, FanDuel, BetMGM and Pinnacle; none is an excluded
+  book. No Fliff or new subscription is needed for this query.
+
+Record the reviewed source, verification time and expiry in the private
+operator's exact-query entitlement evidence (source `provider_documentation`,
+core_units=1, expanded_units=1), after confirming the active account plan.
+Do not manufacture a current account quota or enable the job based on these
+public sources alone. The next existing eligible slot must prove the actual
+one-unit debit from authenticated response headers; any accounting mismatch
+holds expansion. Request count does not measure transfer bytes: the
+main-lines-only filter, existing source/payload caps, metadata-only DB
+acknowledgements and deliberately single pilot limit exposure. Compare actual
+provider transfer and Supabase usage before repeat activation.
+
+Documented market support does not promise all five books quote the same
+player/line at matching timestamps. Missing or stale coverage remains a hold.
+No authenticated provider request was made during this review.
