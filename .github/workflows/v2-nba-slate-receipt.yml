@@ -10,6 +10,11 @@ on:
       - 'test_v2_nba_capture_date.js'
       - 'game_nba_slate_receipt.js'
       - 'game_nba_pregame_learning_flow.js'
+      - 'game_nba_archive_training.js'
+      - 'game_nba_prospective_learning.js'
+      - 'scripts/v2_nba_archive_history.py'
+      - 'tests/test_v2_nba_archive_history.py'
+      - 'test_v2_nba_archive_training.js'
   workflow_dispatch:
     inputs:
       basketball_date:
@@ -41,6 +46,7 @@ jobs:
           python -m unittest discover -s tests -p test_v2_nba_learning_history.py -v
           python -m unittest discover -s tests -p test_v2_nba_capture_request.py -v
           node test_v2_nba_capture_date.js
+          python -m unittest discover -s tests -p test_v2_nba_archive_history.py -v
       - name: Resolve explicit capture request
         id: request
         env:
@@ -56,29 +62,31 @@ jobs:
               python scripts/v2_nba_capture_request.py file .github/v2-nba-capture-request.json
             fi
           fi
-      - name: Select latest chain-enabled verified pilot history
+      - name: Select latest authenticated cumulative archive
         id: history
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/476293917/runs" -f branch=prop-shop-v2 -f status=success -f per_page=100 | python scripts/v2_nba_learning_history.py run
-      - name: Bind exact history artifact metadata
+          gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/476344044/runs" -f branch=prop-shop-v2 -f status=success -f per_page=100 | python scripts/v2_nba_archive_history.py run
+      - name: Bind exact archive metadata
         id: history_artifact
         env:
           GH_TOKEN: ${{ github.token }}
           HISTORY_RUN: ${{ steps.history.outputs.run_id }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$HISTORY_RUN/artifacts" | python scripts/v2_nba_learning_history.py artifact "$HISTORY_RUN" "$RUNNER_TEMP/history-meta.json"
-      - name: Retrieve verified pilot history (never fall back)
-        uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ steps.history.outputs.run_id }}
-          name: nba-v2-cohort-incremental-evidence
-          path: ${{ runner.temp }}/history
-      - name: Check complete learning sidecar route using real history and a synthetic target
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$HISTORY_RUN" > "$RUNNER_TEMP/history-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$HISTORY_RUN/artifacts" > "$RUNNER_TEMP/history-artifacts.json"
+          python scripts/v2_nba_archive_history.py artifact "$RUNNER_TEMP/history-run.json" "$RUNNER_TEMP/history-artifacts.json" "$HISTORY_RUN" "$RUNNER_TEMP/history-meta.json"
+      - name: Verify archive ZIP bytes and extract training snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HISTORY_ARTIFACT: ${{ steps.history_artifact.outputs.artifact_id }}
         run: |
-          node test_v2_nba_prospective_learning.js "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/history-meta.json"
+          [[ "$HISTORY_ARTIFACT" =~ ^[1-9][0-9]*$ ]]
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/artifacts/$HISTORY_ARTIFACT/zip" > "$RUNNER_TEMP/history.zip"
+          python scripts/v2_nba_archive_history.py extract "$RUNNER_TEMP/history.zip" "$RUNNER_TEMP/history-meta.json" "$RUNNER_TEMP/observation-archive.json"
+      - name: Verify real archive with a synthetic target (no result or odds pulls)
+        run: node test_v2_nba_archive_training.js "$RUNNER_TEMP/observation-archive.json" "$RUNNER_TEMP/history-meta.json"
       - uses: actions/checkout@v4
         if: steps.request.outputs.basketball_date != ''
         with:
@@ -105,7 +113,7 @@ jobs:
       - name: Freeze research learning decision before tipoff
         if: steps.request.outputs.basketball_date != '' && steps.preflight.outputs.upcoming != '0'
         run: |
-          node game_nba_prospective_learning.js "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history-meta.json" "$RUNNER_TEMP/learning-sidecar.json"
+          node game_nba_prospective_learning.js archive "$RUNNER_TEMP/observation-archive.json" "$RUNNER_TEMP/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history-meta.json" "$RUNNER_TEMP/learning-sidecar.json"
       - name: Publish independent receipt and learning sidecar together
         id: capture
         if: steps.request.outputs.basketball_date != '' && steps.preflight.outputs.upcoming != '0'
@@ -133,7 +141,7 @@ jobs:
           assert a['digest']=='sha256:'+os.environ['ARTIFACT_DIGEST'].removeprefix('sha256:')
           assert str(a['workflow_run']['id'])==os.environ['GITHUB_RUN_ID']
           PY
-          node game_nba_pregame_learning_flow.js verify "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history-meta.json" "$RUNNER_TEMP/learning-sidecar.json" "$RUNNER_TEMP/capture-meta.json" "$RUNNER_TEMP/learning-publication.json"
+          node game_nba_pregame_learning_flow.js verify-archive "$RUNNER_TEMP/observation-archive.json" "$RUNNER_TEMP/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history-meta.json" "$RUNNER_TEMP/learning-sidecar.json" "$RUNNER_TEMP/capture-meta.json" "$RUNNER_TEMP/learning-publication.json"
       - name: Retain separate publication verification evidence
         if: steps.request.outputs.basketball_date != '' && steps.preflight.outputs.upcoming != '0'
         uses: actions/upload-artifact@v4

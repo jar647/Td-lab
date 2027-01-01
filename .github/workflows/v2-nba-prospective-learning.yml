@@ -7,6 +7,9 @@ on:
       - 'game_nba_learning_observations.js'
       - 'game_nba_prospective_candidate_grade.js'
       - 'test_v2_nba_prospective_learning.js'
+      - 'game_nba_archive_training.js'
+      - 'game_nba_prospective_learning.js'
+      - 'test_v2_nba_archive_training.js'
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,3 +50,19 @@ jobs:
         run: |
           node test_v2_nba_prospective_candidate_grade.js
           node test_v2_nba_prospective_learning.js "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/history-meta.json"
+      - name: Retrieve pinned 21-game archive and verify exact ZIP bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18381925694" > "$RUNNER_TEMP/archive-meta.json"
+          python - <<'PY'
+          import json,os
+          x=json.load(open(os.environ['RUNNER_TEMP']+'/archive-meta.json'))
+          assert x['id']==18381925694 and x['workflow_run']['id']==53089531136
+          assert x['digest']=='sha256:3b5e82e377cce1af1297201a046f695e722f206f22d860334ea85f6e7fc77ef3'
+          assert not x['expired']
+          PY
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/artifacts/18381925694/zip" > "$RUNNER_TEMP/archive.zip"
+          python scripts/v2_nba_archive_history.py extract "$RUNNER_TEMP/archive.zip" "$RUNNER_TEMP/archive-meta.json" "$RUNNER_TEMP/observation-archive.json"
+      - name: Verify all 21 real observations reach the pregame hold and exact postgame replay
+        run: node test_v2_nba_archive_training.js "$RUNNER_TEMP/observation-archive.json" "$RUNNER_TEMP/archive-meta.json" 21

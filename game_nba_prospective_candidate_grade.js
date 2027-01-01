@@ -74,7 +74,8 @@ async function evaluate(original,recovery,anchor,chain,target,historyArtifact,si
  return {outcome,report,observations:batch(target,sidecar,publication,outcome,report)};
 }
 if(require.main===module)(async()=>{try{
- const [o,r,a,c,target,hm,sidecar,published,feed,commit,outcomeOut,reportOut,observationsOut]=process.argv.slice(2),read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+ const args=process.argv.slice(2),read=p=>p===null?null:JSON.parse(fs.readFileSync(p,'utf8'));
+ const [o,r,a,c,target,hm,sidecar,published,feed,commit,outcomeOut,reportOut,observationsOut]=args[0]==='archive'?[args[1],null,null,null,...args.slice(2)]:args;
  const {outcome,report,observations}=await evaluate(read(o),read(r),read(a),read(c),read(target),read(hm),read(sidecar),read(published),read(feed),commit);
  fs.writeFileSync(outcomeOut,JSON.stringify(outcome,null,2)+'\n',{flag:'wx'});
  fs.writeFileSync(reportOut,JSON.stringify(report,null,2)+'\n',{flag:'wx'});

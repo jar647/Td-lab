@@ -8,6 +8,10 @@ on:
       - 'tests/test_v2_nba_candidate_grade_provenance.py'
       - 'game_nba_prospective_candidate_grade.js'
       - 'game_nba_learning_observations.js'
+      - 'game_nba_archive_training.js'
+      - 'game_nba_prospective_learning.js'
+      - 'scripts/v2_nba_archive_history.py'
+      - 'tests/test_v2_nba_archive_history.py'
       - '.github/v2-nba-candidate-grade-request.json'
   workflow_dispatch:
     inputs:
@@ -38,6 +42,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_v2_nba_candidate_grade_provenance.py -v
           node test_v2_nba_prospective_candidate_grade.js
+          python -m unittest discover -s tests -p test_v2_nba_archive_history.py -v
       - name: Resolve explicit grading request (branch-only safe)
         id: request
         env:
@@ -97,16 +102,31 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$HISTORY_RUN/artifacts" > "$RUNNER_TEMP/history-artifacts.json"
           python scripts/v2_nba_candidate_grade_provenance.py history "$RUNNER_TEMP/history-run.json" "$RUNNER_TEMP/history-artifacts.json" "$HISTORY_RUN" "$RUNNER_TEMP/target/history-meta.json" "$RUNNER_TEMP/live-history-meta.json"
       - uses: actions/download-artifact@v4
-        if: steps.request.outputs.run_id != ''
+        if: steps.request.outputs.run_id != '' && steps.history.outputs.history_kind == 'pilot'
         with:
           github-token: ${{ github.token }}
           run-id: ${{ steps.history.outputs.history_run }}
           name: nba-v2-cohort-incremental-evidence
           path: ${{ runner.temp }}/history
+      - name: Retrieve archive used by the exact pregame decision (ZIP digest checked)
+        if: steps.request.outputs.run_id != '' && steps.history.outputs.history_kind == 'archive'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          artifact=$(python -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"]+"/live-history-meta.json"))["id"])')
+          [[ "$artifact" =~ ^[1-9][0-9]*$ ]]
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/history.zip"
+          python scripts/v2_nba_archive_history.py extract "$RUNNER_TEMP/history.zip" "$RUNNER_TEMP/live-history-meta.json" "$RUNNER_TEMP/observation-archive.json"
       - name: Recompute and compare the original pregame publication proof
         if: steps.request.outputs.run_id != ''
+        env:
+          HISTORY_KIND: ${{ steps.history.outputs.history_kind }}
         run: |
-          node game_nba_pregame_learning_flow.js verify "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/target/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/live-history-meta.json" "$RUNNER_TEMP/target/learning-sidecar.json" "$RUNNER_TEMP/live-capture-meta.json" "$RUNNER_TEMP/reverified-publication.json"
+          if [[ "$HISTORY_KIND" == 'archive' ]]; then
+            node game_nba_pregame_learning_flow.js verify-archive "$RUNNER_TEMP/observation-archive.json" "$RUNNER_TEMP/target/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/live-history-meta.json" "$RUNNER_TEMP/target/learning-sidecar.json" "$RUNNER_TEMP/live-capture-meta.json" "$RUNNER_TEMP/reverified-publication.json"
+          elif [[ "$HISTORY_KIND" == 'pilot' ]]; then
+            node game_nba_pregame_learning_flow.js verify "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/target/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/live-history-meta.json" "$RUNNER_TEMP/target/learning-sidecar.json" "$RUNNER_TEMP/live-capture-meta.json" "$RUNNER_TEMP/reverified-publication.json"
+          else exit 1; fi
           diff "$RUNNER_TEMP/publication/learning-publication.json" "$RUNNER_TEMP/reverified-publication.json"
       - uses: actions/checkout@v4
         if: steps.request.outputs.run_id != ''
@@ -116,8 +136,14 @@ jobs:
           persist-credentials: false
       - name: Grade matching final scores, leave unresolved games awaiting
         if: steps.request.outputs.run_id != ''
+        env:
+          HISTORY_KIND: ${{ steps.history.outputs.history_kind }}
         run: |
-          node game_nba_prospective_candidate_grade.js "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/target/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/live-history-meta.json" "$RUNNER_TEMP/target/learning-sidecar.json" "$RUNNER_TEMP/live-capture-meta.json" production-feed/data/nba_games.json "$(git -C production-feed rev-parse HEAD)" "$RUNNER_TEMP/outcome.json" "$RUNNER_TEMP/candidate-grade.json" "$RUNNER_TEMP/observations.json"
+          if [[ "$HISTORY_KIND" == 'archive' ]]; then
+            node game_nba_prospective_candidate_grade.js archive "$RUNNER_TEMP/observation-archive.json" "$RUNNER_TEMP/target/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/live-history-meta.json" "$RUNNER_TEMP/target/learning-sidecar.json" "$RUNNER_TEMP/live-capture-meta.json" production-feed/data/nba_games.json "$(git -C production-feed rev-parse HEAD)" "$RUNNER_TEMP/outcome.json" "$RUNNER_TEMP/candidate-grade.json" "$RUNNER_TEMP/observations.json"
+          elif [[ "$HISTORY_KIND" == 'pilot' ]]; then
+            node game_nba_prospective_candidate_grade.js "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/target/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/live-history-meta.json" "$RUNNER_TEMP/target/learning-sidecar.json" "$RUNNER_TEMP/live-capture-meta.json" production-feed/data/nba_games.json "$(git -C production-feed rev-parse HEAD)" "$RUNNER_TEMP/outcome.json" "$RUNNER_TEMP/candidate-grade.json" "$RUNNER_TEMP/observations.json"
+          else exit 1; fi
       - uses: actions/upload-artifact@v4
         if: steps.request.outputs.run_id != ''
         with:

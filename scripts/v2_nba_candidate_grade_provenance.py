@@ -11,6 +11,20 @@ REPOSITORY = 1430189698
 CAPTURE = "nba-v2-independent-prospective-receipt"
 PUBLICATION = "nba-v2-learning-publication-evidence"
 HISTORY = "nba-v2-cohort-incremental-evidence"
+ARCHIVE = "nba-v2-cumulative-observation-evidence"
+ARCHIVE_WORKFLOW = 476344044
+FIRST_ARCHIVE_RUN = 53089531136
+
+
+def history_kind(saved):
+    name = saved.get('name')
+    if name == ARCHIVE:
+        if not positive(saved.get('workflow_run', {}).get('id')) or saved['workflow_run']['id'] < FIRST_ARCHIVE_RUN:
+            raise ValueError('Archive predates historical import')
+        return 'archive', ARCHIVE_WORKFLOW, ARCHIVE
+    if name == HISTORY:
+        return 'pilot', HISTORY_WORKFLOW, HISTORY
+    raise ValueError('Unsupported history artifact')
 
 
 def positive(value):
@@ -100,12 +114,16 @@ if __name__ == "__main__":
         run_id = saved.get("workflow_run", {}).get("id")
         if not positive(run_id):
             raise ValueError("Invalid saved history run")
+        kind, _, _ = history_kind(saved)
         output("history_run", run_id)
+        output("history_kind", kind)
     elif mode == "history":
         run_path, artifacts_path, run_id, saved_path, live_out = args
-        run = verify_run(read(run_path), HISTORY_WORKFLOW, int(run_id))
-        a = select_artifact(read(artifacts_path), run, HISTORY)
-        same_artifact(read(saved_path), a)
+        saved = read(saved_path)
+        _, workflow, name = history_kind(saved)
+        run = verify_run(read(run_path), workflow, int(run_id))
+        a = select_artifact(read(artifacts_path), run, name)
+        same_artifact(saved, a)
         write(live_out, a)
     else:
         raise ValueError("Unknown provenance mode")

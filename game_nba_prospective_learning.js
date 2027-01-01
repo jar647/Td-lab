@@ -6,6 +6,7 @@ const crypto=require('node:crypto'),fs=require('node:fs');
 const {shadow}=require('./game_simulator_learning');
 const {verify}=require('./game_nba_slate_receipt');
 const {bridge}=require('./game_nba_checkpoint_learning');
+const {verifyArchive,NAME:ARCHIVE}=require('./game_nba_archive_training');
 const stamp=x=>Date.parse(x),iso=x=>new Date(x).toISOString();
 const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -43,14 +44,18 @@ function verifiedDecision(decision,history,target,context,certificateArtifactPub
  if(!equal(expected,decision))throw Error('Candidate decision mismatch');
  return expected;
 }
-function freezeReceipt(original,recovery,anchor,chain,targetReceipt,historyArtifact,now){
- if(!verify(targetReceipt)||!targetReceipt.records.length)throw Error('Target receipt not verified');
- if(!finite(now)||stamp(targetReceipt.completed_at)>now)throw Error('Target receipt not completed');
+function resolveHistory(original,recovery,anchor,chain,historyArtifact){
+ if(historyArtifact.name===ARCHIVE)return verifyArchive(original,historyArtifact);
  if(historyArtifact.name!=='nba-v2-cohort-incremental-evidence'||historyArtifact.expired!==false||
  !Number.isSafeInteger(historyArtifact.workflow_run?.id)||historyArtifact.workflow_run.head_branch!=='prop-shop-v2'||
  !artifactDigest(historyArtifact.digest))throw Error('Invalid history artifact metadata');
  const published=stamp(historyArtifact.created_at);
- const {rows,head}=bridge(original,recovery,anchor,chain,published+999);
+ return bridge(original,recovery,anchor,chain,published+999);
+}
+function freezeReceipt(original,recovery,anchor,chain,targetReceipt,historyArtifact,now){
+ if(!verify(targetReceipt)||!targetReceipt.records.length)throw Error('Target receipt not verified');
+ if(!finite(now)||stamp(targetReceipt.completed_at)>now)throw Error('Target receipt not completed');
+ const {rows,head}=resolveHistory(original,recovery,anchor,chain,historyArtifact);
  const context={history_artifact_id:historyArtifact.id,history_artifact_digest:historyArtifact.digest,history_published_at:historyArtifact.created_at,
   history_checkpoint_digest:head.digest,target_receipt_digest:targetReceipt.digest};
  // Atomic decision set: no partial artifact if one of the target fixtures
@@ -66,7 +71,7 @@ function verifySidecar(original,recovery,anchor,chain,targetReceipt,historyArtif
  publishedArtifact.workflow_run.head_branch!=='prop-shop-v2'||!artifactDigest(publishedArtifact.digest))throw Error('Invalid candidate publication metadata');
  const expected=freezeReceipt(original,recovery,anchor,chain,targetReceipt,historyArtifact,stamp(sidecar.frozen_at));
  if(!equal(expected,sidecar))throw Error('Prospective sidecar mismatch');
- const {rows,head}=bridge(original,recovery,anchor,chain,stamp(historyArtifact.created_at)+999);
+ const {rows,head}=resolveHistory(original,recovery,anchor,chain,historyArtifact);
  const context={history_artifact_id:historyArtifact.id,history_artifact_digest:historyArtifact.digest,history_published_at:historyArtifact.created_at,
   history_checkpoint_digest:head.digest,target_receipt_digest:targetReceipt.digest};
  for(const r of targetReceipt.records){
@@ -78,9 +83,10 @@ function verifySidecar(original,recovery,anchor,chain,targetReceipt,historyArtif
   decisions:sidecar.decisions.length,candidates:sidecar.decisions.filter(d=>d.candidate!==null).length,promotion:false};
 }
 if(require.main===module){try{
- const [o,r,a,c,target,meta,out]=process.argv.slice(2),read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+ const args=process.argv.slice(2),read=p=>p===null?null:JSON.parse(fs.readFileSync(p,'utf8'));
+ const [o,r,a,c,target,meta,out]=args[0]==='archive'?[args[1],null,null,null,...args.slice(2)]:args;
  const result=freezeReceipt(read(o),read(r),read(a),read(c),read(target),read(meta),Date.now());
  fs.writeFileSync(out,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
- console.log('NBA_PROSPECTIVE_LEARNING_FREEZE',JSON.stringify({statuses:result.decisions.map(d=>d.status),digest:result.digest,provider_requests:0,db_requests:0,promotion:false}));
+ console.log('NBA_PROSPECTIVE_LEARNING_FREEZE',JSON.stringify({statuses:result.decisions.map(d=>d.status),training_available:result.decisions.map(d=>d.training_available),history_digest:result.history_checkpoint_digest,digest:result.digest,provider_requests:0,db_requests:0,promotion:false}));
 }catch(e){console.log('NBA_PROSPECTIVE_LEARNING_HELD',JSON.stringify({reason:e.message,promotion:false}));process.exitCode=1;}}
 module.exports={frozenDecision,verifiedDecision,freezeReceipt,verifySidecar};
