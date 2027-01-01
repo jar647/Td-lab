@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "generated_at": "2027-01-01T02:52:07.372Z",
+  "generated_at": "2027-01-01T09:01:16.053Z",
   "mode": "GAME_ONLY_SHADOW_REVIEW",
   "runs": 100000,
   "coverage": {
     "NBA": {
-      "scheduled": 15,
-      "captured": 4,
-      "existing": 26,
+      "scheduled": 16,
+      "captured": 2,
+      "existing": 30,
       "held": 0
     },
     "NFL": {
@@ -5546,8 +5546,8 @@
         "minimum_prospective_days": 8,
         "limits": "Exact source mode and engine; only grades available before capture; retrospective replay capped at the most recent 120 graded fixtures by capture time; total unchanged; no probability adjustment or ATS eligibility. Market comparison required separately before production."
       },
-      "frozen": 39,
-      "unique_games": 39,
+      "frozen": 40,
+      "unique_games": 40,
       "graded": 21,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -5785,8 +5785,8 @@
         "minimum_prospective_days": 8,
         "limits": "Exact source mode and engine; only grades available before capture; retrospective replay capped at the most recent 120 graded fixtures by capture time; total unchanged; no probability adjustment or ATS eligibility. Market comparison required separately before production."
       },
-      "frozen": 39,
-      "unique_games": 39,
+      "frozen": 40,
+      "unique_games": 40,
       "graded": 21,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -78760,6 +78760,133 @@
         "paceChange": 0.49082941360431676,
         "shotTarget": 87.16666666666666,
         "baselineRegFGA": 86.73904088213877,
+        "rotationPreserved": true
+      },
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|ui-strength|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401910250\",\"2027-01-03T03:00Z\"]",
+      "group": "NBA|ui-strength|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "ui-strength",
+      "engine_version": "79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401910250",
+      "starts_at": "2027-01-03T03:00Z",
+      "captured_at": "2027-01-01T09:00:26.679Z",
+      "home_team": "Portland Trail Blazers",
+      "away_team": "Boston Celtics",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 106.9,
+        "away": 111.7,
+        "margin": -4.8,
+        "total": 218.6,
+        "simulated_home": 106.9,
+        "simulated_away": 111.7,
+        "underlying_projection": {
+          "home": 106.9,
+          "away": 111.7,
+          "margin": -4.8,
+          "total": 218.6
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.39157,
+          "away": 0.60843,
+          "tie": 0
+        },
+        "pace": 100.00054259719052,
+        "margin_interval": {
+          "p10": -27,
+          "p25": -17,
+          "median": -5,
+          "p75": 7,
+          "p90": 18
+        },
+        "total_interval": {
+          "p10": 194,
+          "p25": 205,
+          "median": 218,
+          "p75": 232,
+          "p90": 244
+        }
+      },
+      "input_timestamps": {
+        "games": "2027-01-01T02:41:21.200703+00:00",
+        "injuries": "2027-01-01T03:57:24.114295+00:00",
+        "rosters": "2027-01-01T02:41:25.586845+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|candidate-shadow|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401910250\",\"2027-01-03T03:00Z\"]",
+      "group": "NBA|candidate-shadow|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "candidate-shadow",
+      "engine_version": "79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401910250",
+      "starts_at": "2027-01-03T03:00Z",
+      "captured_at": "2027-01-01T09:01:15.914Z",
+      "home_team": "Portland Trail Blazers",
+      "away_team": "Boston Celtics",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 109,
+        "away": 114.2,
+        "margin": -5.2,
+        "total": 223.2,
+        "simulated_home": 109,
+        "simulated_away": 114.2,
+        "underlying_projection": {
+          "home": 109,
+          "away": 114.2,
+          "margin": -5.2,
+          "total": 223.2
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.38531,
+          "away": 0.61469,
+          "tie": 0
+        },
+        "pace": 102.14603632186693,
+        "margin_interval": {
+          "p10": -28,
+          "p25": -17,
+          "median": -5,
+          "p75": 7,
+          "p90": 18
+        },
+        "total_interval": {
+          "p10": 198,
+          "p25": 210,
+          "median": 223,
+          "p75": 236,
+          "p90": 249
+        }
+      },
+      "input_timestamps": {
+        "games": "2027-01-01T02:41:21.200703+00:00",
+        "injuries": "2027-01-01T03:57:24.114295+00:00",
+        "rosters": "2027-01-01T02:41:25.586845+00:00"
+      },
+      "candidate_diagnostics": {
+        "mode": "SHADOW_ONLY",
+        "priorGames": 503,
+        "paceChange": 2.145493724676413,
+        "shotTarget": 87.6875,
+        "baselineRegFGA": 85.84452516865595,
         "rotationPreserved": true
       },
       "strength_error": null,
