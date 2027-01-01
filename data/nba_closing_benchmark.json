@@ -1,165 +1,165 @@
 {
   "status": "RESEARCH_ONLY",
-  "generated_at": "2026-12-31T22:46:55.350Z",
+  "generated_at": "2027-01-01T22:54:01.181Z",
   "provider": "ESPN explicit DraftKings closing spread",
   "historical_diagnostic": {
-    "eligible": 26,
-    "matched": 26,
+    "eligible": 28,
+    "matched": 28,
     "missing": 0,
     "baseline": {
-      "margin_mae": 12.844346153846153,
-      "margin_bias": -2.481807692307692,
-      "rmse": 16.68214717433442
+      "margin_mae": 12.531928571428574,
+      "margin_bias": 0.5732857142857142,
+      "rmse": 16.081815606898548
     },
     "candidate": {
-      "margin_mae": 10.643837733641147,
-      "margin_bias": -3.3436050219574343,
-      "rmse": 14.025883586694176
+      "margin_mae": 10.589465013272749,
+      "margin_bias": 0.42820145788332475,
+      "rmse": 13.732027491341752
     },
     "market": {
-      "margin_mae": 10.115384615384615,
-      "margin_bias": -2.576923076923077,
-      "rmse": 13.232390330025556
+      "margin_mae": 10.142857142857142,
+      "margin_bias": 0.5,
+      "rmse": 13.186844093370375
     },
     "baseline_comparison": {
-      "closer_than_market": 7,
-      "farther_than_market": 19,
+      "closer_than_market": 10,
+      "farther_than_market": 18,
       "equal": 0,
-      "mean_absolute_market_gap": 5.438192307692309,
-      "within_3_points": 0.4230769230769231,
-      "over_7_points": 0.34615384615384615
+      "mean_absolute_market_gap": 4.587571428571429,
+      "within_3_points": 0.5,
+      "over_7_points": 0.25
     },
     "candidate_comparison": {
       "closer_than_market": 11,
-      "farther_than_market": 15,
+      "farther_than_market": 17,
       "equal": 0,
-      "mean_absolute_market_gap": 3.1705367375857896,
-      "within_3_points": 0.5769230769230769,
-      "over_7_points": 0.15384615384615385
+      "mean_absolute_market_gap": 2.7254473156870875,
+      "within_3_points": 0.6071428571428571,
+      "over_7_points": 0.07142857142857142
     },
     "baseline_direction": {
-      "matched_non_pickem": 26,
+      "matched_non_pickem": 28,
       "pickem_excluded": 0,
-      "favorite": 6,
+      "favorite": 8,
       "underdog": 20,
       "neutral": 0,
-      "favorite_gap3": 1,
-      "underdog_gap3": 14,
-      "pass_gap3": 11,
-      "mean_model_favorite_margin": 2.2565000000000004,
-      "mean_market_favorite_margin": 6.769230769230769,
-      "mean_actual_favorite_margin": 9.846153846153847
+      "favorite_gap3": 2,
+      "underdog_gap3": 12,
+      "pass_gap3": 14,
+      "mean_model_favorite_margin": 3.4897142857142858,
+      "mean_market_favorite_margin": 6.75,
+      "mean_actual_favorite_margin": 7.25
     },
     "candidate_direction": {
-      "matched_non_pickem": 26,
+      "matched_non_pickem": 28,
       "pickem_excluded": 0,
       "favorite": 6,
-      "underdog": 20,
+      "underdog": 22,
       "neutral": 0,
       "favorite_gap3": 0,
       "underdog_gap3": 11,
-      "pass_gap3": 15,
-      "mean_model_favorite_margin": 3.8039874402066896,
-      "mean_market_favorite_margin": 6.769230769230769,
-      "mean_actual_favorite_margin": 9.846153846153847
+      "pass_gap3": 17,
+      "mean_model_favorite_margin": 4.354584544192624,
+      "mean_market_favorite_margin": 6.75,
+      "mean_actual_favorite_margin": 7.25
     },
     "baseline_gap3_ats": {
-      "win": 5,
+      "win": 4,
       "loss": 10,
       "push": 0,
-      "pass": 11,
-      "hit_rate": 0.3333333333333333,
-      "priced": 15,
-      "diagnostic_roi": -0.3611098376099054
+      "pass": 14,
+      "hit_rate": 0.2857142857142857,
+      "priced": 14,
+      "diagnostic_roi": -0.44901519868142037
     },
     "candidate_gap3_ats": {
-      "win": 5,
-      "loss": 6,
+      "win": 4,
+      "loss": 7,
       "push": 0,
-      "pass": 15,
-      "hit_rate": 0.45454545454545453,
+      "pass": 17,
+      "hit_rate": 0.36363636363636365,
       "priced": 11,
-      "diagnostic_roi": -0.13562141218849016
+      "diagnostic_roi": -0.3003649358789546
     }
   },
   "historical_development": {
-    "eligible": 53,
-    "matched": 53,
+    "eligible": 51,
+    "matched": 51,
     "missing": 0,
     "baseline": {
-      "margin_mae": 12.430075471698109,
-      "margin_bias": 3.548415094339623,
-      "rmse": 15.958192018225812
+      "margin_mae": 12.889705882352937,
+      "margin_bias": 2.1359803921568634,
+      "rmse": 16.643978829429873
     },
     "candidate": {
-      "margin_mae": 12.48748809266562,
-      "margin_bias": 2.6771277933431774,
-      "rmse": 16.297779883504198
+      "margin_mae": 13.315357884814238,
+      "margin_bias": 1.181458350392823,
+      "rmse": 17.03099018888796
     },
     "market": {
-      "margin_mae": 12.38679245283019,
-      "margin_bias": 3.0849056603773586,
-      "rmse": 16.23718653015646
+      "margin_mae": 13.068627450980392,
+      "margin_bias": 1.6372549019607843,
+      "rmse": 16.884120628915344
     },
     "baseline_comparison": {
       "closer_than_market": 28,
-      "farther_than_market": 25,
+      "farther_than_market": 23,
       "equal": 0,
-      "mean_absolute_market_gap": 4.465471698113205,
-      "within_3_points": 0.39622641509433965,
-      "over_7_points": 0.18867924528301888
+      "mean_absolute_market_gap": 4.542647058823529,
+      "within_3_points": 0.45098039215686275,
+      "over_7_points": 0.23529411764705882
     },
     "candidate_comparison": {
       "closer_than_market": 24,
-      "farther_than_market": 29,
+      "farther_than_market": 27,
       "equal": 0,
-      "mean_absolute_market_gap": 2.7378832811147507,
-      "within_3_points": 0.6792452830188679,
-      "over_7_points": 0.05660377358490566
+      "mean_absolute_market_gap": 2.9512087435792727,
+      "within_3_points": 0.6666666666666666,
+      "over_7_points": 0.09803921568627451
     },
     "baseline_direction": {
-      "matched_non_pickem": 53,
+      "matched_non_pickem": 51,
       "pickem_excluded": 0,
-      "favorite": 12,
-      "underdog": 41,
+      "favorite": 13,
+      "underdog": 38,
       "neutral": 0,
       "favorite_gap3": 3,
-      "underdog_gap3": 29,
-      "pass_gap3": 21,
-      "mean_model_favorite_margin": 3.333169811320754,
-      "mean_market_favorite_margin": 6.80188679245283,
-      "mean_actual_favorite_margin": 4.735849056603773
+      "underdog_gap3": 25,
+      "pass_gap3": 23,
+      "mean_model_favorite_margin": 2.92464705882353,
+      "mean_market_favorite_margin": 6.382352941176471,
+      "mean_actual_favorite_margin": 4.980392156862745
     },
     "candidate_direction": {
-      "matched_non_pickem": 53,
+      "matched_non_pickem": 51,
       "pickem_excluded": 0,
-      "favorite": 17,
-      "underdog": 36,
+      "favorite": 18,
+      "underdog": 33,
       "neutral": 0,
       "favorite_gap3": 2,
       "underdog_gap3": 15,
-      "pass_gap3": 36,
-      "mean_model_favorite_margin": 5.141672903001103,
-      "mean_market_favorite_margin": 6.80188679245283,
-      "mean_actual_favorite_margin": 4.735849056603773
+      "pass_gap3": 34,
+      "mean_model_favorite_margin": 4.542406441781779,
+      "mean_market_favorite_margin": 6.382352941176471,
+      "mean_actual_favorite_margin": 4.980392156862745
     },
     "baseline_gap3_ats": {
-      "win": 19,
-      "loss": 13,
+      "win": 18,
+      "loss": 10,
       "push": 0,
-      "pass": 21,
-      "hit_rate": 0.59375,
-      "priced": 32,
-      "diagnostic_roi": 0.1339305896623227
+      "pass": 23,
+      "hit_rate": 0.6428571428571429,
+      "priced": 28,
+      "diagnostic_roi": 0.22831863308347083
     },
     "candidate_gap3_ats": {
       "win": 9,
       "loss": 8,
       "push": 0,
-      "pass": 36,
+      "pass": 34,
       "hit_rate": 0.5294117647058824,
       "priced": 17,
-      "diagnostic_roi": 0.0014734958478256931
+      "diagnostic_roi": 0.0005520746477667296
     }
   },
   "prospective": {
@@ -484,83 +484,83 @@
       }
     },
     "nba-possession-strength-events-v3": {
-      "eligible": 82,
-      "matched": 82,
+      "eligible": 90,
+      "matched": 90,
       "missing": 0,
       "baseline": {
-        "margin_mae": 12.332401219512196,
-        "margin_bias": 1.4123670731707318,
-        "rmse": 16.05608710761109
+        "margin_mae": 12.208668888888887,
+        "margin_bias": 1.5367644444444446,
+        "rmse": 15.961871173622885
       },
       "candidate": {
-        "margin_mae": 11.677224390243904,
-        "margin_bias": 0.5601999999999999,
-        "rmse": 15.497113420624734
+        "margin_mae": 11.673535555555556,
+        "margin_bias": 0.8269822222222218,
+        "rmse": 15.457811492611466
       },
       "market": {
-        "margin_mae": 11.536585365853659,
-        "margin_bias": 1.2073170731707317,
-        "rmse": 15.161126478516067
+        "margin_mae": 11.488888888888889,
+        "margin_bias": 1.2666666666666666,
+        "rmse": 15.068915761335393
       },
       "baseline_comparison": {
-        "closer_than_market": 39,
-        "farther_than_market": 43,
+        "closer_than_market": 45,
+        "farther_than_market": 45,
         "equal": 0,
-        "mean_absolute_market_gap": 4.866484146341463,
-        "within_3_points": 0.36585365853658536,
-        "over_7_points": 0.25609756097560976
+        "mean_absolute_market_gap": 4.633046666666667,
+        "within_3_points": 0.4,
+        "over_7_points": 0.23333333333333334
       },
       "candidate_comparison": {
-        "closer_than_market": 40,
-        "farther_than_market": 42,
+        "closer_than_market": 44,
+        "farther_than_market": 46,
         "equal": 0,
-        "mean_absolute_market_gap": 4.298687804878049,
-        "within_3_points": 0.43902439024390244,
-        "over_7_points": 0.1951219512195122
+        "mean_absolute_market_gap": 4.127653333333334,
+        "within_3_points": 0.4666666666666667,
+        "over_7_points": 0.17777777777777778
       },
       "baseline_direction": {
-        "matched_non_pickem": 82,
+        "matched_non_pickem": 90,
         "pickem_excluded": 0,
-        "favorite": 24,
-        "underdog": 58,
+        "favorite": 29,
+        "underdog": 61,
         "neutral": 0,
-        "favorite_gap3": 9,
+        "favorite_gap3": 11,
         "underdog_gap3": 43,
-        "pass_gap3": 30,
-        "mean_model_favorite_margin": 3.4243890243902437,
-        "mean_market_favorite_margin": 6.7317073170731705,
-        "mean_actual_favorite_margin": 6.085365853658536
+        "pass_gap3": 36,
+        "mean_model_favorite_margin": 3.694462222222223,
+        "mean_market_favorite_margin": 6.655555555555556,
+        "mean_actual_favorite_margin": 5.855555555555555
       },
       "candidate_direction": {
-        "matched_non_pickem": 82,
+        "matched_non_pickem": 90,
         "pickem_excluded": 0,
-        "favorite": 19,
-        "underdog": 63,
+        "favorite": 22,
+        "underdog": 68,
         "neutral": 0,
         "favorite_gap3": 5,
-        "underdog_gap3": 41,
-        "pass_gap3": 36,
-        "mean_model_favorite_margin": 3.4880609756097547,
-        "mean_market_favorite_margin": 6.7317073170731705,
-        "mean_actual_favorite_margin": 6.085365853658536
+        "underdog_gap3": 43,
+        "pass_gap3": 42,
+        "mean_model_favorite_margin": 3.5967466666666654,
+        "mean_market_favorite_margin": 6.655555555555556,
+        "mean_actual_favorite_margin": 5.855555555555555
       },
       "baseline_gap3_ats": {
-        "win": 28,
-        "loss": 24,
-        "push": 0,
-        "pass": 30,
-        "hit_rate": 0.5384615384615384,
-        "priced": 52,
-        "diagnostic_roi": 0.02789851658092959
-      },
-      "candidate_gap3_ats": {
-        "win": 28,
-        "loss": 18,
+        "win": 29,
+        "loss": 25,
         "push": 0,
         "pass": 36,
-        "hit_rate": 0.6086956521739131,
-        "priced": 46,
-        "diagnostic_roi": 0.16023417079860583
+        "hit_rate": 0.5370370370370371,
+        "priced": 54,
+        "diagnostic_roi": 0.02518173650554163
+      },
+      "candidate_gap3_ats": {
+        "win": 29,
+        "loss": 19,
+        "push": 0,
+        "pass": 42,
+        "hit_rate": 0.6041666666666666,
+        "priced": 48,
+        "diagnostic_roi": 0.1521948186664209
       }
     }
   },
@@ -572,166 +572,6 @@
   ],
   "rows": {
     "historical": [
-      {
-        "game_id": "401910153",
-        "home": "Miami Heat",
-        "away": "Sacramento Kings",
-        "start": "2026-12-20T23:00Z",
-        "actual": {
-          "home": 119,
-          "away": 107
-        },
-        "baseline": 8.101,
-        "candidate": 10.767657099331911,
-        "quote": {
-          "provider": "DraftKings",
-          "home_spread": -14.5,
-          "away_spread": 14.5,
-          "home_price": -108,
-          "away_price": -112
-        },
-        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910153"
-      },
-      {
-        "game_id": "401910152",
-        "home": "Cleveland Cavaliers",
-        "away": "Utah Jazz",
-        "start": "2026-12-20T23:00Z",
-        "actual": {
-          "home": 119,
-          "away": 115
-        },
-        "baseline": 2.406,
-        "candidate": 3.38072061976419,
-        "quote": {
-          "provider": "DraftKings",
-          "home_spread": -8.5,
-          "away_spread": 8.5,
-          "home_price": -105,
-          "away_price": -115
-        },
-        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910152"
-      },
-      {
-        "game_id": "401910155",
-        "home": "New Orleans Pelicans",
-        "away": "San Antonio Spurs",
-        "start": "2026-12-21T00:00Z",
-        "actual": {
-          "home": 96,
-          "away": 109
-        },
-        "baseline": -4.179,
-        "candidate": -10.477058277394342,
-        "quote": {
-          "provider": "DraftKings",
-          "home_spread": 10.5,
-          "away_spread": -10.5,
-          "home_price": -112,
-          "away_price": -108
-        },
-        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910155"
-      },
-      {
-        "game_id": "401910154",
-        "home": "Atlanta Hawks",
-        "away": "Oklahoma City Thunder",
-        "start": "2026-12-21T00:00Z",
-        "actual": {
-          "home": 110,
-          "away": 120
-        },
-        "baseline": 3.734,
-        "candidate": 2.023278595761454,
-        "quote": {
-          "provider": "DraftKings",
-          "home_spread": -1.5,
-          "away_spread": 1.5,
-          "home_price": -101,
-          "away_price": -120
-        },
-        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910154"
-      },
-      {
-        "game_id": "401910157",
-        "home": "Milwaukee Bucks",
-        "away": "Golden State Warriors",
-        "start": "2026-12-21T01:00Z",
-        "actual": {
-          "home": 101,
-          "away": 116
-        },
-        "baseline": -2.867,
-        "candidate": -5.679110521520274,
-        "quote": {
-          "provider": "DraftKings",
-          "home_spread": 8.5,
-          "away_spread": -8.5,
-          "home_price": -117,
-          "away_price": -103
-        },
-        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910157"
-      },
-      {
-        "game_id": "401910156",
-        "home": "Boston Celtics",
-        "away": "Detroit Pistons",
-        "start": "2026-12-21T01:00Z",
-        "actual": {
-          "home": 118,
-          "away": 115
-        },
-        "baseline": 6.242,
-        "candidate": 5.526800694810038,
-        "quote": {
-          "provider": "DraftKings",
-          "home_spread": -8.5,
-          "away_spread": 8.5,
-          "home_price": -108,
-          "away_price": -112
-        },
-        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910156"
-      },
-      {
-        "game_id": "401910158",
-        "home": "LA Clippers",
-        "away": "Indiana Pacers",
-        "start": "2026-12-21T03:00Z",
-        "actual": {
-          "home": 124,
-          "away": 132
-        },
-        "baseline": -2.488,
-        "candidate": -2.200403510203878,
-        "quote": {
-          "provider": "DraftKings",
-          "home_spread": 5.5,
-          "away_spread": -5.5,
-          "home_price": -118,
-          "away_price": -103
-        },
-        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910158"
-      },
-      {
-        "game_id": "401910161",
-        "home": "Orlando Magic",
-        "away": "Sacramento Kings",
-        "start": "2026-12-22T00:00Z",
-        "actual": {
-          "home": 136,
-          "away": 103
-        },
-        "baseline": 8.222,
-        "candidate": 8.73728579633638,
-        "quote": {
-          "provider": "DraftKings",
-          "home_spread": -11.5,
-          "away_spread": 11.5,
-          "home_price": -115,
-          "away_price": -105
-        },
-        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910161"
-      },
       {
         "game_id": "401910160",
         "home": "Cleveland Cavaliers",
@@ -2151,6 +1991,166 @@
           "away_price": -114
         },
         "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910226"
+      },
+      {
+        "game_id": "401910229",
+        "home": "Indiana Pacers",
+        "away": "Orlando Magic",
+        "start": "2026-12-31T20:00Z",
+        "actual": {
+          "home": 110,
+          "away": 135
+        },
+        "baseline": 5.391,
+        "candidate": 1.7831753045393701,
+        "quote": {
+          "provider": "DraftKings",
+          "home_spread": -1.5,
+          "away_spread": 1.5,
+          "home_price": -110,
+          "away_price": -110
+        },
+        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910229"
+      },
+      {
+        "game_id": "401910228",
+        "home": "Cleveland Cavaliers",
+        "away": "LA Clippers",
+        "start": "2026-12-31T20:00Z",
+        "actual": {
+          "home": 135,
+          "away": 123
+        },
+        "baseline": 8.004,
+        "candidate": 5.573046801671051,
+        "quote": {
+          "provider": "DraftKings",
+          "home_spread": -10.5,
+          "away_spread": 10.5,
+          "home_price": -108,
+          "away_price": -112
+        },
+        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910228"
+      },
+      {
+        "game_id": "401910227",
+        "home": "Atlanta Hawks",
+        "away": "Milwaukee Bucks",
+        "start": "2026-12-31T20:00Z",
+        "actual": {
+          "home": 128,
+          "away": 111
+        },
+        "baseline": 8.714,
+        "candidate": 10.343203673072937,
+        "quote": {
+          "provider": "DraftKings",
+          "home_spread": -11.5,
+          "away_spread": 11.5,
+          "home_price": -113,
+          "away_price": -107
+        },
+        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910227"
+      },
+      {
+        "game_id": "401910230",
+        "home": "Minnesota Timberwolves",
+        "away": "Denver Nuggets",
+        "start": "2026-12-31T21:00Z",
+        "actual": {
+          "home": 114,
+          "away": 123
+        },
+        "baseline": -4.965,
+        "candidate": 4.293767283835156,
+        "quote": {
+          "provider": "DraftKings",
+          "home_spread": 2.5,
+          "away_spread": -2.5,
+          "home_price": -109,
+          "away_price": -111
+        },
+        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910230"
+      },
+      {
+        "game_id": "401910231",
+        "home": "Sacramento Kings",
+        "away": "Brooklyn Nets",
+        "start": "2026-12-31T23:00Z",
+        "actual": {
+          "home": 105,
+          "away": 129
+        },
+        "baseline": -6.59,
+        "candidate": -4.7326372440777735,
+        "quote": {
+          "provider": "DraftKings",
+          "home_spread": 5.5,
+          "away_spread": -5.5,
+          "home_price": -114,
+          "away_price": -106
+        },
+        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910231"
+      },
+      {
+        "game_id": "401910233",
+        "home": "Oklahoma City Thunder",
+        "away": "Miami Heat",
+        "start": "2027-01-01T01:00Z",
+        "actual": {
+          "home": 114,
+          "away": 109
+        },
+        "baseline": 5.091,
+        "candidate": 4.47068336587253,
+        "quote": {
+          "provider": "DraftKings",
+          "home_spread": -2.5,
+          "away_spread": 2.5,
+          "home_price": -110,
+          "away_price": -110
+        },
+        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910233"
+      },
+      {
+        "game_id": "401910232",
+        "home": "New Orleans Pelicans",
+        "away": "Los Angeles Lakers",
+        "start": "2027-01-01T01:00Z",
+        "actual": {
+          "home": 111,
+          "away": 116
+        },
+        "baseline": -11.101,
+        "candidate": -7.599332472346551,
+        "quote": {
+          "provider": "DraftKings",
+          "home_spread": 11.5,
+          "away_spread": -11.5,
+          "home_price": -107,
+          "away_price": -113
+        },
+        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910232"
+      },
+      {
+        "game_id": "401910234",
+        "home": "Phoenix Suns",
+        "away": "New York Knicks",
+        "start": "2027-01-01T02:00Z",
+        "actual": {
+          "home": 121,
+          "away": 102
+        },
+        "baseline": 0.075,
+        "candidate": -0.7627620012092486,
+        "quote": {
+          "provider": "DraftKings",
+          "home_spread": 1.5,
+          "away_spread": -1.5,
+          "home_price": -109,
+          "away_price": -110
+        },
+        "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910234"
       }
     ],
     "prospective": [
@@ -11402,6 +11402,174 @@
             "away_price": -114
           },
           "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910226"
+        },
+        {
+          "game_id": "401910227",
+          "home": "Atlanta Hawks",
+          "away": "Milwaukee Bucks",
+          "start": "2026-12-31T20:00Z",
+          "captured_at": "2026-12-29T22:49:34.034Z",
+          "actual": {
+            "home": 128,
+            "away": 111
+          },
+          "baseline": 8.6004,
+          "candidate": 11.8763,
+          "quote": {
+            "provider": "DraftKings",
+            "home_spread": -11.5,
+            "away_spread": 11.5,
+            "home_price": -113,
+            "away_price": -107
+          },
+          "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910227"
+        },
+        {
+          "game_id": "401910228",
+          "home": "Cleveland Cavaliers",
+          "away": "LA Clippers",
+          "start": "2026-12-31T20:00Z",
+          "captured_at": "2026-12-29T22:49:52.335Z",
+          "actual": {
+            "home": 135,
+            "away": 123
+          },
+          "baseline": 11.1745,
+          "candidate": 7.7478,
+          "quote": {
+            "provider": "DraftKings",
+            "home_spread": -10.5,
+            "away_spread": 10.5,
+            "home_price": -108,
+            "away_price": -112
+          },
+          "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910228"
+        },
+        {
+          "game_id": "401910229",
+          "home": "Indiana Pacers",
+          "away": "Orlando Magic",
+          "start": "2026-12-31T20:00Z",
+          "captured_at": "2026-12-29T22:50:07.530Z",
+          "actual": {
+            "home": 110,
+            "away": 135
+          },
+          "baseline": 6.1046,
+          "candidate": 3.3517,
+          "quote": {
+            "provider": "DraftKings",
+            "home_spread": -1.5,
+            "away_spread": 1.5,
+            "home_price": -110,
+            "away_price": -110
+          },
+          "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910229"
+        },
+        {
+          "game_id": "401910230",
+          "home": "Minnesota Timberwolves",
+          "away": "Denver Nuggets",
+          "start": "2026-12-31T21:00Z",
+          "captured_at": "2026-12-29T22:50:20.291Z",
+          "actual": {
+            "home": 114,
+            "away": 123
+          },
+          "baseline": -4.5682,
+          "candidate": 2.8042,
+          "quote": {
+            "provider": "DraftKings",
+            "home_spread": 2.5,
+            "away_spread": -2.5,
+            "home_price": -109,
+            "away_price": -111
+          },
+          "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910230"
+        },
+        {
+          "game_id": "401910231",
+          "home": "Sacramento Kings",
+          "away": "Brooklyn Nets",
+          "start": "2026-12-31T23:00Z",
+          "captured_at": "2026-12-30T22:52:23.349Z",
+          "actual": {
+            "home": 105,
+            "away": 129
+          },
+          "baseline": -5.7461,
+          "candidate": -3.4803,
+          "quote": {
+            "provider": "DraftKings",
+            "home_spread": 5.5,
+            "away_spread": -5.5,
+            "home_price": -114,
+            "away_price": -106
+          },
+          "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910231"
+        },
+        {
+          "game_id": "401910232",
+          "home": "New Orleans Pelicans",
+          "away": "Los Angeles Lakers",
+          "start": "2027-01-01T01:00Z",
+          "captured_at": "2026-12-30T22:52:38.810Z",
+          "actual": {
+            "home": 111,
+            "away": 116
+          },
+          "baseline": -8.6874,
+          "candidate": -8.0777,
+          "quote": {
+            "provider": "DraftKings",
+            "home_spread": 11.5,
+            "away_spread": -11.5,
+            "home_price": -107,
+            "away_price": -113
+          },
+          "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910232"
+        },
+        {
+          "game_id": "401910233",
+          "home": "Oklahoma City Thunder",
+          "away": "Miami Heat",
+          "start": "2027-01-01T01:00Z",
+          "captured_at": "2026-12-30T22:52:53.261Z",
+          "actual": {
+            "home": 114,
+            "away": 109
+          },
+          "baseline": 6.2187,
+          "candidate": 5.1133,
+          "quote": {
+            "provider": "DraftKings",
+            "home_spread": -2.5,
+            "away_spread": 2.5,
+            "home_price": -110,
+            "away_price": -110
+          },
+          "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910233"
+        },
+        {
+          "game_id": "401910234",
+          "home": "Phoenix Suns",
+          "away": "New York Knicks",
+          "start": "2027-01-01T02:00Z",
+          "captured_at": "2026-12-30T22:53:06.213Z",
+          "actual": {
+            "home": 121,
+            "away": 102
+          },
+          "baseline": -0.6018,
+          "candidate": -0.8433,
+          "quote": {
+            "provider": "DraftKings",
+            "home_spread": 1.5,
+            "away_spread": -1.5,
+            "home_price": -109,
+            "away_price": -110
+          },
+          "source_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910234"
         }
       ]
     }
