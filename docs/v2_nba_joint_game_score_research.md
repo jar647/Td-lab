@@ -22,3 +22,31 @@ This is a research primitive for the upcoming ticket integration. A live
 parlay still requires a separately verified exact combined quote, main-market
 identity and freshness, full settlement terms including pushes/voids, and
 prospective validation. Existing frozen slates and NFL remain unchanged.
+
+## Game SGP generator integration
+
+`scripts.v2_nba_game_parlay_pipeline.run_game_sgps` accepts the original private
+cross-book board, its capture identity and timestamp, independently approved
+pair scope, a frozen NBA receipt plus authenticated pregame publication proof,
+and optionally a bounded list of exact combined ticket quotes. It calls the
+existing NBA research slate and SGP candidate constructor, then the local Node
+joint bridge in one bounded batch. It never requests quotes or calls AI.
+
+Only two- or three-leg NBA game-market SGPs are supported. Each ticket must map
+to one distinct provider fixture and exactly one official frozen fixture by
+home, away, and tipoff. Quote observations must follow the forecast and the
+verified publication second, and remain fresh and pregame through evaluation.
+Old marginal-only receipts, mismatching or duplicate fixtures, stale quotes,
+and missing publication evidence hold the joint calculation. An expired
+settlement scope or capture holds the result before pricing.
+
+The bridge reconciles the private outcome histogram and Monte Carlo lower bound.
+A missing combined Hard Rock ticket quote leaves the correlated probability
+visible for research but no payout calculation. An ambiguous, stale or wrong
+book ticket quote is held. Even a matching quote only yields an all-win
+research lower-return diagnostic assuming all other outcomes lose; exact
+push/void settlement, independent validation, player legs, mixed-game tickets
+and production-facing integration remain separate gates. No recommendation,
+provider request, database request, or model promotion is performed. The
+caller remains responsible for authenticating the source artifacts and quotes;
+structural verification is not proof against fabricated source metadata.
