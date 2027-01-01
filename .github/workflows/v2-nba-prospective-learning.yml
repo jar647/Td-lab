@@ -42,4 +42,5 @@ jobs:
           PY
       - name: Check prospective freeze and real post-tip rejection without results or odds
         run: |
+          node test_v2_nba_prospective_candidate_grade.js
           node test_v2_nba_prospective_learning.js "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/history-meta.json"

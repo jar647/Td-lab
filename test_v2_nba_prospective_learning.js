@@ -56,4 +56,27 @@ if(process.argv.length>2){
  assert.equal(checked.status,'PREGAME_PUBLICATION_VERIFIED');assert.equal(checked.candidates,0);
  assert.throws(()=>verifySidecar(original,recovery,anchor,chain,futureReceipt,meta,sidecar,{...mockPublication,created_at:rec.starts_at}),/publication/);
  console.log('NBA LEARNING CAPTURE INTEGRATION: real verified history plus synthetic future receipt; insufficient-sample hold and publication verification PASS');
+ const {evaluate}=require('./game_nba_prospective_candidate_grade');
+ (async()=>{
+  const end=t+3*hour,final={id:rec.game_id,home:rec.home_team,away:rec.away_team,date:rec.starts_at,season_type:2,status:'STATUS_FINAL',
+   players:[...Array.from({length:8},(_,i)=>({team:rec.home_team,stats:{PTS:i===0?17:14}})),
+            ...Array.from({length:8},(_,i)=>({team:rec.away_team,stats:{PTS:i===0?14:13}}))]};
+  const feed={generated_at:iso(end-1),games:[final]},status={type:{name:'STATUS_FINAL',completed:true}};
+  const event={id:rec.game_id,date:rec.starts_at,season:{type:2},status,competitions:[{id:rec.game_id,date:rec.starts_at,status,competitors:[
+   {homeAway:'home',team:{displayName:rec.home_team},score:'115'},{homeAway:'away',team:{displayName:rec.away_team},score:'105'}]}]};
+  let calls=0;
+  const args=[original,recovery,anchor,chain,futureReceipt,meta,sidecar,mockPublication,feed,original.input_commit];
+  const out=await evaluate(...args,{clock:()=>end,scoreboardLoad:async()=>{calls++;return {body:JSON.stringify({events:[event]}),retrieved_at:iso(end)};}});
+  assert.deepEqual(out.report.coverage,{frozen:1,verified_finals:1,paired:0,no_frozen_candidate:1,awaiting:0});
+  assert.equal(calls,1);assert.equal(out.report.promotion,false);
+  const mismatch=structuredClone(event);mismatch.competitions[0].competitors[0].score='116';
+  const held=await evaluate(...args,{clock:()=>end,scoreboardLoad:async()=>({body:JSON.stringify({events:[mismatch]}),retrieved_at:iso(end)})});
+  assert.equal(held.report.coverage.verified_finals,0);assert.equal(held.report.coverage.awaiting,1);
+  const bad=args.slice();bad[7]={...mockPublication,created_at:rec.starts_at};
+  await assert.rejects(evaluate(...bad,{clock:()=>end,scoreboardLoad:async()=>{throw Error('unexpected request');}}),/publication/);
+  const stale=args.slice();stale[8]={...feed,generated_at:iso(t-1)};
+  const no=await evaluate(...stale,{clock:()=>end,scoreboardLoad:async()=>{throw Error('unexpected request');}});
+  assert.equal(no.outcome.scoreboard.requests,0);assert.equal(no.report.coverage.awaiting,1);
+  console.log('NBA LEARNING OUTCOME INTEGRATION: synthetic matching finals graded, mismatch and stale held, no unfrozen candidate counted PASS');
+ })().catch(e=>{console.error(e);process.exitCode=1;});
 }
