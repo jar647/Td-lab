@@ -6,6 +6,7 @@ const crypto=require('node:crypto'),fs=require('node:fs');
 const {verify}=require('./game_nba_slate_receipt');
 const {knowledgeTime}=require('./game_nba_checkpoint_learning');
 const {grade}=require('./game_simulator_learning');
+const {pairedErrors,grouped,cumulative}=require('./game_nba_paired_score_metrics');
 const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const stamp=Date.parse,finite=Number.isFinite,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -43,7 +44,7 @@ function batch(target,sidecar,publication,outcome,report){
  stamp(publication.published_at)<stamp(sidecar.frozen_at)||stamp(sidecar.frozen_at)<stamp(target.completed_at))throw Error('Evidence linkage mismatch');
  const outcomes=byId(outcome.games),decisions=byId(sidecar.decisions),evaluations=byId(report.games);
  if([outcomes,decisions,evaluations].some(x=>x.size!==target.records.length))throw Error('Coverage mismatch');
- const rows=[],held=[];
+ const rows=[],held=[],pairs=[];
  for(const r of target.records){
   const g=outcomes.get(r.game_id),d=decisions.get(r.game_id),e=evaluations.get(r.game_id);
   if(!g||!d||!e||!fixtureMatch(r,g)||r.captured_at!==g.captured_at||!eq(r.forecast,g.forecast)||
@@ -54,10 +55,16 @@ function batch(target,sidecar,publication,outcome,report){
    held.push(r.game_id);continue;
   }
   if(d.candidate?e.status!=='PAIRED'||e.decision_digest!==d.digest||e.outcome_report_digest!==outcome.digest:e.status!=='NO_FROZEN_CANDIDATE')throw Error('Candidate coverage mismatch');
+  if(d.candidate){
+   const errors=pairedErrors(r.forecast,d.candidate,g.actual);
+   if(e.group!==r.group||!eq(e.baseline,errors.baseline)||!eq(e.candidate,errors.candidate))throw Error('Paired candidate score mismatch');
+   pairs.push({game_id:r.game_id,group:r.group,...errors});
+  }
   rows.push(observedRow(r,g,outcome));
  }
  if(rows.length!==outcome.coverage.graded||rows.length!==report.coverage.verified_finals||held.length!==report.coverage.awaiting||
- rows.length+held.length!==report.coverage.frozen)throw Error('Verified coverage mismatch');
+ rows.length+held.length!==report.coverage.frozen||report.coverage.paired!==pairs.length||report.coverage.no_frozen_candidate!==rows.length-pairs.length||
+ !eq(report.groups,grouped([...new Set(target.records.map(r=>r.group))],pairs)))throw Error('Verified coverage or paired group mismatch');
  const p={schema:'nba-v2-verified-observation-batch-v1',status:'RESEARCH_ONLY',target_receipt_digest:target.digest,sidecar_digest:sidecar.digest,
   capture_publication:publication,outcome_report_digest:outcome.digest,candidate_report_digest:report.digest,
   rows,held,provider_requests:0,db_requests:0,promotion:false};
@@ -112,7 +119,7 @@ function historicalRows(bundle,asOf){
 function merge(pilotRows,pilotPublishedAt,bundles,asOf,historicalBundle=null){
  const cutoff=stamp(pilotPublishedAt)+999;
  if(!finite(asOf)||!finite(cutoff)||cutoff>asOf)throw Error('Invalid pilot cutoff');
- const accepted=new Map(),sources=[],duplicates=[];
+ const accepted=new Map(),sources=[],duplicates=[],paired=[];
  byId(pilotRows);
  for(const r of pilotRows.filter(r=>r.grade)){validRow(r,cutoff);accepted.set(r.game_id,r);}
  const historical=historicalRows(historicalBundle,asOf);
@@ -151,6 +158,14 @@ function merge(pilotRows,pilotPublishedAt,bundles,asOf,historicalBundle=null){
     ignored++;continue;
    }
    accepted.set(r.game_id,r);added++;
+   // Pair only the first accepted physical game's frozen candidate, if any.
+   // Later re-grades/revisions cannot inflate or cherry-pick review samples.
+   const decision=b.sidecar.decisions.find(d=>d.game_id===r.game_id);
+   if(decision?.candidate){
+    const errors=pairedErrors(r.forecast,decision.candidate,r.grade.actual);
+    paired.push({game_id:r.game_id,group:r.group,...errors,candidate_forecast:decision.candidate,
+     decision_digest:decision.digest,outcome_report_digest:b.outcome.digest,artifact_id:b.artifact.id});
+   }
   }
   sources.push({artifact_id:b.artifact.id,artifact_digest:b.artifact.digest,run_id:b.artifact.workflow_run.id,published_at:b.artifact.created_at,
    batch_digest:reconstructed.digest,added,ignored,held:reconstructed.held.length});
@@ -159,7 +174,7 @@ function merge(pilotRows,pilotPublishedAt,bundles,asOf,historicalBundle=null){
  const p={schema:'nba-v2-cumulative-observations-v1',status:'RESEARCH_ONLY',as_of:new Date(asOf).toISOString(),
   pilot_published_at:pilotPublishedAt,pilot_graded:pilotRows.filter(r=>r.grade).length,historical:historicalSummary,sources,duplicates,rows,
   groups:[...new Set(rows.map(r=>r.group))].map(group=>({group,verified_games:rows.filter(r=>r.group===group).length,training_minimum:30})),
-  provider_requests:0,db_requests:0,promotion:false};
+  paired_evaluation:cumulative([...new Set(rows.map(r=>r.group))],paired),provider_requests:0,db_requests:0,promotion:false};
  return {...p,digest:hash(p)};
 }
 if(require.main===module)try{
@@ -186,6 +201,6 @@ if(require.main===module)try{
  const payload={...p,pilot_artifact:{id:meta.id,digest:meta.digest,run_id:meta.workflow_run.id,checkpoint_head:head.digest}};
  const output={...payload,digest:hash(payload)};
  fs.writeFileSync(out,JSON.stringify(output,null,2)+'\n',{flag:'wx'});
- console.log('NBA_OBSERVATION_ARCHIVE',JSON.stringify({pilot_graded:archive.pilot_graded,historical:archive.historical,verified_games:archive.rows.length,grade_artifacts:archive.sources.length,duplicates:archive.duplicates.length,groups:archive.groups,promotion:false}));
+ console.log('NBA_OBSERVATION_ARCHIVE',JSON.stringify({pilot_graded:archive.pilot_graded,historical:archive.historical,verified_games:archive.rows.length,grade_artifacts:archive.sources.length,duplicates:archive.duplicates.length,groups:archive.groups,paired_evaluation:{paired_games:archive.paired_evaluation.paired_games,groups:archive.paired_evaluation.groups},promotion:false}));
 }catch(e){console.log('NBA_OBSERVATION_ARCHIVE_HELD',JSON.stringify({reason:e.message,promotion:false}));process.exitCode=1;}
 module.exports={batch,merge};
