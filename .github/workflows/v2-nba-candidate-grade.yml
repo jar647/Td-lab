@@ -69,21 +69,21 @@ jobs:
           [[ "$CAPTURE_ID" =~ ^[1-9][0-9]*$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CAPTURE_ID" > "$RUNNER_TEMP/capture-run.json"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CAPTURE_ID/artifacts" > "$RUNNER_TEMP/capture-artifacts.json"
-          python scripts/v2_nba_candidate_grade_provenance.py capture "$RUNNER_TEMP/capture-run.json" "$RUNNER_TEMP/capture-artifacts.json" "$CAPTURE_ID" "$RUNNER_TEMP/live-capture-meta.json"
-      - uses: actions/download-artifact@v4
+          python scripts/v2_nba_candidate_grade_provenance.py capture "$RUNNER_TEMP/capture-run.json" "$RUNNER_TEMP/capture-artifacts.json" "$CAPTURE_ID" "$RUNNER_TEMP/live-capture-meta.json" "$RUNNER_TEMP/live-publication-meta.json"
+      - name: Verify exact receipt and publication ZIP bytes before extraction
         if: steps.request.outputs.run_id != ''
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ steps.capture.outputs.capture_run }}
-          name: nba-v2-independent-prospective-receipt
-          path: ${{ runner.temp }}/target
-      - uses: actions/download-artifact@v4
-        if: steps.request.outputs.run_id != ''
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ steps.capture.outputs.capture_run }}
-          name: nba-v2-learning-publication-evidence
-          path: ${{ runner.temp }}/publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CAPTURE_ARTIFACT: ${{ steps.capture.outputs.capture_artifact }}
+          PUBLICATION_ARTIFACT: ${{ steps.capture.outputs.publication_artifact }}
+        run: |
+          [[ "$CAPTURE_ARTIFACT" =~ ^[1-9][0-9]*$ ]]
+          [[ "$PUBLICATION_ARTIFACT" =~ ^[1-9][0-9]*$ ]]
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/artifacts/$CAPTURE_ARTIFACT/zip" > "$RUNNER_TEMP/capture.zip"
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/artifacts/$PUBLICATION_ARTIFACT/zip" > "$RUNNER_TEMP/publication.zip"
+          python scripts/v2_nba_candidate_grade_provenance.py unpack "$RUNNER_TEMP/capture.zip" "$RUNNER_TEMP/live-capture-meta.json" "$RUNNER_TEMP/target"
+          python scripts/v2_nba_candidate_grade_provenance.py unpack "$RUNNER_TEMP/publication.zip" "$RUNNER_TEMP/live-publication-meta.json" "$RUNNER_TEMP/publication"
+          echo "NBA_PREGAME_ARTIFACT_BYTES_VERIFIED"
       - name: Identify exact history used before tipoff
         if: steps.request.outputs.run_id != ''
         id: history
