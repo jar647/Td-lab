@@ -7,6 +7,10 @@ on:
       - 'scripts/sql/v2_nba_research_bindings_proposed.sql'
       - 'tests/v2_nba_binding_sql.sql'
       - 'tests/v2_nba_binding_roles.sql'
+      - 'scripts/v2_nba_binding_persistence.py'
+      - 'scripts/v2_nba_binding_reconcile.py'
+      - 'tests/test_v2_nba_binding_reconcile.py'
+      - 'tests/v2_nba_binding_pg_roundtrip.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +20,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: isolated-test-only
           POSTGRES_DB: binding_test
@@ -47,6 +51,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_v2_nba_binding_persistence.py' -v
           python -m unittest discover -s tests -p 'test_v2_nba_board_binding.py' -v
+          python -m unittest discover -s tests -p 'test_v2_nba_binding_reconcile.py' -v
           node test_game_simulator_learning.js
       - name: Test exact proposed schema and role grants in disposable PostgreSQL
         run: |
@@ -54,3 +59,4 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/v2_nba_binding_roles.sql
           psql -v ON_ERROR_STOP=1 -f scripts/sql/v2_nba_research_bindings_proposed.sql
           psql -v ON_ERROR_STOP=1 -f tests/v2_nba_binding_sql.sql
+          python tests/v2_nba_binding_pg_roundtrip.py

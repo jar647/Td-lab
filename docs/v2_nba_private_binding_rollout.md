@@ -39,7 +39,12 @@ betting decisions are outside this migration.
    into the live table, no production ledger writes, and no price-bearing
    artifacts or logs. A conflicting existing record remains unchanged.
 6. Reconcile inserted and identical counts, and hold if acknowledgment is
-   uncertain or conflicts occur. Grade the independent frozen forecasts
+   uncertain or conflicts occur. Run `python -m scripts.v2_nba_binding_reconcile RECEIPT.json`
+   once from the secret-backed server environment. Only exact forecast IDs are
+   queried; canonical timestamp/number evidence, receipt and distribution
+   digests and actual server pregame storage time must reconcile. Missing or
+   invalid rows remain held. This checksum is a storage integrity check,
+   not a sportsbook settlement verification. Grade the independent frozen forecasts
    against actual finals; settlement-equivalence and calibration remain
    separate validation gates. Nothing auto-promotes.
 

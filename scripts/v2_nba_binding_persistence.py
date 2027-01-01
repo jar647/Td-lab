@@ -8,6 +8,8 @@ import datetime as dt
 import hashlib
 import json
 import re
+import math
+from decimal import Decimal
 from urllib.parse import urlencode
 from scripts.propline_provider import stamp
 
@@ -17,9 +19,31 @@ FIELDS=("entry_key","sport","cohort","game_id","forecast_ref","model_version",
         "board_fetched_at","observed_at","last_observed_at","recorded_at",
         "model_value","market_value","first_line","second_line","first_price","second_price")
 HEX=re.compile(r"^[a-f0-9]{64}$")
+EXTRA=("forecast_id","receipt_digest","forecast_digest","engine_version","source","book","settlement_verified","promotion")
+STORED_FIELDS=FIELDS+EXTRA+("binding_digest","stored_at")
+TIMES=("forecast_at","forecast_start","tipoff","board_fetched_at","observed_at","last_observed_at")
+NUMBERS=("model_value","market_value","first_line","second_line","first_price","second_price")
 
 def hash_value(value):
     return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
+
+def binding_digest(row):
+    # PostgreSQL normalizes timestamp spelling and may return integral numerics
+    # as int rather than float. Hash the values, not their wire representation.
+    evidence={k:row[k] for k in FIELDS+EXTRA if k!="recorded_at"}
+    for k in TIMES:
+        t=stamp(evidence[k])
+        if t is None:
+            raise ValueError("Invalid binding digest timestamp")
+        evidence[k]=t.isoformat(timespec="microseconds")
+    for k in NUMBERS:
+        v=evidence[k]
+        if type(v) not in (int,float) or not math.isfinite(v):
+            raise ValueError("Invalid binding digest number")
+        d=Decimal(str(v))
+        plain=format(d,"f")
+        evidence[k]="0" if not d else plain.rstrip("0").rstrip(".") if "." in plain else plain
+    return hash_value({"schema":"v2-binding-evidence-v1","evidence":evidence})
 
 def prepare(receipt,entries,now):
     if now.utcoffset() is None or not HEX.fullmatch(str(receipt.get("digest",""))) or not isinstance(entries,list) or len(entries)>50:
@@ -46,11 +70,25 @@ def prepare(receipt,entries,now):
              "source":"finalized_private_board_v1","book":"hardrockbet","settlement_verified":False,"promotion":False}
         # Retries for the same quote evidence may have a different write clock.
         # The first stored row stays immutable and its digest binds the quote.
-        row["binding_digest"]=hash_value({k:v for k,v in row.items() if k!="recorded_at"})
+        row["binding_digest"]=binding_digest(row)
         output.append(row)
     if len({r["forecast_id"] for r in output})!=len(output) or len({r["entry_key"] for r in output})!=len(output):
         raise ValueError("Duplicate binding batch")
     return output
+
+def verify_stored(receipt,row,as_of):
+    """Recheck immutable quote evidence and the actual server pregame clock.
+    No re-simulation and no reliance on a hash alone for chronology."""
+    if not isinstance(row,dict) or set(row)!=set(STORED_FIELDS) or as_of.utcoffset() is None:
+        raise ValueError("Invalid stored binding shape")
+    recorded,stored,observed,tip=map(stamp,(row["recorded_at"],row["stored_at"],row["observed_at"],row["tipoff"]))
+    if not all((recorded,stored,observed,tip)) or not stored<tip or stored>as_of or recorded>as_of or recorded>stored+dt.timedelta(seconds=5) or stored-recorded>dt.timedelta(seconds=60) or stored-observed>dt.timedelta(minutes=5):
+        raise ValueError("Invalid server pregame binding clock")
+    entry={k:row[k] for k in FIELDS}
+    expected=prepare(receipt,[entry],recorded)[0]
+    if any(type(row[k]) is not type(expected[k]) or row[k]!=expected[k] for k in EXTRA+("binding_digest",)):
+        raise ValueError("Stored binding identity or evidence mismatch")
+    return True
 
 def persist(store,receipt,entries,now):
     rows=prepare(receipt,entries,now)

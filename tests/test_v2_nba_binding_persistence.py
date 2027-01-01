@@ -95,3 +95,18 @@ process.stdout.write(JSON.stringify(receipt));
         report=run(readonly,receipt,lambda:NOW)
         self.assertEqual(report["status"],"RESEARCH_BINDINGS_VALIDATED_IN_MEMORY")
         self.assertEqual(readonly.rows,{})
+        # Real sealed Node receipt to persisted evidence and post-tip readback.
+        from scripts.v2_nba_binding_reconcile import run as reconcile
+        saved_row={**next(iter(s.rows.values())),"stored_at":iso(NOW+dt.timedelta(seconds=1))}
+        class Readback:
+            def __init__(self):self.calls=0
+            def _request(self,path):
+                self.calls+=1
+                self_query=path.startswith(TABLE+"?")
+                if not self_query:raise AssertionError("Unexpected table")
+                return [saved_row]
+        reader=Readback()
+        audited=reconcile(reader,receipt,TIP+dt.timedelta(hours=3))
+        self.assertEqual(audited["status"],"STORED_BINDINGS_VERIFIED_SETTLEMENT_HELD")
+        self.assertEqual(audited["verified"],1);self.assertEqual(reader.calls,1)
+        self.assertFalse(audited["settlement_verified"]);self.assertFalse(audited["promotion"])
