@@ -29,6 +29,15 @@ const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
  const pub={id:535353,name:'nba-v2-independent-prospective-receipt',digest:'sha256:'+'a'.repeat(64),expired:false,created_at:iso(t+3000),workflow_run:{id:100,head_branch:'prop-shop-v2'}};
  const proof=verifySidecar(...args,sidecar,pub);
  assert.equal(proof.candidates,count>=30?1:0);assert.equal(proof.promotion,false);
+ // GitHub's created_at is rounded down to whole seconds. A freeze at
+ // .500 must reject publication in that same second, but the next
+ // whole second is valid (provided it is still pre-tip).
+ const fractional=Math.floor((t+5000)/1000)*1000+500;
+ const fractionalSidecar=freezeReceipt(...args,fractional);
+ const sameSecond=iso(Math.floor(fractional/1000)*1000);
+ const nextSecond=iso(Math.floor(fractional/1000)*1000+1000);
+ assert.throws(()=>verifySidecar(...args,fractionalSidecar,{...pub,created_at:sameSecond}),/publication/);
+ assert.equal(verifySidecar(...args,fractionalSidecar,{...pub,created_at:nextSecond}).status,'PREGAME_PUBLICATION_VERIFIED');
  assert.throws(()=>verifySidecar(...args,sidecar,{...pub,created_at:rec.starts_at}),/publication/);
  assert.throws(()=>verifySidecar(archive,null,null,null,target,{...meta,id:meta.id+1},sidecar,pub),/mismatch/);
  assert.throws(()=>freezeReceipt(...args,t+hour),/not pregame/);
