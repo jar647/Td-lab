@@ -58,6 +58,28 @@ jobs:
           run-id: ${{ steps.history.outputs.run_id }}
           name: nba-v2-cohort-incremental-evidence
           path: ${{ runner.temp }}/history
+      - name: Retrieve pinned verified historical score import
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/historical"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53089318915" > "$RUNNER_TEMP/historical-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18381217419" > "$RUNNER_TEMP/historical/metadata.json"
+          python - <<'PY'
+          import json, os
+          from scripts.v2_nba_candidate_grade_provenance import verify_run, select_artifact
+          root=os.environ['RUNNER_TEMP']
+          run=verify_run(json.load(open(root+'/historical-run.json')),476360918,53089318915)
+          a=json.load(open(root+'/historical/metadata.json'))
+          select_artifact({'artifacts':[a]},run,'nba-v2-historical-score-observations')
+          assert a['id']==18381217419 and a['digest']=='sha256:6b67e56b9a6fb5d4c6a6648120195fe8c55b825f0635f6e1130991c3b2c0fb35'
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53089318915
+          name: nba-v2-historical-score-observations
+          path: ${{ runner.temp }}/historical
       - name: Download and authenticate every requested grading artifact
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,7 +97,7 @@ jobs:
             python scripts/v2_nba_observation_archive.py unpack "$folder/archive.zip" "$folder/metadata.json" "$folder/evidence"
           done < "$RUNNER_TEMP/grade-run-ids.txt"
       - name: Replay all authenticated observations and reject conflicting finals
-        run: node game_nba_learning_observations.js "$RUNNER_TEMP/history" "$RUNNER_TEMP/history-meta.json" "$RUNNER_TEMP/bundles" "$RUNNER_TEMP/grade-run-ids.txt" "$RUNNER_TEMP/observation-archive.json"
+        run: node game_nba_learning_observations.js "$RUNNER_TEMP/history" "$RUNNER_TEMP/history-meta.json" "$RUNNER_TEMP/bundles" "$RUNNER_TEMP/grade-run-ids.txt" "$RUNNER_TEMP/observation-archive.json" "$RUNNER_TEMP/historical"
       - uses: actions/upload-artifact@v4
         with:
           name: nba-v2-cumulative-observation-evidence
@@ -83,5 +105,6 @@ jobs:
             ${{ runner.temp }}/observation-archive.json
             ${{ runner.temp }}/history-meta.json
             ${{ runner.temp }}/grade-run-ids.txt
+            ${{ runner.temp }}/historical/metadata.json
           retention-days: 30
           if-no-files-found: error

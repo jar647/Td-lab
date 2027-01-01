@@ -23,6 +23,14 @@ assert.throws(()=>prepare(pre,{...post,records:[graded,graded]},feed,proof,now),
  const report=await verifyHistory(pre,post,feed,proof,{clock:()=>now,scoreboardLoad:async()=>({body:JSON.stringify({events:[event]}),retrieved_at:new Date(now).toISOString()})});
  assert.equal(report.coverage.verified,1);assert.equal(report.rows[0].historical_score_only.distribution_evidence,false);
  assert.equal(report.rows[0].grade.graded_at,new Date(now).toISOString());assert.equal(report.promotion,false);
+ const {merge}=require('./game_nba_learning_observations');
+ const artifact={id:123,name:'nba-v2-historical-score-observations',digest:'sha256:'+'a'.repeat(64),expired:false,created_at:new Date(now+1000).toISOString(),workflow_run:{id:124,head_branch:'prop-shop-v2',repository_id:1430189698,head_repository_id:1430189698}};
+ const bundle={artifact,report,publication:proof},archive=merge([],proof.workflow_completed_at,[],now+2000,bundle);
+ assert.equal(archive.rows.length,1);assert.equal(archive.historical.added,1);
+ const dedup=merge([report.rows[0]],new Date(now).toISOString(),[],now+2000,bundle);
+ assert.equal(dedup.rows.length,1);assert.equal(dedup.historical.overlap,1);
+ assert.throws(()=>merge([],proof.workflow_completed_at,[],now,bundle),/historical artifact provenance/);
+ assert.throws(()=>merge([],proof.workflow_completed_at,[],now+2000,{...bundle,report:{...report,rows:[]}}),/Digest mismatch/);
  event.competitions[0].competitors[0].score='113';
  const held=await verifyHistory(pre,post,feed,proof,{clock:()=>now,scoreboardLoad:async()=>({body:JSON.stringify({events:[event]}),retrieved_at:new Date(now).toISOString()})});
  assert.equal(held.coverage.verified,0);assert.equal(held.coverage.held,1);

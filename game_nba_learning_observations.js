@@ -82,12 +82,53 @@ function validArtifact(a,asOf){
 }
 // Recompute every batch from the captured bundle. Repeated grade runs may
 // add newly final games but cannot revise an accepted physical game.
-function merge(pilotRows,pilotPublishedAt,bundles,asOf){
+function historicalRows(bundle,asOf){
+ if(!bundle)return null;
+ const {artifact:a,report:h,publication}=bundle,w=a?.workflow_run,known=stamp(a?.created_at)+999;
+ if(a?.name!=='nba-v2-historical-score-observations'||a.expired!==false||!artifactDigest(a.digest)||!Number.isSafeInteger(a.id)||a.id<1||
+ !finite(known)||known>asOf||w?.head_branch!=='prop-shop-v2'||w.repository_id!==1430189698||w.head_repository_id!==1430189698||
+ !Number.isSafeInteger(w.id)||w.id<1)throw Error('Invalid historical artifact provenance');
+ sealed(h,'nba-v2-historical-score-observations-v1');
+ const {GROUP,PRE,POST}=require('./game_nba_historical_score_import');
+ if(h.group!==GROUP||h.pregame_commit!==PRE||h.graded_commit!==POST||!eq(h.publication,publication)||
+ publication.commit!==PRE||publication.run_id!==52637850113||publication.job_id!==162892319436||
+ !finite(stamp(h.audited_at))||stamp(h.audited_at)>known||
+ h.coverage.verified!==h.rows.length||h.coverage.held!==h.held.length||h.coverage.existing_graded!==h.rows.length+h.held.length)throw Error('Historical import evidence mismatch');
+ const reports=new Map(),seen=new Set();
+ for(const report of h.reports){sealed(report,'nba-cohort-grading-v2');if(reports.has(report.digest))throw Error('Duplicate historical score report');reports.set(report.digest,report);}
+ for(const r of h.rows){
+  validRow(r,known);
+  const tagged=r.historical_score_only,source=reports.get(r.verified_outcome.source_report_digest),g=source?.games.find(g=>g.game_id===r.game_id);
+  if(seen.has(r.game_id)||r.group!==GROUP||!tagged||r.nba_score_distribution||tagged.distribution_evidence!==false||tagged.market_settlement!==false||
+   tagged.pregame_commit!==PRE||tagged.published_at!==publication.workflow_completed_at||!sha(tagged.original_forecast_sha256)||
+   !finite(stamp(tagged.original_graded_at))||stamp(tagged.original_graded_at)<=stamp(r.starts_at)||
+   stamp(tagged.published_at)+999>=stamp(r.starts_at)||tagged.score_report_digest!==source?.digest||
+   !g||!fixtureMatch(r,g)||!eq(r.forecast,g.forecast)||r.captured_at!==g.captured_at||
+   !eq(r.grade.actual,g.actual)||!eq(r.grade.errors,g.errors)||knowledgeTime(source,g)!==stamp(r.grade.graded_at))throw Error('Invalid imported historical observation');
+  seen.add(r.game_id);
+ }
+ return {artifact_id:a.id,artifact_digest:a.digest,run_id:w.id,published_at:a.created_at,import_digest:h.digest,verified:h.rows.length,held:h.held.length,rows:h.rows};
+}
+function merge(pilotRows,pilotPublishedAt,bundles,asOf,historicalBundle=null){
  const cutoff=stamp(pilotPublishedAt)+999;
  if(!finite(asOf)||!finite(cutoff)||cutoff>asOf)throw Error('Invalid pilot cutoff');
  const accepted=new Map(),sources=[],duplicates=[];
  byId(pilotRows);
  for(const r of pilotRows.filter(r=>r.grade)){validRow(r,cutoff);accepted.set(r.game_id,r);}
+ const historical=historicalRows(historicalBundle,asOf);
+ let historicalSummary=null;
+ if(historical){
+  let added=0,overlap=0;
+  for(const r of historical.rows){
+   const prior=accepted.get(r.game_id);
+   if(prior){
+    if(!fixtureMatch(prior,r)||prior.grade.actual.home!==r.grade.actual.home||prior.grade.actual.away!==r.grade.actual.away)throw Error('Conflicting historical and pilot final');
+    duplicates.push({game_id:r.game_id,retained_report_digest:prior.verified_outcome.source_report_digest,ignored_report_digest:r.verified_outcome.source_report_digest,status:'PILOT_RECEIPT_RETAINED'});overlap++;continue;
+   }
+   accepted.set(r.game_id,r);added++;
+  }
+  const {rows:ignored,...source}=historical;historicalSummary={...source,added,overlap};
+ }
  let seen=new Set();
  const ordered=bundles.map(b=>({b,cutoff:validArtifact(b.artifact,asOf)}));
  let previous=null;
@@ -116,13 +157,13 @@ function merge(pilotRows,pilotPublishedAt,bundles,asOf){
  }
  const rows=[...accepted.values()];
  const p={schema:'nba-v2-cumulative-observations-v1',status:'RESEARCH_ONLY',as_of:new Date(asOf).toISOString(),
-  pilot_published_at:pilotPublishedAt,pilot_graded:pilotRows.filter(r=>r.grade).length,sources,duplicates,rows,
+  pilot_published_at:pilotPublishedAt,pilot_graded:pilotRows.filter(r=>r.grade).length,historical:historicalSummary,sources,duplicates,rows,
   groups:[...new Set(rows.map(r=>r.group))].map(group=>({group,verified_games:rows.filter(r=>r.group===group).length,training_minimum:30})),
   provider_requests:0,db_requests:0,promotion:false};
  return {...p,digest:hash(p)};
 }
 if(require.main===module)try{
- const [pilotDir,pilotMetaFile,bundleDir,manifestFile,out]=process.argv.slice(2),path=require('node:path');
+ const [pilotDir,pilotMetaFile,bundleDir,manifestFile,out,historicalDir]=process.argv.slice(2),path=require('node:path');
  const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),meta=read(pilotMetaFile),now=Date.now();
  if(meta.name!=='nba-v2-cohort-incremental-evidence'||meta.expired!==false||!artifactDigest(meta.digest)||
  meta.workflow_run?.head_branch!=='prop-shop-v2'||meta.workflow_run?.repository_id!==1430189698||
@@ -140,10 +181,11 @@ if(require.main===module)try{
   return {artifact,publication,target:get('evidence/target/nba-v2-prospective-receipt.json'),sidecar:get('evidence/target/learning-sidecar.json'),
    outcome:get('evidence/outcome.json'),report:get('evidence/candidate-grade.json'),observations:get('evidence/observations.json')};
  });
- const archive=merge(rows,meta.created_at,bundles,now),{digest,...p}=archive;
+ const historical=historicalDir?{artifact:read(path.join(historicalDir,'metadata.json')),report:read(path.join(historicalDir,'historical-observations.json')),publication:read(path.join(historicalDir,'historical-publication.json'))}:null;
+ const archive=merge(rows,meta.created_at,bundles,now,historical),{digest,...p}=archive;
  const payload={...p,pilot_artifact:{id:meta.id,digest:meta.digest,run_id:meta.workflow_run.id,checkpoint_head:head.digest}};
  const output={...payload,digest:hash(payload)};
  fs.writeFileSync(out,JSON.stringify(output,null,2)+'\n',{flag:'wx'});
- console.log('NBA_OBSERVATION_ARCHIVE',JSON.stringify({pilot_graded:archive.pilot_graded,verified_games:archive.rows.length,grade_artifacts:archive.sources.length,duplicates:archive.duplicates.length,groups:archive.groups,promotion:false}));
+ console.log('NBA_OBSERVATION_ARCHIVE',JSON.stringify({pilot_graded:archive.pilot_graded,historical:archive.historical,verified_games:archive.rows.length,grade_artifacts:archive.sources.length,duplicates:archive.duplicates.length,groups:archive.groups,promotion:false}));
 }catch(e){console.log('NBA_OBSERVATION_ARCHIVE_HELD',JSON.stringify({reason:e.message,promotion:false}));process.exitCode=1;}
 module.exports={batch,merge};
