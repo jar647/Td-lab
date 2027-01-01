@@ -4,6 +4,7 @@
 const crypto=require('node:crypto'),fs=require('node:fs');
 const {verify,gradeSlate}=require('./game_nba_slate_receipt');
 const {crosscheck}=require('./game_nba_final_score_gate');
+const {recoverProspective,staleNonfinal}=require('./game_nba_final_recovery');
 const {verifySidecar}=require('./game_nba_prospective_learning');
 const {grade}=require('./game_simulator_learning');
 const {batch}=require('./game_nba_learning_observations');
@@ -27,6 +28,32 @@ function prelim(receipt,feed,commit,asOf){
   summary:{},provider_requests:0,db_requests:0,market_settlement:'NOT_EVALUATED',calibration_verified:false,promotion:false};
  return {...p,digest:hash(p)};
 }
+// Only mature exact nonfinal entries from an aged feed may use the
+// summary fallback. A reported final, mismatched or missing fixture is
+// never replaced. Preserve successful app-feed grades in the same report.
+async function prepareOutcome(target,feed,commit,{clock=Date.now,summaryLoad}={}){
+ const now=clock(),base=prelim(target,feed,commit,now);
+ const eligible=target.records.filter(r=>staleNonfinal([r],feed,now));
+ if(!eligible.length)return base;
+ const recovered=await recoverProspective(eligible,{clock,...(summaryLoad?{load:summaryLoad}:{})});
+ const at=clock(),rescue=prelim(target,recovered.feed,commit,at);
+ const found=new Map(rescue.games.filter(g=>g.status==='GRADED').map(g=>[g.game_id,g]));
+ const games=base.games.map(g=>{
+  const replacement=found.get(g.game_id);
+  if(!replacement)return g;
+  if(g.status==='GRADED')throw Error('Recovery cannot replace a final');
+  return {...replacement,actual:{...replacement.actual,source:'ESPN summary player box score'}};
+ });
+ const {digest,...payload}=base,coverage={...payload.coverage};
+ coverage.graded+=found.size;
+ const held=coverage.awaiting_fresh_feed?'awaiting_fresh_feed':'awaiting_final';
+ coverage[held]-=found.size;
+ if(coverage[held]<0)throw Error('Recovery coverage mismatch');
+ const p={...payload,results_generated_at:recovered.feed.generated_at,graded_as_of:new Date(at).toISOString(),
+  results_source:'ESPN_SUMMARY_MIXED_FEED_RECOVERY',results_commit_role:'original_feed_reference',
+  stale_feed_generated_at:feed.generated_at,result_recovery:recovered.evidence,games,coverage};
+ return {...p,digest:hash(p)};
+}
 function pairedErrors(forecast,candidate,actual){
  if(!candidate||candidate.method!=='frozen-shrunk-score-bias-v1'||!Number.isInteger(candidate.training_games)||candidate.training_games<30||candidate.training_games>100||
  ![forecast.home,forecast.away,forecast.margin,forecast.total,candidate.home,candidate.away,candidate.margin,candidate.total,actual.home,actual.away].every(finite)||
@@ -45,11 +72,11 @@ function aggregate(pairs){
  return {paired_games:pairs.length,baseline,candidate,margin_improvement:margin,total_improvement:total,
   status:pairs.length>=100&&margin>=.05&&total>=.05?'REVIEW_ONLY':'INSUFFICIENT_OR_NO_IMPROVEMENT',promotion:false};
 }
-async function evaluate(original,recovery,anchor,chain,target,historyArtifact,sidecar,publishedArtifact,feed,commit,{clock=Date.now,scoreboardLoad}={}){
+async function evaluate(original,recovery,anchor,chain,target,historyArtifact,sidecar,publishedArtifact,feed,commit,{clock=Date.now,scoreboardLoad,summaryLoad}={}){
  // Before any network request, authenticate exact candidate decisions and
  // publication chronology from the trusted pregame artifact.
  const publication=verifySidecar(original,recovery,anchor,chain,target,historyArtifact,sidecar,publishedArtifact);
- const outcome=await crosscheck(prelim(target,feed,commit,clock()),{clock,...(scoreboardLoad?{load:scoreboardLoad}:{})});
+ const outcome=await crosscheck(await prepareOutcome(target,feed,commit,{clock,summaryLoad}),{clock,...(scoreboardLoad?{load:scoreboardLoad}:{})});
  const pairs=[],games=target.records.map(r=>{
   const d=sidecar.decisions.find(d=>d.game_id===r.game_id),g=outcome.games.find(g=>g.game_id===r.game_id);
   if(!d||!g)throw Error('Target decision coverage mismatch');
@@ -80,6 +107,6 @@ if(require.main===module)(async()=>{try{
  fs.writeFileSync(outcomeOut,JSON.stringify(outcome,null,2)+'\n',{flag:'wx'});
  fs.writeFileSync(reportOut,JSON.stringify(report,null,2)+'\n',{flag:'wx'});
  if(observationsOut)fs.writeFileSync(observationsOut,JSON.stringify(observations,null,2)+'\n',{flag:'wx'});
- console.log('NBA_PROSPECTIVE_CANDIDATE_GRADE',JSON.stringify({coverage:report.coverage,groups:report.groups,scoreboard_requests:outcome.scoreboard.requests,provider_requests:0,db_requests:0,promotion:false}));
+ console.log('NBA_PROSPECTIVE_CANDIDATE_GRADE',JSON.stringify({coverage:report.coverage,groups:report.groups,scoreboard_requests:outcome.scoreboard.requests,summary_requests:outcome.result_recovery?.requests??0,provider_requests:0,db_requests:0,promotion:false}));
 }catch(e){console.log('NBA_PROSPECTIVE_CANDIDATE_HELD',JSON.stringify({reason:e.message,promotion:false}));process.exitCode=1;}})();
-module.exports={prelim,pairedErrors,aggregate,evaluate};
+module.exports={prelim,prepareOutcome,pairedErrors,aggregate,evaluate};
