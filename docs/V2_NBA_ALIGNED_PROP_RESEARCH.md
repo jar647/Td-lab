@@ -11,10 +11,15 @@ replace, or combine draws with, the separate independent score receipt.
   seeing candidate quotes, at 100,000 draws, using the optional per-draw minutes
   output. The existing UI default does not expose that output.
 - The caller must authenticate source inputs and a verified provider-to-model
-  ID crosswalk for the exact fixture. Crosswalk fields are provider/model IDs,
-  team, provenance source, verification time and expiration after tip.
-  Names and numeric-ID equality are never substitutes for this mapping.
-  A roster conflict or duplicate identity blocks capture.
+  ID crosswalk for the exact fixture. The new independent source adapter
+  verifies NBA.com lineup ID and ESPN roster ID by unique exact full name and
+  team, never numeric equality or fuzzy aliases. Crosswalk fields include
+  both IDs, normalized name, team, provenance, verification time and source
+  expiry (which can precede tip). A roster or source conflict blocks capture.
+  Provider event ID may be null at freeze: a later uniquely matched fixture
+  and explicit Hard Rock NBA ID plus identical name are mandatory. No actual
+  sportsbook quote enters the pregame model. The v2 receipt binds the name;
+  legacy receipts without that corroboration do not qualify.
 - The receipt privately preserves ordered player stats, participation and game
   scores from the same run, compressed without changing order. Unsupported
   player/side evidence is omitted. A zero-point active player is not a DNP.
@@ -33,8 +38,15 @@ replace, or combine draws with, the separate independent score receipt.
   writes occur. Frequency is not a calibrated probability.
 
 ## Not yet verified
-A genuine provider-to-model identity crosswalk, authenticated private
-publication mechanism and a fresh real pregame run with that mapping are still
-needed. Tests are synthetic/offline and verify the code boundary, not live
-provider coverage, model calibration or profitability. Props in multi-game
-tickets and expanded player markets remain a separate step.
+The independent bridge was checked against January 1 public NBA/ESPN
+source snapshots: 59 of 60 expected starters mapped across six fixtures;
+one exact-name mismatch held. A 100,000-draw pregame capture also passed for
+Washington–San Antonio with five players and seven supported prop sides.
+Run `python -m scripts.v2_nba_real_prop_acceptance /path/to/data` to repeat on
+current authenticated source snapshots (or add `--audit-only` for identity
+coverage). The runner prints aggregate counts and no private receipt.
+
+Real Hard Rock name/ID corroboration on the live private board and an
+authenticated private publication mechanism still need verification. No
+model calibration or profitability is inferred. Props in multi-game tickets
+and expanded player markets remain a separate step.

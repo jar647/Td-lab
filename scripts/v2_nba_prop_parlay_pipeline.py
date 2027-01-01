@@ -14,6 +14,7 @@ from scripts.v2_nba_research_pipeline import run_capture
 from scripts.v2_parlay_candidates import construct
 from scripts.v2_settlement_scope import GAME_MARKETS, MARKETS
 from scripts.v2_market_contracts import aware
+from scripts.v2_nba_player_crosswalk import provider_name_key
 
 MAX_TICKETS=64
 HELD={"ALIGNED_RECEIPT_UNVERIFIED","PUBLICATION_UNVERIFIED","FIXTURE_UNVERIFIED",
@@ -47,9 +48,16 @@ def validate_joint(row,n):
         raise ValueError("Miscounted aligned probability")
     return row
 
+def _verified_payload(ticket,events):
+    p=_payload(ticket,events)
+    for q,leg in zip(ticket['legs'],p['legs']):
+        if q.contract.market in MARKETS:
+            leg['name_key']=provider_name_key(events[q.contract.event],q.contract)
+    return p
+
 def _evaluate(evidence,tickets,events,captured_at,now):
     try:
-        raw=json.dumps({"evidence":evidence,"tickets":[_payload(t,events) for t in tickets],
+        raw=json.dumps({"evidence":evidence,"tickets":[_verified_payload(t,events) for t in tickets],
                         "capturedAt":captured_at.isoformat(),"asOf":now.isoformat()},
                        separators=(",",":"),allow_nan=False)
         if len(raw.encode())>32000000: raise ValueError("Evidence too large")
@@ -94,3 +102,4 @@ def run_prop_sgps(board,captured_at,receipt_id,*,verified_settlement,evidence,
         out["tickets"].append({**t,"status":"PASS","joint_status":r["status"],"joint":r["joint"],
                                "diagnostics":None,"promotion":False})
     return out
+

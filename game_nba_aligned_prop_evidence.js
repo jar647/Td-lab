@@ -4,7 +4,7 @@
 // immutable private publication timestamp; a digest isn't proof of time.
 const crypto=require('node:crypto');
 const zlib=require('node:zlib');
-const N=100000,AGE=300000,VERSION='nba-aligned-prop-evidence-v1';
+const N=100000,AGE=300000,VERSION='nba-aligned-prop-evidence-v2';
 const MARKETS={player_points:'points',player_rebounds:'rebounds',player_assists:'assists'};
 const stamp=x=>typeof x==='string'&&/(?:Z|[+-]\d\d:\d\d)$/.test(x)?Date.parse(x):NaN;
 const iso=x=>new Date(x).toISOString();
@@ -13,6 +13,7 @@ const pid=x=>typeof x==='string'&&/^nba:\d+$/.test(x);
 const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const finite=Number.isFinite;
+const exactName=x=>typeof x==='string'?x.normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase():null;
 const fail=()=>{throw Error('Aligned evidence unavailable');};
 const same=(a,b)=>a&&b&&a.game_id===b.game_id&&a.home_team===b.home_team&&a.away_team===b.away_team&&stamp(a.starts_at)===stamp(b.starts_at);
 function fixture(game){
@@ -22,7 +23,7 @@ function fixture(game){
 }
 function identityMap(game,roster,crosswalk,started){
  const f=fixture(game),tip=stamp(f.starts_at),at=stamp(roster?.generated_at);
- if(!same(f,crosswalk)||!id(crosswalk.provider_event_id)||!finite(at)||at>started||started-at>72*3600000||
+ if(!same(f,crosswalk)||!(crosswalk.provider_event_id===null||id(crosswalk.provider_event_id))||!finite(at)||at>started||started-at>72*3600000||
     !Array.isArray(crosswalk.players)||crosswalk.players.length>50)fail();
  const memberships=new Map();
  for(const team of [f.home_team,f.away_team]){
@@ -33,8 +34,8 @@ function identityMap(game,roster,crosswalk,started){
  const byProvider=new Map(),byModel=new Set();
  for(const p of crosswalk.players){
   if(!pid(p.provider_player_id)||!id(p.model_player_id)||byProvider.has(p.provider_player_id)||byModel.has(p.model_player_id)||
-    memberships.get(p.model_player_id)!==p.team||typeof p.source!=='string'||!p.source.trim()||
-    !finite(stamp(p.verified_at))||stamp(p.verified_at)>started||!finite(stamp(p.valid_until))||stamp(p.valid_until)<=tip)fail();
+    memberships.get(p.model_player_id)!==p.team||typeof p.source!=='string'||!p.source.trim()||typeof p.name_key!=='string'||!p.name_key.trim()||
+    !finite(stamp(p.verified_at))||stamp(p.verified_at)>started||!finite(stamp(p.valid_until))||stamp(p.valid_until)<=started)fail();
   byProvider.set(p.provider_player_id,p);byModel.add(p.model_player_id);
  }
  return byProvider;
@@ -77,12 +78,13 @@ function sealAligned(game,roster,crosswalk,analysis,started,finished){
  const home=pack(g.home),away=pack(g.away);
  for(let i=0;i<N;i++)if(g.home[i]===g.away[i])fail();
  for(const [provider,p] of byProvider){
+  if(stamp(p.valid_until)<=finished)continue;
   const rows=analysis.rows.filter(r=>String(r.playerId)===p.model_player_id&&Object.values(MARKETS).includes(r.market));
   const minutes=analysis.playerMinutes[p.model_player_id];
   const markets={};
   for(const market of Object.values(MARKETS)){
    const group=rows.filter(r=>r.market===market);
-   if(group.some(r=>r.gameId!==f.game_id||r.team!==p.team||r.outcomeSetId!==g.outcomeSetId||
+   if(group.some(r=>r.gameId!==f.game_id||r.team!==p.team||exactName(r.name)!==p.name_key||r.outcomeSetId!==g.outcomeSetId||
       !['over','under'].includes(r.side)||!['games','injuries','rosters'].every(k=>r.inputTimes?.[k]===analysis.inputTimes[k]))||
       new Set(group.map(r=>r.side)).size!==group.length)fail();
    const accepted=group.filter(eligibility);
@@ -94,7 +96,7 @@ function sealAligned(game,roster,crosswalk,analysis,started,finished){
    markets[market]={sides:accepted.map(r=>r.side).sort(),values};
   }
   if(!Object.keys(markets).length)continue;
-  players.push({provider_player_id:provider,model_player_id:p.model_player_id,team:p.team,
+  players.push({provider_player_id:provider,model_player_id:p.model_player_id,team:p.team,name_key:p.name_key,
    verified_at:p.verified_at,valid_until:p.valid_until,source:p.source,
    participation:pack(minutes,true),markets});
  }
@@ -121,20 +123,20 @@ function evaluateAligned(receipt,publication,ticket,capturedAt,asOf){
   const {digest,...data}=receipt;
   const now=stamp(asOf),capture=stamp(capturedAt),pub=stamp(publication?.published_at),start=stamp(receipt.fixture?.starts_at);
   if(receipt.schema!==VERSION||receipt.status!=='RESEARCH_ONLY'||receipt.promotion!==false||receipt.draws!==N||
-     !hex(digest)||hash(data)!==digest||!id(receipt.provider_event_id)||!Array.isArray(receipt.players)||receipt.players.length>50||
+     !hex(digest)||hash(data)!==digest||!(receipt.provider_event_id===null||id(receipt.provider_event_id))||!Array.isArray(receipt.players)||receipt.players.length>50||
      !finite(now)||!finite(capture)||capture>now||now-capture>AGE||!finite(start)||now>=start||
      !finite(stamp(receipt.started_at))||!finite(stamp(receipt.completed_at))||stamp(receipt.started_at)>stamp(receipt.completed_at))return hold('ALIGNED_RECEIPT_UNVERIFIED');
   // This metadata must come from an authenticated *private* immutable store,
   // not an arbitrary user timestamp or public artifact with raw player data.
   if(publication?.status!=='PRIVATE_PREGAME_PUBLICATION_VERIFIED'||publication.receipt_digest!==digest||
      !hex(publication.object_digest)||!finite(pub)||pub<stamp(receipt.completed_at)||pub+999>capture||pub+999>=start)return hold('PUBLICATION_UNVERIFIED');
-  if(ticket?.fixture_ambiguous!==false||ticket.provider_event_id!==receipt.provider_event_id||
+  if(ticket?.fixture_ambiguous!==false||!id(ticket?.provider_event_id)||(receipt.provider_event_id!==null&&ticket.provider_event_id!==receipt.provider_event_id)||
      ticket.home!==receipt.fixture.home_team||ticket.away!==receipt.fixture.away_team||stamp(ticket.starts_at)!==start||
      !Array.isArray(ticket.legs)||ticket.legs.length<1||ticket.legs.length>3)return hold('FIXTURE_UNVERIFIED');
   const h=unpack(receipt.home),a=unpack(receipt.away),legs=[],used=new Set(),contracts=new Set(),gameMarkets=new Set();
   for(const q of ticket.legs){
    const first=stamp(q?.observed),last=stamp(q?.last_observed),key=JSON.stringify([q.market,q.participant,q.side,q.line]);
-   if(q.event!==receipt.provider_event_id||!finite(first)||!finite(last)||first>last||last-first>120000||
+   if(q.event!==ticket.provider_event_id||!finite(first)||!finite(last)||first>last||last-first>120000||
       first<pub+999||last>capture||now-first>AGE)return hold('QUOTE_CHRONOLOGY_UNVERIFIED');
    if(contracts.has(key))return hold('INVALID_TICKET_MARKET');contracts.add(key);
    if(!Object.hasOwn(MARKETS,q.market)){if(gameMarkets.has(q.market))return hold('INVALID_TICKET_MARKET');gameMarkets.add(q.market);}
@@ -142,8 +144,9 @@ function evaluateAligned(receipt,publication,ticket,capturedAt,asOf){
     const matches=receipt.players.filter(p=>p.provider_player_id===q.participant);
     if(matches.length!==1||used.has(q.participant))return hold('PLAYER_IDENTITY_UNVERIFIED');
     used.add(q.participant);const p=matches[0],m=p.markets[MARKETS[q.market]];
+    if(q.name_key!==p.name_key||typeof p.name_key!=='string'||!p.name_key.trim())return hold('PLAYER_IDENTITY_UNVERIFIED');
     if(!pid(q.participant)||!m||!m.sides.includes(q.side)||!['over','under'].includes(q.side)||
-       stamp(p.verified_at)>stamp(receipt.started_at)||stamp(p.valid_until)<=start||
+       stamp(p.verified_at)>stamp(receipt.started_at)||!finite(stamp(p.valid_until))||stamp(p.valid_until)<=now||
        !finite(q.line)||q.line<0||!Number.isSafeInteger(q.line*2))return hold('PLAYER_EVIDENCE_HELD');
     const v=unpack(m.values),played=unpack(p.participation);
     legs.push(i=>{const j=i*2,active=played.readUInt16LE(j);if(active>1)fail();if(!active)return 'no_action';
@@ -175,10 +178,12 @@ if(require.main===module){
   const x=JSON.parse(raw);
   if(!Array.isArray(x.tickets)||x.tickets.length>64||!Array.isArray(x.evidence)||x.evidence.length>16)fail();
   const result=x.tickets.map(t=>{
-   const matched=x.evidence.filter(e=>e.receipt?.provider_event_id===t.provider_event_id);
+   const matched=x.evidence.filter(e=>e.receipt?.fixture?.home_team===t.home&&e.receipt?.fixture?.away_team===t.away&&stamp(e.receipt?.fixture?.starts_at)===stamp(t.starts_at)&&
+    (e.receipt?.provider_event_id===null||e.receipt?.provider_event_id===t.provider_event_id));
    return matched.length===1?evaluateAligned(matched[0].receipt,matched[0].publication,t,x.capturedAt,x.asOf):
     {status:'ALIGNED_RECEIPT_UNVERIFIED',joint:null};
   });
   process.stdout.write(JSON.stringify(result));
  }catch{process.exitCode=1;}
 }
+

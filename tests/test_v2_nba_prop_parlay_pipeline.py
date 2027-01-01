@@ -15,10 +15,10 @@ const t=Date.parse(now),started=t-180000,iso=x=>new Date(x).toISOString(),N=1000
  f={game_id:'999',home_team:'Home',away_team:'Away',starts_at:tip},
  game={id:'999',home:'Home',away:'Away',date:tip,status:'STATUS_SCHEDULED'},
  roster={generated_at:iso(started-1000),teams:{Home:['123'],Away:['789']}},
- m={...f,provider_event_id:'991',players:[{provider_player_id:'nba:100',model_player_id:'123',team:'Home',
+ m={...f,provider_event_id:null,players:[{provider_player_id:'nba:100',model_player_id:'123',team:'Home',name_key:'alpha player',
  source:'synthetic test crosswalk',verified_at:iso(started-1000),valid_until:iso(Date.parse(tip)+1000)}]},
  inputTimes={games:roster.generated_at,injuries:roster.generated_at,rosters:roster.generated_at},fill=fn=>Array.from({length:N},(_,i)=>fn(i%4)),
- samples=fill(i=>[20,10,0,15][i]),row={playerId:'123',team:'Home',market:'points',side:'over',samples,gameId:'999',
+ samples=fill(i=>[20,10,0,15][i]),row={playerId:'123',name:'Alpha Player',team:'Home',market:'points',side:'over',samples,gameId:'999',
  outcomeSetId:'one-synthetic-run',inputTimes,eligible:true,reviewRequired:false,
  roleEvidence:{eligible:true,roleStatus:'SUPPORTED',playerId:'123',team:'Home',status:'ACTIVE',holdReasons:[]}};
 const analysis={reason:null,generatedAt:iso(started),model:'synthetic',inputTimes,rows:[row],playerMinutes:{'123':fill(i=>i===2?0:32)},
@@ -43,7 +43,7 @@ class PropParlayTests(unittest.TestCase):
             return {"key":b,"markets":[{"key":"h2h","last_update":self.seen,"line_type":"main",
                 "outcomes":[{"name":s,"price":p,"last_seen_at":self.seen} for s,p in zip(("Home","Away"),prices)]},
                 {"key":"player_points","last_update":self.seen,"line_type":"main","outcomes":[
-                    {"name":s,"point":15,"price":p,"player_id":"nba:100","last_seen_at":self.seen} for s,p in zip(("Over","Under"),prices)]}]}
+                    {"name":s,"point":15,"price":p,"player_id":"nba:100","description":"Alpha Player","last_seen_at":self.seen} for s,p in zip(("Over","Under"),prices)]}]}
         self.board=[{"sport_key":"basketball_nba","id":"991","home_team":"Home","away_team":"Away",
                      "commence_time":self.tip,"bookmakers":[book(b) for b in books]}]
         self.policy=SettlementScope("synthetic_scope",tuple(PairRule(b,m,"test","test","synthetic_scope","synthetic_scope",
@@ -65,6 +65,11 @@ class PropParlayTests(unittest.TestCase):
             self.assertEqual(self.run_sgp(evidence=evidence)["tickets"][0]["joint_status"],"ALIGNED_RECEIPT_UNVERIFIED")
         for b in self.board[0]["bookmakers"]:
             for o in b["markets"][1]["outcomes"]: o["player_id"]="nba:123"
+        self.assertEqual(self.run_sgp()["tickets"][0]["joint_status"],"PLAYER_IDENTITY_UNVERIFIED")
+    def test_provider_name_mismatch_is_held(self):
+        for b in self.board[0]["bookmakers"]:
+            if b["key"]=="hardrock":
+                for o in b["markets"][1]["outcomes"]: o["description"]="Wrong Player"
         self.assertEqual(self.run_sgp()["tickets"][0]["joint_status"],"PLAYER_IDENTITY_UNVERIFIED")
     def test_scope_and_expired_evaluation(self):
         self.assertEqual(self.run_sgp(verified_settlement=None)["tickets"],[])

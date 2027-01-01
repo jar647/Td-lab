@@ -6,14 +6,14 @@ const iso=t=>new Date(t).toISOString();
 const roster={generated_at:iso(started-1000),teams:{Home:['123','456'],Away:['789']}};
 const game={id:'999',home:'Home',away:'Away',date:tip,status:'STATUS_SCHEDULED'};
 const mapping={game_id:'999',home_team:'Home',away_team:'Away',starts_at:tip,provider_event_id:'777',players:[
- {provider_player_id:'nba:100',model_player_id:'123',team:'Home',source:'test-only official crosswalk',verified_at:iso(started-1000),valid_until:iso(Date.parse(tip)+1000)},
- {provider_player_id:'nba:200',model_player_id:'789',team:'Away',source:'test-only official crosswalk',verified_at:iso(started-1000),valid_until:iso(Date.parse(tip)+1000)}]};
+ {provider_player_id:'nba:100',model_player_id:'123',team:'Home',name_key:'alpha player',source:'test-only official crosswalk',verified_at:iso(started-1000),valid_until:iso(Date.parse(tip)+1000)},
+ {provider_player_id:'nba:200',model_player_id:'789',team:'Away',name_key:'beta player',source:'test-only official crosswalk',verified_at:iso(started-1000),valid_until:iso(Date.parse(tip)+1000)}]};
 const inputTimes={games:iso(started-1000),injuries:iso(started-1000),rosters:roster.generated_at};
 const fill=fn=>Array.from({length:N},(_,i)=>fn(i%4));
 function analysis(){
  const inputTimes={games:iso(started-1000),injuries:iso(started-1000),rosters:roster.generated_at};
  const p=fill(i=>[20,10,0,15][i]),q=fill(i=>[5,12,7,8][i]);
- const row=(id,team,samples,side)=>({playerId:id,team,market:'points',side,samples,gameId:'999',outcomeSetId:'same-run',inputTimes,eligible:true,reviewRequired:false,
+ const row=(id,team,samples,side)=>({playerId:id,name:id==='123'?'Alpha Player':'Beta Player',team,market:'points',side,samples,gameId:'999',outcomeSetId:'same-run',inputTimes,eligible:true,reviewRequired:false,
   roleEvidence:{eligible:true,roleStatus:'SUPPORTED',playerId:id,team,status:'ACTIVE',holdReasons:[]}});
  return {reason:null,generatedAt:iso(started),model:'synthetic-test',inputTimes,gameOutcomes:{gameId:'999',homeTeam:'Home',awayTeam:'Away',date:tip,status:'STATUS_SCHEDULED',
   outcomeSetId:'same-run',inputTimes,home:fill(i=>[110,90,105,100][i]),away:fill(i=>[100,110,100,105][i])},
@@ -22,7 +22,7 @@ function analysis(){
 const receipt=sealAligned(game,roster,mapping,analysis(),started,finished);
 const pub={status:'PRIVATE_PREGAME_PUBLICATION_VERIFIED',receipt_digest:receipt.digest,object_digest:'a'.repeat(64),published_at:iso(finished+2000)};
 const capture=iso(finished+5000),now=iso(finished+6000),observed=iso(finished+4000);
-const quote=(market,participant,side,line)=>({event:'777',market,participant,side,line,observed,last_observed:observed});
+const quote=(market,participant,side,line)=>({event:'777',market,participant,side,line,...(market.startsWith('player_')?{name_key:participant==='nba:100'?'alpha player':'beta player'}:{}),observed,last_observed:observed});
 const prop=quote('player_points','nba:100','over',15),money=quote('h2h','Home','Home',null);
 const ticket=(...legs)=>({provider_event_id:'777',home:'Home',away:'Away',starts_at:tip,fixture_ambiguous:false,legs});
 const go=(t,r=receipt,p=pub)=>evaluateAligned(r,p,t,capture,now);
@@ -43,7 +43,7 @@ test('wrong ID and duplicate player blocked',()=>{
 });
 test('crosswalk wrong team, duplicate model ID, expired, future evidence held',()=>{
  for(const mutate of [m=>m.players[0].team='Away',m=>m.players[1].model_player_id='123',m=>m.players[0].verified_at=iso(started+1),
- m=>m.players[0].valid_until=tip,m=>m.players[1].provider_player_id=m.players[0].provider_player_id,m=>m.provider_event_id='unknown']){
+ m=>m.players[0].valid_until=iso(started),m=>m.players[1].provider_player_id=m.players[0].provider_player_id,m=>m.provider_event_id='unknown']){
   const m=structuredClone(mapping);mutate(m);assert.throws(()=>identityMap(game,roster,m,started));
  }
 });
@@ -74,4 +74,18 @@ test('exact fixture and supported main contracts only',()=>{
  assert.equal(go(ticket(prop,{...money,line:1})).status,'INVALID_TICKET_MARKET');
  assert.equal(go(ticket({...prop,line:15.2},money)).status,'PLAYER_EVIDENCE_HELD');
  assert.equal(go(ticket(money)).status,'PLAYER_EVIDENCE_REQUIRED');
+});
+
+test('odds-independent frozen fixture binds later; provider names must agree',()=>{
+ const r=sealAligned(game,roster,{...mapping,provider_event_id:null},analysis(),started,finished);
+ const p={...pub,receipt_digest:r.digest};
+ assert.equal(go(ticket(prop,money),r,p).status,'ALIGNED_RESEARCH_VERIFIED');
+ assert.equal(go(ticket({...prop,name_key:'wrong player'},money),r,p).status,'PLAYER_IDENTITY_UNVERIFIED');
+ assert.equal(go(ticket({...prop,name_key:null},money),r,p).status,'PLAYER_IDENTITY_UNVERIFIED');
+ const wrong=analysis();wrong.rows[0].name='Wrong Player';assert.throws(()=>sealAligned(game,roster,mapping,wrong,started,finished));
+});
+test('expired identity cannot be used even though fixture is still pregame',()=>{
+ const m=structuredClone(mapping);m.players[0].valid_until=iso(finished+3000);
+ const r=sealAligned(game,roster,m,analysis(),started,finished);
+ assert.equal(go(ticket(prop,money),r,{...pub,receipt_digest:r.digest}).status,'PLAYER_EVIDENCE_HELD');
 });
