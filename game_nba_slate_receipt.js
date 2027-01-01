@@ -15,7 +15,8 @@ const day=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
 const sha256=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 function fixture(g){return {game_id:String(g.id),starts_at:iso(stamp(g.date)),home_team:g.home,away_team:g.away};}
-function slate(feed,now){
+function slate(feed,now,expectedDay){
+ if(expectedDay!==undefined&&expectedDay!==day(now))throw Error('Requested basketball date is no longer current');
  const games=(feed.games||[]).filter(g=>g.status==='STATUS_SCHEDULED'&&Number(g.season_type)===2&&
    stamp(g.date)>now&&day(stamp(g.date))===day(now))
    .sort((a,b)=>stamp(a.date)-stamp(b.date)||String(a.id).localeCompare(String(b.id)));
@@ -165,15 +166,15 @@ function loadFresh(g){
   return JSON.parse(fs.readFileSync(output,'utf8'));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
-function run(feedDir,inputCommit,engineCommit){
+function run(feedDir,inputCommit,engineCommit,expectedDay){
  const read=n=>JSON.parse(fs.readFileSync(path.join(feedDir,n),'utf8'));
  const data={feed:read('nba_games.json'),injuries:read('nba_injuries.json'),rosters:read('nba_rosters.json'),gameContext:read('nba_game_context.json')};
- return runData(data,inputCommit,engineCommit);
+ return runData(data,inputCommit,engineCommit,{expectedDay});
 }
 // Dependency injection is limited to the research runner for offline regression tests.
 // The CLI calls this with the real engine, clock and free-source loader.
-function runData(data,inputCommit,engineCommit,{loader=loadFresh,api=engine,engineVersion=version()}={}){
- const now=Date.now(),games=slate(data.feed,now),meta={input_commit:inputCommit,engine_commit:engineCommit,started_at:iso(now)};
+function runData(data,inputCommit,engineCommit,{loader=loadFresh,api=engine,engineVersion=version(),expectedDay}={}){
+ const now=Date.now(),games=slate(data.feed,now,expectedDay),meta={input_commit:inputCommit,engine_commit:engineCommit,started_at:iso(now)};
  const coverage=[],records=[],v=engineVersion,gate=availabilityGate(data,loader);
  for(const g of games){
   const c=fixture(g);let model,sim,row,choice,started,availability;
@@ -205,7 +206,7 @@ function runData(data,inputCommit,engineCommit,{loader=loadFresh,api=engine,engi
 }
 if(require.main===module){
  try{
-  const r=run(process.argv[2],process.argv[3],process.argv[4]);
+  const r=run(process.argv[2],process.argv[3],process.argv[4],process.argv[6]);
   fs.writeFileSync(process.argv[5],JSON.stringify(r,null,2)+'\n',{flag:'wx'});
   console.log('NBA_SLATE_RECEIPT',JSON.stringify({status:r.records.length===r.coverage.length&&r.records.length?'COMPLETE':r.records.length?'PARTIAL':'HELD',
    scheduled:r.coverage.length,captured:r.records.length,held:r.coverage.filter(c=>c.status!=='CAPTURED').map(c=>c.status),

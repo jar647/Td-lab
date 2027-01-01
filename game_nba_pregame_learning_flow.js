@@ -7,7 +7,7 @@ const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
 if(require.main===module){try{
  const [mode,...args]=process.argv.slice(2);
  if(mode==='preflight'){
-  const upcoming=slate(read(args[0]),Date.now()).length;
+  const upcoming=slate(read(args[0]),Date.now(),args[1]).length;
   fs.appendFileSync(process.env.GITHUB_OUTPUT,'upcoming='+upcoming+'\n');
   console.log('NBA_LEARNING_CAPTURE_PREFLIGHT',JSON.stringify({upcoming,status:upcoming?'READY':'NO_UPCOMING_FIXTURES',provider_requests:0,db_requests:0}));
  }else if(mode==='verify'){
