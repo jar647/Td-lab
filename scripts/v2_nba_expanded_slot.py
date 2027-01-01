@@ -20,12 +20,16 @@ QUERY={"bookmakers":",".join(core.BOOKS),"markets":",".join(MARKETS),
        "max_age":core.MAX_AGE,"line_type":"main"}
 PATH="/sports/"+core.SPORT+"/odds"
 
-def authorized(evidence,now):
+def authorized(evidence,now,*,lease_metadata=None):
     """Recompute gates; require explicit one-unit cost for the exact query."""
     if not isinstance(evidence,dict):
         return None
     try:
-        inputs=evidence["readiness_inputs"]
+        inputs=dict(evidence["readiness_inputs"])
+        if lease_metadata is not None:
+            # The server metadata read under the shared writer lease is more
+            # authoritative than an earlier operator snapshot.
+            inputs["metadata"]=lease_metadata
         if readiness(**inputs,now=now)["status"]!="READY_FOR_PRIVATE_SUPPLIED_SNAPSHOT_PILOT":
             return None
         proof=evidence["provider_entitlement"]
@@ -67,7 +71,7 @@ class ExpandedSlot:
         self.closed=False
         self._board=None
 
-    def run(self,store,api,clock):
+    def run(self,store,api,clock,*,lease_metadata=None):
         base={"status":"EXPANDED_SLOT_HELD","provider_requests":0,"promotion":False,
               "stop_provider":True}
         if self.closed:
@@ -77,7 +81,7 @@ class ExpandedSlot:
         if (api.calls!=0 or api.retries!=0 or api.call_cap<1 or not callable(api.renew)
                 or self.session.closed):
             return base
-        before=authorized(self.authorize(),clock())
+        before=authorized(self.authorize(),clock(),lease_metadata=lease_metadata)
         if before is None:
             return base
         try:
@@ -101,7 +105,7 @@ class ExpandedSlot:
             return {**out,"status":"CORE_VERIFIED_EXPANDED_PAIRS_HELD","expanded":expanded}
         self._board=deepcopy(board)
         return {**out,"status":"PRIVATE_CAPTURE_VERIFIED","expanded":expanded,
-                "stop_provider":False}
+                "stop_provider":True}
 
     def verified_snapshot(self):
         """Same raw board/receipt, private in-memory handoff; never log either."""

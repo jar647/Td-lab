@@ -210,3 +210,17 @@ A merge, rename, additional path, missing parent, untested code, or stale CI
 holds release. Use the exact tested head with an empty chain if no intentional
 requests intervene. The probe head must match the verified tip. Proof and
 CI continuity never grant production promotion or validate betting results.
+
+## One-slot pilot: runner isolation
+
+The optional injected expanded pilot uses the same existing writer lease and
+due-work decision as the core NBA capture. The runner gives it a hard
+one-request provider budget with zero retries and projects the already-read
+manifest/quota/refresh-state data from inside that lease for the readiness
+check. The supplied earlier metadata cannot override the locked snapshot.
+Missing, stale or inconsistent shared metadata holds the pilot. With a verified
+slot, the existing P/R/A archive and freeze step are preserved. Whether the
+expanded capture succeeds, is held, fails, or is not due, the pilot run never
+executes the separate grading/result-probe or full-report path. The ordinary
+scheduled runner retains the existing two-request budget, grading and report.
+This is still disabled by default; no scheduled change or live invocation.

@@ -1,4 +1,6 @@
 import unittest
+from contextlib import contextmanager,redirect_stdout
+from io import StringIO
 from unittest.mock import patch
 from copy import deepcopy
 from datetime import timedelta
@@ -62,6 +64,7 @@ class ExpandedSlotTests(unittest.TestCase):
     def test_one_call_same_receipt_and_private_handoff(self):
         s=self.slot();r=self.run_slot(s)
         self.assertEqual(r["status"],"PRIVATE_CAPTURE_VERIFIED")
+        self.assertTrue(r["stop_provider"])
         self.assertEqual(self.api.request,(PATH,QUERY));self.assertEqual(self.api.calls,1)
         self.assertEqual(self.api.request[1]["line_type"],"main")
         self.assertEqual(len(self.store.rows),12);self.assertEqual(r["expanded"]["stored_pairs"],32)
@@ -190,3 +193,80 @@ class ExpandedSlotTests(unittest.TestCase):
         self.assertTrue(all(x["exact_three_peer_contracts"]==1 and
                             x["incompatible_or_ambiguous"]==1 and
                             x["synchronized_contracts"]==0 for x in out.values()))
+
+    def runner(self,work=None,meta=None,**kwargs):
+        from scripts.nba_crossbook_forward import main
+        work={"bytes":0,"capture_count_today":0,"grade_target":{"event_id":"999"},
+              "grade_attempts_today":0,**(work or {})}
+        md=deepcopy(meta if meta is not None else metadata())
+        for row in md["manifests"]:
+            row["event_starts"]=[self.tip]
+        store=self.store
+        store.runner_calls=[]
+        original=store._request
+        @contextmanager
+        def lease(seconds):
+            self.assertEqual(seconds,240)
+            store.runner_calls.append("lease_acquire")
+            try:yield lambda:None
+            finally:store.runner_calls.append("lease_release")
+        def fetch_metadata():
+            store.runner_calls.append("metadata")
+            return ({r["sport"]:r for r in md["manifests"]},{r["sport"]:r for r in md["refresh_states"]})
+        def request(path,data=None):
+            store.runner_calls.append(path)
+            if path=="rpc/prop_shop_nba_crossbook_work":return work
+            if path=="rpc/prop_shop_nba_crossbook_freeze":return 1
+            if path=="rpc/prop_shop_nba_crossbook_report":return {"aggregate":True}
+            return original(path,data)
+        def api_factory(key,cap,*,renew,retries):
+            self.assertEqual(retries,0)
+            self.api.call_cap=cap
+            return self.api
+        slot=kwargs.pop("slot",self.slot())
+        with patch.object(store,"writer_lease",lease,create=True),patch.object(store,"metadata",fetch_metadata,create=True),patch.object(store,"_request",request),patch("scripts.propline_store.PrivateStore",return_value=store),patch("scripts.propline_history.HistoryAPI",side_effect=api_factory),patch("scripts.nba_crossbook_forward.grade",return_value={"status":"GRADED"}) as grading,patch("sys.argv",["nba_crossbook_forward",*kwargs.get("args",[])]),redirect_stdout(StringIO()):
+            result=main(expanded_slot=slot,clock=lambda:NOW)
+        return result,grading.call_count
+
+    def test_runner_success_never_grades_or_reads_report(self):
+        result,graded=self.runner()
+        self.assertEqual(result["capture"]["status"],"PRIVATE_CAPTURE_VERIFIED")
+        self.assertEqual(result["provider_requests"],1)
+        self.assertEqual(self.api.call_cap,1)
+        self.assertEqual(graded,0)
+        self.assertEqual(result["new_frozen_hypotheses"],1)
+        self.assertNotIn("rpc/prop_shop_nba_crossbook_report",self.store.runner_calls)
+        self.assertEqual(self.store.runner_calls.count("metadata"),1)
+        self.assertEqual(self.store.runner_calls[-1],"lease_release")
+
+    def test_runner_not_due_never_grades_or_pulls(self):
+        result,graded=self.runner(work={"capture_count_today":24})
+        self.assertEqual(result["capture"],"NOT_DUE")
+        self.assertEqual((result["provider_requests"],graded),(0,0))
+        self.assertNotIn("rpc/prop_shop_nba_crossbook_freeze",self.store.runner_calls)
+        self.assertNotIn("rpc/prop_shop_nba_crossbook_report",self.store.runner_calls)
+
+    def test_runner_uses_locked_quota_and_not_stale_supplied_snapshot(self):
+        md=metadata()
+        md["manifests"][0]["fetched_at"]=(NOW-timedelta(minutes=6)).isoformat()
+        result,graded=self.runner(meta=md)
+        self.assertEqual(result["capture"]["status"],"EXPANDED_SLOT_HELD")
+        self.assertEqual((result["provider_requests"],graded),(0,0))
+        self.assertEqual(self.store.writes,0)
+    
+    def test_runner_accounts_using_current_locked_quota(self):
+        md=metadata()
+        md["manifests"][0]["quota"].update(used=499,remaining=4501)
+        # The fake provider returns 501 used, two units above the locked
+        # baseline, though it matches the older operator snapshot by one.
+        result,graded=self.runner(meta=md)
+        self.assertEqual(result["capture"]["status"],"CORE_VERIFIED_EXPANDED_QUOTA_HELD")
+        self.assertEqual((result["provider_requests"],graded),(1,0))
+        self.assertEqual(self.store.writes,1)
+    
+    def test_runner_default_core_keeps_existing_grading_and_report(self):
+        result,graded=self.runner(slot=None)
+        self.assertEqual(result["capture"]["status"],"PRIVATE_CAPTURE_VERIFIED")
+        self.assertEqual(self.api.call_cap,2)
+        self.assertEqual(graded,1)
+        self.assertIn("report",result)

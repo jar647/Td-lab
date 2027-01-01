@@ -153,7 +153,7 @@ def probe_results(store,api,clock):
     _,report=parse_results(data,event,tipoff,clock(),str(uuid.uuid4()))
     return report
 
-def capture_due_slot(store,api,clock,work,starts,*,force=False,expanded_slot=None):
+def capture_due_slot(store,api,clock,work,starts,*,force=False,expanded_slot=None,lease_metadata=None):
     """One existing due slot; expanded execution is explicit and never forced."""
     if not due_capture(work,starts,clock(),force):
         return "NOT_DUE"
@@ -163,17 +163,35 @@ def capture_due_slot(store,api,clock,work,starts,*,force=False,expanded_slot=Non
         from scripts.v2_nba_expanded_slot import ExpandedSlot
         if not isinstance(expanded_slot,ExpandedSlot):
             raise ValueError("Invalid expanded slot")
-        return expanded_slot.run(store,api,clock)
+        return expanded_slot.run(store,api,clock,lease_metadata=lease_metadata)
     from scripts.propline_provider import reserve_reached
     if reserve_reached(api.quota,clock()):
         return "NOT_DUE"
     return capture.run(store,api,clock)
 
-def main(*,expanded_slot=None):
+def pilot_metadata(boards,states,observed_at):
+    """Project the existing private metadata reads; do not make another GET.
+
+    The release gate validates timestamps, exact shared-sport rows and quota.
+    Preserve keys and values; a missing field or extra sport must hold.
+    """
+    manifest_fields=("sport","fetched_at","quote_count","quota")
+    state_fields=("sport","status","next_due_at","attempted_at")
+    try:
+        if any(k!=v.get("sport") for source in (boards,states) for k,v in source.items()):
+            return {}
+        return {"observed_at":observed_at.isoformat(),
+                "manifests":[{k:r[k] for k in manifest_fields} for r in boards.values()],
+                "refresh_states":[{k:r[k] for k in state_fields} for r in states.values()]}
+    except (KeyError,TypeError,AttributeError,ValueError):
+        return {}
+
+
+def main(*,expanded_slot=None,clock=None):
     from scripts.propline_history import HistoryAPI
     from scripts.propline_provider import ProviderUnavailable,reserve_reached
     from scripts.propline_store import PrivateStore,StoreUnavailable
-    clock=lambda:dt.datetime.now(UTC)
+    clock=clock or (lambda:dt.datetime.now(UTC))
     api=None
     try:
         store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY",""))
@@ -187,24 +205,27 @@ def main(*,expanded_slot=None):
                 if not boards or cooldown or any(reserve_reached(b.get("quota") or {},now) for b in boards.values()):
                     out={"status":"QUOTA_OR_COOLDOWN_HOLD","provider_requests":0}
                 else:
-                    api=HistoryAPI(os.environ.get("PROPLINE_API_KEY"),2,renew=renew,retries=0)
+                    api=HistoryAPI(os.environ.get("PROPLINE_API_KEY"),1 if expanded_slot is not None else 2,renew=renew,retries=0)
                     work=store._request("rpc/prop_shop_nba_crossbook_work",{})
                     if not isinstance(work,dict) or not isinstance(work.get("bytes"),int): raise ValueError("Invalid work state")
                     out={"status":"RESEARCH_ONLY","capture":"NOT_DUE","grade":"NOT_DUE"}
                     if "--probe-results" in sys.argv and expanded_slot is None:
                         out["result_probe"]=probe_results(store,api,clock)
                     out["capture"]=capture_due_slot(store,api,clock,work,
-                        (boards.get(SPORT) or {}).get("event_starts",[]),force="--force-capture" in sys.argv,expanded_slot=expanded_slot)
+                        (boards.get(SPORT) or {}).get("event_starts",[]),force="--force-capture" in sys.argv,expanded_slot=expanded_slot,
+                        lease_metadata=pilot_metadata(boards,states,now) if expanded_slot is not None else None)
                     if isinstance(out["capture"],dict) and (out["capture"]["status"]=="PRIVATE_CAPTURE_VERIFIED" or
                             out["capture"].get("core",{}).get("status")=="PRIVATE_CAPTURE_VERIFIED"):
                         out["new_frozen_hypotheses"]=store._request("rpc/prop_shop_nba_crossbook_freeze",{})
-                    if (not (isinstance(out["capture"],dict) and out["capture"].get("stop_provider"))
+                    if (expanded_slot is None and not (isinstance(out["capture"],dict) and out["capture"].get("stop_provider"))
                         and api.calls<2 and work.get("grade_target") and work["grade_attempts_today"]<MAX_DAILY_GRADES
                         and work["bytes"]<MAX_BYTES and not reserve_reached(api.quota,clock())):
                         out["grade"]=grade(store,api,work["grade_target"],clock)
-                    out["report"]=store._request("rpc/prop_shop_nba_crossbook_report",{})
+                    if expanded_slot is None:
+                        out["report"]=store._request("rpc/prop_shop_nba_crossbook_report",{})
                     out["provider_requests"]=api.calls
         print("NBA_CROSSBOOK_FORWARD:",json.dumps(out,allow_nan=False,separators=(",",":")))
+        return out
     except (ProviderUnavailable,StoreUnavailable,ValueError,TypeError,KeyError,AttributeError):
         print("NBA_CROSSBOOK_FORWARD:",json.dumps({"status":"UNAVAILABLE","provider_requests":api.calls if api else 0}))
         raise SystemExit(1) from None
