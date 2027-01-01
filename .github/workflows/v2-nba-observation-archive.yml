@@ -40,6 +40,7 @@ jobs:
             printf '{"grade_run_ids":[]}\n' > "$RUNNER_TEMP/prior-manifest.json"
           fi
           python scripts/v2_nba_observation_archive.py list "$RUNNER_TEMP/prior-manifest.json" .github/v2-nba-observation-archive.json > "$RUNNER_TEMP/grade-run-ids.txt"
+      # Refresh cumulative training after the independently graded pilot advances.
       - name: Select exact verified pilot history
         id: history
         env:
