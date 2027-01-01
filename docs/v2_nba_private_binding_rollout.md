@@ -63,3 +63,22 @@ optional workflow flag selects this mode instead of the existing spread-only mod
 it does not make an extra board read. This audit does not persist moneyline or total
 bindings, prove settlement equivalence, or permit model promotion. Do not run it while
 REST remains restricted. The spread persistence and NFL paths are unchanged.
+
+## REST outage recovery (V2 only)
+
+The board-binding workflow checks the latest **executed** REST probe before reading
+private data. The proof must be a successful first-attempt push on the same repository
+and V2 branch with a successful metadata or research-table probe step, completed
+within 15 minutes. A pending, failed, stale, missing or malformed proof holds the
+private step. A successful offline-only skipped live job is not a recovery proof.
+Ordinary code pushes and workflow reruns never read the private board. The gate
+queries GitHub Actions metadata only, with no service role or provider key.
+
+A 402 is a provider access restriction, not evidence of a bad forecast or a stale
+simulation. On 2027-01-01, read-only diagnostics found the shared primary Python
+refresh loop and the pg_cron odds-backup edge scheduler repeatedly receiving 402.
+Both are shared with NFL; do not change their schedules as part of the NBA-only
+rollout. The account-specific restriction cause and reset time still require the
+organization Usage/Billing dashboard. A recovery probe should be deliberately
+requested only after there is new evidence the restriction has lifted. Do not
+purchase a plan upgrade or issue extra provider calls to test this gate.

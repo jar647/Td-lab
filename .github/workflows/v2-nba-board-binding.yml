@@ -8,6 +8,8 @@ on:
       - 'scripts/v2_nba_board_binding.py'
       - 'test_game_simulator_learning.js'
       - 'tests/test_v2_nba_board_binding.py'
+      - 'scripts/v2_nba_board_recovery_gate.py'
+      - 'tests/test_v2_nba_board_recovery_gate.py'
   workflow_dispatch:
     inputs:
       receipt_run_id:
@@ -44,6 +46,7 @@ jobs:
         run: |
           node test_game_simulator_learning.js
           python -m unittest discover -s tests -p 'test_v2_nba_board_binding.py' -v
+          python -m unittest discover -s tests -p 'test_v2_nba_board_recovery_gate.py' -v
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -52,8 +55,14 @@ jobs:
           path: ${{ runner.temp }}/receipt
       - name: Verify original receipt without private board read
         run: python -m scripts.v2_nba_board_binding "$RUNNER_TEMP/receipt/nba-v2-prospective-receipt.json" --receipt-only
+      - name: Require recent successful REST evidence before private access
+        id: recovery
+        if: github.ref == 'refs/heads/prop-shop-v2' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && inputs.read_private_store
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m scripts.v2_nba_board_recovery_gate
       - name: Optional read-only integration after quota restoration
-        if: github.ref == 'refs/heads/prop-shop-v2' && github.event_name == 'workflow_dispatch' && inputs.read_private_store
+        if: github.ref == 'refs/heads/prop-shop-v2' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && inputs.read_private_store && steps.recovery.outcome == 'success'
         env:
           SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
