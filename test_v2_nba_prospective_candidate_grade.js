@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {pairedErrors,aggregate}=require('./game_nba_prospective_candidate_grade');
+const {cumulative}=require('./game_nba_paired_score_metrics');
 const baseline={home:110,away:105,margin:5,total:215};
 const candidate={method:'frozen-shrunk-score-bias-v1',training_games:30,home:112,away:102,margin:10,total:214};
 const actual={home:112,away:102};
@@ -18,4 +19,15 @@ assert.throws(()=>pairedErrors(baseline,{...candidate,training_games:29},actual)
 assert.throws(()=>pairedErrors(baseline,{...candidate,home:120},actual),/Invalid/);
 assert.throws(()=>pairedErrors(baseline,{...candidate,margin:8},actual),/Invalid/);
 assert.throws(()=>pairedErrors(baseline,candidate,{home:100,away:100}),/Invalid/);
+// 10 slates of 10 games reach the review gate only cumulatively.
+const slates=Array.from({length:10},(_,s)=>Array.from({length:10},(_,i)=>({game_id:'slate-'+s+'-'+i,group:'A',...p})));
+for(const slate of slates)assert.equal(aggregate(slate).status,'INSUFFICIENT_OR_NO_IMPROVEMENT');
+const all=slates.flat(),other=all.slice(0,99).map(x=>({...x,game_id:'B-'+x.game_id,group:'B'}));
+const multi=cumulative(['A','B'],[...all,...other]);
+assert.equal(multi.paired_games,199);assert.equal(multi.groups[0].status,'REVIEW_ONLY');assert.equal(multi.groups[1].status,'INSUFFICIENT_OR_NO_IMPROVEMENT');
+assert.equal(multi.promotion,false);assert.equal(multi.groups[0].promotion,false);
+assert.equal(cumulative(['A'],all.map(x=>({...x,candidate:x.baseline}))).groups[0].status,'INSUFFICIENT_OR_NO_IMPROVEMENT');
+assert.throws(()=>cumulative(['A','B'],[...all,{...all[0],group:'B'}]),/scope/);
+assert.throws(()=>cumulative(['A'],other),/scope/);
+console.log('NBA CUMULATIVE PAIRED REVIEW: cross-slate threshold, engine isolation, deduplication, no promotion PASS');
 console.log('NBA PAIRED CANDIDATE GRADE: identical finals, bounded correction, paired errors, sample gate, no auto-promotion PASS');
