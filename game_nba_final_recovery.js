@@ -55,11 +55,13 @@ async function loadSummary(id){
  if(body.length>5000000)throw Error('Summary response exceeds limit');
  return {body,retrieved_at:new Date().toISOString()};
 }
-async function recover(all,{load=loadSummary,clock=Date.now}={}){
+async function recover(all,{load=loadSummary,clock=Date.now,skip=new Set()}={}){
  if(!Array.isArray(all)||all.length!==MAX_GAMES||new Set(all.map(r=>r.game_id)).size!==all.length)throw Error('Invalid recovery scope');
+ if(!(skip instanceof Set)||[...skip].some(id=>!all.some(r=>r.game_id===id)))throw Error('Invalid retained game scope');
  const started=clock(),games=[],evidence=[];
  let requests=0;
  for(const r of all){
+  if(skip.has(r.game_id)){evidence.push({game_id:r.game_id,status:'RETAINED_VERIFIED_FINAL'});continue;}
   const age=started-stamp(r.starts_at);
   if(!Number.isFinite(age)||age<MIN_AGE||age>MAX_AGE){
    evidence.push({game_id:r.game_id,status:'OUTSIDE_RECOVERY_WINDOW'});continue;
@@ -86,14 +88,21 @@ function recoveryProvenance(preliminary,staleFeed,evidence){
   games:p.games.map(g=>g.status==='GRADED'?{...g,actual:{...g.actual,source:'ESPN summary player box score'}}:g)};
  return {...enriched,digest:hash(JSON.stringify(enriched))};
 }
-async function run(original,recovery,feed,commit,{clock=Date.now,load=loadSummary,scoreboardLoad}={}){
+async function run(original,recovery,feed,commit,{clock=Date.now,load=loadSummary,scoreboardLoad,retained=new Map()}={}){
  const all=verifyCohort(original,recovery);
+ if(!(retained instanceof Map)||[...retained].some(([id,g])=>!all.some(r=>r.game_id===id)||g.game_id!==id||g.status!=='GRADED'||g.scoreboard_status!=='VERIFIED'))throw Error('Invalid retained game scope');
  const now=clock(),baseline=gradeCohort(original,recovery,feed,commit,now);
  // Fallback only for stale app feed. A fresh but inconsistent result is held,
  // not overwritten from an alternative source.
- if(baseline.coverage.awaiting_fresh_feed!==all.length)
-  return await crosscheck(baseline,{clock,...(scoreboardLoad?{load:scoreboardLoad}:{})});
- const recovered=await recover(all,{load,clock});
+ if(baseline.coverage.awaiting_fresh_feed!==all.length){
+  for(const g of baseline.games)if(retained.has(g.game_id)&&g.status==='GRADED'){
+   const a=retained.get(g.game_id).actual;
+   if(a.home!==g.actual.home||a.away!==g.actual.away)throw Error('Fresh feed conflicts with retained verified final: '+g.game_id);
+  }
+  const masked={...feed,games:[...feed.games.filter(g=>!retained.has(String(g.id))),...all.filter(r=>retained.has(r.game_id)).map(r=>({id:r.game_id,date:r.starts_at,status:'STATUS_SCHEDULED',season_type:2,home:r.home_team,away:r.away_team,players:[]}))]};
+  return await crosscheck(retained.size?gradeCohort(original,recovery,masked,commit,now):baseline,{clock,...(scoreboardLoad?{load:scoreboardLoad}:{})});
+ }
+ const recovered=await recover(all,{load,clock,skip:new Set(retained.keys())});
  const preliminary=gradeCohort(original,recovery,recovered.feed,commit,clock());
  const checked=await crosscheck(recoveryProvenance(preliminary,feed,recovered.evidence),{clock,...(scoreboardLoad?{load:scoreboardLoad}:{})});
  return checked;

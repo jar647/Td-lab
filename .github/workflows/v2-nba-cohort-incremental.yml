@@ -1,0 +1,69 @@
+name: V2 NBA frozen cohort incremental grading
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/workflows/v2-nba-cohort-incremental.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify grading regressions
+        run: |
+          node test_game_simulator_learning.js
+          node test_v2_nba_final_score_gate.js
+          node test_v2_nba_spread_completion.js
+          node test_v2_nba_final_recovery.js
+          node test_v2_nba_incremental_grade.js
+      - name: Retrieve exact original 3-game frozen receipt
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53041720367
+          name: nba-v2-independent-prospective-receipt
+          path: ${{ runner.temp }}/original
+      - name: Retrieve exact fourth-game recovery
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53048096156
+          name: nba-v2-held-fixture-recovery
+          path: ${{ runner.temp }}/recovered
+      - name: Retrieve immutable prior grading evidence
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53075593732
+          name: nba-v2-cohort-final-recovery-evidence
+          path: ${{ runner.temp }}/prior
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production-feed
+          persist-credentials: false
+      - name: Grade only outstanding mature fixtures
+        run: |
+          node game_nba_incremental_grade.js "$RUNNER_TEMP/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/recovered/recovery.json" "$RUNNER_TEMP/prior/cohort-grade.json" production-feed/data/nba_games.json "$(git -C production-feed rev-parse HEAD)" "$RUNNER_TEMP/attempt.json" "$RUNNER_TEMP/incremental.json"
+      - name: Retain frozen receipts and report separately from production
+        uses: actions/upload-artifact@v4
+        with:
+          name: nba-v2-cohort-incremental-evidence
+          path: |
+            ${{ runner.temp }}/original/nba-v2-prospective-receipt.json
+            ${{ runner.temp }}/recovered/recovery.json
+            ${{ runner.temp }}/prior/cohort-grade.json
+            ${{ runner.temp }}/attempt.json
+            ${{ runner.temp }}/incremental.json
+          retention-days: 30
+          if-no-files-found: error

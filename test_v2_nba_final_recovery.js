@@ -36,6 +36,10 @@ assert.equal(normalize(r,altered(d=>d.boxscore.players[0].statistics[0].athletes
  assert.deepEqual(calls,['1']);assert.equal(unavailable.evidence.finals,0);assert.equal(unavailable.evidence.games[0].status,'SUMMARY_UNAVAILABLE');
  const stale=await recover(all,{clock:()=>now,load:async()=>({body:JSON.stringify(detail(r)),retrieved_at:iso(now-1)})});
  assert.equal(stale.evidence.finals,0);
+ calls=[];
+ const retained=await recover(all,{clock:()=>now,skip:new Set(['1']),load:async id=>{calls.push(id);throw Error('unexpected');}});
+ assert.deepEqual(calls,[]);assert.equal(retained.evidence.requests,0);assert.equal(retained.evidence.games[0].status,'RETAINED_VERIFIED_FINAL');
+ await assert.rejects(recover(all,{skip:new Set(['not-in-cohort'])}),/scope/);
  await assert.rejects(recover(all.slice(0,3)),/scope/);
  console.log('NBA FINAL RECOVERY: exact fixture, player-point reconciliation, bounded mature-only requests, no retry, held missing results PASS');
 })().catch(e=>{console.error(e);process.exitCode=1;});
