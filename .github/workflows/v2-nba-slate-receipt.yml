@@ -114,6 +114,13 @@ jobs:
         if: steps.request.outputs.basketball_date != '' && steps.preflight.outputs.upcoming != '0'
         run: |
           node game_nba_prospective_learning.js archive "$RUNNER_TEMP/observation-archive.json" "$RUNNER_TEMP/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history-meta.json" "$RUNNER_TEMP/learning-sidecar.json"
+      # GitHub artifact created_at has whole-second precision. Ensure its
+      # earliest possible publication time is strictly after the millisecond
+      # freeze, without weakening the downstream verification gate.
+      - name: Separate candidate freeze from server publication second
+        if: steps.request.outputs.basketball_date != '' && steps.preflight.outputs.upcoming != '0'
+        run: |
+          node -e 'const s=JSON.parse(require("node:fs").readFileSync(process.env.RUNNER_TEMP+"/learning-sidecar.json","utf8")); const t=Date.parse(s.frozen_at); if(!Number.isFinite(t)) process.exit(1); const next=Math.floor(t/1000)*1000+1000; setTimeout(()=>{if(Date.now()<next) process.exitCode=1;},Math.max(0,next-Date.now()+100));'
       - name: Publish independent receipt and learning sidecar together
         id: capture
         if: steps.request.outputs.basketball_date != '' && steps.preflight.outputs.upcoming != '0'
