@@ -57,5 +57,38 @@ const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
  const out=await evaluate(...args,sidecar,pub,feed,'a'.repeat(40),{clock:()=>end,scoreboardLoad:async()=>({body:JSON.stringify({events:[event]}),retrieved_at:iso(end)})});
  assert.equal(out.report.coverage.verified_finals,1);assert.equal(out.report.coverage.paired,count>=30?1:0);
  assert.equal(out.observations.rows.length,1);assert.equal(out.report.promotion,false);
+ // Exercise the same authenticated archive through a stale production feed.
+ const detail=(r)=>({header:{id:r.game_id,season:{type:2},competitions:[{id:r.game_id,date:r.starts_at,status,competitors:[
+  {homeAway:'home',team:{id:'h',displayName:r.home_team},score:'112'},{homeAway:'away',team:{id:'a',displayName:r.away_team},score:'105'}]}]},
+  boxscore:{players:[['h',r.home_team],['a',r.away_team]].map(([id,name],i)=>({team:{id,displayName:name},statistics:[{labels:['PTS','FG','3PT','FT'],
+   athletes:Array.from({length:7},(_,j)=>({athlete:{id:id+j},stats:i?['15','6-12','1-4','2-3']:['16','6-12','2-5','2-3']}))}]}))}});
+ const stuck={...final,status:'STATUS_SCHEDULED',players:[]};
+ const stale={generated_at:iso(t-1),games:[stuck]};
+ const recoveredEvent=structuredClone(event);recoveredEvent.competitions[0].competitors[0].score='112';
+ let calls=0;
+ const recoveryOpts={clock:()=>end,summaryLoad:async id=>{assert.equal(id,rec.game_id);calls++;return {body:JSON.stringify(detail(rec)),retrieved_at:iso(end)};},
+  scoreboardLoad:async()=>({body:JSON.stringify({events:[recoveredEvent]}),retrieved_at:iso(end)})};
+ const rescue=await evaluate(...args,sidecar,pub,stale,'a'.repeat(40),recoveryOpts);
+ assert.equal(calls,1);assert.equal(rescue.report.coverage.verified_finals,1);assert.equal(rescue.observations.rows.length,1);
+ assert.equal(rescue.outcome.games[0].actual.source,'ESPN summary player box score');assert.equal(rescue.outcome.result_recovery.requests,1);
+ const held=await evaluate(...args,sidecar,pub,stale,'a'.repeat(40),{...recoveryOpts,clock:()=>t+5000,summaryLoad:async()=>{throw Error('Pregame pull');}});
+ assert.equal(held.report.coverage.verified_finals,0);assert.equal(held.outcome.scoreboard.requests,0);assert.equal(held.outcome.result_recovery,undefined);
+ const wrong=await evaluate(...args,sidecar,pub,stale,'a'.repeat(40),{...recoveryOpts,scoreboardLoad:async()=>({body:JSON.stringify({events:[event]}),retrieved_at:iso(end)})});
+ assert.equal(wrong.report.coverage.verified_finals,0);assert.equal(wrong.observations.rows.length,0);
+ // Mixed slate: preserve a valid existing final while recovering a second
+ // exact nonfinal game from the same stale feed, without touching the final.
+ const rec2=structuredClone(rec);rec2.game_id='synthetic-archive-second';rec2.key=JSON.stringify([rec2.group,rec2.game_id,rec2.starts_at]);
+ const {digest:old2,...cert2}=rec2.nba_score_distribution;cert2.game_id=rec2.game_id;rec2.nba_score_distribution={...cert2,digest:hash(cert2)};
+ const target2=seal({input_commit:'a'.repeat(40),engine_commit:'b'.repeat(40),started_at:iso(t-1000)},
+  [rec,rec2].map(r=>({game_id:r.game_id,home_team:r.home_team,away_team:r.away_team,starts_at:r.starts_at,status:'CAPTURED'})),[rec,rec2],iso(t+1000));
+ const args2=[archive,null,null,null,target2,meta],side2=freezeReceipt(...args2,t+2000);
+ const end2=end+hour,feed2={generated_at:iso(t+hour+60000),games:[final,{...stuck,id:rec2.game_id}]};
+ const event2=structuredClone(recoveredEvent);event2.id=rec2.game_id;event2.competitions[0].id=rec2.game_id;
+ const ids=[];
+ const mixed=await evaluate(...args2,side2,pub,feed2,'a'.repeat(40),{clock:()=>end2,summaryLoad:async id=>{ids.push(id);return {body:JSON.stringify(detail(rec2)),retrieved_at:iso(end2)};},
+  scoreboardLoad:async()=>({body:JSON.stringify({events:[event,event2]}),retrieved_at:iso(end2)})});
+ assert.deepEqual(ids,[rec2.game_id]);assert.equal(mixed.report.coverage.verified_finals,2);assert.equal(mixed.observations.rows.length,2);
+ assert.equal(mixed.outcome.games[0].actual.source,'existing NBA final box-score feed');assert.equal(mixed.outcome.games[1].actual.source,'ESPN summary player box score');
+ console.log('NBA PROSPECTIVE STALE RECOVERY ACCEPTANCE: mature exact summary, pre-tip no pulls, disagreement held, mixed verified finals PASS');
  console.log('NBA ARCHIVE LEARNING ACCEPTANCE',JSON.stringify({verified_same_group:count,training_available:d.training_available,decision_status:d.status,synthetic_postgame_verified:1,real_provider_requests:0,promotion:false}));
 })().catch(e=>{console.error(e);process.exitCode=1;});
