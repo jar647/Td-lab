@@ -1,0 +1,37 @@
+'use strict';
+const assert=require('node:assert/strict'),{normalize,recover}=require('./game_nba_final_recovery');
+const now=Date.parse('2027-01-01T03:00:00Z'),iso=t=>new Date(t).toISOString();
+const record=(id,age)=>({game_id:id,home_team:'Home Team',away_team:'Away Team',starts_at:iso(now-age*60000)});
+const r=record('1',180),status={type:{name:'STATUS_FINAL',completed:true}};
+function detail(r){
+ const teams=[{homeAway:'home',team:{id:'h',displayName:r.home_team},score:'112'},{homeAway:'away',team:{id:'a',displayName:r.away_team},score:'105'}];
+ return {header:{id:r.game_id,season:{type:2},competitions:[{id:r.game_id,date:r.starts_at,status:structuredClone(status),competitors:teams}]},
+  boxscore:{players:teams.map((t,i)=>({team:t.team,statistics:[{labels:['PTS','FG','3PT','FT'],athletes:Array.from({length:7},(_,j)=>({athlete:{id:t.team.id+j},didNotPlay:false,stats:i===0?['16','6-12','2-5','2-3']:['15','6-12','1-4','2-3']}))}]}))}};
+}
+function altered(fn){const d=detail(r);fn(d);return d;}
+assert.equal(normalize(r,detail(r)).status,'SUMMARY_FINAL_VALIDATED');
+assert.equal(normalize(r,altered(d=>d.header.competitions[0].status.type.completed=false)).status,'SUMMARY_NOT_FINAL');
+assert.equal(normalize(r,altered(d=>d.header.competitions[0].date=iso(now))).status,'SUMMARY_FIXTURE_MISMATCH');
+assert.equal(normalize(r,altered(d=>d.header.competitions[0].competitors[0].team.displayName='other')).status,'SUMMARY_FIXTURE_MISMATCH');
+assert.equal(normalize(r,altered(d=>d.header.season.type=3)).status,'SUMMARY_FIXTURE_MISMATCH');
+assert.equal(normalize(r,altered(d=>d.boxscore.players[0].statistics[0].athletes[0].stats[0]='17')).status,'SUMMARY_BOX_SCORE_INVALID');
+assert.equal(normalize(r,altered(d=>d.boxscore.players[0].statistics[0].athletes[0].athlete.id='h1')).status,'SUMMARY_BOX_SCORE_INVALID');
+assert.equal(normalize(r,altered(d=>d.boxscore.players[0].statistics[0].athletes.pop())).status,'SUMMARY_BOX_SCORE_DISAGREEMENT');
+assert.equal(normalize(r,altered(d=>d.header.competitions[0].competitors[0].score='113')).status,'SUMMARY_BOX_SCORE_DISAGREEMENT');
+assert.equal(normalize(r,altered(d=>d.boxscore.players[0].statistics[0].labels.pop())).status,'SUMMARY_BOX_SCORE_INVALID');
+assert.equal(normalize(r,altered(d=>d.boxscore.players[0].statistics[0].athletes.push({didNotPlay:true,stats:[]}))).status,'SUMMARY_FINAL_VALIDATED');
+(async()=>{
+ const all=[r,record('2',119),record('3',-5),record('4',5000)];
+ let calls=[];
+ const out=await recover(all,{clock:()=>now,load:async id=>{calls.push(id);return {body:JSON.stringify(detail(r)),retrieved_at:iso(now)};}});
+ assert.deepEqual(calls,['1']);assert.equal(out.evidence.requests,1);assert.equal(out.evidence.finals,1);
+ assert.equal(out.feed.games.filter(g=>g.status==='STATUS_FINAL').length,1);
+ assert.equal(out.evidence.games.filter(g=>g.status==='OUTSIDE_RECOVERY_WINDOW').length,3);
+ calls=[];
+ const unavailable=await recover(all,{clock:()=>now,load:async id=>{calls.push(id);throw Error('offline');}});
+ assert.deepEqual(calls,['1']);assert.equal(unavailable.evidence.finals,0);assert.equal(unavailable.evidence.games[0].status,'SUMMARY_UNAVAILABLE');
+ const stale=await recover(all,{clock:()=>now,load:async()=>({body:JSON.stringify(detail(r)),retrieved_at:iso(now-1)})});
+ assert.equal(stale.evidence.finals,0);
+ await assert.rejects(recover(all.slice(0,3)),/scope/);
+ console.log('NBA FINAL RECOVERY: exact fixture, player-point reconciliation, bounded mature-only requests, no retry, held missing results PASS');
+})().catch(e=>{console.error(e);process.exitCode=1;});
