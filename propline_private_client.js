@@ -25,6 +25,9 @@
  function createClient({credential,fetchImpl=root.fetch,clock=Date.now,base=BASE}={}){
   if(typeof credential!=='function'||base!==BASE)throw Error('Private odds login unavailable');
   let cache=new Map(),revision=0;
+  // NBA only: one generation in memory, no persistent storage of private odds.
+  let nbaGeneration=null,nbaBoards=new Map(),nbaHoldUntil=0;
+  const NBA_HOLD_MS=300000;
   async function read(path,payload){
    const token=await credential();
    if(!token?.accessToken||!token?.publishableKey)throw Error('Sign in for private odds');
@@ -35,7 +38,7 @@
    try{
     const request=(async()=>{
      const response=await fetchImpl(base+'/rest/v1/'+path,{headers,method:payload?'POST':'GET',body:payload?JSON.stringify(payload):undefined,cache:'no-store',...(controller?{signal:controller.signal}:{})});
-     if(!response.ok)throw Error('Private odds temporarily unavailable');
+     if(!response.ok){const error=Error('Private odds temporarily unavailable');error.httpStatus=response.status;error.retryAfter=response.headers?.get?.('Retry-After');throw error;}
      const data=await response.json();
      if(!Array.isArray(data))throw Error('Invalid odds response');
      return data;
@@ -52,15 +55,73 @@
    const value=await promise;if(gen!==revision)throw Error('Private odds session changed');
    return value;
   }
+  async function nbaRead(path,payload){
+   if(clock()<nbaHoldUntil)throw Error('Private odds temporarily unavailable; retry after cooldown');
+   try{return await read(path,payload);}
+   catch(error){
+    if(error.httpStatus===402||error.httpStatus===429){
+     const now=clock(),hint=String(error.retryAfter||'');
+     const until=/^\d{1,8}$/.test(hint)?now+Number(hint)*1000:Date.parse(hint);
+     nbaHoldUntil=Math.max(nbaHoldUntil,now+NBA_HOLD_MS,Number.isFinite(until)?until:0);
+    }
+    throw error;
+   }
+  }
+  async function nbaManifest(){
+   if(clock()<nbaHoldUntil)throw Error('Private odds temporarily unavailable; retry after cooldown');
+   const rows=await cached('manifest:basketball_nba',()=>nbaRead('prop_shop_odds_board_manifest?select=fetched_at,quote_count&sport=eq.basketball_nba&limit=2'));
+   if(rows.length!==1||typeof rows[0]?.fetched_at!=='string'||!Number.isSafeInteger(rows[0].quote_count)||rows[0].quote_count<0)
+    throw Error('Invalid private odds generation');
+   const time=Date.parse(rows[0].fetched_at),now=clock();
+   if(!Number.isFinite(time)||time>now||now-time>=900000)throw Error('Private odds generation expired');
+   return rows[0];
+  }
+  async function nbaBoard(eventId){
+   const gen=revision,manifest=await nbaManifest(),version=manifest.fetched_at;
+   if(gen!==revision)throw Error('Private odds session changed');
+   if(!nbaGeneration||nbaGeneration.version!==version){
+    nbaGeneration={version,quoteCount:manifest.quote_count};nbaBoards.clear();
+   }
+   const generation=nbaGeneration;
+   if(generation.quoteCount!==manifest.quote_count)throw Error('Private odds generation changed');
+   if(manifest.quote_count===0)return [];
+   const key=String(eventId);
+   let entry=nbaBoards.get(key);
+   if(!entry){
+    const promise=(async()=>{
+     const query=new URLSearchParams({select:'fetched_at,provider_event_id,chunk_index,quote_count,markets',
+      sport:'eq.basketball_nba',provider_event_id:'eq.'+key,fetched_at:'eq.'+version,order:'chunk_index.asc',limit:'1000'});
+     const chunks=await nbaRead('prop_shop_odds_board_chunks?'+query);
+     // A publication may have switched between the metadata and data reads.
+     // No fallback read, no mixed generations and no unverified empty board.
+     if(!chunks.length||chunks.length>=1000||chunks.some((c,i)=>c.provider_event_id!==key||
+        Date.parse(c.fetched_at)!==Date.parse(version)||c.chunk_index!==i||
+        !Number.isSafeInteger(c.quote_count)||c.quote_count<=0||!Array.isArray(c.markets)||c.markets.length!==c.quote_count))
+      throw Error('Odds refresh in progress; retry shortly');
+     const rows=chunks.flatMap(c=>c.markets);
+     if(rows.length>manifest.quote_count||rows.some(q=>String(q?.provider_event_id)!==key))
+      throw Error('Invalid private odds generation');
+     return rows;
+    })();
+    entry={promise};nbaBoards.set(key,entry);
+    if(nbaBoards.size>32)nbaBoards.delete(nbaBoards.keys().next().value);
+    promise.catch(()=>{if(nbaGeneration===generation&&nbaBoards.get(key)===entry)nbaBoards.delete(key);});
+   }
+   const rows=await entry.promise;
+   if(gen!==revision||generation!==nbaGeneration||clock()<nbaHoldUntil||clock()-Date.parse(version)>=900000)
+    throw Error('Private odds generation changed or unavailable');
+   return rows;
+  }
   async function events(sport){
    if(!SPORTS.includes(sport))throw Error('Unsupported sport');
-   const rows=await cached('list:'+sport,()=>read('rpc/prop_shop_current_odds_events',{p_sport:sport}));
+   if(sport==='basketball_nba'&&clock()<nbaHoldUntil)throw Error('Private odds temporarily unavailable; retry after cooldown');
+   const rows=await cached('list:'+sport,()=>(sport==='basketball_nba'?nbaRead:read)('rpc/prop_shop_current_odds_events',{p_sport:sport}));
    return rows.filter(e=>Date.parse(e.commence_time)>clock()&&e.provider_event_id);
   }
   async function board(sport,eventId){
    if(!SPORTS.includes(sport)||!/^[A-Za-z0-9_-]{1,80}$/.test(String(eventId)))throw Error('Invalid event');
    const key=sport+'|'+eventId;
-   const rows=await cached(key,async()=>{
+   const rows=sport==='basketball_nba'?await nbaBoard(eventId):await cached(key,async()=>{
     const query=new URLSearchParams({select:'fetched_at,provider_event_id,chunk_index,quote_count,markets',sport:'eq.'+sport,provider_event_id:'eq.'+eventId,order:'chunk_index.asc'});
     const chunks=await read('prop_shop_odds_board_chunks?'+query);
     if(!chunks.length)return [];
@@ -69,7 +130,7 @@
    });
    return rows.filter(q=>String(q.provider_event_id)===String(eventId)&&(!q.bookmaker||q.bookmaker==='hardrockbet')&&isFresh(q,clock())).map(q=>({...q,sport,provider:'PropLine',bookmaker:'hardrockbet'}));
   }
-  return {events,board,clear:()=>{revision++;cache.clear();}};
+  return {events,board,clear:()=>{revision++;cache.clear();nbaBoards.clear();nbaGeneration=null;}};
  }
  // Per-game, request-ordered cache. A failed refresh preserves only display
  // evidence; it never supplies an actionable quote. A successful empty result

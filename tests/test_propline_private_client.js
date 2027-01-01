@@ -15,13 +15,13 @@ test('reject stale and post-tip quotes',()=>{
 });
 test('client uses bearer session and cached requests, never provider API',async()=>{
  const calls=[];const client=createClient({clock:()=>now,credential:async()=>({accessToken:'secret-session',publishableKey:'public-key'}),fetchImpl:async(url,opts)=>{
-  calls.push({url,opts});return {ok:true,json:async()=>url.includes('/rpc/')?[e]:[{provider_event_id:'1',chunk_index:0,quote_count:1,fetched_at:q.observed_at,markets:[q]}]};
+  calls.push({url,opts});return {ok:true,json:async()=>url.includes('/rpc/')?[e]:url.includes('board_manifest')?[{fetched_at:q.observed_at,quote_count:1}]:[{provider_event_id:'1',chunk_index:0,quote_count:1,fetched_at:q.observed_at,markets:[q]}]};
  }});
  assert.equal((await client.events('basketball_nba')).length,1);
  const hydrated=await client.board('basketball_nba','1');assert.equal(hydrated.length,1);assert.equal(hydrated[0].bookmaker,'hardrockbet');
  assert.equal((await client.board('basketball_nba','1')).length,1);
- assert.equal(calls.length,2);assert.ok(calls.every(x=>x.url.includes('supabase.co')&&x.opts.headers.Authorization==='Bearer secret-session'));
- client.clear();await client.board('basketball_nba','1');assert.equal(calls.length,3);
+ assert.equal(calls.length,3);assert.ok(calls.every(x=>x.url.includes('supabase.co')&&x.opts.headers.Authorization==='Bearer secret-session'));
+ client.clear();await client.board('basketball_nba','1');assert.equal(calls.length,5);
 });
 test('NBA bridge joins only uniquely rostered names and preserves quote',()=>{
  const game={id:'g',home:'LA Clippers',away:'Miami Heat'};
@@ -218,4 +218,73 @@ test('NBA quote refresh is per-game, request ordered, held prices never actionab
  assert.equal(mainNBAQuoteState(c,cache.snapshot(now),now).status,'missing');
  assert.equal(cache.snapshot(now).length,1);
  token=cache.begin(['b']);cache.clear();assert.equal(cache.finish(token,'b',[b]),false);assert.deepEqual(cache.snapshot(now),[]);
+});
+
+test('NBA generation cache reads one full board per unchanged published generation',async()=>{
+ let tick=now,version=q.observed_at,price=-115;
+ const counts={manifest:0,board:0};
+ const client=createClient({clock:()=>tick,credential:async()=>({accessToken:'session',publishableKey:'public'}),fetchImpl:async(url)=>{
+  if(url.includes('board_manifest')){counts.manifest++;return {ok:true,json:async()=>[{fetched_at:version,quote_count:1}]};}
+  counts.board++;
+  assert.equal(new URL(url).searchParams.get('fetched_at'),'eq.'+version);
+  return {ok:true,json:async()=>[{provider_event_id:'1',chunk_index:0,quote_count:1,fetched_at:version,markets:[{...q,observed_at:version,american_odds:price}]}]};
+ }});
+ for(let i=0;i<5;i++){tick=now+i*60000;assert.equal((await client.board('basketball_nba','1'))[0].american_odds,-115);}
+ assert.deepEqual(counts,{manifest:5,board:1});
+ tick+=60000;version=new Date(tick-1000).toISOString();price=-120;
+ assert.equal((await client.board('basketball_nba','1'))[0].american_odds,-120);
+ assert.deepEqual(counts,{manifest:6,board:2});
+ tick+=16*60000;
+ await assert.rejects(client.board('basketball_nba','1'),/expired/);
+ assert.equal(counts.board,2);
+});
+test('NBA 402 places manifest, board and list into cooldown without affecting NFL',async()=>{
+ let tick=now,calls=0;
+ const client=createClient({clock:()=>tick,credential:async()=>({accessToken:'session',publishableKey:'public'}),fetchImpl:async(url)=>{
+  calls++;if(url.includes('football_nfl')||url.includes('/rpc/'))return {ok:true,json:async()=>[]};
+  return {ok:false,status:402};
+ }});
+ await assert.rejects(client.board('basketball_nba','1'),/unavailable/);
+ tick+=60000;client.clear();
+ await assert.rejects(client.board('basketball_nba','1'),/cooldown/);
+ await assert.rejects(client.events('basketball_nba'),/cooldown/);
+ assert.equal(calls,1);
+ assert.deepEqual(await client.board('football_nfl','1'),[]);
+ assert.equal(calls,2);
+ tick+=240001;
+ await assert.rejects(client.board('basketball_nba','1'),/unavailable/);
+ assert.equal(calls,3);
+});
+test('NBA pin rejects a mixed generation, no fallback request',async()=>{
+ let chunks=0;
+ const client=createClient({clock:()=>now,credential:async()=>({accessToken:'session',publishableKey:'public'}),fetchImpl:async(url)=>{
+  if(url.includes('board_manifest'))return {ok:true,json:async()=>[{fetched_at:q.observed_at,quote_count:1}]};
+  chunks++;return {ok:true,json:async()=>[{provider_event_id:'1',chunk_index:0,quote_count:1,fetched_at:new Date(now-2000).toISOString(),markets:[q]}]};
+ }});
+ await assert.rejects(client.board('basketball_nba','1'),/refresh in progress/);
+ assert.equal(chunks,1);
+});
+test('NBA coalesces same-generation boards and rejects in-flight data after session clear',async()=>{
+ let release,reads=0;
+ const client=createClient({clock:()=>now,credential:async()=>({accessToken:'session',publishableKey:'public'}),fetchImpl:async(url)=>{
+  if(url.includes('board_manifest'))return {ok:true,json:async()=>[{fetched_at:q.observed_at,quote_count:1}]};
+  reads++;return new Promise(resolve=>{release=resolve;});
+ }});
+ const a=client.board('basketball_nba','1'),b=client.board('basketball_nba','1');
+ const results=Promise.allSettled([a,b]);
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(reads,1);client.clear();
+ release({ok:true,json:async()=>[{provider_event_id:'1',chunk_index:0,quote_count:1,fetched_at:q.observed_at,markets:[q]}]});
+ assert.deepEqual((await results).map(x=>x.status),['rejected','rejected']);
+});
+test('NBA 429 honors longer Retry-After and makes no data request',async()=>{
+ let tick=now,calls=0;
+ const client=createClient({clock:()=>tick,credential:async()=>({accessToken:'session',publishableKey:'public'}),fetchImpl:async()=>{
+  calls++;return {ok:false,status:429,headers:{get:()=> '600'}};
+ }});
+ await assert.rejects(client.board('basketball_nba','1'),/unavailable/);
+ tick+=300001;
+ await assert.rejects(client.board('basketball_nba','1'),/cooldown/);
+ assert.equal(calls,1);
+ tick+=300001;
+ await assert.rejects(client.board('basketball_nba','1'),/unavailable/);assert.equal(calls,2);
 });

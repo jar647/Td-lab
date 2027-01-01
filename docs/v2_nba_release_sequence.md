@@ -132,3 +132,27 @@ these are cumulative statements, not request transfer sizes or current billing
 cycle measurements. Investigate those paths before repeat activation;
 the project remains on the Free plan. Do not alter shared production/NFL jobs
 or infer actual egress from these counters.
+
+## NBA browser transfer reduction (development)
+
+The NBA client checks a narrow authenticated manifest (generation timestamp and
+total quote count, cached for at most 45 seconds) before downloading a heavy
+event board. The board query is pinned to that generation; the client keeps
+only the current generation in memory, at most 32 event boards, and reuses
+the exact same bytes while its generation remains current. The old 15-minute
+quote freshness, pregame restrictions, exact main-line matching and auth epoch
+remain enforced. Changed generation, stale manifest, mixed chunks, denied
+REST or session change cannot return actionable cached prices. A missing
+generation or raced empty board fails closed, without a fallback read.
+NBA 402/429 responses hold further NBA reads for at least five minutes (or a
+longer Retry-After), including a manual cache clear. No new polling interval,
+public access, persistent browser odds storage or provider call is introduced.
+
+Management catalog checks confirmed both manifest and chunks already have
+owner-only authenticated SELECT policies, RLS enabled, and no anon SELECT;
+no hosted schema or grants are changed. The synthetic five-minute scenario
+used five small metadata reads and **one** heavy board transfer instead of
+five heavy transfers. That is 80% fewer heavy transfers in that scenario,
+not a measured bandwidth/billing improvement. Changes apply to NBA only,
+not NFL or production. Recheck actual egress and signed-in results after REST
+recovery; do not assume this alone will keep the Free plan within its limit.
