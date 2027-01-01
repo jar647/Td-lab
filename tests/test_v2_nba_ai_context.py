@@ -4,6 +4,7 @@ from datetime import datetime,timezone,timedelta
 from dataclasses import replace
 from scripts.nba_crossbook_capture import normalize
 from scripts.v2_nba_pair_adapter import normalize_pairs
+from scripts.v2_game_pairs import normalize as normalize_game_pairs
 from scripts.v2_nba_ai_context import build_evidence,review_capture
 from scripts.v2_ai_budget import Budget
 
@@ -111,6 +112,33 @@ class NBAContextTests(unittest.TestCase):
         self.context["generated_at"]=(self.now-timedelta(days=1)).isoformat()
         r=self.run_review(lambda *a:self.fail("Unexpected request"))
         self.assertIn("AI_CONTEXT_UNAVAILABLE",r["reviewed"][0]["decision"]["reasons"])
+    def game_quote(self):
+        market={"key":"h2h","last_update":self.time,"line_type":"main","outcomes":[
+            {"name":name,"price":-110,"last_seen_at":self.time} for name in ("Home","Away")]}
+        self.board[0]["bookmakers"][0]["markets"].append(market)
+        return normalize_game_pairs(self.board,self.captured,self.settle)[0]
+
+    def test_game_evidence_rejects_changed_price_and_different_event(self):
+        quote=self.game_quote()
+        for bad in (replace(quote,price=-112),replace(quote,contract=replace(quote.contract,event="other"))):
+            with self.assertRaises(ValueError):
+                build_evidence(bad,self.board,self.captured,self.context,self.rosters,self.now,verified_settlement=self.settle)
+
+    def test_game_cdn_fallback_never_confirms(self):
+        quote=self.game_quote()
+        game=self.context["games"].pop("espn-game")
+        game.update(source="NBA_CDN_PREGAME_EXPECTED",nba_game_id="0022600480",
+                    source_url="https://cdn.nba.com/static/json/liveData/boxscore/boxscore_0022600480.json")
+        for t in game["teams"].values():
+            t["status"]="EXPECTED"
+        self.context["fallback_games"]={"espn-game":game}
+        self.context["sources"]["lineup_fallback"]={"status":"expected","url":"https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json"}
+        evidence=build_evidence(quote,self.board,self.captured,self.context,self.rosters,self.now,verified_settlement=self.settle)
+        self.assertEqual((evidence.injury,evidence.role,evidence.lineup,evidence.context),("UNKNOWN","UNKNOWN","UNCERTAIN","UNKNOWN"))
+        game["teams"]["Home"]["status"]="CONFIRMED"
+        with self.assertRaises(ValueError):
+            build_evidence(quote,self.board,self.captured,self.context,self.rosters,self.now,verified_settlement=self.settle)
+
     def test_same_name_wrong_lineup_team(self):
         self.context["games"]["espn-game"]["teams"]["Away"]["starters"][0]["name"]="Test Player"
         with self.assertRaises(ValueError): self.evidence()
