@@ -128,8 +128,65 @@ class ExpandedSlotTests(unittest.TestCase):
             self.assertEqual(kwargs["expanded_archive"],receipt)
             self.assertEqual(result["provider_requests"],0)
             self.assertEqual(result["db_requests"],0)
+            self.assertEqual(len(result["coverage"]["markets"]),11)
+            self.assertTrue(all(m["synchronized_contracts"]==1 for m in result["coverage"]["markets"].values()))
             self.assertEqual(result["plays"],[])
             self.assertFalse(result["promotion"])
         self.assertEqual(self.api.calls,1);self.assertEqual(self.store.writes,2)
         with self.assertRaises(ValueError):
             run_verified_slot_pilot(s,verified_settlement=[],evidence=[],clock=lambda:NOW+timedelta(minutes=6))
+
+    def test_coverage_distinguishes_missing_stale_and_unsynchronized_peers(self):
+        from scripts.v2_nba_slot_coverage import coverage
+        books=self.board[0]["bookmakers"]
+        # One same-line peer missing on PRA; alternate selections cannot pad coverage.
+        pra="player_points_rebounds_assists"
+        for market in books[3]["markets"]:
+            if market["key"]==pra:
+                market["line_type"]="alternate"
+                for o in market["outcomes"]:o["line_type"]="alternate"
+            if market["key"]=="player_assists":
+                seen=(NOW-timedelta(minutes=4)).isoformat()
+                market["last_update"]=seen
+                for o in market["outcomes"]:o["last_seen_at"]=seen
+            if market["key"]=="player_steals":
+                seen=(NOW-timedelta(minutes=7)).isoformat()
+                market["last_update"]=seen
+                for o in market["outcomes"]:o["last_seen_at"]=seen
+        # Different exact line cannot be counted as a peer for the target.
+        for m in books[2]["markets"]:
+            if m["key"]=="player_points":
+                for o in m["outcomes"]:o["point"]=6.5
+        s=self.slot();self.assertEqual(self.run_slot(s)["status"],"PRIVATE_CAPTURE_VERIFIED")
+        board,receipt=s.verified_snapshot()
+        report=coverage(board,receipt,NOW);m=report["markets"]
+        self.assertEqual(m[pra]["insufficient_peers"],1)
+        self.assertEqual(m["player_assists"]["exact_three_peer_contracts"],1)
+        self.assertEqual(m["player_assists"]["incompatible_or_ambiguous"],1)
+        self.assertEqual(m["player_steals"]["fresh_pairs"],3)
+        self.assertEqual(m["player_points"]["insufficient_peers"],1)
+        self.assertEqual(m["player_blocks"]["synchronized_contracts"],1)
+        self.assertNotIn("nba:100",str(report));self.assertNotIn("-110",str(report))
+        self.assertFalse(report["settlement_verified"]);self.assertFalse(report["promotion"])
+        self.assertEqual(self.api.calls,1);self.assertEqual(self.store.writes,2)
+
+    def test_coverage_holds_two_equally_large_time_windows(self):
+        from scripts.v2_nba_slot_coverage import coverage
+        books=self.board[0]["bookmakers"]
+        # Keep Hard Rock in the middle and have two peers at the middle, one
+        # earlier and one later. Both three-peer subsets fit but not all four.
+        books.append(deepcopy(books[3]))
+        books[-1]["key"]="pinnacle"
+        for book in books:
+            for market in book["markets"]:
+                seconds={"hardrock":100,"fanduel":100,"betmgm":100,"draftkings":190,"pinnacle":10}[book["key"]]
+                seen=(NOW-timedelta(seconds=seconds)).isoformat()
+                market["last_update"]=seen
+                for o in market["outcomes"]:o["last_seen_at"]=seen
+        s=self.slot()
+        self.assertEqual(self.run_slot(s)["status"],"PRIVATE_CAPTURE_VERIFIED")
+        b,r=s.verified_snapshot()
+        out=coverage(b,r,NOW)["markets"]
+        self.assertTrue(all(x["exact_three_peer_contracts"]==1 and
+                            x["incompatible_or_ambiguous"]==1 and
+                            x["synchronized_contracts"]==0 for x in out.values()))

@@ -111,3 +111,24 @@ provider transfer and Supabase usage before repeat activation.
 Documented market support does not promise all five books quote the same
 player/line at matching timestamps. Missing or stale coverage remains a hold.
 No authenticated provider request was made during this review.
+
+## First pilot coverage and egress baseline
+
+The verified slot's private pilot now reports all eleven market categories
+from the same captured board and authenticated expanded archive. Per-market
+counts distinguish fresh two-sided main pairs, Hard Rock contracts, exact
+contracts with at least three distinct peer book keys, and the subset
+with a unique two-minute synchronized observation window. The report has
+no odds, contract identifiers, names or price selections, and performs zero
+additional provider or database requests. Counts do not establish settlement
+equivalence or model performance.
+
+Read-only management observations on 2027-01-01 show the NBA and NFL manifests
+were still dated 2026-12-30, with the last observed shared limit of 5,000
+requests/day and an expired reset. This is historical account-plan evidence,
+not fresh usage or REST recovery. Aggregate pg_stat_statements classifications
+showed 51,636 board-chunk and 38,153 history-event REST-shaped statements;
+these are cumulative statements, not request transfer sizes or current billing
+cycle measurements. Investigate those paths before repeat activation;
+the project remains on the Free plan. Do not alter shared production/NFL jobs
+or infer actual egress from these counters.

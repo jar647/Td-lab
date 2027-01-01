@@ -7,7 +7,8 @@ existing independent research and settlement gates. No new odds or AI calls.
 """
 from copy import deepcopy
 from datetime import datetime, timezone
-from scripts.v2_nba_expanded_capture import EXPANDED, ExpandedCaptureSession, bind_archive
+from scripts.v2_nba_expanded_capture import EXPANDED, ExpandedCaptureSession
+from scripts.v2_nba_slot_coverage import coverage
 from scripts.v2_nba_expanded_slot import ExpandedSlot
 from scripts.propline_provider import stamp
 from scripts.v2_nba_prop_parlay_pipeline import run_prop_parlays
@@ -46,10 +47,10 @@ def run_verified_slot_pilot(slot,*,verified_settlement,evidence,game_receipt=Non
     captured_at=stamp(archive["captured_at"])
     capture_id=archive["capture_id"]
     now=clock()
-    bind_archive(snapshot,captured_at,capture_id,archive,now)
+    coverage_report=coverage(snapshot,archive,now)
     research=run_prop_parlays(snapshot,captured_at,capture_id,
         verified_settlement=verified_settlement,evidence=evidence,game_receipt=game_receipt,
         game_publication=game_publication,legs=legs,kind=kind,prop_markets=EXPANDED,
         expanded_archive=archive,ticket_quotes=ticket_quotes,clock=lambda:now)
     return {"status":"RESEARCH_ONLY","capture_status":"PRIVATE_EXPANDED_CAPTURE_VERIFIED",
-            "research":research,"provider_requests":0,"db_requests":0,"plays":[],"promotion":False}
+            "research":research,"coverage":coverage_report,"provider_requests":0,"db_requests":0,"plays":[],"promotion":False}
