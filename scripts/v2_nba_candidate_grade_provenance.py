@@ -1,5 +1,8 @@
 """Fail closed when grading a prospective NBA capture artifact."""
+import hashlib
 import json
+import pathlib
+import zipfile
 import os
 import re
 import sys
@@ -68,6 +71,35 @@ def same_artifact(saved, actual):
         raise ValueError("Expired artifact")
 
 
+CAPTURE_FILES = {
+    "nba-v2-prospective-receipt.json", "learning-sidecar.json", "history-meta.json",
+}
+PUBLICATION_FILES = {"capture-meta.json", "learning-publication.json"}
+MAX_BYTES = 100 * 1024 * 1024
+
+
+def unpack_exact(path, metadata, destination):
+    """Check the downloaded bytes against trusted metadata, then extract a fixed file set."""
+    required = {CAPTURE: CAPTURE_FILES, PUBLICATION: PUBLICATION_FILES}.get(metadata.get("name"))
+    source = pathlib.Path(path)
+    if (required is None or metadata.get("expired") is not False
+            or source.stat().st_size > MAX_BYTES
+            or "sha256:" + hashlib.sha256(source.read_bytes()).hexdigest() != metadata.get("digest")):
+        raise ValueError("Capture ZIP provenance or digest mismatch")
+    with zipfile.ZipFile(source) as z:
+        entries = z.infolist()
+        names = {entry.filename for entry in entries}
+        if (len(entries) != len(names) or names != required
+                or any(entry.is_dir() for entry in entries)
+                or sum(entry.file_size for entry in entries) > MAX_BYTES):
+            raise ValueError("Unexpected capture artifact contents")
+        target = pathlib.Path(destination)
+        target.mkdir(parents=True, exist_ok=True)
+        for name in sorted(required):
+            with (target / name).open("xb") as out:
+                out.write(z.read(name))
+
+
 def request_id(payload):
     if not isinstance(payload, dict) or set(payload) != {'capture_run_id'}:
         raise ValueError('Invalid explicit grading request')
@@ -99,7 +131,7 @@ if __name__ == "__main__":
         if run_id is not None:
             output("run_id", run_id)
     elif mode == "capture":
-        run_path, artifacts_path, run_id, capture_out = args
+        run_path, artifacts_path, run_id, capture_out, publication_out = args
         run = verify_run(read(run_path), CAPTURE_WORKFLOW, int(run_id))
         artifacts = read(artifacts_path)
         capture = select_artifact(artifacts, run, CAPTURE)
@@ -107,7 +139,12 @@ if __name__ == "__main__":
         if capture["id"] == publication["id"]:
             raise ValueError("Capture and publication artifacts must be distinct")
         write(capture_out, capture)
+        write(publication_out, publication)
         output("capture_run", run["id"])
+        output("capture_artifact", capture["id"])
+        output("publication_artifact", publication["id"])
+    elif mode == "unpack":
+        unpack_exact(args[0], read(args[1]), args[2])
     elif mode == "history-id":
         saved, capture_meta, live_capture = map(read, args)
         same_artifact(capture_meta, live_capture)
