@@ -1,0 +1,113 @@
+name: V2 NBA prospective candidate grading
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/workflows/v2-nba-candidate-grade.yml'
+      - 'scripts/v2_nba_candidate_grade_provenance.py'
+      - 'tests/test_v2_nba_candidate_grade_provenance.py'
+      - 'game_nba_prospective_candidate_grade.js'
+  workflow_dispatch:
+    inputs:
+      capture_run_id:
+        description: 'Successful pregame slate receipt workflow run ID'
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: v2-nba-prospective-candidate-grade
+  cancel-in-progress: false
+jobs:
+  grade:
+    if: github.ref == 'refs/heads/prop-shop-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify artifact selection and paired grading regressions
+        run: |
+          python -m unittest discover -s tests -p test_v2_nba_candidate_grade_provenance.py -v
+          node test_v2_nba_prospective_candidate_grade.js
+      - name: Validate exact pregame capture workflow and both artifacts
+        if: github.event_name == 'workflow_dispatch'
+        id: capture
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CAPTURE_ID: ${{ inputs.capture_run_id }}
+        run: |
+          [[ "$CAPTURE_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CAPTURE_ID" > "$RUNNER_TEMP/capture-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CAPTURE_ID/artifacts" > "$RUNNER_TEMP/capture-artifacts.json"
+          python scripts/v2_nba_candidate_grade_provenance.py capture "$RUNNER_TEMP/capture-run.json" "$RUNNER_TEMP/capture-artifacts.json" "$CAPTURE_ID" "$RUNNER_TEMP/live-capture-meta.json"
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.capture.outputs.capture_run }}
+          name: nba-v2-independent-prospective-receipt
+          path: ${{ runner.temp }}/target
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.capture.outputs.capture_run }}
+          name: nba-v2-learning-publication-evidence
+          path: ${{ runner.temp }}/publication
+      - name: Identify exact history used before tipoff
+        if: github.event_name == 'workflow_dispatch'
+        id: history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/v2_nba_candidate_grade_provenance.py history-id "$RUNNER_TEMP/target/history-meta.json" "$RUNNER_TEMP/publication/capture-meta.json" "$RUNNER_TEMP/live-capture-meta.json"
+      - name: Authenticate that history against current GitHub metadata
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HISTORY_RUN: ${{ steps.history.outputs.history_run }}
+        run: |
+          [[ "$HISTORY_RUN" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$HISTORY_RUN" > "$RUNNER_TEMP/history-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$HISTORY_RUN/artifacts" > "$RUNNER_TEMP/history-artifacts.json"
+          python scripts/v2_nba_candidate_grade_provenance.py history "$RUNNER_TEMP/history-run.json" "$RUNNER_TEMP/history-artifacts.json" "$HISTORY_RUN" "$RUNNER_TEMP/target/history-meta.json" "$RUNNER_TEMP/live-history-meta.json"
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.history.outputs.history_run }}
+          name: nba-v2-cohort-incremental-evidence
+          path: ${{ runner.temp }}/history
+      - name: Recompute and compare the original pregame publication proof
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          node game_nba_pregame_learning_flow.js verify "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/target/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/live-history-meta.json" "$RUNNER_TEMP/target/learning-sidecar.json" "$RUNNER_TEMP/live-capture-meta.json" "$RUNNER_TEMP/reverified-publication.json"
+          diff "$RUNNER_TEMP/publication/learning-publication.json" "$RUNNER_TEMP/reverified-publication.json"
+      - uses: actions/checkout@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          ref: main
+          path: production-feed
+          persist-credentials: false
+      - name: Grade matching final scores, leave unresolved games awaiting
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          node game_nba_prospective_candidate_grade.js "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/target/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/live-history-meta.json" "$RUNNER_TEMP/target/learning-sidecar.json" "$RUNNER_TEMP/live-capture-meta.json" production-feed/data/nba_games.json "$(git -C production-feed rev-parse HEAD)" "$RUNNER_TEMP/outcome.json" "$RUNNER_TEMP/candidate-grade.json"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: nba-v2-prospective-candidate-grade-evidence
+          path: |
+            ${{ runner.temp }}/live-capture-meta.json
+            ${{ runner.temp }}/live-history-meta.json
+            ${{ runner.temp }}/reverified-publication.json
+            ${{ runner.temp }}/outcome.json
+            ${{ runner.temp }}/candidate-grade.json
+          retention-days: 30
+          if-no-files-found: error

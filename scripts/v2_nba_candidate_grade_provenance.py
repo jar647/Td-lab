@@ -1,0 +1,98 @@
+"""Fail closed when grading a prospective NBA capture artifact."""
+import json
+import os
+import re
+import sys
+
+CAPTURE_WORKFLOW = 476108468
+HISTORY_WORKFLOW = 476293917
+BRANCH = "prop-shop-v2"
+REPOSITORY = 1430189698
+CAPTURE = "nba-v2-independent-prospective-receipt"
+PUBLICATION = "nba-v2-learning-publication-evidence"
+HISTORY = "nba-v2-cohort-incremental-evidence"
+
+
+def positive(value):
+    return type(value) is int and value > 0
+
+
+def verify_run(run, workflow, run_id):
+    if (not positive(run_id) or run.get("id") != run_id
+            or run.get("workflow_id") != workflow or run.get("head_branch") != BRANCH
+            or run.get("status") != "completed" or run.get("conclusion") != "success"
+            or run.get("run_attempt") != 1
+            or run.get("repository", {}).get("id") != REPOSITORY
+            or run.get("head_repository", {}).get("id") != REPOSITORY
+            or not re.fullmatch(r"[a-f0-9]{40}", run.get("head_sha", ""))):
+        raise ValueError("Invalid or ambiguous workflow run")
+    return run
+
+
+def select_artifact(payload, run, name):
+    matches = [a for a in payload.get("artifacts", []) if a.get("name") == name]
+    if len(matches) != 1:
+        raise ValueError("Missing or ambiguous " + name)
+    a = matches[0]
+    w = a.get("workflow_run", {})
+    if (not positive(a.get("id")) or a.get("expired") is not False
+            or not re.fullmatch(r"sha256:[a-f0-9]{64}", a.get("digest", ""))
+            or not isinstance(a.get("created_at"), str) or not a["created_at"]
+            or w.get("id") != run["id"] or w.get("head_branch") != BRANCH
+            or w.get("head_sha") != run["head_sha"]
+            or w.get("repository_id") != REPOSITORY
+            or w.get("head_repository_id") != REPOSITORY):
+        raise ValueError("Invalid artifact provenance: " + name)
+    return a
+
+
+def same_artifact(saved, actual):
+    for field in ("id", "name", "digest", "created_at", "workflow_run"):
+        if saved.get(field) != actual.get(field):
+            raise ValueError("Artifact identity changed: " + field)
+    if saved.get("expired") is not False or actual.get("expired") is not False:
+        raise ValueError("Expired artifact")
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def write(path, value):
+    with open(path, "x", encoding="utf-8") as f:
+        json.dump(value, f, indent=2)
+
+
+def output(name, value):
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+        out.write(f"{name}={value}\n")
+
+
+if __name__ == "__main__":
+    mode, *args = sys.argv[1:]
+    if mode == "capture":
+        run_path, artifacts_path, run_id, capture_out = args
+        run = verify_run(read(run_path), CAPTURE_WORKFLOW, int(run_id))
+        artifacts = read(artifacts_path)
+        capture = select_artifact(artifacts, run, CAPTURE)
+        publication = select_artifact(artifacts, run, PUBLICATION)
+        if capture["id"] == publication["id"]:
+            raise ValueError("Capture and publication artifacts must be distinct")
+        write(capture_out, capture)
+        output("capture_run", run["id"])
+    elif mode == "history-id":
+        saved, capture_meta, live_capture = map(read, args)
+        same_artifact(capture_meta, live_capture)
+        run_id = saved.get("workflow_run", {}).get("id")
+        if not positive(run_id):
+            raise ValueError("Invalid saved history run")
+        output("history_run", run_id)
+    elif mode == "history":
+        run_path, artifacts_path, run_id, saved_path, live_out = args
+        run = verify_run(read(run_path), HISTORY_WORKFLOW, int(run_id))
+        a = select_artifact(read(artifacts_path), run, HISTORY)
+        same_artifact(read(saved_path), a)
+        write(live_out, a)
+    else:
+        raise ValueError("Unknown provenance mode")
