@@ -1,7 +1,7 @@
 import unittest
 from copy import deepcopy
 from datetime import datetime,timedelta,timezone
-from scripts.v2_nba_release_readiness import (ci_verified, quota_readiness, readiness, PrivateTableProbe, PATHS)
+from scripts.v2_nba_release_readiness import (ci_verified, release_commit_verified, rest_verified, quota_readiness, readiness, PrivateTableProbe, PATHS)
 from scripts.propline_store import StoreUnavailable
 
 NOW=datetime(2027,1,2,15,tzinfo=timezone.utc)
@@ -12,7 +12,7 @@ RUN={"id":123,"head_sha":SHA,"head_branch":"prop-shop-v2","event":"push",
      "repository":{"full_name":"jar647/Td-lab"},"head_repository":{"full_name":"jar647/Td-lab"}}
 JOBS=[{"name":j,"run_id":123,"head_sha":SHA,"status":"completed","conclusion":"success"}
       for j in ("test","expanded-capture-sql")]
-REST={"status":"RECENT_REST_PROBE_VERIFIED","authorized":True,"proof_run_id":1,"db_requests":0,"promotion":False}
+REST={"status":"RECENT_REST_PROBE_VERIFIED","authorized":True,"proof_run_id":1,"proof_completed_at":(NOW-timedelta(minutes=1)).isoformat(),"proof_head_sha":SHA,"db_requests":0,"promotion":False}
 EXP={"status":"EXPANDED_SCHEMA_VERIFIED","table_present":True,"validator_present":True,"permissions_verified":True,"promotion":False}
 ALIGN={"status":"ALIGNED_SCHEMA_VERIFIED","table_present":True,"stamp_present":True,"permissions_verified":True,"promotion":False}
 TABLES={"status":"PRIVATE_TABLE_REST_VERIFIED","expanded_rest_verified":True,"aligned_rest_verified":True,
@@ -80,3 +80,41 @@ class ReleaseReadinessTests(unittest.TestCase):
            ("table_probe",{**TABLES,"verified_at":(NOW-timedelta(minutes=16)).isoformat()},"HOLD_PRIVATE_TABLE_REST"),
            ("metadata",{},"HOLD_BOARD_OR_QUOTA")):
             self.assertEqual(readiness(**{**args,k:v})["status"],status)
+
+    def test_rest_proof_freshness_and_head(self):
+        self.assertTrue(rest_verified(REST,NOW,SHA))
+        for value in (None,"garbage",(NOW-timedelta(minutes=16)).isoformat(),(NOW+timedelta(seconds=1)).isoformat()):
+            proof={**REST,"proof_completed_at":value}
+            self.assertFalse(rest_verified(proof,NOW,SHA))
+            t=FakeTransport([])
+            result=PrivateTableProbe(t,lambda:(proof,EXP,ALIGN),clock=lambda:NOW).run()
+            self.assertEqual(result["status"],"PRIVATE_TABLE_PREFLIGHT_HELD")
+            self.assertEqual(t.calls,[])
+        self.assertFalse(rest_verified(REST,NOW,"b"*40))
+
+    def test_request_only_chain_cannot_hide_code_changes(self):
+        head="b"*40;next_head="c"*40
+        def change(sha,parent):
+            return {"sha":sha,"parents":[{"sha":parent}],"files":[{"filename":".github/v2-nba-rest-probe-request.json","status":"modified"}]}
+        a=change(head,SHA);b=change(next_head,head)
+        self.assertTrue(release_commit_verified(RUN,JOBS,SHA,next_head,[a,b],NOW))
+        for chain in ([],[b],[b,a],[a,{**b,"parents":[{"sha":head},{"sha":SHA}]}],
+                      [a,{**b,"files":b["files"]+[{"filename":"nba.html","status":"modified"}]}],
+                      [a,{**b,"files":[{"filename":".github/v2-nba-rest-probe-request.json","status":"renamed"}]}],
+                      [a,{**b,"files":None}],[a,{**b,"parents":[{"sha":"d"*40}]}]):
+            self.assertFalse(release_commit_verified(RUN,JOBS,SHA,next_head,chain,NOW))
+        args=dict(release_sha=SHA,ci_run=RUN,ci_jobs=JOBS,rest_proof={**REST,"proof_head_sha":next_head},
+                  expanded_schema=EXP,aligned_schema=ALIGN,table_probe=TABLES,metadata=metadata(),now=NOW,
+                  head_sha=next_head,request_commits=[a,b])
+        self.assertEqual(readiness(**args)["status"],"READY_FOR_PRIVATE_SUPPLIED_SNAPSHOT_PILOT")
+        self.assertEqual(readiness(**{**args,"rest_proof":REST})["status"],"HOLD_REST_RECOVERY")
+        self.assertEqual(readiness(**{**args,"rest_proof":{**REST,"proof_head_sha":next_head,
+                    "proof_completed_at":(NOW-timedelta(minutes=16)).isoformat()}})["status"],"HOLD_REST_RECOVERY")
+
+    def test_expired_mid_probe_stops_second_read(self):
+        clock=iter([NOW,NOW,NOW+timedelta(minutes=15)])
+        transport=FakeTransport([[]])
+        r=PrivateTableProbe(transport,lambda:(REST,EXP,ALIGN),clock=lambda:next(clock)).run()
+        self.assertEqual(r["status"],"PRIVATE_TABLE_PROBE_HELD")
+        self.assertEqual(r["db_reads"],1)
+        self.assertEqual(len(transport.calls),1)

@@ -16,6 +16,7 @@ import zlib
 import urllib.error
 import urllib.parse
 import urllib.request
+from scripts.v2_nba_rest_proof import rest_verified
 from scripts.propline_store import PrivateStore, StoreUnavailable
 from scripts.propline_provider import stamp
 from scripts.v2_market_contracts import aware
@@ -156,9 +157,7 @@ class ReceiptSession:
             raise StoreUnavailable("Private receipt session budget exhausted")
         try:
             proof=self.authorize()
-            if (not isinstance(proof,dict) or proof.get("status")!="RECENT_REST_PROBE_VERIFIED"
-                or proof.get("authorized") is not True or type(proof.get("proof_run_id")) is not int
-                or proof["proof_run_id"]<1 or proof.get("db_requests")!=0 or proof.get("promotion") is not False):
+            if not rest_verified(proof,self.clock()):
                 raise StoreUnavailable("Private receipt recovery gate held")
             if data is not None:self.writes+=1
             else:self.reads+=1

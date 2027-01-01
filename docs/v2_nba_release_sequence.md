@@ -186,3 +186,27 @@ Missing/denied RPC is a hold, not an automatic bulk fallback. The flag is
 not added to the existing scheduled workflow. The before/after benchmark
 parity tests cover opening, closing and historical learning; no model
 threshold, evidence requirement, or promotion rule is changed.
+
+## Recovery evidence freshness and tested commit continuity
+
+The authenticated REST gate emits the verified probe's completion timestamp
+and exact workflow head SHA. At each subsequent private access, enforce the
+15-minute age limit again, including immediately before each identifier read
+and before aligned-receipt or expanded-capture requests. A timestamp-free,
+future, expired or malformed proof cannot authorize a read/write. The launch
+check additionally requires the proof SHA to equal the actual current head.
+If a probe expires during an operation, hold the next operation rather than
+retry automatically; previously acknowledged data remains private.
+
+A deliberate request-only commit does not trigger V2 pricing CI. To preserve
+the exact tested code without a deadlock, provide `release_sha` (the tested
+code commit), `head_sha` (actual V2 branch tip), and `request_commits` (complete
+authenticated GitHub commit objects, oldest-to-newest; maximum four). Read
+each complete commit/diff from GitHub; do not use abbreviated or paginated
+partial diffs. The gate verifies a continuous single-parent chain ending at
+the actual tip. Every intervening commit must change only the existing
+`.github/v2-nba-rest-probe-request.json` request file (added or modified).
+A merge, rename, additional path, missing parent, untested code, or stale CI
+holds release. Use the exact tested head with an empty chain if no intentional
+requests intervene. The probe head must match the verified tip. Proof and
+CI continuity never grant production promotion or validate betting results.

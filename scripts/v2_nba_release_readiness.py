@@ -13,6 +13,8 @@ from scripts.nba_crossbook_coverage_probe import stamp
 from scripts.v2_nba_expanded_capture import TABLE as EXPANDED_TABLE
 from scripts.v2_nba_private_receipts import TABLE as ALIGNED_TABLE
 from scripts.propline_store import StoreUnavailable
+from scripts.v2_nba_rest_probe_request import REQUEST as PROBE_REQUEST
+from scripts.v2_nba_rest_proof import rest_verified
 
 SPORTS={"basketball_nba","football_nfl"}
 CI_PATH=".github/workflows/v2-pricing-tests.yml"
@@ -36,13 +38,6 @@ def schema_verified(row,kind):
         and row["promotion"] is False)
 
 
-def rest_verified(proof):
-    return (isinstance(proof,dict) and proof.get("status")=="RECENT_REST_PROBE_VERIFIED"
-        and proof.get("authorized") is True and type(proof.get("proof_run_id")) is int
-        and proof["proof_run_id"]>0 and type(proof.get("db_requests")) is int and proof["db_requests"]==0
-        and proof.get("promotion") is False)
-
-
 def ci_verified(run,jobs,sha,now):
     """Authenticated Actions metadata for the exact release commit, not logs."""
     if not isinstance(sha,str) or not re.fullmatch(r"[a-f0-9]{40}",sha) or not aware(now):
@@ -62,6 +57,39 @@ def ci_verified(run,jobs,sha,now):
         return False
     return all(j.get("run_id")==run["id"] and j.get("head_sha")==sha and
                j.get("status")=="completed" and j.get("conclusion")=="success" for j in jobs)
+
+
+def release_commit_verified(run,jobs,tested_sha,head_sha,request_commits,now):
+    """Allow only a short, complete chain of request-file-only commits.
+
+    Commit objects must be taken from authenticated GitHub commit metadata,
+    in oldest-to-newest order. A merge, other changed path, incomplete diff,
+    unrecognized status or disconnected parent cannot inherit test approval.
+    """
+    if not ci_verified(run,jobs,tested_sha,now):
+        return False
+    if not isinstance(head_sha,str) or not re.fullmatch(r"[a-f0-9]{40}",head_sha):
+        return False
+    if not isinstance(request_commits,(list,tuple)) or len(request_commits)>4:
+        return False
+    previous=tested_sha
+    seen={previous}
+    for commit in request_commits:
+        if not isinstance(commit,dict):
+            return False
+        sha,parents,files=commit.get("sha"),commit.get("parents"),commit.get("files")
+        if (not isinstance(sha,str) or not re.fullmatch(r"[a-f0-9]{40}",sha) or sha in seen
+                or not isinstance(parents,list) or len(parents)!=1
+                or not isinstance(parents[0],dict) or parents[0].get("sha")!=previous
+                or not isinstance(files,list) or len(files)!=1 or not isinstance(files[0],dict)):
+            return False
+        change=files[0]
+        if (change.get("filename")!=PROBE_REQUEST or change.get("status") not in ("added","modified")
+                or "previous_filename" in change):
+            return False
+        seen.add(sha)
+        previous=sha
+    return previous==head_sha
 
 
 def quota_readiness(metadata,now):
@@ -131,9 +159,10 @@ class PrivateTableProbe:
              "db_reads":0,"db_writes":0,"provider_requests":0,"promotion":False}
         try:
             proof,expanded,aligned=self.authorize()
-            if not(rest_verified(proof) and schema_verified(expanded,"expanded") and schema_verified(aligned,"aligned")):
+            if not(rest_verified(proof,self.clock()) and schema_verified(expanded,"expanded") and schema_verified(aligned,"aligned")):
                 return {**out,"status":"PRIVATE_TABLE_PREFLIGHT_HELD"}
             for (path,key),flag in zip(PATHS,("expanded_rest_verified","aligned_rest_verified")):
+                if not rest_verified(proof,self.clock()):raise ValueError("Expired recovery proof")
                 reads+=1
                 rows=self.transport.bounded_request(path,limit=2048)
                 if not isinstance(rows,list) or len(rows)>1:raise ValueError("Malformed identifier response")
@@ -144,7 +173,7 @@ class PrivateTableProbe:
                     if key=="receipt_digest" and not re.fullmatch(r"[a-f0-9]{64}",row[key]):raise ValueError("Invalid digest")
                 out[flag]=True
             verified_at=self.clock()
-            if not aware(verified_at):raise ValueError("Invalid probe clock")
+            if not rest_verified(proof,verified_at):raise ValueError("Expired recovery proof")
             out.update(status="PRIVATE_TABLE_REST_VERIFIED",verified_at=verified_at.isoformat(),proof_run_id=proof["proof_run_id"])
         except Exception:
             # 402, permission errors or unexpected responses terminate the
@@ -154,10 +183,11 @@ class PrivateTableProbe:
 
 
 def readiness(*,release_sha,ci_run,ci_jobs,rest_proof,expanded_schema,aligned_schema,
-              table_probe,metadata,now):
+              table_probe,metadata,now,head_sha=None,request_commits=()):
+    head_sha=release_sha if head_sha is None else head_sha
     probe_time=stamp(table_probe.get("verified_at")) if isinstance(table_probe,dict) else None
-    checks={"regression":ci_verified(ci_run,ci_jobs,release_sha,now),
-            "rest_recovery":rest_verified(rest_proof),
+    checks={"regression":release_commit_verified(ci_run,ci_jobs,release_sha,head_sha,request_commits,now),
+            "rest_recovery":rest_verified(rest_proof,now,head_sha),
             "expanded_schema":schema_verified(expanded_schema,"expanded"),
             "aligned_schema":schema_verified(aligned_schema,"aligned"),
             "private_table_rest":isinstance(table_probe,dict) and
@@ -166,7 +196,8 @@ def readiness(*,release_sha,ci_run,ci_jobs,rest_proof,expanded_schema,aligned_sc
                 table_probe.get("db_reads")==2 and table_probe.get("db_writes")==0 and
                 table_probe.get("provider_requests")==0 and table_probe.get("promotion") is False and
                 isinstance(rest_proof,dict) and table_probe.get("proof_run_id")==rest_proof.get("proof_run_id") and
-                aware(now) and probe_time is not None and timedelta(0)<=now-probe_time<=timedelta(minutes=15)}
+                aware(now) and probe_time is not None and timedelta(0)<=now-probe_time<=timedelta(minutes=15) and
+                rest_verified(rest_proof,probe_time,head_sha)}
     quota=quota_readiness(metadata,now)
     checks["fresh_board_and_quota"]=quota["status"]=="QUOTA_AND_BOARD_VERIFIED"
     stages=(("regression","HOLD_REGRESSION"),("rest_recovery","HOLD_REST_RECOVERY"),

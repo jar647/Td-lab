@@ -32,7 +32,8 @@ def metadata(r):
     return {**{k:row[k] for k in ("receipt_digest","game_id","tipoff","completed_at")},
             "object_digest":obj,"published_at":iso(NOW),"payload_bytes":len(row["payload"].encode()),"capture_slot":1}
 def proof():
-    return {"status":"RECENT_REST_PROBE_VERIFIED","authorized":True,"proof_run_id":123,"db_requests":0,"promotion":False}
+    return {"status":"RECENT_REST_PROBE_VERIFIED","authorized":True,"proof_run_id":123,"db_requests":0,"promotion":False,
+            "proof_completed_at":iso(NOW-timedelta(minutes=1)),"proof_head_sha":"a"*40}
 class Fake:
     def __init__(self,results):self.results=list(results);self.calls=[]
     def bounded_request(self,path,data=None,*,limit):
@@ -118,3 +119,13 @@ class Receipts(unittest.TestCase):
         def fail(req,timeout):raise urllib.error.HTTPError(req.full_url,402,"test",None,None)
         t=ReceiptTransport(PROJECT_URL,"test-key",opener=fail)
         with self.assertRaisesRegex(StoreUnavailable,"402"):t.bounded_request("test",limit=MAX_METADATA)
+
+    def test_expired_proof_blocks_both_reads_and_writes(self):
+        for changed in ({"proof_completed_at":None},{"proof_completed_at":iso(NOW-timedelta(minutes=16))},
+                        {"proof_completed_at":iso(NOW+timedelta(seconds=10))},{"proof_head_sha":None}):
+            for action in ("read","write"):
+                s=self.session([],authorize=lambda:{**proof(),**changed})
+                with self.assertRaises(StoreUnavailable):
+                    if action=="read":s.recover("999",self.r["digest"])
+                    else:s.publish(self.r)
+                self.assertEqual(self.transport.calls,[])

@@ -5,7 +5,7 @@ from scripts.v2_nba_board_recovery_gate import evaluate, REPO, BRANCH, WORKFLOW
 NOW=dt.datetime(2027,1,1,14,30,tzinfo=dt.timezone.utc)
 def run(n=1,**kw):
     return dict(id=n,run_number=n,path=WORKFLOW,event="push",head_branch=BRANCH,
-        repository={"full_name":REPO},head_repository={"full_name":REPO},
+        repository={"full_name":REPO},head_repository={"full_name":REPO},head_sha="a"*40,
         status="completed",conclusion="success",run_attempt=1,**{})|kw
 def jobs(**kw):
     return [dict(name="live",status="completed",conclusion="success",steps=[
@@ -15,7 +15,11 @@ def check(runs, by_id, now=NOW):
     return evaluate(runs, lambda i:by_id[i],now)
 class GateTest(unittest.TestCase):
     def test_recent_verified(self):
-        self.assertTrue(check([run()],{1:jobs()})["authorized"])
+        p=check([run()],{1:jobs()})
+        self.assertTrue(p["authorized"])
+        self.assertEqual(p["proof_head_sha"],"a"*40)
+        self.assertEqual(p["proof_completed_at"],"2027-01-01T14:25:00+00:00")
+        self.assertFalse(check([run(head_sha=None)],{1:jobs()})["authorized"])
     def test_latest_failure_beats_old_success(self):
         p=check([run(),run(2,conclusion="failure")],{1:jobs(),2:jobs(conclusion="failure")})
         self.assertFalse(p["authorized"]);self.assertEqual(p["proof_run_id"],2)

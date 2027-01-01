@@ -2,6 +2,7 @@
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 
 REPO="jar647/Td-lab"
@@ -73,7 +74,11 @@ def evaluate(runs, jobs_for, now):
                 return result("REST_PROOF_EXPIRED",run_id)
         except (ValueError,TypeError,OverflowError):
             return result("REST_PROOF_INVALID",run_id)
-        return result("RECENT_REST_PROBE_VERIFIED",run_id)
+        sha=r.get("head_sha")
+        if not isinstance(sha,str) or not re.fullmatch(r"[a-f0-9]{40}",sha):
+            return result("REST_PROOF_INVALID",run_id)
+        return {**result("RECENT_REST_PROBE_VERIFIED",run_id),
+                "proof_completed_at":completed.isoformat(),"proof_head_sha":sha}
     return result("REST_PROOF_MISSING")
 
 def main():

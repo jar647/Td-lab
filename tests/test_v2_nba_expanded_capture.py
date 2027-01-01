@@ -10,7 +10,8 @@ NOW=datetime(2027,1,1,15,tzinfo=timezone.utc)
 CAP=NOW-timedelta(seconds=10)
 ID="00000000-0000-4000-8000-000000000001"
 PROOF={"status":"RECENT_REST_PROBE_VERIFIED","authorized":True,"proof_run_id":1,
-       "db_requests":0,"promotion":False,"expanded_schema_verified":True}
+       "db_requests":0,"promotion":False,"expanded_schema_verified":True,
+       "proof_completed_at":(NOW-timedelta(minutes=1)).isoformat(),"proof_head_sha":"a"*40}
 
 
 class Transport:
@@ -114,3 +115,10 @@ class ExpandedCaptureTests(unittest.TestCase):
         self.assertEqual(expanded_authorization(proof,schema),PROOF)
         for key,value in (("permissions_verified",False),("table_present",1),("status","EXPANDED_SCHEMA_HELD"),("promotion",True)):
             with self.assertRaises(StoreUnavailable):expanded_authorization(proof,{**schema,key:value})
+
+    def test_expired_recovery_proof_never_writes(self):
+        for changed in ({"proof_completed_at":None},{"proof_completed_at":(NOW-timedelta(minutes=16)).isoformat()},
+                        {"proof_completed_at":(NOW+timedelta(seconds=1)).isoformat()},{"proof_head_sha":None}):
+            t=Transport();s=self.session(t,{**PROOF,**changed})
+            with self.assertRaises(StoreUnavailable):s.publish(self.board,CAP,ID)
+            self.assertEqual(t.calls,[])

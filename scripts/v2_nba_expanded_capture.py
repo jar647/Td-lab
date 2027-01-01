@@ -12,6 +12,7 @@ import json
 import re
 import urllib.parse
 import uuid
+from scripts.v2_nba_rest_proof import rest_verified
 from scripts.nba_crossbook_capture import normalize
 from scripts.nba_crossbook_coverage_probe import SPORT, stamp, BOOKS, good_price, good_point
 from scripts.v2_nba_prop_markets import CORE_PROP_MARKETS, SUPPORTED_PROP_MARKETS
@@ -150,9 +151,7 @@ class ExpandedCaptureSession:
         if row is None:
             return {**base,"capture_status":"NO_FRESH_EXPANDED_PAIRS","stored_pairs":0}
         proof=self.authorize()
-        if (not isinstance(proof,dict) or proof.get("status")!="RECENT_REST_PROBE_VERIFIED" or
-                proof.get("authorized") is not True or proof.get("expanded_schema_verified") is not True or type(proof.get("proof_run_id")) is not int or
-                proof["proof_run_id"]<1 or proof.get("db_requests")!=0 or proof.get("promotion") is not False):
+        if not rest_verified(proof,self.clock()) or proof.get("expanded_schema_verified") is not True:
             raise StoreUnavailable("Expanded capture recovery gate held")
         path=TABLE+"?"+urllib.parse.urlencode({"on_conflict":"capture_id","select":",".join(META)})
         # Shared restricted private transport uses return=representation and
