@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/v2-nba-cohort-grading.yml'
       - 'game_nba_final_score_gate.js'
+      - 'game_nba_spread_completion.js'
+      - 'test_v2_nba_spread_completion.js'
       - 'test_v2_nba_final_score_gate.js'
       - 'game_nba_cohort_grading.js'
   workflow_dispatch:
@@ -26,6 +28,7 @@ jobs:
         run: |
           node test_game_simulator_learning.js
           node test_v2_nba_final_score_gate.js
+          node test_v2_nba_spread_completion.js
       - name: Retrieve exact original 3-game frozen receipt
         uses: actions/download-artifact@v4
         with:

@@ -158,6 +158,18 @@ assert.deepEqual(distribution.countsAtLine(full,'spread',-10).first,{win:0,loss:
 assert.deepEqual(distribution.countsAtLine(full,'spread',-9.5).first,{win:60000,loss:40000,push:0});
 assert.deepEqual(distribution.countsAtLine(full,'spread',5).first,{win:60000,loss:0,push:40000});
 assert.deepEqual(distribution.countsAtLine(full,'spread',5).second,{win:0,loss:60000,push:40000});
+// Every legal half-point spread agrees with independent final-score arithmetic.
+const {spreadArithmetic}=require('./game_nba_spread_completion');
+for(let half=-120;half<=120;half++){
+ const line=half/2,counts={win:0,loss:0,push:0};
+ for(const [score,n] of Object.entries(scoreBins.joint)){
+  const [home,away]=score.split(',').map(Number);
+  counts[spreadArithmetic({home,away},line).home.toLowerCase()]+=n;
+ }
+ assert.deepEqual(distribution.countsAtLine(full,'spread',line).first,counts);
+}
+console.log('NBA 241 exact spread lines agree with completed-score win/loss/push arithmetic PASS');
+
 assert.deepEqual(distribution.countsAtLine(full,'moneyline',null).first,{win:60000,loss:40000,push:0});
 assert.deepEqual(distribution.countsAtLine(full,'total',220).first,{win:0,loss:40000,push:60000});
 assert.deepEqual(distribution.countsAtLine(full,'total',219.5).second,{win:40000,loss:60000,push:0});
