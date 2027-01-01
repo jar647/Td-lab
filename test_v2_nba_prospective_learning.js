@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {frozenDecision,verifiedDecision,freezeReceipt}=require('./game_nba_prospective_learning');
+const {frozenDecision,verifiedDecision,freezeReceipt,verifySidecar}=require('./game_nba_prospective_learning');
 const {grade}=require('./game_simulator_learning');
 const base=Date.parse('2027-01-01T12:00:00Z'),hour=3600000,iso=n=>new Date(n).toISOString(),digest='a'.repeat(64);
 const target={game_id:'future',sport:'NBA',group:'NBA|same',engine_version:'e',model_version:'m',captured_at:iso(base),starts_at:iso(base+hour),
@@ -37,4 +37,23 @@ if(process.argv.length>2){
  // Real pilot receipt already tipped; do not manufacture a prospective sidecar.
  for(const receipt of [original,recovery.receipt])assert.throws(()=>freezeReceipt(original,recovery,anchor,chain,receipt,meta,Date.now()),/not pregame/);
  console.log('NBA PROSPECTIVE REAL PILOT: both original and recovered receipts rejected for post-tip candidate freeze; no new data requests');
+ // Synthetic future receipt with the same validated distribution shape; this
+ // exercises the real history-to-sidecar route but is not a real forecast.
+ const {seal}=require('./game_nba_slate_receipt'),crypto=require('node:crypto');
+ const t=Date.now()+60000,rec=structuredClone(original.records[0]);
+ rec.game_id='synthetic-next-fixture';rec.captured_at=iso(t);rec.starts_at=iso(t+hour);
+ rec.key=JSON.stringify([rec.group,rec.game_id,rec.starts_at]);
+ const {digest:old,...cert}=rec.nba_score_distribution;
+ Object.assign(cert,{game_id:rec.game_id,captured_at:rec.captured_at,starts_at:rec.starts_at});
+ rec.nba_score_distribution={...cert,digest:crypto.createHash('sha256').update(JSON.stringify(cert)).digest('hex')};
+ const futureReceipt=seal({input_commit:original.input_commit,engine_commit:original.engine_commit,started_at:iso(t-1000)},
+  [{game_id:rec.game_id,home_team:rec.home_team,away_team:rec.away_team,starts_at:rec.starts_at,status:'CAPTURED'}],[rec],iso(t+1000));
+ const sidecar=freezeReceipt(original,recovery,anchor,chain,futureReceipt,meta,t+2000);
+ assert.equal(sidecar.decisions[0].status,'INSUFFICIENT_PRIOR_VERIFIED_GAMES');
+ assert(sidecar.decisions[0].training_available<30);
+ const mockPublication={id:123456789,name:'nba-v2-independent-prospective-receipt',digest:'sha256:'+digest,expired:false,created_at:iso(t+3000),workflow_run:{id:1,head_branch:'prop-shop-v2'}};
+ const checked=verifySidecar(original,recovery,anchor,chain,futureReceipt,meta,sidecar,mockPublication);
+ assert.equal(checked.status,'PREGAME_PUBLICATION_VERIFIED');assert.equal(checked.candidates,0);
+ assert.throws(()=>verifySidecar(original,recovery,anchor,chain,futureReceipt,meta,sidecar,{...mockPublication,created_at:rec.starts_at}),/publication/);
+ console.log('NBA LEARNING CAPTURE INTEGRATION: real verified history plus synthetic future receipt; insufficient-sample hold and publication verification PASS');
 }

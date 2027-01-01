@@ -7,8 +7,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
+concurrency:
+  group: v2-nba-prospective-slate-receipt
+  cancel-in-progress: false
 jobs:
   freeze:
+    if: github.ref == 'refs/heads/prop-shop-v2'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -23,16 +28,79 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify receipt and grading regressions
-        run: node test_game_simulator_learning.js
+      - name: Verify receipt and learning regressions
+        run: |
+          node test_game_simulator_learning.js
+          python -m unittest discover -s tests -p test_v2_nba_learning_history.py -v
+      - name: Select latest chain-enabled verified pilot history
+        id: history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/476293917/runs" -f branch=prop-shop-v2 -f status=success -f per_page=100 | python scripts/v2_nba_learning_history.py run
+      - name: Bind exact history artifact metadata
+        id: history_artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HISTORY_RUN: ${{ steps.history.outputs.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$HISTORY_RUN/artifacts" | python scripts/v2_nba_learning_history.py artifact "$HISTORY_RUN" "$RUNNER_TEMP/history-meta.json"
+      - name: Retrieve verified pilot history (never fall back)
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.history.outputs.run_id }}
+          name: nba-v2-cohort-incremental-evidence
+          path: ${{ runner.temp }}/history
+      - name: Check complete learning sidecar route using real history and a synthetic target
+        run: |
+          node test_v2_nba_prospective_learning.js "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/history-meta.json"
+      - name: Identify upcoming fixtures without new data pulls
+        id: preflight
+        run: node game_nba_pregame_learning_flow.js preflight production-feed/data/nba_games.json
       - name: Freeze all still-upcoming NBA fixtures on the local basketball day
+        if: steps.preflight.outputs.upcoming != '0'
         run: |
           node game_nba_slate_receipt.js production-feed/data "$(git -C production-feed rev-parse HEAD)" "$(git rev-parse HEAD)" "$RUNNER_TEMP/nba-v2-prospective-receipt.json"
-      - name: Retain independent research evidence (no private market data)
-        if: always()
+      - name: Freeze research learning decision before tipoff
+        if: steps.preflight.outputs.upcoming != '0'
+        run: |
+          node game_nba_prospective_learning.js "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history-meta.json" "$RUNNER_TEMP/learning-sidecar.json"
+      - name: Publish independent receipt and learning sidecar together
+        id: capture
+        if: steps.preflight.outputs.upcoming != '0'
         uses: actions/upload-artifact@v4
         with:
           name: nba-v2-independent-prospective-receipt
-          path: ${{ runner.temp }}/nba-v2-prospective-receipt.json
+          path: |
+            ${{ runner.temp }}/nba-v2-prospective-receipt.json
+            ${{ runner.temp }}/learning-sidecar.json
+            ${{ runner.temp }}/history-meta.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Verify server publication time before every captured tipoff
+        if: steps.preflight.outputs.upcoming != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.capture.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.capture.outputs.artifact-digest }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" > "$RUNNER_TEMP/capture-meta.json"
+          python - <<'PY'
+          import json, os
+          a=json.load(open(os.environ['RUNNER_TEMP']+'/capture-meta.json'))
+          assert str(a['id'])==os.environ['ARTIFACT_ID']
+          assert a['digest']=='sha256:'+os.environ['ARTIFACT_DIGEST'].removeprefix('sha256:')
+          assert str(a['workflow_run']['id'])==os.environ['GITHUB_RUN_ID']
+          PY
+          node game_nba_pregame_learning_flow.js verify "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history-meta.json" "$RUNNER_TEMP/learning-sidecar.json" "$RUNNER_TEMP/capture-meta.json" "$RUNNER_TEMP/learning-publication.json"
+      - name: Retain separate publication verification evidence
+        if: steps.preflight.outputs.upcoming != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nba-v2-learning-publication-evidence
+          path: |
+            ${{ runner.temp }}/capture-meta.json
+            ${{ runner.temp }}/learning-publication.json
           retention-days: 30
           if-no-files-found: error
