@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 from scripts.v2_nba_player_crosswalk import build_crosswalk
+from scripts.v2_nba_private_receipts import prepare
 from scripts.nba_crossbook_coverage_probe import stamp
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -32,7 +33,7 @@ const bins={};for(let i=0;i<N;i++){const j=i*2,active=played.readUInt16LE(j),v=s
  const x=!active?'no_action':v>10?'win':v<10?'loss':'push',sum=h.readUInt16LE(j)+a.readUInt16LE(j),
  y=sum>220?'win':sum<220?'loss':'push',key=x+'|'+y;bins[key]=(bins[key]||0)+1;}
 if(Object.values(bins).reduce((s,n)=>s+n,0)!==N)throw Error('Outcome coverage mismatch');
-out.diagnostic_joint_checked=1;process.stdout.write(JSON.stringify(out));
+out.diagnostic_joint_checked=1;process.stdout.write(JSON.stringify({out,receipt}));
 """
 
 def run(data_dir,audit_only=False):
@@ -64,7 +65,12 @@ def run(data_dir,audit_only=False):
         p=subprocess.run(["node","--max-old-space-size=4096","-e",NODE],
             input=json.dumps({"dir":str(directory),"crosswalk":selected}),cwd=ROOT,
             text=True,capture_output=True,check=True,timeout=240)
-        result=json.loads(p.stdout)
+        private=json.loads(p.stdout)
+        result=private['out']
+        storage_row,_=prepare(private['receipt'])
+        result.update(storage_preflight='VERIFIED_OFFLINE',receipt_bytes=len(storage_row['payload'].encode('utf-8')))
+        # Raw simulated evidence remains in this private process, never stdout.
+        del private,storage_row
         if (result.get("status")!="REAL_ALIGNED_CAPTURE_VERIFIED" or result.get("draws")!=100000 or
             result.get("players_with_evidence",0)<1 or result.get("diagnostic_joint_checked")!=1 or
             result.get("odds_independent") is not True or result.get("promotion") is not False):
@@ -80,3 +86,4 @@ if __name__=="__main__":
         result={"status":"INPUT_OR_RUNTIME_UNAVAILABLE","provider_requests":0,"db_requests":0,"promotion":False}
     print("NBA_REAL_PROP_ACCEPTANCE",json.dumps(result,separators=(",",":")))
     if result["status"] not in ("REAL_IDENTITY_SOURCE_VERIFIED","REAL_ALIGNED_CAPTURE_VERIFIED"):sys.exit(1)
+

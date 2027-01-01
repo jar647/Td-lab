@@ -129,7 +129,7 @@ function evaluateAligned(receipt,publication,ticket,capturedAt,asOf){
   // This metadata must come from an authenticated *private* immutable store,
   // not an arbitrary user timestamp or public artifact with raw player data.
   if(publication?.status!=='PRIVATE_PREGAME_PUBLICATION_VERIFIED'||publication.receipt_digest!==digest||
-     !hex(publication.object_digest)||!finite(pub)||pub<stamp(receipt.completed_at)||pub+999>capture||pub+999>=start)return hold('PUBLICATION_UNVERIFIED');
+     publication.object_digest!==hash(receipt)||!finite(pub)||pub<stamp(receipt.completed_at)||pub+999>capture||pub+999>=start)return hold('PUBLICATION_UNVERIFIED');
   if(ticket?.fixture_ambiguous!==false||!id(ticket?.provider_event_id)||(receipt.provider_event_id!==null&&ticket.provider_event_id!==receipt.provider_event_id)||
      ticket.home!==receipt.fixture.home_team||ticket.away!==receipt.fixture.away_team||stamp(ticket.starts_at)!==start||
      !Array.isArray(ticket.legs)||ticket.legs.length<1||ticket.legs.length>3)return hold('FIXTURE_UNVERIFIED');
@@ -186,4 +186,5 @@ if(require.main===module){
   process.stdout.write(JSON.stringify(result));
  }catch{process.exitCode=1;}
 }
+
 

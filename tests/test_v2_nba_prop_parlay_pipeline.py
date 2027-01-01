@@ -26,7 +26,7 @@ const analysis={reason:null,generatedAt:iso(started),model:'synthetic',inputTime
  inputTimes,home:fill(i=>[110,90,105,100][i]),away:fill(i=>[100,110,100,105][i])}};
 const receipt=sealAligned(game,roster,m,analysis,started,started+1000);
 process.stdout.write(JSON.stringify({receipt,publication:{status:'PRIVATE_PREGAME_PUBLICATION_VERIFIED',
- receipt_digest:receipt.digest,object_digest:'a'.repeat(64),published_at:iso(started+2000)}}));
+ receipt_digest:receipt.digest,object_digest:require('node:crypto').createHash('sha256').update(JSON.stringify(receipt)).digest('hex'),published_at:iso(started+2000)}}));
 """
 class PropParlayTests(unittest.TestCase):
     @classmethod
@@ -85,3 +85,4 @@ class PropParlayTests(unittest.TestCase):
         for key,value in (("all_win_probability",.9),("promotion",True),("all_win_count",True)):
             bad=deepcopy(r);bad["joint"][key]=value
             with self.assertRaises(ValueError):validate_joint(bad,2)
+

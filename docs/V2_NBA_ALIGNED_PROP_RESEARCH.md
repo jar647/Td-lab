@@ -46,7 +46,45 @@ Run `python -m scripts.v2_nba_real_prop_acceptance /path/to/data` to repeat on
 current authenticated source snapshots (or add `--audit-only` for identity
 coverage). The runner prints aggregate counts and no private receipt.
 
-Real Hard Rock name/ID corroboration on the live private board and an
-authenticated private publication mechanism still need verification. No
+Real Hard Rock name/ID corroboration on the live private board and hosted
+private publication still need verification. The reviewed draft and bounded
+server-only adapter are in the files described below. No
 model calibration or profitability is inferred. Props in multi-game tickets
 and expanded player markets remain a separate step.
+
+## Private publication pilot (not deployed)
+
+- `docs/v2_nba_private_receipt_schema.sql` is review-only SQL, not an applied
+  migration. Explicitly grants the server role only insert of input columns
+  and select; both browser roles are denied, table RLS is forced, and no
+  caller can overwrite timestamps or mutate receipts. The server calculates
+  wall-clock publication, exact text hash and size. A separate CI job tests
+  these permissions against disposable PostgreSQL, not Supabase.
+- `scripts/v2_nba_private_receipts.py` exposes `ReceiptSession`, using the
+  existing private-service configuration. Supply a trusted callback that
+  evaluates authenticated current REST probe evidence via the existing
+  recovery gate; no default authorization. A 402, ambiguous acknowledgement
+  or other failure closes the session. No automated retries, provider calls,
+  or scheduled tasks are added. No credential/receipt is logged.
+- Pilot limits: 1.5 MB raw payload, one write and one exact-digest recovery per
+  explicitly authorized session; acknowledgement at most 4 KB, recovery at
+  most 1.6 MB response. The normal workflow keeps the verified receipt in
+  memory—no full receipt read is needed after publishing. The private table
+  allows one immutable receipt in each of three two-hour windows in the six
+  hours before tip. Capture must publish within 120 seconds of completion.
+  This is a conservative quota-control pilot, not a live usage guarantee.
+- Server-only call sequence: build/capture from trusted public sources;
+  `evidence = session.publish(receipt)`; obtain later already-authorized
+  private board; pass `evidence=[evidence]` to `run_prop_sgps`. Recovery uses
+  `session.recover(game_id, receipt_digest)` only, not bulk reads or listing.
+  Exact object digest is rechecked by Node. Receipt payload is stored as text
+  to preserve the canonical JS hash. The raw compressed arrays are validated
+  and never written to GitHub. The acceptance runner can test the actual
+  payload offline and outputs its size, not its contents.
+- Before any hosted deployment: verify schema/API exposure and private role
+  permissions after the quota reset, use a fresh successful recovery probe,
+  then run one authorized real pregame publication and later exact quote
+  check. Review an operator-only rolling retention (suggested 48h after tip)
+  and actual monthly egress before adding automated tasks. No cleanup or
+  scheduler changes made here.
+

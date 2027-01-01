@@ -20,7 +20,8 @@ function analysis(){
   rows:[row('123','Home',p,'over'),row('123','Home',p,'under'),row('789','Away',q,'over')],playerMinutes:{'123':fill(i=>i===2?0:32),'789':fill(()=>30)}};
 }
 const receipt=sealAligned(game,roster,mapping,analysis(),started,finished);
-const pub={status:'PRIVATE_PREGAME_PUBLICATION_VERIFIED',receipt_digest:receipt.digest,object_digest:'a'.repeat(64),published_at:iso(finished+2000)};
+const objectDigest=r=>require('node:crypto').createHash('sha256').update(JSON.stringify(r)).digest('hex');
+const pub={status:'PRIVATE_PREGAME_PUBLICATION_VERIFIED',receipt_digest:receipt.digest,object_digest:objectDigest(receipt),published_at:iso(finished+2000)};
 const capture=iso(finished+5000),now=iso(finished+6000),observed=iso(finished+4000);
 const quote=(market,participant,side,line)=>({event:'777',market,participant,side,line,...(market.startsWith('player_')?{name_key:participant==='nba:100'?'alpha player':'beta player'}:{}),observed,last_observed:observed});
 const prop=quote('player_points','nba:100','over',15),money=quote('h2h','Home','Home',null);
@@ -60,7 +61,7 @@ test('wrong game, distinct outcome set, cloned shuffled vector, missing minutes 
 });
 test('unsupported side does not become eligible; DNP data is mandatory',()=>{
  const a=analysis();a.rows[0].reviewRequired=true;const r=sealAligned(game,roster,mapping,a,started,finished);
- assert.equal(go(ticket(prop,money),r,{...pub,receipt_digest:r.digest}).status,'PLAYER_EVIDENCE_HELD');
+ assert.equal(go(ticket(prop,money),r,{...pub,receipt_digest:r.digest,object_digest:objectDigest(r)}).status,'PLAYER_EVIDENCE_HELD');
 });
 test('receipt tampering, missing private publication or quote before freeze blocked',()=>{
  assert.equal(go(ticket(prop,money),{...receipt,model:'tampered'}).status,'ALIGNED_RECEIPT_UNVERIFIED');
@@ -78,7 +79,7 @@ test('exact fixture and supported main contracts only',()=>{
 
 test('odds-independent frozen fixture binds later; provider names must agree',()=>{
  const r=sealAligned(game,roster,{...mapping,provider_event_id:null},analysis(),started,finished);
- const p={...pub,receipt_digest:r.digest};
+ const p={...pub,receipt_digest:r.digest,object_digest:objectDigest(r)};
  assert.equal(go(ticket(prop,money),r,p).status,'ALIGNED_RESEARCH_VERIFIED');
  assert.equal(go(ticket({...prop,name_key:'wrong player'},money),r,p).status,'PLAYER_IDENTITY_UNVERIFIED');
  assert.equal(go(ticket({...prop,name_key:null},money),r,p).status,'PLAYER_IDENTITY_UNVERIFIED');
@@ -87,5 +88,10 @@ test('odds-independent frozen fixture binds later; provider names must agree',()
 test('expired identity cannot be used even though fixture is still pregame',()=>{
  const m=structuredClone(mapping);m.players[0].valid_until=iso(finished+3000);
  const r=sealAligned(game,roster,m,analysis(),started,finished);
- assert.equal(go(ticket(prop,money),r,{...pub,receipt_digest:r.digest}).status,'PLAYER_EVIDENCE_HELD');
+ assert.equal(go(ticket(prop,money),r,{...pub,receipt_digest:r.digest,object_digest:objectDigest(r)}).status,'PLAYER_EVIDENCE_HELD');
 });
+
+test('publication object digest must bind the exact stored receipt',()=>{
+ assert.equal(go(ticket(prop,money),receipt,{...pub,object_digest:'f'.repeat(64)}).status,'PUBLICATION_UNVERIFIED');
+});
+
