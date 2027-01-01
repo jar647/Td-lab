@@ -14,7 +14,15 @@ function knowledgeTime(report,g){
  if(g.status!=='GRADED'||g.scoreboard_status!=='VERIFIED'||score?.status!=='FETCHED'||score.requests!==1||!sha(score.response_sha256)||
  ![t,graded,feed,stamp(g.starts_at)].every(Number.isFinite)||t<graded||feed>graded||feed<=stamp(g.starts_at))throw Error('Invalid outcome verification chronology');
  let observed=t;
- if(report.results_source==='ESPN_SUMMARY_STALE_FEED_RECOVERY'){
+ const mixed=report.results_source==='ESPN_SUMMARY_MIXED_FEED_RECOVERY';
+ const summary=mixed&&g.actual?.source==='ESPN summary player box score';
+ if(mixed&&!summary){
+  const original=stamp(report.stale_feed_generated_at);
+  if(!Number.isFinite(original)||original<=stamp(g.starts_at)||original>graded||
+   !Array.isArray(report.result_recovery?.games)||report.result_recovery.games.some(row=>row.game_id===g.game_id)||
+   g.actual?.source!=='existing NBA final box-score feed')throw Error('Invalid mixed feed verification chronology');
+ }
+ if(report.results_source==='ESPN_SUMMARY_STALE_FEED_RECOVERY'||summary){
   const recovery=report.result_recovery,rows=recovery?.games?.filter(row=>row.game_id===g.game_id);
   const entry=rows?.length===1?rows[0]:null;
   const at=stamp(entry?.retrieved_at),start=stamp(recovery?.started_at),end=stamp(recovery?.completed_at);
