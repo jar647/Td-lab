@@ -7,6 +7,8 @@ on:
       - 'nba_lineup_fallback.py'
       - 'test_nba_game_context.py'
       - 'scripts/v2_*.py'
+      - 'scripts/v2_nba_expanded_capture_draft.sql'
+      - 'tests/test_v2_nba_expanded_capture_sql.sql'
       - 'tests/test_v2_*.py'
       - 'game_nba_aligned_prop_evidence.js'
       - 'test_v2_nba_aligned_prop_evidence.js'
@@ -51,6 +53,8 @@ on:
       - 'nba_lineup_fallback.py'
       - 'test_nba_game_context.py'
       - 'scripts/v2_*.py'
+      - 'scripts/v2_nba_expanded_capture_draft.sql'
+      - 'tests/test_v2_nba_expanded_capture_sql.sql'
       - 'tests/test_v2_*.py'
       - 'game_nba_aligned_prop_evidence.js'
       - 'test_v2_nba_aligned_prop_evidence.js'
@@ -120,3 +124,27 @@ jobs:
       - run: node test_v2_nba_final_score_gate.js
       - run: node test_v2_nba_spread_completion.js
 
+  expanded-capture-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-test-only
+          POSTGRES_DB: expanded_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d expanded_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify draft on disposable PostgreSQL
+        env:
+          PGPASSWORD: disposable-test-only
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+        run: psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -f tests/test_v2_nba_expanded_capture_sql.sql
