@@ -6,6 +6,7 @@ const {verifyArchive}=require('./game_nba_archive_training');
 const {freezeReceipt,verifySidecar}=require('./game_nba_prospective_learning');
 const {seal,privateFree}=require('./game_nba_slate_receipt');
 const {evaluate}=require('./game_nba_prospective_candidate_grade');
+const {batch,merge}=require('./game_nba_learning_observations');
 const iso=x=>new Date(x).toISOString(),hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
 (async()=>{
@@ -90,5 +91,33 @@ const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
  assert.deepEqual(ids,[rec2.game_id]);assert.equal(mixed.report.coverage.verified_finals,2);assert.equal(mixed.observations.rows.length,2);
  assert.equal(mixed.outcome.games[0].actual.source,'existing NBA final box-score feed');assert.equal(mixed.outcome.games[1].actual.source,'ESPN summary player box score');
  console.log('NBA PROSPECTIVE STALE RECOVERY ACCEPTANCE: mature exact summary, pre-tip no pulls, disagreement held, mixed verified finals PASS');
+ // In-memory synthetic 30-game training fixture: never persisted or
+ // treated as actual verified history. Exercise the positive candidate path.
+ const syntheticHistory=structuredClone(archive);
+ const extras=Math.max(0,30-count);
+ for(let i=0;i<extras;i++){
+  const copy=structuredClone(pilot);copy.game_id='synthetic-training-only-'+i;
+  copy.key=JSON.stringify([copy.group,copy.game_id,copy.starts_at]);
+  syntheticHistory.rows.push(copy);
+ }
+ syntheticHistory.pilot_graded+=extras;
+ syntheticHistory.groups.find(g=>g.group===rec.group).verified_games+=extras;
+ const syntheticMeta={...meta,id:919191,digest:'sha256:'+'4'.repeat(64)};
+ const positiveArgs=[rehash(syntheticHistory),null,null,null,target,syntheticMeta];
+ const positiveSidecar=freezeReceipt(...positiveArgs,t+2000);
+ assert.equal(positiveSidecar.decisions[0].status,'CANDIDATE_FROZEN');
+ const positive=await evaluate(...positiveArgs,positiveSidecar,pub,feed,'a'.repeat(40),{clock:()=>end,scoreboardLoad:async()=>({body:JSON.stringify({events:[event]}),retrieved_at:iso(end)})});
+ assert.equal(positive.report.coverage.paired,1);
+ const makeArtifact=(id,offset)=>({id,name:'nba-v2-prospective-candidate-grade-evidence',digest:'sha256:'+'5'.repeat(64),expired:false,created_at:iso(end+offset),
+  workflow_run:{id:id+1,head_branch:'prop-shop-v2',repository_id:1430189698,head_repository_id:1430189698}});
+ const bundle={artifact:makeArtifact(995001,3000),target,sidecar:positiveSidecar,publication:positive.report.publication,...positive};
+ const again={...bundle,artifact:makeArtifact(995003,5000)};
+ const merged=merge([],meta.created_at,[bundle,again],end+10000);
+ assert.equal(merged.rows.length,1);assert.equal(merged.duplicates.length,1);assert.equal(merged.paired_evaluation.paired_games,1);
+ assert.equal(merged.paired_evaluation.groups[0].status,'INSUFFICIENT_OR_NO_IMPROVEMENT');
+ assert.deepEqual(merged.paired_evaluation.pairs[0].baseline,positive.report.games[0].baseline);
+ const tampered=structuredClone(positive.report);tampered.games[0].candidate.total+=1;
+ assert.throws(()=>batch(target,positiveSidecar,positive.report.publication,positive.outcome,rehash(tampered)),/Paired candidate score mismatch/);
+ console.log('NBA CUMULATIVE PAIRED ARCHIVE ACCEPTANCE: synthetic positive path, repeated game dedup, altered errors rejected PASS');
  console.log('NBA ARCHIVE LEARNING ACCEPTANCE',JSON.stringify({verified_same_group:count,training_available:d.training_available,decision_status:d.status,synthetic_postgame_verified:1,real_provider_requests:0,promotion:false}));
 })().catch(e=>{console.error(e);process.exitCode=1;});
