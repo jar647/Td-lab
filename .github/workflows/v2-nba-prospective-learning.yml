@@ -1,0 +1,45 @@
+name: V2 NBA prospective learning freeze acceptance
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/workflows/v2-nba-prospective-learning.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/prop-shop-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Retrieve actual immutable chain and receipts
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53078094055
+          name: nba-v2-cohort-incremental-evidence
+          path: ${{ runner.temp }}/history
+      - name: Verify trusted history artifact provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18376581778" > "$RUNNER_TEMP/history-meta.json"
+          python - <<'PY'
+          import json, os
+          x=json.load(open(os.environ['RUNNER_TEMP']+'/history-meta.json'))
+          assert x['id']==18376581778 and x['workflow_run']['id']==53078094055
+          assert x['workflow_run']['head_branch']=='prop-shop-v2'
+          assert x['digest']=='sha256:fe88740d51541ee0c9b869425b306951c94c71659efed7c898c05eceee82a92a'
+          assert not x['expired']
+          PY
+      - name: Check prospective freeze and real post-tip rejection without results or odds
+        run: |
+          node test_v2_nba_prospective_learning.js "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/history-meta.json"
