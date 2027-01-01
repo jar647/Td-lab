@@ -1,0 +1,36 @@
+name: V2 NBA read-only readiness evidence
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths: ['.github/workflows/v2-nba-readiness-evidence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/prop-shop-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Locate the latest already-executed private REST readiness probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          repo=os.environ["GITHUB_REPOSITORY"]
+          def api(path):
+              return json.loads(subprocess.check_output(["gh","api",path],text=True))
+          runs=api(f"repos/{repo}/actions/workflows/v2-nba-live-rest-probe.yml/runs?branch=prop-shop-v2&per_page=30")["workflow_runs"]
+          for run in runs:
+              if run.get("head_branch")!="prop-shop-v2" or run.get("status")!="completed": continue
+              jobs=api(f"repos/{repo}/actions/runs/{run['id']}/jobs")["jobs"]
+              for job in jobs:
+                  if job.get("name")!="live": continue
+                  for step in job.get("steps",[]):
+                      if step.get("name") in ("One bounded metadata-only REST probe","Explicit post-schema identifier-only REST probe") and step.get("conclusion") in ("success","failure"):
+                          print("NBA_LAST_REST_PROBE",json.dumps({"run_id":run["id"],"job_id":job["id"],"run_conclusion":run["conclusion"],"probe_conclusion":step["conclusion"],"probe":step["name"],"completed_at":step["completed_at"],"provider_requests":0,"db_requests":0,"promotion":False}))
+                          raise SystemExit(0)
+          print("NBA_LAST_REST_PROBE",json.dumps({"status":"NO_RECENT_EXECUTED_PROBE","provider_requests":0,"db_requests":0,"promotion":False}))
+          PY
