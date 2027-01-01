@@ -5,11 +5,15 @@ on:
     paths:
       - '.github/workflows/v2-nba-cohort-incremental.yml'
   workflow_dispatch:
+concurrency:
+  group: nba-v2-frozen-cohort-checkpoint
+  cancel-in-progress: false
 permissions:
   contents: read
   actions: read
 jobs:
   grade:
+    if: github.ref == 'refs/heads/prop-shop-v2'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,6 +30,7 @@ jobs:
           node test_v2_nba_spread_completion.js
           node test_v2_nba_final_recovery.js
           node test_v2_nba_incremental_grade.js
+          python -m unittest discover -s tests -p test_v2_nba_checkpoint_predecessor.py -v
       - name: Retrieve exact original 3-game frozen receipt
         uses: actions/download-artifact@v4
         with:
@@ -47,14 +52,30 @@ jobs:
           run-id: 53075593732
           name: nba-v2-cohort-final-recovery-evidence
           path: ${{ runner.temp }}/prior
+      - name: Select latest successful checkpoint of this exact workflow
+        id: predecessor
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKPOINT_WORKFLOW_ID: '476293917'
+        run: |
+          gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/$CHECKPOINT_WORKFLOW_ID/runs" -f branch=prop-shop-v2 -f status=success -f per_page=100 | python scripts/v2_nba_checkpoint_predecessor.py
+      - name: Retrieve predecessor evidence without fallback
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.predecessor.outputs.run_id }}
+          name: nba-v2-cohort-incremental-evidence
+          path: ${{ runner.temp }}/previous
       - uses: actions/checkout@v4
         with:
           ref: main
           path: production-feed
           persist-credentials: false
-      - name: Grade only outstanding mature fixtures
+      - name: Replay checkpoint chain; grade only outstanding mature fixtures
+        env:
+          PREVIOUS_RUN: ${{ steps.predecessor.outputs.run_id }}
         run: |
-          node game_nba_incremental_grade.js "$RUNNER_TEMP/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/recovered/recovery.json" "$RUNNER_TEMP/prior/cohort-grade.json" production-feed/data/nba_games.json "$(git -C production-feed rev-parse HEAD)" "$RUNNER_TEMP/attempt.json" "$RUNNER_TEMP/incremental.json"
+          node game_nba_checkpoint_chain.js "$RUNNER_TEMP/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/recovered/recovery.json" "$RUNNER_TEMP/prior/cohort-grade.json" "$RUNNER_TEMP/previous" "$PREVIOUS_RUN" production-feed/data/nba_games.json "$(git -C production-feed rev-parse HEAD)" "$RUNNER_TEMP"
       - name: Retain frozen receipts and report separately from production
         uses: actions/upload-artifact@v4
         with:
@@ -65,5 +86,6 @@ jobs:
             ${{ runner.temp }}/prior/cohort-grade.json
             ${{ runner.temp }}/attempt.json
             ${{ runner.temp }}/incremental.json
+            ${{ runner.temp }}/chain.json
           retention-days: 30
           if-no-files-found: error

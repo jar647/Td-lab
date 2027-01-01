@@ -10,7 +10,7 @@ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;
 function validate(report,all,originalDigest,recoveryDigest){
  const {digest,...payload}=report;
- if(hash(payload)!==digest||report.schema!=='nba-cohort-grading-v2'||report.status!=='RESEARCH_ONLY'||
+ if(hash(payload)!==digest||!['nba-cohort-grading-v2','nba-cohort-incremental-v1'].includes(report.schema)||report.status!=='RESEARCH_ONLY'||
  report.original_receipt_digest!==originalDigest||report.recovery_digest!==recoveryDigest||
  report.promotion!==false||report.calibration_verified!==false||report.market_settlement!=='NOT_EVALUATED'||
  !Number.isFinite(Date.parse(report.graded_as_of))||report.provider_requests!==0||report.db_requests!==0||report.frozen!==all.length||report.draws!==all.reduce((n,r)=>n+r.draws,0)||
@@ -22,16 +22,21 @@ function validate(report,all,originalDigest,recoveryDigest){
   !equal(g.forecast,r.forecast)||g.distribution_digest!==r.nba_score_distribution.digest)throw Error('Checkpoint forecast mismatch');
   if(g.status==='GRADED'){
    if(g.scoreboard_status!=='VERIFIED'||!Number.isInteger(g.actual?.home)||!Number.isInteger(g.actual?.away)||
-   g.actual.home===g.actual.away||!Number.isFinite(g.errors?.margin)||!Number.isFinite(g.errors?.total)||
+   g.actual.home===g.actual.away||[g.actual.home,g.actual.away].some(x=>x<0)||
+   !equal(g.errors,{home:r.forecast.home-g.actual.home,away:r.forecast.away-g.actual.away,margin:r.forecast.margin-(g.actual.home-g.actual.away),total:r.forecast.total-(g.actual.home+g.actual.away)})||
+   !Object.values(g.errors).every(Number.isFinite)||
    g.home_win_brier!==(r.forecast.probabilities.home-Number(g.actual.home>g.actual.away))**2)throw Error('Unverified retained result');
    valid.set(g.game_id,g);
   }
  }
- if(report.coverage.graded!==valid.size||report.scoreboard.verified!==valid.size)throw Error('Checkpoint count mismatch');
+ if(report.coverage.graded!==valid.size||(report.schema==='nba-cohort-grading-v2'?
+ report.scoreboard.verified!==valid.size:report.coverage.retained+report.coverage.newly_graded!==valid.size||
+ report.coverage.awaiting_verified_final!==all.length-valid.size))throw Error('Checkpoint count mismatch');
  return valid;
 }
 function combine(prior,current,all,originalDigest,recoveryDigest,pin=PIN){
  if(prior.digest!==pin)throw Error('Prior evidence pin mismatch');
+ if(current.schema!=='nba-cohort-grading-v2')throw Error('Invalid new grading attempt');
  const prev=validate(prior,all,originalDigest,recoveryDigest),next=validate(current,all,originalDigest,recoveryDigest);
  if(Date.parse(current.graded_as_of)<Date.parse(prior.graded_as_of))throw Error('Checkpoint chronology invalid');
  for(const id of next.keys())if(prev.has(id))throw Error('Duplicate grading of retained game');
@@ -59,4 +64,4 @@ if(require.main===module)(async()=>{try{
  fs.writeFileSync(reportOut,JSON.stringify(report,null,2)+'\n',{flag:'wx'});
  console.log('NBA_INCREMENTAL_GRADE',JSON.stringify({coverage:report.coverage,summary:report.summary,summary_requests:current.result_recovery?.requests??0,scoreboard_requests:current.scoreboard.requests,retained_ids:report.games.filter(g=>g.status==='GRADED'&&read(checkpoint).games.some(p=>p.game_id===g.game_id&&p.status==='GRADED')).map(g=>g.game_id),digest:report.digest,provider_requests:0,db_requests:0,promotion:false}));
 }catch(e){console.log('NBA_INCREMENTAL_HELD',JSON.stringify({reason:e.message,promotion:false}));process.exitCode=1;}})();
-module.exports={validate,combine,incremental};
+module.exports={validate,combine,incremental,PIN};
