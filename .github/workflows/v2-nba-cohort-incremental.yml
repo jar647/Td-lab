@@ -72,6 +72,7 @@ jobs:
           ref: main
           path: production-feed
           persist-credentials: false
+      # Recheck outstanding fixtures with bounded stale-nonfinal recovery.
       - name: Replay checkpoint chain; grade only outstanding mature fixtures
         env:
           PREVIOUS_RUN: ${{ steps.predecessor.outputs.run_id }}
