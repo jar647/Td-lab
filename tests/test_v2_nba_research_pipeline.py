@@ -26,7 +26,7 @@ class PipelineTests(unittest.TestCase):
                        "bookmakers":[book("hardrock",120,-140),
                            *[book(b,-160,140) for b in ("draftkings","fanduel","betmgm")]]}]
         def team(prefix,base):
-            return [{"name":f"{prefix} {i}","nba_id":str(base+i),"availability":"Active"}
+            return [{"name":f"{prefix} {i}","nba_id":str(base+i),"status":"Confirmed","availability":"Active"}
                     for i in range(5)]
         home=team("Home",200); home[0]["name"]="Test Player"
         away=team("Away",300)
@@ -53,7 +53,7 @@ class PipelineTests(unittest.TestCase):
 
     def reviewer(self,model,context):
         self.calls.append((model,context))
-        return {"flags":["ROLE_UNCERTAINTY","CONTEXT_UNCERTAINTY"]}
+        return {"flags":[name.upper()+"_UNCERTAINTY" for name,value in context.items() if value!="CONFIRMED"] or ["NO_ADDITIONAL_CONCERN"]}
 
     def run_capture(self,**kwargs):
         options=dict(verified_settlement=self.policy,context=self.context,
@@ -109,13 +109,16 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual((r["prop_pairs"],r["game_pairs"],r["fresh_game_pairs"]),(0,12,12))
         self.assertEqual(r["slate"]["contracts_examined"],6)
         self.assertEqual({x["contract"].market for x in r["slate"]["research_candidates"]},{"h2h","spreads","totals"})
-        self.assertEqual(r["ai_status"],"GAME_MATH_RESEARCH_ONLY")
-        self.assertEqual(r["game_ai_status"],"NOT_RUN_GAME_CONTEXT_UNBOUND")
-        self.assertEqual(self.calls,[])
+        self.assertEqual(r["ai_status"],"REVIEW_QUEUE_PROCESSED")
+        self.assertEqual(r["game_ai_status"],"REVIEW_QUEUE_PROCESSED")
+        self.assertEqual(len(self.calls),2)
+        self.assertEqual(r["ai_review"]["deferred"],2)
+        for _,categories in self.calls:
+            self.assertEqual(categories,{"injury":"UNKNOWN","role":"UNKNOWN","lineup":"CONFIRMED","context":"UNKNOWN"})
         self.assertEqual(r["plays"],[])
         self.assertTrue(all(x["decision"]["status"]=="PASS" for x in r["slate"]["research_candidates"]))
 
-    def test_combined_game_and_player_math_but_only_player_ai(self):
+    def test_combined_game_and_player_share_ai_budget(self):
         self.add_game_markets()
         r=self.run_capture()
         self.assertEqual((r["pairs"],r["fresh_pairs"]),(16,16))
@@ -124,6 +127,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(len(self.calls),2)
         self.assertEqual(len(r["ai_review"]["reviewed"]),1)
         self.assertEqual(r["ai_review"]["reviewed"][0]["contract"].market,"player_points")
+        self.assertEqual(r["game_ai_status"],"DEFERRED")
         self.assertEqual(r["plays"],[])
 
     def test_game_market_requires_own_rules_and_exact_peer_line(self):
@@ -133,10 +137,56 @@ class PipelineTests(unittest.TestCase):
         market=next(m for m in book["markets"] if m["key"]=="spreads")
         market["outcomes"][0]["point"]=-4.5
         market["outcomes"][1]["point"]=4.5
-        r=self.run_capture()
+        r=self.run_capture(reviewer=None)
         self.assertEqual(r["settlement_excluded_pairs"],4)
         self.assertEqual({x["contract"].market for x in r["slate"]["research_candidates"]},{"h2h"})
         self.assertEqual(self.calls,[])
+
+    def test_game_and_prop_share_one_ranked_queue(self):
+        self.add_game_markets()
+        r=self.run_capture(budget=Budget(18,100000))
+        self.assertEqual(len(self.calls),8)
+        self.assertEqual(len(r["ai_review"]["reviewed"]),4)
+        self.assertEqual({x["contract"].market for x in r["ai_review"]["reviewed"]},
+                         {"player_points","h2h","spreads","totals"})
+        self.assertEqual(r["ai_review"]["deferred"],0)
+        self.assertEqual(r["game_ai_status"],"REVIEW_QUEUE_PROCESSED")
+        self.assertTrue(all(x["decision"]["status"]=="PASS" for x in r["ai_review"]["reviewed"]))
+        self.assertEqual(r["plays"],[])
+
+    def test_game_ai_stale_or_ambiguous_evidence_spends_nothing(self):
+        self.add_game_markets(game_only=True)
+        original=deepcopy(self.context)
+        for mode in ("stale","ambiguous","wrong_fixture","bad_source","duplicate_starter"):
+            with self.subTest(mode=mode):
+                self.context=deepcopy(original)
+                game=self.context["games"]["espn-test"]
+                if mode=="stale": self.context["generated_at"]=(self.now-timedelta(minutes=16)).isoformat()
+                elif mode=="ambiguous": self.context["games"]["duplicate"]=deepcopy(game)
+                elif mode=="wrong_fixture": game["tipoff"]=(self.now+timedelta(hours=3)).isoformat()
+                elif mode=="bad_source": self.context["sources"]["lineups"]["url"]="https://example.com/lineups"
+                else: game["teams"]["Away"]["starters"][0]["nba_id"]=game["teams"]["Home"]["starters"][0]["nba_id"]
+                r=self.run_capture()
+                self.assertEqual(len(r["slate"]["research_candidates"]),3)
+                self.assertIn("AI_CONTEXT_UNAVAILABLE",r["ai_review"]["reviewed"][0]["decision"]["reasons"])
+                self.assertEqual(self.calls,[])
+                self.assertEqual(r["plays"],[])
+
+    def test_game_ai_expected_and_injury_uncertainty(self):
+        self.add_game_markets(game_only=True)
+        self.context["games"]["espn-test"]["teams"]["Home"]["status"]="EXPECTED"
+        self.context["availability"]["injuries"]=[{"team":"Away","status":"Out"}]
+        r=self.run_capture()
+        self.assertEqual(len(self.calls),2)
+        for _,categories in self.calls:
+            self.assertEqual(categories,{"injury":"UNCERTAIN","role":"UNKNOWN","lineup":"UNCERTAIN","context":"UNKNOWN"})
+        self.assertEqual(r["plays"],[])
+
+    def test_game_ai_cannot_erase_uncertainty(self):
+        self.add_game_markets(game_only=True)
+        r=self.run_capture(reviewer=lambda *_:{"flags":["NO_ADDITIONAL_CONCERN"]})
+        self.assertIn("AI_REVIEW_UNAVAILABLE",r["ai_review"]["reviewed"][0]["decision"]["reasons"])
+        self.assertEqual(r["plays"],[])
 
     def test_game_market_capture_window(self):
         self.add_game_markets(game_only=True)
