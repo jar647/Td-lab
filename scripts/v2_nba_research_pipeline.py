@@ -9,12 +9,13 @@ from copy import deepcopy
 from datetime import datetime, timezone, timedelta
 
 from scripts.nba_crossbook_capture import normalize
-from scripts.nba_crossbook_coverage_probe import SPORT
+from scripts.nba_crossbook_coverage_probe import SPORT, stamp
 from scripts.v2_market_contracts import aware
 from scripts.v2_nba_pair_adapter import normalize_pairs
+from scripts.v2_game_pairs import normalize as normalize_game_pairs
 from scripts.v2_nba_ai_context import review_capture
 from scripts.v2_slate import analyze
-from scripts.v2_settlement_scope import SettlementScope
+from scripts.v2_settlement_scope import SettlementScope, GAME_MARKETS
 
 MAX_CAPTURE_AGE = timedelta(minutes=5)
 
@@ -30,6 +31,8 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
     now = clock()
     out = {"status": "RESEARCH_ONLY", "capture_status": "BLOCKED",
            "reason": None, "pairs": 0, "fresh_pairs": 0,
+           "prop_pairs": 0, "game_pairs": 0, "fresh_game_pairs": 0,
+           "game_ai_status": "NOT_RUN",
            "settlement_excluded_pairs": 0,
            "normalization_rejected": {}, "slate": None,
            "ai_status": "NOT_RUN", "ai_review": None, "plays": []}
@@ -61,29 +64,47 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
         return blocked("INVALID_OR_AMBIGUOUS_EVENT")
     try:
         rows, rejected = normalize(board, captured_at, receipt_id)
-        out.update(pairs=len(rows), normalization_rejected=rejected)
-        if not rows:
+        # Match the existing NBA capture window, without pulling another board.
+        game_board = [e for e in board if (tip := stamp(e.get("commence_time")))
+                      and captured_at+timedelta(minutes=2)<tip<=captured_at+timedelta(hours=24)]
+        game_quotes = normalize_game_pairs(game_board, captured_at, verified_settlement.rule_id)
+        if len(game_quotes)%2:
+            raise ValueError("Incomplete game quote pair")
+        out.update(pairs=len(rows)+len(game_quotes)//2, prop_pairs=len(rows),
+                   game_pairs=len(game_quotes)//2, normalization_rejected=rejected)
+        if not out["pairs"]:
             return blocked("NO_CONFIRMED_PAIRS")
         eligible = [r for r in rows if (r["book"], r["market"]) in approved]
-        out["settlement_excluded_pairs"] = len(rows)-len(eligible)
-        if not eligible:
+        eligible_game = [q for q in game_quotes if (q.book,q.contract.market) in approved]
+        out["settlement_excluded_pairs"] = len(rows)-len(eligible)+(len(game_quotes)-len(eligible_game))//2
+        if not eligible and not eligible_game:
             return blocked("NO_SETTLEMENT_APPROVED_PAIRS")
-        quotes = normalize_pairs(eligible, now, verified_settlement.rule_id)
+        quotes = (normalize_pairs(eligible, now, verified_settlement.rule_id) if eligible else [])+eligible_game
     except (ValueError, TypeError, AttributeError, KeyError, OverflowError):
         return blocked("INVALID_CAPTURE_DATA")
 
     # The archival receipt accepts older pairs; the research gate never does.
-    quotes = [q for q in quotes if timedelta(0) <= now-q.observed <= MAX_CAPTURE_AGE]
+    quotes = [q for q in quotes if now < q.start and timedelta(0) <= now-q.observed <= MAX_CAPTURE_AGE]
     out["fresh_pairs"] = len(quotes)//2
+    out["fresh_game_pairs"] = sum(q.contract.market in GAME_MARKETS for q in quotes)//2
     if not quotes:
         return blocked("NO_FRESH_PAIRS")
     slate = analyze(quotes, now)
     out.update(capture_status="ANALYZED", slate=slate)
+    # The private AI adapter still requires verified player identities. Game
+    # math candidates remain research-only and never enter this player path.
+    prop_candidates = [r for r in slate["research_candidates"] if r["contract"].market not in GAME_MARKETS]
+    game_candidates = [r for r in slate["research_candidates"] if r["contract"].market in GAME_MARKETS]
+    if game_candidates:
+        out["game_ai_status"] = "NOT_RUN_GAME_CONTEXT_UNBOUND"
     if reviewer is None:
         out["ai_status"] = "DISABLED"
         return out
     if not slate["research_candidates"]:
         out["ai_status"] = "NO_CANDIDATES"
+        return out
+    if not prop_candidates:
+        out["ai_status"] = "GAME_MATH_RESEARCH_ONLY"
         return out
     if budget is None:
         out["ai_status"] = "BUDGET_REQUIRED"
@@ -96,7 +117,7 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
 
     # Source snapshots are also held private and cannot be changed by callbacks.
     try:
-        review = review_capture(slate, budget, board, captured_at,
+        review = review_capture({**slate,"research_candidates":prop_candidates}, budget, board, captured_at,
                                 deepcopy(context), deepcopy(rosters), scoped_reviewer,
                                 verified_settlement=verified_settlement.rule_id, clock=clock)
     except (ValueError, AttributeError, TypeError):
