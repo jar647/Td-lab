@@ -88,17 +88,32 @@ function recoveryProvenance(preliminary,staleFeed,evidence){
   games:p.games.map(g=>g.status==='GRADED'?{...g,actual:{...g.actual,source:'ESPN summary player box score'}}:g)};
  return {...enriched,digest:hash(JSON.stringify(enriched))};
 }
+// A feed generated after capture can still stop updating during games. Only
+// recover an entirely unresolved, exact nonfinal subset from an aged feed;
+// never substitute for a reported final, mismatched fixture or malformed feed.
+function staleNonfinal(all,feed,now,retained=new Map()){
+ const observed=stamp(feed?.generated_at);
+ if(!Number.isFinite(now)||!Number.isFinite(observed)||now-observed<MIN_AGE||!Array.isArray(feed.games))return false;
+ const pending=all.filter(r=>!retained.has(r.game_id));
+ if(!pending.some(r=>{const age=now-stamp(r.starts_at);return age>=MIN_AGE&&age<=MAX_AGE;}))return false;
+ const nonfinal=new Set(['STATUS_SCHEDULED','STATUS_IN_PROGRESS','STATUS_HALFTIME','STATUS_END_PERIOD']);
+ return pending.every(r=>{
+  const matches=feed.games.filter(g=>String(g.id)===r.game_id),g=matches[0];
+  return matches.length===1&&g.home===r.home_team&&g.away===r.away_team&&stamp(g.date)===stamp(r.starts_at)&&Number(g.season_type)===2&&nonfinal.has(g.status);
+ });
+}
 async function run(original,recovery,feed,commit,{clock=Date.now,load=loadSummary,scoreboardLoad,retained=new Map()}={}){
  const all=verifyCohort(original,recovery);
  if(!(retained instanceof Map)||[...retained].some(([id,g])=>!all.some(r=>r.game_id===id)||g.game_id!==id||g.status!=='GRADED'||g.scoreboard_status!=='VERIFIED'))throw Error('Invalid retained game scope');
  const now=clock(),baseline=gradeCohort(original,recovery,feed,commit,now);
- // Fallback only for stale app feed. A fresh but inconsistent result is held,
- // not overwritten from an alternative source.
- if(baseline.coverage.awaiting_fresh_feed!==all.length){
-  for(const g of baseline.games)if(retained.has(g.game_id)&&g.status==='GRADED'){
-   const a=retained.get(g.game_id).actual;
-   if(a.home!==g.actual.home||a.away!==g.actual.away)throw Error('Fresh feed conflicts with retained verified final: '+g.game_id);
-  }
+ // Always reject a contradictory final for a retained fixture, even if
+ // the outstanding subset qualifies for stale nonfinal recovery.
+ for(const g of baseline.games)if(retained.has(g.game_id)&&g.status==='GRADED'){
+  const a=retained.get(g.game_id).actual;
+  if(a.home!==g.actual.home||a.away!==g.actual.away)throw Error('Fresh feed conflicts with retained verified final: '+g.game_id);
+ }
+ // A fresh or inconsistent fixture is held, not overwritten.
+ if(baseline.coverage.awaiting_fresh_feed!==all.length&&!staleNonfinal(all,feed,now,retained)){
   const masked={...feed,games:[...feed.games.filter(g=>!retained.has(String(g.id))),...all.filter(r=>retained.has(r.game_id)).map(r=>({id:r.game_id,date:r.starts_at,status:'STATUS_SCHEDULED',season_type:2,home:r.home_team,away:r.away_team,players:[]}))]};
   return await crosscheck(retained.size?gradeCohort(original,recovery,masked,commit,now):baseline,{clock,...(scoreboardLoad?{load:scoreboardLoad}:{})});
  }
@@ -117,4 +132,4 @@ if(require.main===module){
   result_recovery:report.result_recovery??null,scoreboard:report.scoreboard,provider_requests:0,db_requests:0,promotion:false}));
  }catch(e){console.log('NBA_FINAL_RECOVERY_HELD',JSON.stringify({reason:e.message,promotion:false}));process.exitCode=1;}})();
 }
-module.exports={normalize,recover,run,recoveryProvenance};
+module.exports={normalize,recover,run,recoveryProvenance,staleNonfinal};
