@@ -85,6 +85,66 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(output["plays"],[])
         self.assertEqual(self.board,original)
 
+    def add_game_markets(self, *, game_only=False):
+        markets = {"h2h": (("Home", None), ("Away", None)),
+                   "spreads": (("Home", -3.5), ("Away", 3.5)),
+                   "totals": (("Over", 220.5), ("Under", 220.5))}
+        rules=[]
+        for book in self.board[0]["bookmakers"]:
+            if game_only:
+                book["markets"]=[]
+            prices = (120, -140) if book["key"]=="hardrock" else (-160, 140)
+            for code,sides in markets.items():
+                book["markets"].append({"key":code,"last_update":self.seen,"line_type":"main",
+                    "outcomes":[{"name":name,"point":point,"price":price,"last_seen_at":self.seen}
+                        for (name,point),price in zip(sides,prices)]})
+                rules.append(PairRule(book["key"],code,"synthetic","synthetic_rules",
+                    self.policy.rule_id,self.policy.rule_id,self.now-timedelta(hours=1),self.now+timedelta(hours=1)))
+        self.policy=replace(self.policy,rules=tuple(rules) if game_only else self.policy.rules+tuple(rules))
+
+    def test_game_only_moneyline_spread_total(self):
+        self.add_game_markets(game_only=True)
+        r=self.run_capture()
+        self.assertEqual(r["capture_status"],"ANALYZED")
+        self.assertEqual((r["prop_pairs"],r["game_pairs"],r["fresh_game_pairs"]),(0,12,12))
+        self.assertEqual(r["slate"]["contracts_examined"],6)
+        self.assertEqual({x["contract"].market for x in r["slate"]["research_candidates"]},{"h2h","spreads","totals"})
+        self.assertEqual(r["ai_status"],"GAME_MATH_RESEARCH_ONLY")
+        self.assertEqual(r["game_ai_status"],"NOT_RUN_GAME_CONTEXT_UNBOUND")
+        self.assertEqual(self.calls,[])
+        self.assertEqual(r["plays"],[])
+        self.assertTrue(all(x["decision"]["status"]=="PASS" for x in r["slate"]["research_candidates"]))
+
+    def test_combined_game_and_player_math_but_only_player_ai(self):
+        self.add_game_markets()
+        r=self.run_capture()
+        self.assertEqual((r["pairs"],r["fresh_pairs"]),(16,16))
+        self.assertEqual(r["slate"]["contracts_examined"],8)
+        self.assertEqual(len(r["slate"]["research_candidates"]),4)
+        self.assertEqual(len(self.calls),2)
+        self.assertEqual(len(r["ai_review"]["reviewed"]),1)
+        self.assertEqual(r["ai_review"]["reviewed"][0]["contract"].market,"player_points")
+        self.assertEqual(r["plays"],[])
+
+    def test_game_market_requires_own_rules_and_exact_peer_line(self):
+        self.add_game_markets(game_only=True)
+        self.policy=replace(self.policy,rules=tuple(x for x in self.policy.rules if x.market!="totals"))
+        book=self.board[0]["bookmakers"][1]
+        market=next(m for m in book["markets"] if m["key"]=="spreads")
+        market["outcomes"][0]["point"]=-4.5
+        market["outcomes"][1]["point"]=4.5
+        r=self.run_capture()
+        self.assertEqual(r["settlement_excluded_pairs"],4)
+        self.assertEqual({x["contract"].market for x in r["slate"]["research_candidates"]},{"h2h"})
+        self.assertEqual(self.calls,[])
+
+    def test_game_market_capture_window(self):
+        self.add_game_markets(game_only=True)
+        self.board[0]["commence_time"]=(self.capture+timedelta(minutes=2)).isoformat()
+        self.assertEqual(self.run_capture()["reason"],"NO_CONFIRMED_PAIRS")
+        self.board[0]["commence_time"]=(self.capture+timedelta(hours=25)).isoformat()
+        self.assertEqual(self.run_capture()["reason"],"NO_CONFIRMED_PAIRS")
+
     def test_missing_reference_no_review(self):
         self.board[0]["bookmakers"].pop()
         r=self.run_capture()
