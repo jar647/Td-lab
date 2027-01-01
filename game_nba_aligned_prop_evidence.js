@@ -1,0 +1,184 @@
+'use strict';
+// Private NBA research only. Never publish this receipt (it contains player
+// draw evidence). Caller authenticates roster, crosswalk sources and the
+// immutable private publication timestamp; a digest isn't proof of time.
+const crypto=require('node:crypto');
+const zlib=require('node:zlib');
+const N=100000,AGE=300000,VERSION='nba-aligned-prop-evidence-v1';
+const MARKETS={player_points:'points',player_rebounds:'rebounds',player_assists:'assists'};
+const stamp=x=>typeof x==='string'&&/(?:Z|[+-]\d\d:\d\d)$/.test(x)?Date.parse(x):NaN;
+const iso=x=>new Date(x).toISOString();
+const id=x=>typeof x==='string'&&/^\d+$/.test(x);
+const pid=x=>typeof x==='string'&&/^nba:\d+$/.test(x);
+const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const finite=Number.isFinite;
+const fail=()=>{throw Error('Aligned evidence unavailable');};
+const same=(a,b)=>a&&b&&a.game_id===b.game_id&&a.home_team===b.home_team&&a.away_team===b.away_team&&stamp(a.starts_at)===stamp(b.starts_at);
+function fixture(game){
+ const f={game_id:String(game?.id??''),home_team:game?.home,away_team:game?.away,starts_at:game?.date};
+ if(!id(f.game_id)||!f.home_team||!f.away_team||f.home_team===f.away_team||!finite(stamp(f.starts_at)))fail();
+ return f;
+}
+function identityMap(game,roster,crosswalk,started){
+ const f=fixture(game),tip=stamp(f.starts_at),at=stamp(roster?.generated_at);
+ if(!same(f,crosswalk)||!id(crosswalk.provider_event_id)||!finite(at)||at>started||started-at>72*3600000||
+    !Array.isArray(crosswalk.players)||crosswalk.players.length>50)fail();
+ const memberships=new Map();
+ for(const team of [f.home_team,f.away_team]){
+  const ids=roster.teams?.[team];
+  if(!Array.isArray(ids)||!ids.length)fail();
+  for(const raw of ids){const key=String(raw);if(!id(key)||memberships.has(key))fail();memberships.set(key,team);}
+ }
+ const byProvider=new Map(),byModel=new Set();
+ for(const p of crosswalk.players){
+  if(!pid(p.provider_player_id)||!id(p.model_player_id)||byProvider.has(p.provider_player_id)||byModel.has(p.model_player_id)||
+    memberships.get(p.model_player_id)!==p.team||typeof p.source!=='string'||!p.source.trim()||
+    !finite(stamp(p.verified_at))||stamp(p.verified_at)>started||!finite(stamp(p.valid_until))||stamp(p.valid_until)<=tip)fail();
+  byProvider.set(p.provider_player_id,p);byModel.add(p.model_player_id);
+ }
+ return byProvider;
+}
+function pack(values,participation=false){
+ if(!Array.isArray(values)||values.length!==N)fail();
+ const b=Buffer.alloc(N*2);
+ for(let i=0;i<N;i++){
+  const v=values[i];
+  if(participation){if(!finite(v)||v<0||v>80)fail();b.writeUInt16LE(v>0?1:0,i*2);}
+  else {if(!Number.isSafeInteger(v)||v<0||v>65535)fail();b.writeUInt16LE(v,i*2);}
+ }
+ return zlib.deflateRawSync(b).toString('base64');
+}
+function unpack(s){
+ if(typeof s!=='string'||s.length>400000||! /^[A-Za-z0-9+/]+={0,2}$/.test(s))fail();
+ const b=zlib.inflateRawSync(Buffer.from(s,'base64'),{maxOutputLength:N*2});
+ if(b.length!==N*2)fail();
+ return b;
+}
+function eligibility(row){
+ const role=row.roleEvidence;
+ return row.eligible===true&&row.reviewRequired===false&&role?.eligible===true&&role.roleStatus==='SUPPORTED'&&
+   String(role.playerId)===String(row.playerId)&&role.team===row.team&&['NOT LISTED','ACTIVE','AVAILABLE','PROBABLE'].includes(role.status)&&
+   Array.isArray(role.holdReasons)&&role.holdReasons.length===0;
+}
+// Accept only the in-memory output of the trusted, single game-first run.
+// Exported separately for deterministic tests; never accept it from a client.
+function sealAligned(game,roster,crosswalk,analysis,started,finished){
+ const f=fixture(game),tip=stamp(f.starts_at),g=analysis?.gameOutcomes;
+ if(!finite(started)||!finite(finished)||started>finished||finished>=tip||
+    game.status!=='STATUS_SCHEDULED'||analysis?.reason!==null||stamp(analysis.generatedAt)!==started||
+    !g||g.gameId!==f.game_id||g.homeTeam!==f.home_team||g.awayTeam!==f.away_team||stamp(g.date)!==tip||
+    g.status!==game.status||typeof g.outcomeSetId!=='string'||!g.outcomeSetId||
+    !analysis.model||!analysis.inputTimes||Object.keys(analysis.inputTimes).length!==3||
+    !['games','injuries','rosters'].every(k=>finite(stamp(analysis.inputTimes[k]))&&stamp(analysis.inputTimes[k])<=started&&g.inputTimes?.[k]===analysis.inputTimes[k])||
+    analysis.inputTimes.rosters!==roster.generated_at||!Array.isArray(analysis.rows)||!analysis.playerMinutes)fail();
+ const byProvider=identityMap(game,roster,crosswalk,started);
+ const players=[];
+ const home=pack(g.home),away=pack(g.away);
+ for(let i=0;i<N;i++)if(g.home[i]===g.away[i])fail();
+ for(const [provider,p] of byProvider){
+  const rows=analysis.rows.filter(r=>String(r.playerId)===p.model_player_id&&Object.values(MARKETS).includes(r.market));
+  const minutes=analysis.playerMinutes[p.model_player_id];
+  const markets={};
+  for(const market of Object.values(MARKETS)){
+   const group=rows.filter(r=>r.market===market);
+   if(group.some(r=>r.gameId!==f.game_id||r.team!==p.team||r.outcomeSetId!==g.outcomeSetId||
+      !['over','under'].includes(r.side)||!['games','injuries','rosters'].every(k=>r.inputTimes?.[k]===analysis.inputTimes[k]))||
+      new Set(group.map(r=>r.side)).size!==group.length)fail();
+   const accepted=group.filter(eligibility);
+   if(!accepted.length)continue;
+   // Both directions must preserve the identical ordered draw outcomes.
+   if(group.some(r=>r.samples!==group[0].samples))fail();
+   const values=pack(group[0].samples);
+   if(!Array.isArray(minutes)||minutes.length!==N||minutes.some((v,i)=>v===0&&group[0].samples[i]!==0))fail();
+   markets[market]={sides:accepted.map(r=>r.side).sort(),values};
+  }
+  if(!Object.keys(markets).length)continue;
+  players.push({provider_player_id:provider,model_player_id:p.model_player_id,team:p.team,
+   verified_at:p.verified_at,valid_until:p.valid_until,source:p.source,
+   participation:pack(minutes,true),markets});
+ }
+ const data={schema:VERSION,status:'RESEARCH_ONLY',promotion:false,draws:N,fixture:f,
+  provider_event_id:crosswalk.provider_event_id,outcome_set:g.outcomeSetId,model:analysis.model,
+  started_at:iso(started),completed_at:iso(finished),input_times:analysis.inputTimes,home,away,players};
+ return {...data,digest:hash(data)};
+}
+function captureAligned(game,feed,injuries,roster,context,crosswalk,clock=Date.now){
+ const started=clock();
+ // Run identity checks before the expensive simulation, even if no props
+ // survive. Odds and candidate lines never enter the model.
+ identityMap(game,roster,crosswalk,started);
+ const matches=Array.isArray(feed?.games)?feed.games.filter(g=>String(g.id)===String(game.id)):[];
+ if(game.status!=='STATUS_SCHEDULED'||started>=stamp(game.date)||matches.length!==1||
+    matches[0].status!==game.status||!same(fixture(game),fixture(matches[0])))fail();
+ const analysis=require('./nba_game_first').analyze(game,feed,injuries,roster,context,started,
+  {count:N,mainOnly:true,includeUnderResearch:true,includeAlignedParticipation:true});
+ return sealAligned(game,roster,crosswalk,analysis,started,clock());
+}
+function evaluateAligned(receipt,publication,ticket,capturedAt,asOf){
+ const hold=status=>({status,joint:null});
+ try{
+  const {digest,...data}=receipt;
+  const now=stamp(asOf),capture=stamp(capturedAt),pub=stamp(publication?.published_at),start=stamp(receipt.fixture?.starts_at);
+  if(receipt.schema!==VERSION||receipt.status!=='RESEARCH_ONLY'||receipt.promotion!==false||receipt.draws!==N||
+     !hex(digest)||hash(data)!==digest||!id(receipt.provider_event_id)||!Array.isArray(receipt.players)||receipt.players.length>50||
+     !finite(now)||!finite(capture)||capture>now||now-capture>AGE||!finite(start)||now>=start||
+     !finite(stamp(receipt.started_at))||!finite(stamp(receipt.completed_at))||stamp(receipt.started_at)>stamp(receipt.completed_at))return hold('ALIGNED_RECEIPT_UNVERIFIED');
+  // This metadata must come from an authenticated *private* immutable store,
+  // not an arbitrary user timestamp or public artifact with raw player data.
+  if(publication?.status!=='PRIVATE_PREGAME_PUBLICATION_VERIFIED'||publication.receipt_digest!==digest||
+     !hex(publication.object_digest)||!finite(pub)||pub<stamp(receipt.completed_at)||pub+999>capture||pub+999>=start)return hold('PUBLICATION_UNVERIFIED');
+  if(ticket?.fixture_ambiguous!==false||ticket.provider_event_id!==receipt.provider_event_id||
+     ticket.home!==receipt.fixture.home_team||ticket.away!==receipt.fixture.away_team||stamp(ticket.starts_at)!==start||
+     !Array.isArray(ticket.legs)||ticket.legs.length<1||ticket.legs.length>3)return hold('FIXTURE_UNVERIFIED');
+  const h=unpack(receipt.home),a=unpack(receipt.away),legs=[],used=new Set(),contracts=new Set(),gameMarkets=new Set();
+  for(const q of ticket.legs){
+   const first=stamp(q?.observed),last=stamp(q?.last_observed),key=JSON.stringify([q.market,q.participant,q.side,q.line]);
+   if(q.event!==receipt.provider_event_id||!finite(first)||!finite(last)||first>last||last-first>120000||
+      first<pub+999||last>capture||now-first>AGE)return hold('QUOTE_CHRONOLOGY_UNVERIFIED');
+   if(contracts.has(key))return hold('INVALID_TICKET_MARKET');contracts.add(key);
+   if(!Object.hasOwn(MARKETS,q.market)){if(gameMarkets.has(q.market))return hold('INVALID_TICKET_MARKET');gameMarkets.add(q.market);}
+   if(Object.hasOwn(MARKETS,q.market)){
+    const matches=receipt.players.filter(p=>p.provider_player_id===q.participant);
+    if(matches.length!==1||used.has(q.participant))return hold('PLAYER_IDENTITY_UNVERIFIED');
+    used.add(q.participant);const p=matches[0],m=p.markets[MARKETS[q.market]];
+    if(!pid(q.participant)||!m||!m.sides.includes(q.side)||!['over','under'].includes(q.side)||
+       stamp(p.verified_at)>stamp(receipt.started_at)||stamp(p.valid_until)<=start||
+       !finite(q.line)||q.line<0||!Number.isSafeInteger(q.line*2))return hold('PLAYER_EVIDENCE_HELD');
+    const v=unpack(m.values),played=unpack(p.participation);
+    legs.push(i=>{const j=i*2,active=played.readUInt16LE(j);if(active>1)fail();if(!active)return 'no_action';
+     const d=(v.readUInt16LE(j)-q.line)*(q.side==='over'?1:-1);return d>0?'win':d<0?'loss':'push';});
+   }else if(q.market==='h2h'||q.market==='spreads'){
+    if(q.side!==q.participant||![ticket.home,ticket.away].includes(q.side)||
+       (q.market==='h2h'?q.line!==null:!finite(q.line)||!Number.isSafeInteger(q.line*2)))return hold('INVALID_TICKET_MARKET');
+    legs.push(i=>{const j=i*2,d=(h.readUInt16LE(j)-a.readUInt16LE(j))*(q.side===ticket.home?1:-1)+(q.line??0);
+     return d>0?'win':d<0?'loss':'push';});
+   }else if(q.market==='totals'){
+    if(q.participant!=='game'||!['Over','Under'].includes(q.side)||!finite(q.line)||q.line<0||!Number.isSafeInteger(q.line*2))return hold('INVALID_TICKET_MARKET');
+    legs.push(i=>{const j=i*2,d=(h.readUInt16LE(j)+a.readUInt16LE(j)-q.line)*(q.side==='Over'?1:-1);
+     return d>0?'win':d<0?'loss':'push';});
+   }else return hold('INVALID_TICKET_MARKET');
+  }
+  if(!used.size)return hold('PLAYER_EVIDENCE_REQUIRED');
+  const bins=new Map();let wins=0;
+  for(let i=0;i<N;i++){const outcomes=legs.map(fn=>fn(i)),key=outcomes.join('|');bins.set(key,(bins.get(key)||0)+1);if(outcomes.every(x=>x==='win'))wins++;}
+  return {status:'ALIGNED_RESEARCH_VERIFIED',joint:{status:'RESEARCH_ONLY',draws:N,all_win_count:wins,
+   all_win_probability:wins/N,outcome_counts:[...bins].map(([k,count])=>({outcomes:k.split('|'),count})),
+   settlement_verified:false,validated:false,promotion:false}};
+ }catch{return hold('ALIGNED_EVIDENCE_INVALID');}
+}
+module.exports={captureAligned,sealAligned,evaluateAligned,identityMap};
+if(require.main===module){
+ try{
+  const raw=require('node:fs').readFileSync(0,'utf8');
+  if(Buffer.byteLength(raw)>32000000)fail();
+  const x=JSON.parse(raw);
+  if(!Array.isArray(x.tickets)||x.tickets.length>64||!Array.isArray(x.evidence)||x.evidence.length>16)fail();
+  const result=x.tickets.map(t=>{
+   const matched=x.evidence.filter(e=>e.receipt?.provider_event_id===t.provider_event_id);
+   return matched.length===1?evaluateAligned(matched[0].receipt,matched[0].publication,t,x.capturedAt,x.asOf):
+    {status:'ALIGNED_RECEIPT_UNVERIFIED',joint:null};
+  });
+  process.stdout.write(JSON.stringify(result));
+ }catch{process.exitCode=1;}
+}

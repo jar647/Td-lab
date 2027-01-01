@@ -153,7 +153,7 @@ function build(rows,options={}){
 function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
  try{
   const model=possessions.build(game,feed,injuries,rosters,now,{context,propRecentRates:true,propLongRunRates:true,propRecentWorkloadWithAbsences:true});
-  const simulation=possessions.draws(model,options.count||1000,6472026,{collectPlayerOutcomes:true,playerWorkloadVariation:true,onProgress:options.onProgress});
+  const simulation=possessions.draws(model,options.count||1000,6472026,{collectPlayerOutcomes:true,collectPlayerMinutes:options.includeAlignedParticipation===true,playerWorkloadVariation:true,onProgress:options.onProgress});
   const outcomeSetId=[simulation.model,game.id,now,options.count||1000,6472026,JSON.stringify(model.inputTimes),context?.generated_at||''].join('|');
   const positional=matchups.analyze(game,feed,rosters,injuries,now,{model,simulation,context,reuseHistory:true,includeResearchCandidates:true,mainOnly:options.mainOnly===true,includeUnderResearch:options.includeUnderResearch!==false});
   const ratings=new Map((positional.researchCandidates||positional.candidates).map(r=>[r.playerId+'|'+r.market+'|'+(r.side||'over'),r]));
@@ -239,6 +239,7 @@ function analyze(game,feed,injuries,rosters,context,now=Date.now(),options={}){
    }
   }
   return {rows,scoreBands:positional.scoreBands||{},underWeaknesses:(positional.weaknesses||[]).filter(w=>w.side==='under'),players:simulation.players.map(p=>({...p,reviewReasons:playerReviews.get(p.id)||[]})),reviewedMarkets:rows.filter(r=>r.reviewRequired).length,model: simulation.model,generatedAt:new Date(now).toISOString(),inputTimes:model.inputTimes,context:model.context,warnings:model.warnings,pace:model.pace,blowoutRate:simulation.blowoutRate,reason:null,
+   ...(options.includeAlignedParticipation===true?{playerMinutes:Object.fromEntries(Object.entries(simulation.playerOutcomes).map(([id,p])=>[id,p.minutes]))}:{}),
    ...(options.includeGameOutcomes===false?{}:{gameOutcomes:{gameId:String(game.id),outcomeSetId,home:simulation.home,away:simulation.away,homeTeam:game.home,awayTeam:game.away,date:game.date,status:game.status,inputTimes:{...model.inputTimes}}})};
  }catch(e){return {rows:[],reason:e.message,warnings:[]};}
 }

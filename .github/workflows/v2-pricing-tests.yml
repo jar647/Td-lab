@@ -8,6 +8,9 @@ on:
       - 'test_nba_game_context.py'
       - 'scripts/v2_*.py'
       - 'tests/test_v2_*.py'
+      - 'game_nba_aligned_prop_evidence.js'
+      - 'test_v2_nba_aligned_prop_evidence.js'
+      - 'nba_game_first.js'
       - 'game_nba_slate_receipt.js'
       - 'game_nba_final_recovery.js'
       - 'test_v2_nba_final_recovery.js'
@@ -49,6 +52,9 @@ on:
       - 'test_nba_game_context.py'
       - 'scripts/v2_*.py'
       - 'tests/test_v2_*.py'
+      - 'game_nba_aligned_prop_evidence.js'
+      - 'test_v2_nba_aligned_prop_evidence.js'
+      - 'nba_game_first.js'
       - 'game_nba_slate_receipt.js'
       - 'game_nba_final_recovery.js'
       - 'test_v2_nba_final_recovery.js'
@@ -101,6 +107,8 @@ jobs:
       - run: python -m unittest test_nba_game_context -v
       - run: python -m unittest discover -s tests -p 'test_propline_history.py' -v
       - run: python -m unittest discover -s tests -p 'test_nba_crossbook_forward.py' -v
+      - run: node --check nba_game_first.js
+      - run: node --test test_v2_nba_aligned_prop_evidence.js
       - run: node --test test_game_strength_margin_shadow.js
       - run: node test_game_simulator_learning.js
       - run: node test_v2_nba_final_recovery.js
