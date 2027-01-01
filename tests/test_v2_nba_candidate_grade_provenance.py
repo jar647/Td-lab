@@ -3,7 +3,7 @@ import unittest
 
 from scripts.v2_nba_candidate_grade_provenance import (
     CAPTURE, PUBLICATION, HISTORY, CAPTURE_WORKFLOW, HISTORY_WORKFLOW,
-    REPOSITORY, BRANCH, verify_run, select_artifact, same_artifact,
+    REPOSITORY, BRANCH, verify_run, select_artifact, same_artifact, request_id,
 )
 
 
@@ -19,6 +19,14 @@ def fixture(workflow=CAPTURE_WORKFLOW, name=CAPTURE):
 
 
 class ProvenanceTests(unittest.TestCase):
+    def test_explicit_branch_request(self):
+        self.assertIsNone(request_id({'capture_run_id': None}))
+        self.assertEqual(request_id({'capture_run_id': 909}), 909)
+        for invalid in ({}, {'capture_run_id': True}, {'capture_run_id': '909'},
+                        {'capture_run_id': -1}, {'capture_run_id': 909, 'other': 1}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                request_id(invalid)
+
     def test_capture_and_publication(self):
         run, a = fixture()
         b = dict(a, id=1010, name=PUBLICATION)

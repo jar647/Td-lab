@@ -54,6 +54,15 @@ def same_artifact(saved, actual):
         raise ValueError("Expired artifact")
 
 
+def request_id(payload):
+    if not isinstance(payload, dict) or set(payload) != {'capture_run_id'}:
+        raise ValueError('Invalid explicit grading request')
+    value = payload['capture_run_id']
+    if value is not None and not positive(value):
+        raise ValueError('Invalid requested capture run')
+    return value
+
+
 def read(path):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
@@ -71,7 +80,11 @@ def output(name, value):
 
 if __name__ == "__main__":
     mode, *args = sys.argv[1:]
-    if mode == "capture":
+    if mode == "request":
+        run_id = request_id(read(args[0]))
+        if run_id is not None:
+            output("run_id", run_id)
+    elif mode == "capture":
         run_path, artifacts_path, run_id, capture_out = args
         run = verify_run(read(run_path), CAPTURE_WORKFLOW, int(run_id))
         artifacts = read(artifacts_path)
