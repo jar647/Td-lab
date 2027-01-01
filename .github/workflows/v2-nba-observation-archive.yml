@@ -1,0 +1,87 @@
+name: V2 NBA cumulative verified observations
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/workflows/v2-nba-observation-archive.yml'
+      - '.github/v2-nba-observation-archive.json'
+      - 'game_nba_learning_observations.js'
+      - 'scripts/v2_nba_observation_archive.py'
+      - 'tests/test_v2_nba_observation_archive.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: v2-nba-observation-archive
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/prop-shop-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test archive request and byte verification
+        run: python -m unittest discover -s tests -p test_v2_nba_observation_archive.py -v
+      - name: Verify append-only manifest against prior commit
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git cat-file -e "$BEFORE^{commit}"
+          if git cat-file -e "$BEFORE:.github/v2-nba-observation-archive.json" 2>/dev/null; then
+            git show "$BEFORE:.github/v2-nba-observation-archive.json" > "$RUNNER_TEMP/prior-manifest.json"
+          else
+            printf '{"grade_run_ids":[]}\n' > "$RUNNER_TEMP/prior-manifest.json"
+          fi
+          python scripts/v2_nba_observation_archive.py list "$RUNNER_TEMP/prior-manifest.json" .github/v2-nba-observation-archive.json > "$RUNNER_TEMP/grade-run-ids.txt"
+      - name: Select exact verified pilot history
+        id: history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/476293917/runs" -f branch=prop-shop-v2 -f status=success -f per_page=100 | python scripts/v2_nba_learning_history.py run
+      - name: Bind immutable pilot artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HISTORY_RUN: ${{ steps.history.outputs.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$HISTORY_RUN/artifacts" | python scripts/v2_nba_learning_history.py artifact "$HISTORY_RUN" "$RUNNER_TEMP/history-meta.json"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.history.outputs.run_id }}
+          name: nba-v2-cohort-incremental-evidence
+          path: ${{ runner.temp }}/history
+      - name: Download and authenticate every requested grading artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/bundles"
+          while IFS= read -r id; do
+            [[ "$id" =~ ^[1-9][0-9]*$ ]]
+            folder="$RUNNER_TEMP/bundles/$id"
+            mkdir "$folder"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" > "$folder/run.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" > "$folder/artifacts.json"
+            artifact=$(python scripts/v2_nba_observation_archive.py select "$folder/run.json" "$folder/artifacts.json" "$id" "$folder/metadata.json")
+            [[ "$artifact" =~ ^[1-9][0-9]*$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$folder/archive.zip"
+            python scripts/v2_nba_observation_archive.py unpack "$folder/archive.zip" "$folder/metadata.json" "$folder/evidence"
+          done < "$RUNNER_TEMP/grade-run-ids.txt"
+      - name: Replay all authenticated observations and reject conflicting finals
+        run: node game_nba_learning_observations.js "$RUNNER_TEMP/history" "$RUNNER_TEMP/history-meta.json" "$RUNNER_TEMP/bundles" "$RUNNER_TEMP/grade-run-ids.txt" "$RUNNER_TEMP/observation-archive.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nba-v2-cumulative-observation-evidence
+          path: |
+            ${{ runner.temp }}/observation-archive.json
+            ${{ runner.temp }}/history-meta.json
+            ${{ runner.temp }}/grade-run-ids.txt
+          retention-days: 30
+          if-no-files-found: error

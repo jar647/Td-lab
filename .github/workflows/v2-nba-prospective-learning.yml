@@ -4,6 +4,9 @@ on:
     branches: [prop-shop-v2]
     paths:
       - '.github/workflows/v2-nba-prospective-learning.yml'
+      - 'game_nba_learning_observations.js'
+      - 'game_nba_prospective_candidate_grade.js'
+      - 'test_v2_nba_prospective_learning.js'
   workflow_dispatch:
 permissions:
   contents: read

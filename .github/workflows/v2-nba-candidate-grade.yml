@@ -7,6 +7,7 @@ on:
       - 'scripts/v2_nba_candidate_grade_provenance.py'
       - 'tests/test_v2_nba_candidate_grade_provenance.py'
       - 'game_nba_prospective_candidate_grade.js'
+      - 'game_nba_learning_observations.js'
       - '.github/v2-nba-candidate-grade-request.json'
   workflow_dispatch:
     inputs:
@@ -116,7 +117,7 @@ jobs:
       - name: Grade matching final scores, leave unresolved games awaiting
         if: steps.request.outputs.run_id != ''
         run: |
-          node game_nba_prospective_candidate_grade.js "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/target/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/live-history-meta.json" "$RUNNER_TEMP/target/learning-sidecar.json" "$RUNNER_TEMP/live-capture-meta.json" production-feed/data/nba_games.json "$(git -C production-feed rev-parse HEAD)" "$RUNNER_TEMP/outcome.json" "$RUNNER_TEMP/candidate-grade.json"
+          node game_nba_prospective_candidate_grade.js "$RUNNER_TEMP/history/original/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/history/recovered/recovery.json" "$RUNNER_TEMP/history/prior/cohort-grade.json" "$RUNNER_TEMP/history/chain.json" "$RUNNER_TEMP/target/nba-v2-prospective-receipt.json" "$RUNNER_TEMP/live-history-meta.json" "$RUNNER_TEMP/target/learning-sidecar.json" "$RUNNER_TEMP/live-capture-meta.json" production-feed/data/nba_games.json "$(git -C production-feed rev-parse HEAD)" "$RUNNER_TEMP/outcome.json" "$RUNNER_TEMP/candidate-grade.json" "$RUNNER_TEMP/observations.json"
       - uses: actions/upload-artifact@v4
         if: steps.request.outputs.run_id != ''
         with:
@@ -127,5 +128,8 @@ jobs:
             ${{ runner.temp }}/reverified-publication.json
             ${{ runner.temp }}/outcome.json
             ${{ runner.temp }}/candidate-grade.json
+            ${{ runner.temp }}/observations.json
+            ${{ runner.temp }}/target/nba-v2-prospective-receipt.json
+            ${{ runner.temp }}/target/learning-sidecar.json
           retention-days: 30
           if-no-files-found: error

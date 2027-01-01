@@ -6,6 +6,7 @@ const {verify,gradeSlate}=require('./game_nba_slate_receipt');
 const {crosscheck}=require('./game_nba_final_score_gate');
 const {verifySidecar}=require('./game_nba_prospective_learning');
 const {grade}=require('./game_simulator_learning');
+const {batch}=require('./game_nba_learning_observations');
 const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const stamp=Date.parse,finite=Number.isFinite,mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -69,13 +70,15 @@ async function evaluate(original,recovery,anchor,chain,target,historyArtifact,si
   coverage:{frozen:target.records.length,verified_finals:outcome.coverage.graded,paired:pairs.length,
    no_frozen_candidate:games.filter(g=>g.status==='NO_FROZEN_CANDIDATE').length,awaiting:games.filter(g=>g.status==='AWAITING_VERIFIED_FINAL').length},
   games,groups,probability_calibration:'NOT_EVALUATED_FOR_SCORE_MEAN_CANDIDATE',market_settlement:'NOT_EVALUATED',provider_requests:0,db_requests:0,promotion:false};
- return {outcome,report:{...p,digest:hash(p)}};
+ const report={...p,digest:hash(p)};
+ return {outcome,report,observations:batch(target,sidecar,publication,outcome,report)};
 }
 if(require.main===module)(async()=>{try{
- const [o,r,a,c,target,hm,sidecar,published,feed,commit,outcomeOut,reportOut]=process.argv.slice(2),read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
- const {outcome,report}=await evaluate(read(o),read(r),read(a),read(c),read(target),read(hm),read(sidecar),read(published),read(feed),commit);
+ const [o,r,a,c,target,hm,sidecar,published,feed,commit,outcomeOut,reportOut,observationsOut]=process.argv.slice(2),read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+ const {outcome,report,observations}=await evaluate(read(o),read(r),read(a),read(c),read(target),read(hm),read(sidecar),read(published),read(feed),commit);
  fs.writeFileSync(outcomeOut,JSON.stringify(outcome,null,2)+'\n',{flag:'wx'});
  fs.writeFileSync(reportOut,JSON.stringify(report,null,2)+'\n',{flag:'wx'});
+ if(observationsOut)fs.writeFileSync(observationsOut,JSON.stringify(observations,null,2)+'\n',{flag:'wx'});
  console.log('NBA_PROSPECTIVE_CANDIDATE_GRADE',JSON.stringify({coverage:report.coverage,groups:report.groups,scoreboard_requests:outcome.scoreboard.requests,provider_requests:0,db_requests:0,promotion:false}));
 }catch(e){console.log('NBA_PROSPECTIVE_CANDIDATE_HELD',JSON.stringify({reason:e.message,promotion:false}));process.exitCode=1;}})();
 module.exports={prelim,pairedErrors,aggregate,evaluate};
