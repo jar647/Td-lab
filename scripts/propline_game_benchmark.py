@@ -284,7 +284,7 @@ def pages(store,table,select,order):
     raise StoreUnavailable("Benchmark pagination safety limit reached")
 
 
-def main():
+def main(*,nba_main_projection=False):
     store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY",""))
     ledger=json.loads(Path("data/game_simulator_learning.json").read_text())
     forecasts=list(pages(store,"game_simulator_forecasts","id,sport,game_id,tipoff,captured_at,model_version,draws,source,home:input_snapshot->>home,away:input_snapshot->>away,forecast","id.asc"))
@@ -296,6 +296,10 @@ def main():
     needed={(e["sport"],e["provider_event_id"]) for r in rows for e in matching_events(r,metadata)}
     for e in metadata:
         if (e["sport"],e["provider_event_id"]) in needed:
+            if nba_main_projection and e["sport"]=="basketball_nba":
+                from scripts.v2_nba_main_game_history import read_main_history
+                e["closing"]=read_main_history(store,e)
+                continue
             q=urllib.parse.urlencode({"select":"closing","sport":"eq."+e["sport"],"provider_event_id":"eq."+str(e["provider_event_id"])})
             result=store._request("prop_shop_odds_history_events?"+q)
             if not isinstance(result,list) or len(result)!=1:raise StoreUnavailable("Missing closing history")
@@ -306,6 +310,10 @@ def main():
 
 
 if __name__=="__main__":
-    try:main()
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--nba-main-projection",action="store_true",help="Use the explicitly deployed NBA-only narrow archive RPC")
+    args=parser.parse_args()
+    try:main(nba_main_projection=args.nba_main_projection)
     except StoreUnavailable as exc:raise SystemExit(str(exc)) from None
 

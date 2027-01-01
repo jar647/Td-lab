@@ -8,6 +8,12 @@ on:
       - 'test_nba_game_context.py'
       - 'scripts/v2_*.py'
       - 'scripts/v2_nba_expanded_capture_draft.sql'
+      - 'scripts/v2_nba_main_game_history_draft.sql'
+      - 'scripts/v2_nba_main_game_history_preflight.sql'
+      - 'tests/sql/test_v2_nba_main_game_history.sql'
+      - 'scripts/propline_game_benchmark.py'
+      - 'tests/test_propline_game_benchmark.py'
+      - 'tests/test_propline_historical_learning.py'
       - 'scripts/v2_nba_expanded_capture_preflight.sql'
       - 'scripts/v2_nba_aligned_receipt_preflight.sql'
       - 'docs/v2_nba_private_receipt_schema.sql'
@@ -63,6 +69,12 @@ on:
       - 'test_nba_game_context.py'
       - 'scripts/v2_*.py'
       - 'scripts/v2_nba_expanded_capture_draft.sql'
+      - 'scripts/v2_nba_main_game_history_draft.sql'
+      - 'scripts/v2_nba_main_game_history_preflight.sql'
+      - 'tests/sql/test_v2_nba_main_game_history.sql'
+      - 'scripts/propline_game_benchmark.py'
+      - 'tests/test_propline_game_benchmark.py'
+      - 'tests/test_propline_historical_learning.py'
       - 'scripts/v2_nba_expanded_capture_preflight.sql'
       - 'scripts/v2_nba_aligned_receipt_preflight.sql'
       - 'docs/v2_nba_private_receipt_schema.sql'
@@ -127,6 +139,7 @@ jobs:
           node-version: '22'
       - run: python -m unittest discover -s tests -p 'test_v2_*.py' -v
       - run: python -m unittest test_nba_game_context -v
+      - run: python -m unittest -v tests.test_propline_game_benchmark tests.test_propline_historical_learning
       - run: python -m unittest discover -s tests -p 'test_propline_history.py' -v
       - run: python -m unittest discover -s tests -p 'test_nba_crossbook_forward.py' -v
       - run: python -m unittest discover -s tests -p 'test_nba_crossbook_capture.py' -v
@@ -175,3 +188,6 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -f docs/v2_nba_private_receipt_schema.sql
           psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -f tests/sql/test_v2_nba_private_receipt_schema.sql
           psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_aligned_receipt_preflight.sql | grep -Fx 'ALIGNED_SCHEMA_VERIFIED|t|t|t|f'
+          psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_main_game_history_preflight.sql | grep -Fx 'NBA_MAIN_GAME_HISTORY_SCHEMA_HELD|f|f|f'
+          psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -f tests/sql/test_v2_nba_main_game_history.sql
+          psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_main_game_history_preflight.sql | grep -Fx 'NBA_MAIN_GAME_HISTORY_SCHEMA_VERIFIED|t|t|f'

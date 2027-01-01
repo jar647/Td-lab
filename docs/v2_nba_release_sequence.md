@@ -156,3 +156,33 @@ five heavy transfers. That is 80% fewer heavy transfers in that scenario,
 not a measured bandwidth/billing improvement. Changes apply to NBA only,
 not NFL or production. Recheck actual egress and signed-in results after REST
 recovery; do not assume this alone will keep the Free plan within its limit.
+
+## Optional NBA historical game benchmark transfer projection
+
+On 2027-01-01, a read-only server-side aggregate of all 254 archived NBA
+games counted 394,370 closing rows; 1,420 were explicit main moneyline,
+spread, or total rows. Full JSON measured 137,323,046 bytes versus 463,302
+bytes for those complete main-market objects (**99.66% less uncompressed
+JSON** for this particular projection). This is observed stored JSON size,
+not measured network bytes, billing, or a reduction across all workflows.
+A further aggregate classified 30,953 closing-select-shaped historical
+statements, which are cumulative counts and not a billing meter.
+
+The optional draft `scripts/v2_nba_main_game_history_draft.sql` is a
+service-role-only, security-invoker RPC. It returns one specific NBA event's
+main game market objects in original order, preserving duplicate/conflicting
+rows, all timestamps, opening fields and prices. Malformed or oversized data
+holds instead of truncating. NFL game benchmarking, prop history, original
+archive rows and existing schedules remain unchanged.
+
+After REST recovery and explicit authorization, review the draft against the
+host catalog; deploy it only through the authorized migration route.
+`scripts/v2_nba_main_game_history_preflight.sql` must verify permissions
+and the invoker/stable settings. Test the exact private RPC once on an
+existing NBA event after recovery; do not call it from the browser or log
+returned rows. Only then intentionally use the optional benchmark flag
+`python -m scripts.propline_game_benchmark --nba-main-projection`.
+Missing/denied RPC is a hold, not an automatic bulk fallback. The flag is
+not added to the existing scheduled workflow. The before/after benchmark
+parity tests cover opening, closing and historical learning; no model
+threshold, evidence requirement, or promotion rule is changed.
