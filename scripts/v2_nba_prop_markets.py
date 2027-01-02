@@ -20,6 +20,8 @@ MODEL_PROP_MARKETS = {
     "player_blocks_steals": "Steals + Blocks",
 }
 SUPPORTED_PROP_MARKETS=tuple(MODEL_PROP_MARKETS)
+GAME_MARKETS=('h2h','spreads','totals')
+SUPPORTED_NBA_MARKETS=(*GAME_MARKETS,*SUPPORTED_PROP_MARKETS)
 
 def selected_prop_markets(markets=CORE_PROP_MARKETS):
     if (not isinstance(markets,(tuple,list)) or not markets or

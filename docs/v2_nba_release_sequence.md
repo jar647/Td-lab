@@ -41,17 +41,17 @@ fail-closed; zero qualifying plays is an acceptable result.
    capture currently requests only P/R/A. A separate, deliberately
    authorized expanded-market source is needed; prefer replacing an existing
    NBA capture slot, never adding polling or silently widening provider cost.
-   Before requesting broader market parameters, confirm provider entitlement
+   Before requesting the complete fourteen-market parameters, confirm provider entitlement
    and quota accounting. The disabled-by-default replacement in
    `scripts/v2_nba_expanded_slot.py` can be explicitly injected into
    `capture_due_slot`/the existing forward runner from a trusted private
    environment. It requires fresh readiness evidence and exact query
    entitlement, with verified one-unit cost for both the old and expanded
-   request. It requests all eleven prop markets across the existing books,
+   request. It requests all eleven prop markets and three full-game markets across the existing books,
    once, using the existing writer lease and no retries. The documented
    `line_type=main` response filter reduces provider transfer; local main,
-   identity and timestamp checks remain mandatory. Game-market requests
-   are not widened by this step. A mismatch in returned quota accounting or
+   identity and timestamp checks remain mandatory. The three game-market keys are included only in this exact, opt-in query;
+   the legacy scheduled capture is unchanged. A mismatch in returned quota accounting or
    failed expanded receipt leaves the legacy core archive intact and holds
    further provider work in that run. No scheduled invocation, entitlement
    confirmation or production activation has been made.
@@ -349,3 +349,9 @@ summary = main(private_research=run)
 ```
 
 This is not a new CLI switch or a scheduler. A missing publisher proof holds before constructing the store or reaching the provider. The capture and publisher must bind to the same tested release; quota, existing due-slot, and provider entitlement gates remain unchanged. Preserve and freeze the original core capture as before. Only an acknowledged expanded capture can enter the private research handoff. The shared odds writer lease is released before simulation and feed publication; the monotonic database generation guard prevents an older report from replacing a newer report or hold. At most one existing due-slot provider request and one additional private publication RPC are possible. A missing settlement scope publishes only a hold, never an approved recommendation. Unknown acknowledgement does not trigger a retry or readback. The returned/logged summary contains counts and states only, not raw snapshot, private feed, owner UUID or ticket odds. No default NBA scheduled behavior or NFL change is authorized by this code.
+
+## Complete NBA capture contract — game and player markets
+
+The previously documented eleven-market replacement query did not explicitly request `h2h`, `spreads` or `totals`, although the downstream engine accepts those markets. PropLine's [API reference](https://prop-line.com/docs) documents these game-market keys and explicit market lists; its [NBA reference](https://prop-line.com/nba-odds-api) describes both game and player markets. The opt-in replacement request now explicitly lists all fourteen categories, five existing books, the main-line filter and existing freshness settings. The old eleven-market entitlement cannot authorize the new request. Do not assume the account supports the broader query or that it debits exactly one unit: verify the exact entitlement and one-unit accounting before activation. No new provider request or account charge was initiated by this change.
+
+The raw provider snapshot digest binds game markets as well as prop markets. The original core three-market archive and separate eight-market expanded prop receipt are unchanged; game coverage and game estimates use the same verified in-memory snapshot, not an independent game-quote archive or extra pull. Coverage v2 records one canonical two-sided contract per book/game market (home side for moneyline/spread, over for total), requires exact matching lines and synchronized quote windows, and rejects stale or incomplete game pairs. The V2 dashboard accepts the new fourteen-market aggregate schema only; old eleven-market snapshots cannot masquerade as complete coverage. All counts remain observational; game and player settlement, pregame simulation, live feed verification and model promotion are independent gates. The existing scheduled NBA and NFL request lists are unchanged.

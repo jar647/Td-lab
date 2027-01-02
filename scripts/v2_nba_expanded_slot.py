@@ -10,12 +10,12 @@ from uuid import uuid4
 
 from scripts import nba_crossbook_capture as core
 from scripts.v2_nba_expanded_capture import ExpandedCaptureSession
-from scripts.v2_nba_prop_markets import SUPPORTED_PROP_MARKETS
+from scripts.v2_nba_prop_markets import SUPPORTED_NBA_MARKETS
 from scripts.v2_nba_release_readiness import readiness, quota_readiness, RESERVE
 from scripts.propline_provider import ProviderUnavailable
 from scripts.propline_store import StoreUnavailable
 
-MARKETS=SUPPORTED_PROP_MARKETS
+MARKETS=SUPPORTED_NBA_MARKETS
 QUERY={"bookmakers":",".join(core.BOOKS),"markets":",".join(MARKETS),
        "max_age":core.MAX_AGE,"line_type":"main"}
 PATH="/sports/"+core.SPORT+"/odds"

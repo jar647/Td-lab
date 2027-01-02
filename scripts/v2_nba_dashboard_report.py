@@ -4,11 +4,11 @@ Only a trusted operator may publish the output of a real, verified private
 pilot. Never serialize the research tickets or the private snapshot.
 """
 from datetime import datetime,timezone
-from scripts.v2_nba_prop_markets import SUPPORTED_PROP_MARKETS
+from scripts.v2_nba_prop_markets import SUPPORTED_NBA_MARKETS
 from scripts.nba_crossbook_coverage_probe import BOOKS
 from scripts.v2_market_contracts import aware
 
-SCHEMA="nba-v2-coverage-v1"
+SCHEMA="nba-v2-coverage-v2"
 COUNTS=("fresh_pairs","hardrock_contracts","exact_three_peer_contracts",
         "synchronized_contracts","insufficient_peers","incompatible_or_ambiguous")
 
@@ -39,10 +39,10 @@ def build_report(pilot,*,reported_at):
             or coverage.get("plays")!=[]):
         raise ValueError("Coverage not verified")
     markets=coverage.get("markets")
-    if not isinstance(markets,dict) or set(markets)!=set(SUPPORTED_PROP_MARKETS):
+    if not isinstance(markets,dict) or set(markets)!=set(SUPPORTED_NBA_MARKETS):
         raise ValueError("Incomplete market coverage")
     result={}
-    for m in SUPPORTED_PROP_MARKETS:
+    for m in SUPPORTED_NBA_MARKETS:
         r=markets[m]
         if not isinstance(r,dict) or set(r)!=set(COUNTS)|{"pairs_per_book"}:
             raise ValueError("Unexpected coverage fields")

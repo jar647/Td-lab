@@ -4,7 +4,7 @@ from datetime import datetime,timezone
 import json
 from pathlib import Path
 from scripts.v2_nba_dashboard_report import build_report,waiting,COUNTS
-from scripts.v2_nba_prop_markets import SUPPORTED_PROP_MARKETS
+from scripts.v2_nba_prop_markets import SUPPORTED_NBA_MARKETS
 from scripts.nba_crossbook_coverage_probe import BOOKS
 
 NOW=datetime(2027,1,1,15,tzinfo=timezone.utc)
@@ -17,7 +17,7 @@ def fixture():
             "research":{"tickets":[{"player":"PRIVATE_NAME","odds":-115,"id":"PRIVATE_ID"}]},
             "coverage":{"status":"PRIVATE_COVERAGE_ONLY","promotion":False,"settlement_verified":False,
                         "provider_requests":0,"db_requests":0,"plays":[],
-                        "markets":{key:deepcopy(m) for key in SUPPORTED_PROP_MARKETS}}}
+                        "markets":{key:deepcopy(m) for key in SUPPORTED_NBA_MARKETS}}}
 
 class DashboardReportTests(unittest.TestCase):
     def test_public_waiting_is_not_a_zero_sample(self):
@@ -27,7 +27,7 @@ class DashboardReportTests(unittest.TestCase):
     def test_strict_projection_no_sensitive_data(self):
         result=build_report(fixture(),reported_at=NOW)
         self.assertEqual(result["state"],"COVERAGE_RECORDED")
-        self.assertEqual(len(result["markets"]),11)
+        self.assertEqual(len(result["markets"]),14)
         self.assertFalse(result["promotion"])
         for secret in ("PRIVATE_NAME","PRIVATE_ID","-115","tickets"):
             self.assertNotIn(secret,json.dumps(result))
@@ -38,6 +38,7 @@ class DashboardReportTests(unittest.TestCase):
             lambda p:p.update(promotion=True),lambda p:p.update(capture_status="HELD"),
             lambda p:p["coverage"].update(settlement_verified=True),
             lambda p:p["coverage"]["markets"].pop("player_points"),
+            lambda p:p["coverage"]["markets"].pop("h2h"),
             lambda p:p["coverage"]["markets"]["player_points"].update(fresh_pairs=True),
             lambda p:p["coverage"]["markets"]["player_points"].update(fresh_pairs=5),
             lambda p:p["coverage"]["markets"]["player_points"].update(synchronized_contracts=2),

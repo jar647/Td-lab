@@ -46,10 +46,16 @@ class ExpandedSlotTests(unittest.TestCase):
         seen=(NOW-timedelta(seconds=10)).isoformat()
         self.tip=(NOW+timedelta(hours=2)).isoformat()
         def market(m):
+            if m in ("h2h","spreads","totals"):
+                sides=("Over","Under") if m=="totals" else ("Home","Away")
+                points=(None,None) if m=="h2h" else (-3.5,3.5) if m=="spreads" else (220.5,220.5)
+                return {"key":m,"last_update":seen,"line_type":"main","outcomes":[
+                    {"name":side,"price":-110,"last_seen_at":seen,**({"point":point} if point is not None else {})}
+                    for side,point in zip(sides,points)]}
             return {"key":m,"last_update":seen,"line_type":"main","outcomes":[
                 {"name":s,"point":5.5,"price":-110,"player_id":"nba:100",
                  "last_seen_at":seen} for s in ("Over","Under")]}
-        self.board=[{"sport_key":"basketball_nba","id":"100","commence_time":self.tip,
+        self.board=[{"sport_key":"basketball_nba","id":"100","commence_time":self.tip,"home_team":"Home","away_team":"Away",
                      "bookmakers":[{"key":book,"markets":[market(m) for m in QUERY["markets"].split(",")]}
                                    for book in ("hardrock","draftkings","fanduel","betmgm")]}]
         self.store=Store()
@@ -67,6 +73,8 @@ class ExpandedSlotTests(unittest.TestCase):
         self.assertTrue(r["stop_provider"])
         self.assertEqual(self.api.request,(PATH,QUERY));self.assertEqual(self.api.calls,1)
         self.assertEqual(self.api.request[1]["line_type"],"main")
+        self.assertEqual(len(self.api.request[1]["markets"].split(",")),14)
+        self.assertTrue({"h2h","spreads","totals"}<=set(self.api.request[1]["markets"].split(",")))
         self.assertEqual(len(self.store.rows),12);self.assertEqual(r["expanded"]["stored_pairs"],32)
         self.assertEqual(self.store.writes,2)
         board,receipt=s.verified_snapshot()
@@ -82,7 +90,7 @@ class ExpandedSlotTests(unittest.TestCase):
         self.assertEqual(self.run_slot(force=True)["status"],"EXPANDED_FORCE_HELD")
         self.assertEqual(self.api.calls,0)
     def test_missing_or_costly_entitlement_does_not_fetch(self):
-        for change in ({"entitled":False},{"expanded_units":2},{"query":{}},
+        for change in ({"entitled":False},{"expanded_units":2},{"query":{}},{"query":{**QUERY,"markets":",".join(m for m in QUERY["markets"].split(",") if m not in ("h2h","spreads","totals"))}},
                        {"expires_at":NOW.isoformat()},{"source":"assumption"}):
             self.ev=evidence();self.ev["provider_entitlement"].update(change)
             self.assertEqual(self.run_slot()["status"],"EXPANDED_SLOT_HELD")
@@ -131,9 +139,9 @@ class ExpandedSlotTests(unittest.TestCase):
             self.assertEqual(kwargs["expanded_archive"],receipt)
             self.assertEqual(result["provider_requests"],0)
             self.assertEqual(result["db_requests"],0)
-            self.assertEqual(len(result["coverage"]["markets"]),11)
+            self.assertEqual(len(result["coverage"]["markets"]),14)
             self.assertEqual(result["dashboard_report"]["state"],"COVERAGE_RECORDED")
-            self.assertEqual(len(result["dashboard_report"]["markets"]),11)
+            self.assertEqual(len(result["dashboard_report"]["markets"]),14)
             self.assertNotIn("nba:100",str(result["dashboard_report"]))
             self.assertTrue(all(m["synchronized_contracts"]==1 for m in result["coverage"]["markets"].values()))
             self.assertEqual(result["plays"],[])
@@ -174,6 +182,31 @@ class ExpandedSlotTests(unittest.TestCase):
         self.assertEqual(m["player_blocks"]["synchronized_contracts"],1)
         self.assertNotIn("nba:100",str(report));self.assertNotIn("-110",str(report))
         self.assertFalse(report["settlement_verified"]);self.assertFalse(report["promotion"])
+        self.assertEqual(self.api.calls,1);self.assertEqual(self.store.writes,2)
+
+    def test_game_coverage_exact_lines_stale_and_missing_peers(self):
+        from scripts.v2_nba_slot_coverage import coverage
+        books=self.board[0]["bookmakers"]
+        # Different spread from one peer, stale total from another, suspended
+        # moneyline outcome from a third. No alternate market can fill gaps.
+        for m in books[1]["markets"]:
+            if m["key"]=="spreads":
+                for o,line in zip(m["outcomes"],(-4.5,4.5)):o["point"]=line
+        for m in books[2]["markets"]:
+            if m["key"]=="totals":
+                seen=(NOW-timedelta(minutes=6)).isoformat();m["last_update"]=seen
+                for o in m["outcomes"]:o["last_seen_at"]=seen
+        for m in books[3]["markets"]:
+            if m["key"]=="h2h":m["outcomes"][1]["suspended_at"]=NOW.isoformat()
+        s=self.slot();self.assertEqual(self.run_slot(s)["status"],"PRIVATE_CAPTURE_VERIFIED")
+        board,receipt=s.verified_snapshot();r=coverage(board,receipt,NOW)
+        for m,n in (("spreads",4),("h2h",3),("totals",3)):
+            self.assertEqual(r["markets"][m]["fresh_pairs"],n)
+            self.assertEqual(r["markets"][m]["hardrock_contracts"],1)
+            self.assertEqual(r["markets"][m]["insufficient_peers"],1)
+            self.assertEqual(r["markets"][m]["synchronized_contracts"],0)
+        self.assertEqual(r["markets"]["player_points"]["synchronized_contracts"],1)
+        self.assertFalse(r["settlement_verified"])
         self.assertEqual(self.api.calls,1);self.assertEqual(self.store.writes,2)
 
     def test_coverage_holds_two_equally_large_time_windows(self):
@@ -304,8 +337,8 @@ class ExpandedSlotTests(unittest.TestCase):
             for market in book["markets"]:
                 for outcome,price in zip(market["outcomes"],prices):
                     outcome.update(description="Alpha Player",price=price)
-        scope=SettlementScope("synthetic_scope",tuple(PairRule(b["key"],"player_points","test","test","synthetic_scope","synthetic_scope",
-            NOW-timedelta(hours=1),NOW+timedelta(hours=1)) for b in event["bookmakers"]))
+        scope=SettlementScope("synthetic_scope",tuple(PairRule(b["key"],m,"test","test","synthetic_scope","synthetic_scope",
+            NOW-timedelta(hours=1),NOW+timedelta(hours=1)) for b in event["bookmakers"] for m in ("player_points","h2h","spreads","totals")))
         config,sink=self.private_run(scope=scope)
         result,graded=self.runner(slot=None,private_research=config)
         self.assertEqual(result["capture"]["status"],"PRIVATE_CAPTURE_VERIFIED")
@@ -313,12 +346,18 @@ class ExpandedSlotTests(unittest.TestCase):
         self.assertEqual(result["private_publication"]["status"],"PRIVATE_FEED_PUBLISHED")
         self.assertEqual(result["private_publication"]["db_requests"],1)
         self.assertEqual(result["private_publication"]["provider_requests"],0)
-        self.assertEqual(result["private_publication"]["candidates"],1)
+        self.assertEqual(result["private_publication"]["candidates"],4)
         self.assertEqual(len(sink.calls),1)
         f=sink.calls[0]["p_feed"];self.assertEqual(f["status"],"RESEARCH_ONLY")
-        self.assertEqual(f["candidates"][0]["american_price"],120)
-        self.assertEqual(f["candidates"][0]["line"],5.5)
-        self.assertEqual(f["candidates"][0]["reference_count"],3)
+        rows={r["market"]:r for r in f["candidates"]}
+        self.assertEqual(set(rows),{"player_points","h2h","spreads","totals"})
+        self.assertEqual(rows["player_points"]["line"],5.5)
+        self.assertIsNone(rows["h2h"]["line"])
+        self.assertEqual(rows["spreads"]["line"],-3.5)
+        self.assertEqual(rows["totals"]["line"],220.5)
+        for r in rows.values():
+            self.assertEqual(r["american_price"],120)
+            self.assertEqual(r["reference_count"],3)
         self.assertEqual(f["plays"],[]);self.assertFalse(f["promotion"])
         self.assertEqual(config.slot.verified_release_sha(),SHA)
         self.assertEqual(self.store.writes,2)

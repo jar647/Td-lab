@@ -1,6 +1,7 @@
 'use strict';
 (function(root){
  const MARKETS=Object.freeze({
+ h2h:'Moneyline',spreads:'Spread (ATS)',totals:'Game total',
  player_points:'Points',player_rebounds:'Rebounds',player_assists:'Assists',
  player_points_rebounds_assists:'Points + rebounds + assists',player_points_rebounds:'Points + rebounds',
  player_points_assists:'Points + assists',player_rebounds_assists:'Rebounds + assists',
@@ -10,7 +11,7 @@
  const keys=(x,wanted)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===wanted.length&&wanted.every(k=>Object.prototype.hasOwnProperty.call(x,k));
  const count=x=>Number.isSafeInteger(x)&&x>=0&&x<=100000;
  function parseReport(raw,now=Date.now()){
-  if(!keys(raw,['schema','state','reported_at','markets','promotion'])||raw.schema!=='nba-v2-coverage-v1'||raw.promotion!==false)return null;
+  if(!keys(raw,['schema','state','reported_at','markets','promotion'])||raw.schema!=='nba-v2-coverage-v2'||raw.promotion!==false)return null;
   if(raw.state==='WAITING_FOR_LIVE_PILOT')return raw.reported_at===null&&raw.markets===null?raw:null;
   if(raw.state!=='COVERAGE_RECORDED'||typeof raw.reported_at!=='string'||!/(?:Z|[+]00:00)$/.test(raw.reported_at)||!Number.isFinite(Date.parse(raw.reported_at))||Date.parse(raw.reported_at)>now||!keys(raw.markets,Object.keys(MARKETS)))return null;
   for(const m of Object.keys(MARKETS)){

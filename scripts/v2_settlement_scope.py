@@ -10,12 +10,12 @@ from datetime import datetime
 import hashlib
 import json
 from scripts.nba_crossbook_coverage_probe import BOOKS, MARKETS
-from scripts.v2_nba_prop_markets import SUPPORTED_PROP_MARKETS
+from scripts.v2_nba_prop_markets import SUPPORTED_PROP_MARKETS,GAME_MARKETS
 from scripts.v2_market_contracts import aware
 
 # Full game two-sided markets share the same explicit settlement proof gate.
 # For team markets, over_rule/under_rule represent first/second side terms.
-GAME_MARKETS = ('h2h', 'spreads', 'totals')
+
 
 
 @dataclass(frozen=True)
