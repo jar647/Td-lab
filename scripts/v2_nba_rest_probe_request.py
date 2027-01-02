@@ -26,7 +26,7 @@ def authorize(request, *, changed, ref, attempt, now):
     if ref != BRANCH or str(attempt) != "1" or changed != {REQUEST}:
         return False
     base={"schema", "request_id", "mode", "issued_at", "expires_at"}
-    if not isinstance(request, dict) or set(request) not in (base,base|{"aligned_game_id"},base|{"expanded_entitlement"}):
+    if not isinstance(request, dict) or set(request) not in (base,base|{"aligned_game_id"},base|{"expanded_entitlement"},base|{"expanded_entitlement","private_research"}):
         return False
     if request["schema"] != "nba-rest-probe-request-v1" or not isinstance(request["request_id"], str) or not ID.fullmatch(request["request_id"]) or request["mode"] not in ("metadata", "research_table", "dashboard_tables"):
         return False
@@ -38,6 +38,13 @@ def authorize(request, *, changed, ref, attempt, now):
         if request["mode"]!="dashboard_tables" or not isinstance(proof,dict) or set(proof)!={"source","path","query","verified_at","expires_at","entitled","core_units","expanded_units"}:
             return False
         if proof["source"] not in ("provider_documentation","provider_support") or proof["entitled"] is not True or type(proof["core_units"]) is not int or type(proof["expanded_units"]) is not int or proof["core_units"]!=1 or proof["expanded_units"]!=1:
+            return False
+    if "private_research" in request:
+        research=request["private_research"]
+        if not isinstance(research,dict) or set(research)!={"evidence_game_id"}:
+            return False
+        game=research["evidence_game_id"]
+        if game is not None and (not isinstance(game,str) or not GAME_ID.fullmatch(game)):
             return False
     try:
         start, end = map(parse_time, (request["issued_at"], request["expires_at"]))

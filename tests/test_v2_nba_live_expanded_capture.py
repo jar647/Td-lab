@@ -63,3 +63,74 @@ class LiveExpanded(TestCase):
         self.assertEqual(r,{"status":"PRIVATE_EXPANDED_COVERAGE_VERIFIED","promotion":False,"plays":[],
             "provider_requests":1,"coverage":{"markets":{}},"stored_pairs":42})
         self.assertNotIn("raw",str(r))
+
+class LiveResearch(TestCase):
+    def setUp(self):
+        self.req={**REQ,"private_research":{"evidence_game_id":None}}
+        self.owner="10000000-0000-4000-8000-000000000001"
+        self.catalog={**CAT,"owner_id":self.owner,"research_schema":{
+            "status":"PRIVATE_RESEARCH_SCHEMA_VERIFIED","table_present":True,
+            "publisher_present":True,"permissions_verified":True,"promotion":False}}
+        from scripts.v2_settlement_scope import SettlementScope,PairRule
+        self.scope=SettlementScope("test",tuple(PairRule(book,"h2h","synthetic","offline fixture",
+            "r","r",NOW-timedelta(minutes=1),NOW+timedelta(hours=1))
+            for book in ("hardrock","draftkings","fanduel","pinnacle")),(("h2h","r"),))
+
+    def execute(self,t,forward,*,scope=None,req=None):
+        req=self.req if req is None else req
+        factory=mock.Mock(return_value=t)
+        writer=mock.Mock()
+        with mock.patch.object(run,"wait_for_probe",return_value=GIT),mock.patch.object(run,"head",return_value=SHA),mock.patch.object(run,"rest_verified",return_value=True),mock.patch("scripts.v2_nba_release_readiness.rest_verified",return_value=True),mock.patch.object(run,"coverage",return_value={"markets":{}}):
+            result=run.run(req,SHA,api=mock.Mock(),transport_factory=factory,request_loader=lambda _:req,
+                clock=lambda:NOW,forward_runner=forward,scope_loader=lambda _:scope,
+                research_transport_factory=lambda:writer)
+        return result,factory
+
+    def test_explicit_request_shape(self):
+        from scripts.v2_nba_rest_probe_request import parse_time
+        args=dict(changed={REQUEST},ref=BRANCH,attempt="1",now=parse_time(REQ["issued_at"]))
+        self.assertTrue(authorize(self.req,**args))
+        self.assertFalse(authorize({**self.req,"private_research":{"evidence_game_id":"bad"}},**args))
+        self.assertFalse(authorize({**self.req,"private_research":{"evidence_game_id":None,"owner":self.owner}},**args))
+        self.assertFalse(authorize({**VALID,"private_research":{"evidence_game_id":None}},**args))
+
+    def test_unreviewed_scope_consumes_no_provider_or_database(self):
+        t=Fake([]);forward=mock.Mock()
+        result,factory=self.execute(t,forward)
+        self.assertEqual(result["status"],"HOLD_SETTLEMENT_SCOPE")
+        self.assertEqual(result["provider_requests"],0)
+        factory.assert_not_called();forward.assert_not_called()
+
+    def test_missing_owner_holds_before_provider(self):
+        t=Fake([{**self.catalog,"owner_id":None}]);forward=mock.Mock()
+        result,_=self.execute(t,forward,scope=self.scope)
+        self.assertEqual(result["status"],"HOLD_RESEARCH_OWNER_OR_SCHEMA")
+        forward.assert_not_called()
+
+    def test_research_handoff_preserves_owner_and_returns_counts_only(self):
+        t=Fake([self.catalog,[],[]])
+        def forward(*,private_research,clock):
+            self.assertEqual(private_research.publisher.owner,self.owner)
+            self.assertEqual(private_research.release_sha,SHA)
+            self.assertEqual(private_research.options["verified_settlement"],self.scope)
+            private_research.slot.verified_snapshot=mock.Mock(return_value=([],{}))
+            return {"provider_requests":1,"capture":{"status":"PRIVATE_CAPTURE_VERIFIED"},
+                "private_publication":{"status":"PRIVATE_FEED_PUBLISHED","candidates":2,"tickets":1}}
+        result,_=self.execute(t,forward,scope=self.scope)
+        self.assertEqual(result["status"],"PRIVATE_RESEARCH_PUBLICATION_VERIFIED")
+        self.assertEqual((result["candidates"],result["tickets"]),(2,1))
+        self.assertNotIn(self.owner,str(result))
+        self.assertEqual(result["plays"],[])
+        self.assertFalse(result["promotion"])
+
+    def test_optional_evidence_requires_unique_exact_digest(self):
+        t=Fake([[],[{"receipt_digest":"a"*64},{"receipt_digest":"b"*64}]])
+        for _ in range(2):
+            self.assertEqual(run.recover_evidence("401910241",t,lambda:True,proof(),lambda:NOW),[])
+        self.assertEqual(len(t.calls),2)
+        t=Fake([[{"receipt_digest":"a"*64}]])
+        with mock.patch.object(run,"ReceiptSession") as session:
+            session.return_value.recover.return_value={"receipt":"private","publication":"verified"}
+            result=run.recover_evidence("401910241",t,lambda:True,proof(),lambda:NOW)
+            session.return_value.recover.assert_called_once_with("401910241","a"*64)
+            self.assertEqual(len(result),1)

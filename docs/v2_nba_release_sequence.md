@@ -510,3 +510,30 @@ before hosted application. The runner reports fourteen-market aggregate
 coverage only. It does not publish an owner feed, assert settlement equivalence,
 promote a model or deploy the app. Use only as a replacement for a due capture;
 do not retry a failed capture automatically.
+
+### Owner-scoped research handoff (development)
+
+An independent service-only catalog extends the existing expanded catalog
+with the exact private research schema preflight and one explicitly configured
+owner UUID. The binding starts empty; an authorized operator must configure
+it in the hosted database separately. No public/client owner parameter or
+new grant on auth.users. The catalog is an invoker function, and the binding
+table has forced RLS and no anonymous/authenticated grants. No UUID is
+written into the repo or workflow logs.
+
+The request gate permits `private_research: {"evidence_game_id": null}` (or
+one exact numeric ESPN game ID) **only** together with the existing expanded
+entitlement object. The normal coverage-only request is unchanged.
+Before any provider call, the committed independent settlement review must
+approve Hard Rock plus at least three peers for one market. The separate
+catalog and identifier probe must succeed. Optional evidence recovery is
+bounded to one exact-game digest query (at most two rows), then one exact
+receipt validation; a missing or ambiguous match is not a joint probability.
+The existing shared due-slot and one-request caps stay in place. The
+existing PrivateResearchRun publishes only its own exact verified snapshot,
+with the same SHA and owner, no extra provider or AI call. Without a genuine
+current acknowledged projection, this is a hold, not a release.
+
+The initial review remains empty; see v2_nba_settlement_review.md. This is
+intentional, not an indication that a synthetic or historically stale report
+should be published on the live account.

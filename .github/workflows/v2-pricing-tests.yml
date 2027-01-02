@@ -37,6 +37,8 @@ on:
       - 'docs/v2_nba_private_research_feed_draft.sql'
       - 'scripts/v2_nba_private_research_preflight.sql'
       - 'tests/sql/test_v2_nba_private_research_feed.sql'
+      - 'docs/v2_nba_research_catalog_draft.sql'
+      - 'tests/sql/test_v2_nba_research_catalog.sql'
       - 'nba-v2.css'
       - 'data/nba-v2-coverage.json'
       - 'tests/test_nba_v2_dashboard.js'
@@ -114,6 +116,8 @@ on:
       - 'docs/v2_nba_private_research_feed_draft.sql'
       - 'scripts/v2_nba_private_research_preflight.sql'
       - 'tests/sql/test_v2_nba_private_research_feed.sql'
+      - 'docs/v2_nba_research_catalog_draft.sql'
+      - 'tests/sql/test_v2_nba_research_catalog.sql'
       - 'nba-v2.css'
       - 'data/nba-v2-coverage.json'
       - 'tests/test_nba_v2_dashboard.js'
@@ -232,3 +236,5 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_private_research_preflight.sql | grep -Fx 'PRIVATE_RESEARCH_SCHEMA_HELD|f|f|f|f'
           psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -f tests/sql/test_v2_nba_private_research_feed.sql
           psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_private_research_preflight.sql | grep -Fx 'PRIVATE_RESEARCH_SCHEMA_VERIFIED|t|t|t|f'
+          psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -f docs/v2_nba_research_catalog_draft.sql
+          psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -f tests/sql/test_v2_nba_research_catalog.sql
