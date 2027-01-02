@@ -355,6 +355,12 @@ class ExpandedSlotTests(unittest.TestCase):
         self.assertIsNone(rows["h2h"]["line"])
         self.assertEqual(rows["spreads"]["line"],-3.5)
         self.assertEqual(rows["totals"]["line"],220.5)
+        self.assertEqual(len(f["tickets"]),6)
+        game_tickets=[t for t in f["tickets"] if all(f["candidates"][i]["market"] in
+                      ("h2h","spreads","totals") for i in t["legs"])]
+        self.assertEqual(len(game_tickets),3)
+        self.assertTrue(all(t["joint_status"]=="FROZEN_RECEIPT_UNVERIFIED" and
+                            t["all_win_probability"] is None for t in game_tickets))
         for r in rows.values():
             self.assertEqual(r["american_price"],120)
             self.assertEqual(r["reference_count"],3)

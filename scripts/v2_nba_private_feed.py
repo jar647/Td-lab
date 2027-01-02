@@ -114,11 +114,17 @@ def build_feed(board,rows,tickets,*,captured_at,now,settlement,scope_ok):
             status=t["joint_status"]
             if status=="EVALUATION_EXPIRED":continue
             probability=None
-            if status=="ALIGNED_RESEARCH_VERIFIED" and joint is not None:
-                if joint.get("promotion") is not False:continue
-                valid=stamp(joint.get("identity_valid_until"))
-                if not valid or valid<=now:continue
-                probability=number(joint["all_win_probability"],0,1);expires.append(valid)
+            if status in ("ALIGNED_RESEARCH_VERIFIED","JOINT_RESEARCH_VERIFIED"):
+                pure_game=all(q.contract.market in GAME_MARKETS for q in t["legs"])
+                if (t["kind"]!="SGP" or pure_game!=(status=="JOINT_RESEARCH_VERIFIED")
+                        or not isinstance(joint,dict) or joint.get("status")!="RESEARCH_ONLY"
+                        or any(joint.get(k) is not False for k in ("promotion","settlement_verified","validated"))):
+                    continue
+                if status=="ALIGNED_RESEARCH_VERIFIED":
+                    valid=stamp(joint.get("identity_valid_until"))
+                    if not valid or valid<=now:continue
+                    expires.append(valid)
+                probability=number(joint["all_win_probability"],0,1)
             if t["kind"] not in ("SGP","MULTI_GAME","MIXED"):continue
             views.append({"kind":t["kind"],"legs":legs,"joint_status":label(status),
                 "all_win_probability":probability,"combined_quote_status":label(t["quote_status"]),"status":"RESEARCH_ONLY"})

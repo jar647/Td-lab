@@ -233,3 +233,42 @@ class FrozenGameParlayTests(unittest.TestCase):
         out=self.multi(legs=3,kind="MIXED")
         self.assertTrue(all(t["joint_status"]=="GAME_GROUP_EVIDENCE_HELD" for t in out["tickets"]))
         self.assertTrue(all("JOINT_DISTRIBUTION_UNAVAILABLE" in t["group_statuses"] for t in out["tickets"]))
+
+    def integrated(self,**kw):
+        from scripts.v2_nba_prop_parlay_pipeline import run_prop_parlays
+        opts=dict(verified_settlement=self.policy,evidence=[],game_receipt=self.receipt,
+                  game_publication=self.publication,include_game_tickets=True,include_private_feed=True,
+                  legs=3,clock=lambda:self.now)
+        opts.update(kw)
+        return run_prop_parlays(self.board,self.capture,"synthetic-board",**opts)
+    def test_game_only_ticket_reaches_private_projection(self):
+        from scripts.v2_nba_private_feed_publish import projection
+        self.assertEqual(self.integrated(include_game_tickets=False)["tickets"],[])
+        out=self.integrated()
+        self.assertEqual(out["eligible_game_combinations"],1)
+        self.assertEqual(out["eligible_player_combinations"],0)
+        t=out["private_feed"]["tickets"][0]
+        self.assertEqual(t["joint_status"],"JOINT_RESEARCH_VERIFIED")
+        self.assertEqual(t["all_win_probability"],.6)
+        self.assertEqual(t["combined_quote_status"],"ACTUAL_TICKET_QUOTE_REQUIRED")
+        f=out["private_feed"]
+        self.assertEqual({f["candidates"][i]["market"] for i in t["legs"]},{"h2h","spreads","totals"})
+        self.assertEqual(projection(f,self.capture,NOW),f)
+        self.assertFalse(f["promotion"]);self.assertEqual(f["plays"],[])
+        forged=deepcopy(f);forged["tickets"][0]["joint_status"]="ALIGNED_RESEARCH_VERIFIED"
+        with self.assertRaises(ValueError):projection(forged,self.capture,NOW)
+        missing=self.integrated(game_receipt=None)["private_feed"]
+        self.assertEqual(missing["tickets"][0]["joint_status"],"FROZEN_RECEIPT_UNVERIFIED")
+        self.assertIsNone(missing["tickets"][0]["all_win_probability"])
+        self.assertEqual(projection(missing,self.capture,NOW),missing)
+    def test_game_only_multi_and_mixed_private_bounds_never_point_probability(self):
+        from scripts.v2_nba_private_feed_publish import projection
+        self.add_second_game()
+        for kind,legs,n in (("MULTI_GAME",2,9),("MIXED",3,18)):
+            out=self.integrated(kind=kind,legs=legs)
+            self.assertEqual(out["eligible_game_combinations"],n)
+            f=out["private_feed"]
+            self.assertEqual(len(f["tickets"]),n)
+            self.assertTrue(all(t["joint_status"]=="CROSS_GAME_BOUNDS_ONLY" and
+                                t["all_win_probability"] is None for t in f["tickets"]))
+            self.assertEqual(projection(f,self.capture,NOW),f)

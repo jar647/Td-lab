@@ -29,7 +29,8 @@ ROOT={"schema","status","reason","evaluated_at","expires_at","candidates","ticke
 ROW={"fixture","market","selection","line","american_price","reference_count","market_probability","break_even",
      "conservative_conditional_ev","expires_at","status"}
 TICKET={"kind","legs","joint_status","all_win_probability","combined_quote_status","status"}
-JOINT={"ALIGNED_RESEARCH_VERIFIED","CROSS_GAME_BOUNDS_ONLY","GAME_GROUP_EVIDENCE_HELD",
+JOINT={"JOINT_RESEARCH_VERIFIED","FROZEN_RECEIPT_UNVERIFIED","INVALID_TICKET_FIXTURE",
+       "JOINT_DISTRIBUTION_UNAVAILABLE","JOINT_EVIDENCE_INVALID","ALIGNED_RESEARCH_VERIFIED","CROSS_GAME_BOUNDS_ONLY","GAME_GROUP_EVIDENCE_HELD",
        "ALIGNED_RECEIPT_UNVERIFIED","PUBLICATION_UNVERIFIED","FIXTURE_UNVERIFIED","QUOTE_CHRONOLOGY_UNVERIFIED",
        "INVALID_TICKET_MARKET","PLAYER_IDENTITY_UNVERIFIED","PLAYER_EVIDENCE_HELD","PLAYER_EVIDENCE_REQUIRED",
        "ALIGNED_EVIDENCE_INVALID"}
@@ -98,7 +99,10 @@ def projection(feed,generation,now):
                     (t["kind"]=="MULTI_GAME" and len(fixtures)==len(legs)) or
                     (t["kind"]=="MIXED" and 1<len(fixtures)<len(legs)))
             key=tuple(sorted(legs));require(key not in unique);unique.add(key)
-            if t["joint_status"]=="ALIGNED_RESEARCH_VERIFIED":number(t["all_win_probability"],0,1)
+            if t["joint_status"] in ("ALIGNED_RESEARCH_VERIFIED","JOINT_RESEARCH_VERIFIED"):
+                pure_game=all(feed["candidates"][i]["market"] in GAME_MARKETS for i in legs)
+                require(t["kind"]=="SGP" and pure_game==(t["joint_status"]=="JOINT_RESEARCH_VERIFIED"))
+                number(t["all_win_probability"],0,1)
             else:require(t["all_win_probability"] is None)
     require(len(compact(feed))<=MAX_BYTES)
     return deepcopy(feed)

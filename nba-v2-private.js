@@ -3,7 +3,7 @@
  const BASE='https://sztsnosjypcokgwpquxx.supabase.co';
  const PATH='/rest/v1/prop_shop_v2_nba_research_feed?select=feed&limit=2';
  const MARKETS=Object.freeze({h2h:'Moneyline',spreads:'Spread',totals:'Game total',player_points:'Points',player_rebounds:'Rebounds',player_assists:'Assists',player_points_rebounds_assists:'PRA',player_points_rebounds:'Points + rebounds',player_points_assists:'Points + assists',player_rebounds_assists:'Rebounds + assists',player_threes:'3-pointers',player_steals:'Steals',player_blocks:'Blocks',player_blocks_steals:'Steals + blocks'});
- const JOINT=Object.freeze({ALIGNED_RESEARCH_VERIFIED:'Aligned simulation research',CROSS_GAME_BOUNDS_ONLY:'Cross-game bounds only',GAME_GROUP_EVIDENCE_HELD:'Game group evidence held',ALIGNED_RECEIPT_UNVERIFIED:'Aligned receipt unavailable',PUBLICATION_UNVERIFIED:'Publication unverified',FIXTURE_UNVERIFIED:'Fixture unverified',QUOTE_CHRONOLOGY_UNVERIFIED:'Quote chronology unverified',INVALID_TICKET_MARKET:'Invalid ticket market',PLAYER_IDENTITY_UNVERIFIED:'Player identity unverified',PLAYER_EVIDENCE_HELD:'Player evidence held',PLAYER_EVIDENCE_REQUIRED:'Player evidence required',ALIGNED_EVIDENCE_INVALID:'Aligned evidence invalid'});
+ const JOINT=Object.freeze({JOINT_RESEARCH_VERIFIED:'Frozen game simulation research',FROZEN_RECEIPT_UNVERIFIED:'Frozen game receipt unavailable',INVALID_TICKET_FIXTURE:'Invalid ticket fixture',JOINT_DISTRIBUTION_UNAVAILABLE:'Joint score distribution unavailable',JOINT_EVIDENCE_INVALID:'Game evidence invalid',ALIGNED_RESEARCH_VERIFIED:'Aligned simulation research',CROSS_GAME_BOUNDS_ONLY:'Cross-game bounds only',GAME_GROUP_EVIDENCE_HELD:'Game group evidence held',ALIGNED_RECEIPT_UNVERIFIED:'Aligned receipt unavailable',PUBLICATION_UNVERIFIED:'Publication unverified',FIXTURE_UNVERIFIED:'Fixture unverified',QUOTE_CHRONOLOGY_UNVERIFIED:'Quote chronology unverified',INVALID_TICKET_MARKET:'Invalid ticket market',PLAYER_IDENTITY_UNVERIFIED:'Player identity unverified',PLAYER_EVIDENCE_HELD:'Player evidence held',PLAYER_EVIDENCE_REQUIRED:'Player evidence required',ALIGNED_EVIDENCE_INVALID:'Aligned evidence invalid'});
  const QUOTE=Object.freeze({ACTUAL_TICKET_QUOTE_REQUIRED:'Actual combined price required',INVALID_OR_AMBIGUOUS_COMBINED_QUOTE:'Combined price unverified',ACTUAL_QUOTE_DIAGNOSTIC_ONLY:'Combined price diagnostic only'});
  const KIND={SGP:'Same-game parlay',MULTI_GAME:'Multi-game parlay',MIXED:'Mixed parlay'};
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
@@ -28,7 +28,10 @@
   const tickets=new Set();
   for(const t of f.tickets){
    if(!keys(t,['kind','legs','joint_status','all_win_probability','combined_quote_status','status'])||t.status!=='RESEARCH_ONLY'||!own(KIND,t.kind)||!own(JOINT,t.joint_status)||!own(QUOTE,t.combined_quote_status)||!Array.isArray(t.legs)||t.legs.length<2||t.legs.length>6||new Set(t.legs).size!==t.legs.length||!t.legs.every(i=>Number.isSafeInteger(i)&&i>=0&&i<f.candidates.length))return null;
-   if(t.joint_status==='ALIGNED_RESEARCH_VERIFIED'?!between(t.all_win_probability,0,1):t.all_win_probability!==null)return null;
+   if(['ALIGNED_RESEARCH_VERIFIED','JOINT_RESEARCH_VERIFIED'].includes(t.joint_status)){
+    const pureGame=t.legs.every(i=>['h2h','spreads','totals'].includes(f.candidates[i].market));
+    if(t.kind!=='SGP'||pureGame!==(t.joint_status==='JOINT_RESEARCH_VERIFIED')||!between(t.all_win_probability,0,1))return null;
+   }else if(t.all_win_probability!==null)return null;
    const fixtures=new Set(t.legs.map(i=>f.candidates[i].fixture));
    if((t.kind==='SGP'&&(fixtures.size!==1||t.legs.length>3))||(t.kind==='MULTI_GAME'&&fixtures.size!==t.legs.length)||(t.kind==='MIXED'&&(fixtures.size<2||fixtures.size===t.legs.length)))return null;
    const key=JSON.stringify([...t.legs].sort((a,b)=>a-b));if(tickets.has(key))return null;tickets.add(key);

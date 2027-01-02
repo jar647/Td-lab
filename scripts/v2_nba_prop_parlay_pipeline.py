@@ -18,7 +18,7 @@ from scripts.v2_nba_prop_markets import CORE_PROP_MARKETS, SUPPORTED_PROP_MARKET
 from scripts.v2_parlay_pricing import TicketQuote, evaluate as evaluate_price
 from scripts.v2_market_contracts import aware
 from scripts.v2_nba_player_crosswalk import provider_name_key
-from scripts.v2_nba_private_feed import build_feed,empty as held_feed
+from scripts.v2_nba_private_feed import build_feed,empty as held_feed,MAX_TICKETS as FEED_TICKET_LIMIT
 
 MAX_TICKETS=64
 HELD={"ALIGNED_RECEIPT_UNVERIFIED","PUBLICATION_UNVERIFIED","FIXTURE_UNVERIFIED",
@@ -107,14 +107,14 @@ def _group_diagnostics(ticket,groups,indices,results):
 
 def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence,
                      game_receipt=None,game_publication=None,legs=2,kind="SGP",
-                     max_pool=16,max_tickets=64,prop_markets=CORE_PROP_MARKETS,expanded_archive=None,ticket_quotes=(),include_private_feed=False,clock=lambda:datetime.now(timezone.utc)):
+                     max_pool=16,max_tickets=64,prop_markets=CORE_PROP_MARKETS,expanded_archive=None,ticket_quotes=(),include_private_feed=False,include_game_tickets=False,clock=lambda:datetime.now(timezone.utc)):
     """Cross-book screen, then exact same-game group counts or cross-game bounds.
 
     Each game group is resolved independently using a verified pregame receipt.
     Pure game groups use the existing frozen game-score evidence. Player
     groups use only aligned player/game draws. No settlement or payout EV.
     """
-    if (type(include_private_feed) is not bool or type(legs) is not int or not 2<=legs<=6 or kind not in ("SGP","MULTI_GAME","MIXED") or
+    if (type(include_game_tickets) is not bool or type(include_private_feed) is not bool or type(legs) is not int or not 2<=legs<=6 or kind not in ("SGP","MULTI_GAME","MIXED") or
         (kind=="SGP" and legs>3) or (kind=="MIXED" and legs<3) or type(max_tickets) is not int or
         not 1<=max_tickets<=MAX_TICKETS or not isinstance(evidence,(list,tuple)) or len(evidence)>16):
         raise ValueError("Invalid player parlay policy")
@@ -140,8 +140,23 @@ def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence
     built=construct(pool,now,legs=legs,kind=kind,max_pool=max_pool,max_tickets=max_tickets,
                     require_player=True,max_same_game=3)
     tickets=built["tickets"]
-    out.update(eligible_combinations=built["eligible_combinations"],
-               search_truncated=len(pool)>max_pool or built["eligible_combinations"]>len(tickets))
+    eligible=built["eligible_combinations"]
+    truncated=len(pool)>max_pool
+    if include_game_tickets:
+        # Separate bounded pools prevent either ticket family from displacing
+        # the other. Evaluate both using the same capture and evidence batch.
+        game_pool=[(q,score) for q,score in pool if q.contract.market in GAME_MARKETS]
+        game=construct(game_pool,now,legs=legs,kind=kind,max_pool=max_pool,
+                       max_tickets=max_tickets,require_player=False,max_same_game=3)
+        game_tickets=game["tickets"]
+        out.update(eligible_player_combinations=eligible,eligible_game_combinations=game["eligible_combinations"])
+        eligible+=game["eligible_combinations"]
+        truncated=truncated or len(game_pool)>max_pool
+        # Alternate families within the shared limit, keeping order within
+        # each family. A game-only slate needs no player candidate.
+        tickets=[t for i in range(max(len(tickets),len(game_tickets),0))
+                 for family in (tickets,game_tickets) if i<len(family) for t in (family[i],)][:max_tickets]
+    out.update(eligible_combinations=eligible,search_truncated=truncated or eligible>len(tickets))
     if not tickets:
         if include_private_feed:
             finished=clock()
@@ -193,8 +208,15 @@ def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence
             row["group_statuses"]=[g["status"] for g in group_rows]
             if r["joint"] is not None:row["group_diagnostics"]=_group_diagnostics(t,groups,indices,rows)
         out["tickets"].append(row)
-    if include_private_feed:out["private_feed"]=build_feed(board,cap["slate"]["research_candidates"],out["tickets"],
-        captured_at=captured_at,now=finished,settlement=verified_settlement,scope_ok=scope_ok)
+    if include_private_feed:
+        candidates=cap["slate"]["research_candidates"]
+        if include_game_tickets:
+            # Both search pools fit the 40-row projection. Retain legs before
+            # unrelated candidates so lower-ranked game tickets stay visible.
+            used={q.contract for t in out["tickets"][:FEED_TICKET_LIMIT] for q in t["legs"]}
+            candidates=sorted(candidates,key=lambda r:r["contract"] not in used)
+        out["private_feed"]=build_feed(board,candidates,out["tickets"],captured_at=captured_at,now=finished,
+                                       settlement=verified_settlement,scope_ok=scope_ok)
     return out
 
 def run_prop_sgps(board,captured_at,receipt_id,*,verified_settlement,evidence,

@@ -462,3 +462,18 @@ class PropParlayTests(unittest.TestCase):
         held=run_capture(tampered,self.capture,ID,verified_settlement=scope,
             prop_markets=SUPPORTED_PROP_MARKETS,expanded_archive=archive,clock=lambda:NOW)
         self.assertEqual(held["reason"],"EXPANDED_ARCHIVE_UNVERIFIED")
+
+    def test_both_ticket_families_share_one_bounded_private_feed(self):
+        self.second_game(props=False,spreads=True)
+        frozen=self.frozen()
+        opts=dict(include_game_tickets=True,include_private_feed=True,game_receipt=frozen["receipt"],
+                  game_publication=frozen["publication"],kind="SGP",legs=2,max_tickets=2)
+        out=self.mixed(**opts)
+        self.assertEqual(out["eligible_game_combinations"],1)
+        self.assertEqual(out["eligible_player_combinations"],1)
+        self.assertEqual(len(out["tickets"]),2)
+        f=out["private_feed"]
+        self.assertEqual({t["joint_status"] for t in f["tickets"]},
+                         {"ALIGNED_RESEARCH_VERIFIED","JOINT_RESEARCH_VERIFIED"})
+        self.assertEqual({t["all_win_probability"] for t in f["tickets"]},{.25,.6})
+        self.assertEqual(f["plays"],[]);self.assertFalse(f["promotion"])

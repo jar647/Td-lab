@@ -74,3 +74,14 @@ test('V2 private module and auth appear only on V2 page with no embedded reports
  assert.match(page,/id="v2-private-content" hidden/);assert(!src.includes('innerHTML'));assert(!src.includes('localStorage'));assert(!src.includes('service_role'));
  assert(!page.includes('Alpha Player'));assert(!page.includes('american_price'));
 });
+
+test('frozen same-game joint research is accepted only for game markets',()=>{
+ const f=feed(),t=f.tickets[0];t.joint_status='JOINT_RESEARCH_VERIFIED';
+ assert.equal(parseFeed(f,now),null);
+ f.candidates[1]={...f.candidates[0],market:'totals',selection:'Over',line:220.5};
+ assert.equal(parseFeed(f,now),f);
+ t.joint_status='ALIGNED_RESEARCH_VERIFIED';assert.equal(parseFeed(f,now),null);
+ t.joint_status='FROZEN_RECEIPT_UNVERIFIED';assert.equal(parseFeed(f,now),null);
+ t.all_win_probability=null;assert.equal(parseFeed(f,now),f);
+ t.joint_status='JOINT_DISTRIBUTION_UNAVAILABLE';assert.equal(parseFeed(f,now),f);
+});
