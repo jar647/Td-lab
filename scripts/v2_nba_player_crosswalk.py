@@ -18,6 +18,10 @@ from scripts.v2_market_contracts import aware
 LINEUP_MAX_AGE=timedelta(hours=6)  # matches existing NBA role-context window
 ROSTER_MAX_AGE=timedelta(hours=24)
 FEED_MAX_AGE=timedelta(hours=12)
+FALLBACK_MAX_AGE=timedelta(minutes=15)
+FALLBACK_WINDOW=timedelta(hours=3)
+FALLBACK_SCOREBOARD="https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json"
+FALLBACK_BOX="https://cdn.nba.com/static/json/liveData/boxscore/boxscore_{}.json"
 DIGITS=re.compile(r"[0-9]+")
 
 def require(ok):
@@ -46,17 +50,45 @@ def build_crosswalk(feed,rosters,context,game_id,now):
     require(tip and now<tip and g.get("status")=="STATUS_SCHEDULED" and g.get("season_type")==2
             and all(isinstance(t,str) and t for t in (home,away)) and home!=away)
     require(sum(1 for x in feed["games"] if (x.get("home"),x.get("away"),stamp(x.get("date")))==(home,away,tip))==1)
-    cg=context.get("games",{}).get(game_id)
+    official=context.get("games",{})
+    fallback=context.get("fallback_games",{})
+    require(isinstance(official,dict) and isinstance(fallback,dict) and
+            all(isinstance(x,dict) for x in (*official.values(),*fallback.values())))
+    exact=lambda x:stamp(x.get("tipoff"))==tip and set(x.get("teams",{}))=={home,away}
+    # A conflicting official row is not evidence that the game is missing.
+    # Never use CDN data to override an official identity or fixture conflict.
+    using_fallback=game_id not in official
+    if using_fallback:
+        require(not any(exact(x) for x in official.values()))
+    selected=fallback if using_fallback else official
+    cg=selected.get(game_id)
     require(isinstance(cg,dict) and stamp(cg.get("tipoff"))==tip and set(cg.get("teams",{}))=={home,away})
     nba_game_id=cg.get("nba_game_id")
     require(numeric(nba_game_id) and len(nba_game_id)==10 and sum(
-            1 for x in context["games"].values() if x.get("nba_game_id")==nba_game_id)==1)
-    source=context.get("sources",{}).get("lineups",{})
-    day=tip.astimezone(ZoneInfo("America/New_York")).strftime("%Y%m%d")
-    url=f"https://stats.nba.com/js/data/leaders/00_daily_lineups_{day}.json"
-    lt=fresh(source.get("retrieved_at"),now,LINEUP_MAX_AGE);ot=fresh(cg.get("observed_at"),now,LINEUP_MAX_AGE)
-    require(source.get("status")=="ok" and source.get("url")==url and lt and ot and lt<=ct and ot<=ct)
-    expiry=min(fg+FEED_MAX_AGE,rt+ROSTER_MAX_AGE,ct+LINEUP_MAX_AGE,lt+LINEUP_MAX_AGE,ot+LINEUP_MAX_AGE,tip)
+            1 for x in selected.values() if x.get("nba_game_id")==nba_game_id)==1 and
+            sum(1 for x in selected.values() if exact(x))==1)
+    if using_fallback:
+        require(not any(x.get("nba_game_id")==nba_game_id for x in official.values()))
+        source=context.get("sources",{}).get("lineup_fallback",{})
+        age=FALLBACK_MAX_AGE
+        require(source.get("status")=="expected" and source.get("url")==FALLBACK_SCOREBOARD and
+                cg.get("source")=="NBA_CDN_PREGAME_EXPECTED" and cg.get("source_url")==FALLBACK_BOX.format(nba_game_id) and
+                tip-now<=FALLBACK_WINDOW and all(isinstance(t,dict) and t.get("status")=="EXPECTED" and
+                    t.get("roster")==[] for t in cg["teams"].values()))
+        # Use the original boxscore observation, never the latest refresh attempt.
+        lt=fresh(cg.get("observed_at"),now,age)
+        identity_source="NBA CDN pregame expected starters + ESPN team roster (exact unique full name and team)"
+    else:
+        source=context.get("sources",{}).get("lineups",{})
+        day=tip.astimezone(ZoneInfo("America/New_York")).strftime("%Y%m%d")
+        url=f"https://stats.nba.com/js/data/leaders/00_daily_lineups_{day}.json"
+        age=LINEUP_MAX_AGE
+        require(source.get("status")=="ok" and source.get("url")==url)
+        lt=fresh(source.get("retrieved_at"),now,age)
+        identity_source="NBA.com daily lineup + ESPN team roster (exact unique full name and team)"
+    ot=fresh(cg.get("observed_at"),now,age)
+    require(lt and ot and lt<=ct and ot<=ct and fresh(context.get("generated_at"),now,age))
+    expiry=min(fg+FEED_MAX_AGE,rt+ROSTER_MAX_AGE,ct+age,lt+age,ot+age,tip)
     require(now<expiry)
     # Build a full current two-team roster name index, not only candidates.
     by_name={};seen=set()
@@ -75,6 +107,8 @@ def build_crosswalk(feed,rosters,context,game_id,now):
         require(t.get("status") in ("EXPECTED","PROJECTED","CONFIRMED") and isinstance(t.get("starters"),list) and len(t["starters"])==5)
         for p in t["starters"]:
             nid=p.get("nba_id");name=exact_name(p.get("name"))
+            if using_fallback:
+                require(p.get("status")=="Expected" and p.get("availability")=="Active")
             require(numeric(nid) and name and nid not in nba_ids and name not in names)
             nba_ids.add(nid);names.add(name)
             hits=by_name.get(name,[])
@@ -85,7 +119,7 @@ def build_crosswalk(feed,rosters,context,game_id,now):
                 rejected["TEAM_OR_MODEL_ID_CONFLICT"]+=1;continue
             model_ids.add(mid)
             players.append({"provider_player_id":"nba:"+nid,"model_player_id":mid,"team":team,"name_key":name,
-                "source":"NBA.com daily lineup + ESPN team roster (exact unique full name and team)",
+                "source":identity_source,
                 "verified_at":now.isoformat(),"valid_until":expiry.isoformat()})
     return {"game_id":game_id,"home_team":home,"away_team":away,"starts_at":g["date"],
             "provider_event_id":None,"nba_game_id":nba_game_id,"players":players}, {
@@ -120,3 +154,4 @@ def provider_name_key(event,contract):
         return name if ids_by_name.get(name)=={contract.participant} else None
     except (TypeError,KeyError,AttributeError,InvalidOperation):
         return None
+

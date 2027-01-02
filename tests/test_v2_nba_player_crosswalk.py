@@ -62,6 +62,53 @@ class CrosswalkTests(unittest.TestCase):
             self.ctx=original
         self.ctx["games"]["999"]["tipoff"]=(NOW+timedelta(hours=8)).isoformat()
         with self.assertRaises(ValueError):self.go()
+    def fallback(self):
+        at=(NOW-timedelta(minutes=2)).isoformat()
+        tip=(NOW+timedelta(hours=2)).isoformat()
+        self.feed["games"][0]["date"]=tip
+        game=self.ctx["games"].pop("999")
+        game.update(tipoff=tip,observed_at=at,source="NBA_CDN_PREGAME_EXPECTED",
+                    source_url="https://cdn.nba.com/static/json/liveData/boxscore/boxscore_0022600486.json")
+        for team in game["teams"].values():
+            for p in team["starters"]:p.update(status="Expected",availability="Active")
+        self.ctx.update(generated_at=at,fallback_games={"999":game})
+        self.ctx["sources"]["lineups"]["status"]="unavailable"
+        self.ctx["sources"]["lineup_fallback"]={"status":"expected","url":"https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json"}
+        return game
+    def test_fresh_cdn_expected_identity_not_confirmation(self):
+        self.fallback()
+        r,s=self.go()
+        self.assertEqual(s["identity_matches"],10)
+        self.assertEqual(r["players"][0]["provider_player_id"],"nba:200")
+        self.assertIn("expected starters",r["players"][0]["source"])
+        self.assertEqual(datetime.fromisoformat(r["players"][0]["valid_until"]),NOW+timedelta(minutes=13))
+        self.assertIsNone(r["provider_event_id"])
+    def test_cdn_stale_future_wrong_source_or_fixture_held(self):
+        self.fallback();original=deepcopy(self.ctx)
+        for patch in ({"observed_at":(NOW-timedelta(minutes=16)).isoformat()},
+                      {"observed_at":(NOW+timedelta(seconds=1)).isoformat()},
+                      {"source_url":"https://cdn.nba.com/static/json/liveData/boxscore/boxscore_0022600487.json"},
+                      {"source":"NBA_CDN_CONFIRMED"},{"tipoff":TIP}):
+            self.ctx=deepcopy(original);self.ctx["fallback_games"]["999"].update(patch)
+            with self.assertRaises(ValueError):self.go()
+        self.ctx=deepcopy(original);self.ctx["sources"]["lineup_fallback"]["url"]="https://other.example/scoreboard"
+        with self.assertRaises(ValueError):self.go()
+    def test_cdn_never_overrides_official_or_ambiguous_identity(self):
+        game=self.fallback();original=deepcopy(self.ctx)
+        for key in ("999","998"):
+            self.ctx=deepcopy(original);self.ctx["games"][key]=deepcopy(game)
+            with self.assertRaises(ValueError):self.go()
+        self.ctx=deepcopy(original);self.ctx["fallback_games"]["998"]=deepcopy(game)
+        with self.assertRaises(ValueError):self.go()
+    def test_cdn_requires_active_expected_starters_and_nearby_tip(self):
+        game=self.fallback();original=deepcopy(self.ctx)
+        for patch in ({"status":"CONFIRMED"},{"roster":[{"nba_id":"200"}]}):
+            self.ctx=deepcopy(original);self.ctx["fallback_games"]["999"]["teams"]["Home"].update(patch)
+            with self.assertRaises(ValueError):self.go()
+        self.ctx=deepcopy(original);self.ctx["fallback_games"]["999"]["teams"]["Home"]["starters"][0]["availability"]="Inactive"
+        with self.assertRaises(ValueError):self.go()
+        self.ctx=deepcopy(original);self.feed["games"][0]["date"]=TIP;self.ctx["fallback_games"]["999"]["tipoff"]=TIP
+        with self.assertRaises(ValueError):self.go()
     def test_provider_requires_explicit_id_name_and_both_sides(self):
         c=Contract("NBA","991","player_points","nba:200",Decimal("15"),"full","test","over")
         o=[{"name":"Over","point":15,"description":"Home Player 0","player_id":"nba:200"},
@@ -72,3 +119,4 @@ class CrosswalkTests(unittest.TestCase):
             old=o[1].copy();o[1].update(patch);self.assertIsNone(provider_name_key(event,c));o[1]=old
         o.append({"name":"Over","point":16,"description":"Home Player 0","player_id":"nba:201"})
         self.assertIsNone(provider_name_key(event,c))
+
