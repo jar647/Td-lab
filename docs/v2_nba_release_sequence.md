@@ -274,3 +274,17 @@ This adds no REST queries, no provider requests, and no new persistence.
 The NFL path, model and actual displayed market lines are unchanged.
 Offline tests cover the actual page action wiring and cross-game transition;
 signed-in production verification is still required after REST recovery.
+
+## Verified slot handoff timing
+
+Coverage counts describe the exact captured board at the start of the private
+pilot. They are diagnostic, not live tickets. The verified-slot research
+handoff must use the real, advancing clock through the aligned simulation
+bridge. Recheck settlement authorization, quote age, capture freshness,
+identity validity and tipoff at evaluation completion, even if they were all
+valid at the start. A long-running evaluation may produce
+`EVALUATION_EXPIRED` with no joint result. The original stored snapshot is
+unchanged; no provider request, second write, promotion or automated retry
+is allowed. A synthetic real-bridge regression verifies expiry both while
+the capture itself is still fresh (a quote has aged out) and after the
+capture window ends.

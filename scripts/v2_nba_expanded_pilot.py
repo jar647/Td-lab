@@ -51,6 +51,6 @@ def run_verified_slot_pilot(slot,*,verified_settlement,evidence,game_receipt=Non
     research=run_prop_parlays(snapshot,captured_at,capture_id,
         verified_settlement=verified_settlement,evidence=evidence,game_receipt=game_receipt,
         game_publication=game_publication,legs=legs,kind=kind,prop_markets=EXPANDED,
-        expanded_archive=archive,ticket_quotes=ticket_quotes,clock=lambda:now)
+        expanded_archive=archive,ticket_quotes=ticket_quotes,clock=clock)
     return {"status":"RESEARCH_ONLY","capture_status":"PRIVATE_EXPANDED_CAPTURE_VERIFIED",
             "research":research,"coverage":coverage_report,"provider_requests":0,"db_requests":0,"plays":[],"promotion":False}

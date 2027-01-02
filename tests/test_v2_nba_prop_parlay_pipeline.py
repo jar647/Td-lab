@@ -259,6 +259,26 @@ class PropParlayTests(unittest.TestCase):
         self.assertEqual(len(transport.calls),1)
         self.assertEqual(pilot["provider_requests"],0);self.assertFalse(pilot["promotion"]);self.assertEqual(pilot["plays"],[])
         archive=session.verified_receipt()
+        # The replacement-slot handoff must preserve the running clock.
+        # The archive and the real aligned Node receipt are genuine synthetic
+        # test artifacts, not fabricated ticket results.
+        from unittest.mock import patch
+        from scripts.v2_nba_expanded_slot import ExpandedSlot
+        from scripts.v2_nba_expanded_pilot import run_verified_slot_pilot
+        slot=ExpandedSlot(session,lambda:{})
+        with patch.object(slot,"verified_snapshot",return_value=(self.board,archive)):
+            for finish in (NOW,NOW+timedelta(minutes=4),NOW+timedelta(minutes=6)):
+                with self.subTest(finish=finish):
+                    clock=iter((NOW,NOW,finish))
+                    result=run_verified_slot_pilot(slot,verified_settlement=scope,evidence=[evidence],clock=lambda:next(clock))
+                    ticket=result["research"]["tickets"][0]
+                    self.assertEqual(ticket["joint_status"],"ALIGNED_RESEARCH_VERIFIED" if finish==NOW else "EVALUATION_EXPIRED")
+                    if finish!=NOW:self.assertIsNone(ticket["joint"])
+                    self.assertEqual(result["provider_requests"],0)
+                    self.assertEqual(result["db_requests"],0)
+                    self.assertFalse(result["promotion"])
+                    self.assertEqual(result["plays"],[])
+        self.assertEqual(len(transport.calls),1)
         kw=dict(verified_settlement=scope,prop_markets=[market],expanded_archive=archive,clock=lambda:NOW)
         tampered=deepcopy(self.board);tampered[0]["bookmakers"][0]["markets"][1]["outcomes"][0]["description"]="Changed Name"
         self.assertEqual(run_capture(tampered,self.capture,ID,**kw)["reason"],"EXPANDED_ARCHIVE_UNVERIFIED")
