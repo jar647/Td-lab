@@ -21,8 +21,15 @@ def fixture():
 
 class DashboardReportTests(unittest.TestCase):
     def test_public_waiting_is_not_a_zero_sample(self):
-        self.assertEqual(json.loads(Path("data/nba-v2-coverage.json").read_text()),waiting())
+        self.assertEqual(waiting(),{"schema":"nba-v2-coverage-v2","state":"WAITING_FOR_LIVE_PILOT","reported_at":None,"markets":None,"promotion":False})
         self.assertIsNone(waiting()["markets"])
+
+    def test_published_aggregate_is_strict_and_matches_verified_pilot(self):
+        public=json.loads(Path("data/nba-v2-coverage.json").read_text())
+        pilot=fixture()
+        pilot["coverage"]["markets"]=public["markets"]
+        self.assertEqual(public,build_report(pilot,reported_at=datetime.fromisoformat(public["reported_at"])))
+        self.assertEqual([sum(m[k] for m in public["markets"].values()) for k in ("fresh_pairs","hardrock_contracts","exact_three_peer_contracts","synchronized_contracts")],[3663,1055,455,445])
 
     def test_strict_projection_no_sensitive_data(self):
         result=build_report(fixture(),reported_at=NOW)
