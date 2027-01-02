@@ -53,6 +53,34 @@ class PropParlayTests(unittest.TestCase):
         opts=dict(verified_settlement=self.policy,evidence=[self.evidence],clock=lambda:NOW)
         opts.update(kw)
         return run_prop_sgps(self.board,self.capture,"synthetic-board",**opts)
+    def test_market_specific_pair_rules_isolate_asymmetric_peer(self):
+        from scripts.v2_nba_research_pipeline import run_capture
+        # An extra peer can supply valid three-book evidence only when
+        # separately approved for the specific market. DK's asymmetric
+        # player terms must not invalidate its verified game terms.
+        books=self.board[0]["bookmakers"]
+        extra=deepcopy(books[2]);extra["key"]="pinnacle";books.append(extra)
+        rules=[]
+        for b in books:
+            k=b["key"]
+            for m,fp in (("h2h","game-win"),("player_points","points-action")):
+                over="early-exit-void" if k=="draftkings" and m=="player_points" else fp
+                rules.append(PairRule(k,m,"synthetic","synthetic",over,fp,
+                    NOW-timedelta(hours=1),NOW+timedelta(hours=1)))
+        scope=SettlementScope("audit-v1",tuple(rules),(("h2h","game-win"),("player_points","points-action")))
+        def run():return run_capture(self.board,self.capture,"synthetic-board",verified_settlement=scope,clock=lambda:NOW)
+        result=run();rows={r["contract"].market:r for r in result["slate"]["research_candidates"]}
+        self.assertEqual(set(rows),{"player_points","h2h"})
+        self.assertEqual(rows["player_points"]["comparison"]["reference_count"],3)
+        self.assertEqual(rows["h2h"]["comparison"]["reference_count"],4)
+        self.assertEqual(rows["h2h"]["contract"].settlement,scope.comparison_id())
+        self.assertEqual(result["settlement_excluded_pairs"],1)
+        self.assertEqual(result["plays"],[])
+        books.pop()
+        result=run();rows={r["contract"].market:r for r in result["slate"]["research_candidates"]}
+        self.assertEqual(set(rows),{"h2h"})
+        self.assertEqual(rows["h2h"]["comparison"]["reference_count"],3)
+        self.assertEqual(result["plays"],[])
     def test_board_to_aligned_ticket(self):
         x=self.run_sgp()
         self.assertEqual(x["eligible_combinations"],1)

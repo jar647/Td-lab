@@ -56,6 +56,7 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
         return blocked("SETTLEMENT_UNVERIFIED")
     try:
         approved = verified_settlement.approved(now)
+        comparison_id=verified_settlement.comparison_id()
     except ValueError:
         return blocked("SETTLEMENT_UNVERIFIED")
     if not approved:
@@ -93,7 +94,7 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
         # Match the existing NBA capture window, without pulling another board.
         game_board = [e for e in board if (tip := stamp(e.get("commence_time")))
                       and captured_at+timedelta(minutes=2)<tip<=captured_at+timedelta(hours=24)]
-        game_quotes = normalize_game_pairs(game_board, captured_at, verified_settlement.rule_id)
+        game_quotes = normalize_game_pairs(game_board, captured_at, comparison_id)
         if len(game_quotes)%2:
             raise ValueError("Incomplete game quote pair")
         out.update(pairs=len(rows)+len(game_quotes)//2, prop_pairs=len(rows),
@@ -106,7 +107,7 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
         out["settlement_excluded_pairs"] = len(rows)-len(eligible)+(len(game_quotes)-len(eligible_game))//2
         if not eligible and not eligible_game:
             return blocked("NO_SETTLEMENT_APPROVED_PAIRS")
-        quotes = (normalize_pairs(eligible, now, verified_settlement.rule_id, prop_markets=selected) if eligible else [])+eligible_game
+        quotes = (normalize_pairs(eligible, now, comparison_id, prop_markets=selected) if eligible else [])+eligible_game
     except (ValueError, TypeError, AttributeError, KeyError, OverflowError):
         return blocked("INVALID_CAPTURE_DATA")
 
@@ -142,7 +143,7 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
     try:
         review = review_capture(slate, budget, board, captured_at,
                                 deepcopy(context), deepcopy(rosters), scoped_reviewer,
-                                verified_settlement=verified_settlement.rule_id, clock=clock, prop_markets=selected)
+                                verified_settlement=comparison_id, clock=clock, prop_markets=selected)
     except (ValueError, AttributeError, TypeError):
         out["ai_status"] = "BLOCKED"
         if game_candidates: out["game_ai_status"] = "BLOCKED"
