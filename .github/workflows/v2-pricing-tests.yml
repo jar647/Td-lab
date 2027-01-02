@@ -29,6 +29,7 @@ on:
       - 'nba-v2-private.js'
       - 'tests/test_nba_v2_private.js'
       - 'docs/v2_nba_private_research_feed_draft.sql'
+      - 'scripts/v2_nba_private_research_preflight.sql'
       - 'tests/sql/test_v2_nba_private_research_feed.sql'
       - 'nba-v2.css'
       - 'data/nba-v2-coverage.json'
@@ -99,6 +100,7 @@ on:
       - 'nba-v2-private.js'
       - 'tests/test_nba_v2_private.js'
       - 'docs/v2_nba_private_research_feed_draft.sql'
+      - 'scripts/v2_nba_private_research_preflight.sql'
       - 'tests/sql/test_v2_nba_private_research_feed.sql'
       - 'nba-v2.css'
       - 'data/nba-v2-coverage.json'
@@ -211,4 +213,6 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_main_game_history_preflight.sql | grep -Fx 'NBA_MAIN_GAME_HISTORY_SCHEMA_HELD|f|f|f'
           psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -f tests/sql/test_v2_nba_main_game_history.sql
           psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_main_game_history_preflight.sql | grep -Fx 'NBA_MAIN_GAME_HISTORY_SCHEMA_VERIFIED|t|t|f'
+          psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_private_research_preflight.sql | grep -Fx 'PRIVATE_RESEARCH_SCHEMA_HELD|f|f|f|f'
           psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -f tests/sql/test_v2_nba_private_research_feed.sql
+          psql -h 127.0.0.1 -U postgres -d expanded_test -v ON_ERROR_STOP=1 -At -f scripts/v2_nba_private_research_preflight.sql | grep -Fx 'PRIVATE_RESEARCH_SCHEMA_VERIFIED|t|t|t|f'

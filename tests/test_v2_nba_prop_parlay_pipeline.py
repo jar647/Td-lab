@@ -413,6 +413,22 @@ class PropParlayTests(unittest.TestCase):
         self.assertEqual(result["db_requests"],0)
         self.assertEqual(len(transport.calls),1)
         self.assertFalse(result["promotion"]);self.assertEqual(result["plays"],[])
+        # Actual verified source, aligned Node simulation, exact report, and
+        # one scalar RPC acknowledgement through the new publication boundary.
+        from scripts.v2_nba_private_feed_publish import PrivateResearchPublisher
+        from test_v2_nba_private_feed_publish import Transport as FeedTransport,SCHEMA,OWNER
+        sink=FeedTransport()
+        publisher=PrivateResearchPublisher(sink,lambda:(PROOF,SCHEMA,NOW),OWNER,
+            PROOF["proof_head_sha"],clock=lambda:NOW)
+        with patch.object(slot,"verified_snapshot",return_value=(self.board,archive)):
+            sent=publisher.publish_slot(slot,verified_settlement=scope,evidence=[evidence])
+        self.assertEqual(sent["status"],"PRIVATE_FEED_PUBLISHED")
+        self.assertEqual((sent["candidates"],sent["tickets"],sent["db_requests"],sent["provider_requests"]),(3,2,1,0))
+        self.assertEqual(sink.calls[0]["p_feed"],private)
+        self.assertEqual(sink.calls[0]["p_generation"],self.capture.isoformat())
+        self.assertNotIn("Alpha Player",json.dumps(sent))
+        self.assertNotIn(OWNER,json.dumps(sent))
+        self.assertEqual(len(transport.calls),1)
         tampered=deepcopy(self.board)
         tampered[0]["bookmakers"][0]["markets"][1]["outcomes"][0]["price"]=125
         held=run_capture(tampered,self.capture,ID,verified_settlement=scope,
