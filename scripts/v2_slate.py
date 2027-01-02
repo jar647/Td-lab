@@ -1,6 +1,7 @@
 """One snapshot in, research decisions out. No provider calls or live picks."""
 from collections import defaultdict, Counter
-from scripts.v2_market_contracts import compare
+from datetime import timedelta
+from scripts.v2_market_contracts import compare,aware
 from scripts.v2_decision_gate import evaluate
 
 def analyze(quotes, now):
@@ -25,6 +26,10 @@ def analyze(quotes, now):
         if decision["research_candidate"]:
             candidates.append({"contract":contract,"price":target.price,"target_quote":target,
                                "comparison":comparison,"decision":decision})
+            if contract.sport=="NBA":
+                # Conservative: even an unused quote in this matching group
+                # may shorten validity; never lengthen reference freshness.
+                candidates[-1]["quote_valid_until"]=min([target.start,*[q.observed+timedelta(minutes=5) for q in group if aware(q.observed)]])
         else:
             rejected["research_gate"]+=1
     candidates.sort(key=lambda r:r["decision"]["conservative_conditional_ev"],reverse=True)

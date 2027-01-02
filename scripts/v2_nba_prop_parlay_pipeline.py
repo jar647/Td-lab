@@ -18,6 +18,7 @@ from scripts.v2_nba_prop_markets import CORE_PROP_MARKETS, SUPPORTED_PROP_MARKET
 from scripts.v2_parlay_pricing import TicketQuote, evaluate as evaluate_price
 from scripts.v2_market_contracts import aware
 from scripts.v2_nba_player_crosswalk import provider_name_key
+from scripts.v2_nba_private_feed import build_feed,empty as held_feed
 
 MAX_TICKETS=64
 HELD={"ALIGNED_RECEIPT_UNVERIFIED","PUBLICATION_UNVERIFIED","FIXTURE_UNVERIFIED",
@@ -106,14 +107,14 @@ def _group_diagnostics(ticket,groups,indices,results):
 
 def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence,
                      game_receipt=None,game_publication=None,legs=2,kind="SGP",
-                     max_pool=16,max_tickets=64,prop_markets=CORE_PROP_MARKETS,expanded_archive=None,ticket_quotes=(),clock=lambda:datetime.now(timezone.utc)):
+                     max_pool=16,max_tickets=64,prop_markets=CORE_PROP_MARKETS,expanded_archive=None,ticket_quotes=(),include_private_feed=False,clock=lambda:datetime.now(timezone.utc)):
     """Cross-book screen, then exact same-game group counts or cross-game bounds.
 
     Each game group is resolved independently using a verified pregame receipt.
     Pure game groups use the existing frozen game-score evidence. Player
     groups use only aligned player/game draws. No settlement or payout EV.
     """
-    if (type(legs) is not int or not 2<=legs<=6 or kind not in ("SGP","MULTI_GAME","MIXED") or
+    if (type(include_private_feed) is not bool or type(legs) is not int or not 2<=legs<=6 or kind not in ("SGP","MULTI_GAME","MIXED") or
         (kind=="SGP" and legs>3) or (kind=="MIXED" and legs<3) or type(max_tickets) is not int or
         not 1<=max_tickets<=MAX_TICKETS or not isinstance(evidence,(list,tuple)) or len(evidence)>16):
         raise ValueError("Invalid player parlay policy")
@@ -130,7 +131,9 @@ def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence
     if "expanded_archive_status" in cap:
         out["expanded_archive_status"]=cap["expanded_archive_status"]
         out["archived_expanded_pairs"]=cap["archived_expanded_pairs"]
-    if cap["capture_status"]!="ANALYZED": return out
+    if cap["capture_status"]!="ANALYZED":
+        if include_private_feed:out["private_feed"]=held_feed(cap["reason"])
+        return out
     out["prop_market_coverage"]=cap["prop_market_coverage"]
     pool=[(r["target_quote"],r["decision"]["conservative_conditional_ev"])
           for r in cap["slate"]["research_candidates"] if r["contract"].market in (*selected,*GAME_MARKETS)]
@@ -139,7 +142,14 @@ def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence
     tickets=built["tickets"]
     out.update(eligible_combinations=built["eligible_combinations"],
                search_truncated=len(pool)>max_pool or built["eligible_combinations"]>len(tickets))
-    if not tickets: return out
+    if not tickets:
+        if include_private_feed:
+            finished=clock()
+            scope_ok=(aware(finished) and now<=finished and finished-captured_at<=timedelta(minutes=5) and
+                      verified_settlement.approved(now)==verified_settlement.approved(finished))
+            out["private_feed"]=build_feed(board,cap["slate"]["research_candidates"],[],
+                captured_at=captured_at,now=finished,settlement=verified_settlement,scope_ok=scope_ok)
+        return out
     events={str(e["id"]):e for e in board}
     groups,layout=_group_tickets(tickets)
     rows=_evaluate_groups(evidence,game_receipt,game_publication,groups,events,captured_at,now)
@@ -183,6 +193,8 @@ def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence
             row["group_statuses"]=[g["status"] for g in group_rows]
             if r["joint"] is not None:row["group_diagnostics"]=_group_diagnostics(t,groups,indices,rows)
         out["tickets"].append(row)
+    if include_private_feed:out["private_feed"]=build_feed(board,cap["slate"]["research_candidates"],out["tickets"],
+        captured_at=captured_at,now=finished,settlement=verified_settlement,scope_ok=scope_ok)
     return out
 
 def run_prop_sgps(board,captured_at,receipt_id,*,verified_settlement,evidence,

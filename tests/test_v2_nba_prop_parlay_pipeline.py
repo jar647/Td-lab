@@ -61,6 +61,55 @@ class PropParlayTests(unittest.TestCase):
         self.assertEqual(t["joint"]["all_win_probability"],.25)
         self.assertTrue(any("no_action" in b["outcomes"] for b in t["joint"]["outcome_counts"]))
         self.assertIsNone(t["diagnostics"]);self.assertEqual(x["plays"],[]);self.assertFalse(x["promotion"])
+    def private_feed(self,**kw):
+        opts=dict(verified_settlement=self.policy,evidence=[self.evidence],clock=lambda:NOW,
+                  include_private_feed=True)
+        opts.update(kw)
+        return run_prop_parlays(self.board,self.capture,"synthetic-board",**opts)["private_feed"]
+    def test_private_feed_projection(self):
+        self.assertNotIn("private_feed",self.run_sgp())
+        f=self.private_feed()
+        self.assertEqual(f["status"],"RESEARCH_ONLY")
+        self.assertFalse(f["promotion"]);self.assertEqual(f["plays"],[])
+        self.assertEqual(len(f["candidates"]),2)
+        rows={r["market"]:r for r in f["candidates"]}
+        self.assertEqual(rows["h2h"]["selection"],"Home")
+        self.assertIsNone(rows["h2h"]["line"])
+        self.assertEqual(rows["player_points"]["selection"],"Alpha Player over")
+        self.assertEqual(rows["player_points"]["line"],15)
+        for r in rows.values():
+            self.assertEqual(r["american_price"],120)
+            self.assertEqual(r["reference_count"],3)
+            self.assertEqual(r["expires_at"],(NOW+timedelta(minutes=3)).isoformat())
+            self.assertEqual(r["status"],"RESEARCH_ONLY")
+        self.assertEqual(len(f["tickets"]),1)
+        self.assertEqual(f["tickets"][0]["all_win_probability"],.25)
+        self.assertEqual(f["tickets"][0]["combined_quote_status"],"ACTUAL_TICKET_QUOTE_REQUIRED")
+        self.assertEqual(set(f["tickets"][0]["legs"]),{0,1})
+        self.assertEqual(f["expires_at"],(NOW+timedelta(minutes=3)).isoformat())
+        s=json.dumps(f)
+        for forbidden in ("nba:100","synthetic-board","draftkings","receipt_digest","outcome_counts"):
+            self.assertNotIn(forbidden,s)
+    def test_private_feed_holds_expired_quotes_and_scope(self):
+        clock=iter((NOW,NOW+timedelta(minutes=4)))
+        f=self.private_feed(clock=lambda:next(clock))
+        self.assertEqual(f["status"],"HELD")
+        self.assertEqual(f["candidates"],[]);self.assertEqual(f["tickets"],[])
+        f=self.private_feed(verified_settlement=None)
+        self.assertEqual(f["status"],"HELD")
+        self.assertEqual(f["candidates"],[]);self.assertEqual(f["tickets"],[])
+    def test_private_feed_preserves_missing_evidence_hold(self):
+        f=self.private_feed(evidence=[])
+        self.assertEqual(len(f["tickets"]),1)
+        self.assertEqual(f["tickets"][0]["joint_status"],"ALIGNED_RECEIPT_UNVERIFIED")
+        self.assertIsNone(f["tickets"][0]["all_win_probability"])
+        self.assertFalse(f["promotion"]);self.assertEqual(f["plays"],[])
+    def test_private_feed_holds_duplicate_fixture(self):
+        b=deepcopy(self.board[0]);b["id"]="992";self.board.append(b)
+        f=self.private_feed()
+        self.assertEqual(f["status"],"HELD")
+        self.assertEqual(f["reason"],"AMBIGUOUS_FIXTURE")
+        self.assertEqual(f["candidates"],[])
     def test_no_evidence_duplicate_evidence_wrong_identity(self):
         for evidence in ([],[self.evidence,self.evidence]):
             self.assertEqual(self.run_sgp(evidence=evidence)["tickets"][0]["joint_status"],"ALIGNED_RECEIPT_UNVERIFIED")
@@ -353,6 +402,13 @@ class PropParlayTests(unittest.TestCase):
             self.assertEqual(sum(q.contract.market.startswith("player_") for q in t["legs"]),1)
         players={q.contract.market for t in research["tickets"] for q in t["legs"] if q.contract.market.startswith("player_")}
         self.assertEqual(players,{"player_points",expanded})
+        private=research["private_feed"]
+        self.assertEqual({r["market"] for r in private["candidates"]},{"h2h","player_points",expanded})
+        self.assertEqual(len(private["tickets"]),2)
+        self.assertEqual(private["plays"],[]);self.assertFalse(private["promotion"])
+        public=json.dumps(result["dashboard_report"])
+        for forbidden in ("Alpha Player","american_price","private_feed","all_win_probability","synthetic-board"):
+            self.assertNotIn(forbidden,public)
         self.assertEqual(result["provider_requests"],0)
         self.assertEqual(result["db_requests"],0)
         self.assertEqual(len(transport.calls),1)
