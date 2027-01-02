@@ -394,7 +394,7 @@ class ExpandedSlotTests(unittest.TestCase):
         scope=SettlementScope("synthetic_scope",tuple(PairRule(b["key"],m,"test","test","synthetic_scope","synthetic_scope",
             NOW-timedelta(hours=1),NOW+timedelta(hours=1)) for b in event["bookmakers"] for m in ("player_points","h2h","spreads","totals")))
         config,sink=self.private_run(scope=scope)
-        result,graded=self.runner(private_research=config)
+        result,graded=self.runner(slot=None,private_research=config)
         self.assertEqual(result["capture"]["status"],"PRIVATE_CAPTURE_VERIFIED")
         self.assertEqual(result["private_publication"]["status"],"PRIVATE_FEED_PUBLISHED")
         self.assertEqual((result["provider_requests"],result["private_publication"]["db_requests"],graded),(1,1,0))
