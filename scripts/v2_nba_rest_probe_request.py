@@ -26,13 +26,19 @@ def authorize(request, *, changed, ref, attempt, now):
     if ref != BRANCH or str(attempt) != "1" or changed != {REQUEST}:
         return False
     base={"schema", "request_id", "mode", "issued_at", "expires_at"}
-    if not isinstance(request, dict) or set(request) not in (base,base|{"aligned_game_id"}):
+    if not isinstance(request, dict) or set(request) not in (base,base|{"aligned_game_id"},base|{"expanded_entitlement"}):
         return False
     if request["schema"] != "nba-rest-probe-request-v1" or not isinstance(request["request_id"], str) or not ID.fullmatch(request["request_id"]) or request["mode"] not in ("metadata", "research_table", "dashboard_tables"):
         return False
     if "aligned_game_id" in request and (request["mode"]!="dashboard_tables" or
             not isinstance(request["aligned_game_id"],str) or not GAME_ID.fullmatch(request["aligned_game_id"])):
         return False
+    if "expanded_entitlement" in request:
+        proof=request["expanded_entitlement"]
+        if request["mode"]!="dashboard_tables" or not isinstance(proof,dict) or set(proof)!={"source","path","query","verified_at","expires_at","entitled","core_units","expanded_units"}:
+            return False
+        if proof["source"] not in ("provider_documentation","provider_support") or proof["entitled"] is not True or type(proof["core_units"]) is not int or type(proof["expanded_units"]) is not int or proof["core_units"]!=1 or proof["expanded_units"]!=1:
+            return False
     try:
         start, end = map(parse_time, (request["issued_at"], request["expires_at"]))
         return dt.timedelta(0) < end-start <= MAX_AGE and start <= now < end
@@ -66,6 +72,7 @@ def main():
         f.write("authorized="+str(ok).lower()+"\n")
         f.write("mode="+(request["mode"] if ok else "none")+"\n")
         f.write("aligned_authorized="+str(ok and "aligned_game_id" in request).lower()+"\n")
+        f.write("expanded_authorized="+str(ok and "expanded_entitlement" in request).lower()+"\n")
     print("NBA_REST_PROBE_REQUEST",json.dumps({"authorized":ok,"mode":request["mode"] if ok else "none","provider_requests":0,"db_requests":0}))
 if __name__=="__main__":
     main()

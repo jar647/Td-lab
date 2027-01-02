@@ -495,3 +495,18 @@ or production deployment. Keep `evidence` in private memory only for the next
 verified slot handoff, never a log, public artifact or JSON file. Missing or
 ambiguous acknowledgement holds without retry. A real hosted acknowledgement
 is still required; synthetic regressions do not count as live receipts.
+
+## Explicit expanded coverage runner (development)
+
+The request-only gate permits a separate `expanded_entitlement` object, never
+together with `aligned_game_id`. It contains the exact current `PATH` and
+`QUERY`, source, explicit entitlement, exact one-unit cost for both queries,
+and verification/expiry timestamps. It is operator evidence, not a credential
+or a raw odds snapshot. The runner verifies the same-commit REST proof,
+service-only catalog, bounded identifier checks, and the shared writer-lease
+metadata before one already-due slot; no forced capture and no scheduled
+activation. The new catalog RPC draft must pass disposable SQL and be reviewed
+before hosted application. The runner reports fourteen-market aggregate
+coverage only. It does not publish an owner feed, assert settlement equivalence,
+promote a model or deploy the app. Use only as a replacement for a due capture;
+do not retry a failed capture automatically.
