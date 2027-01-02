@@ -18,6 +18,7 @@ from scripts.v2_market_contracts import aware
 from scripts.propline_provider import stamp
 from scripts.v2_nba_expanded_capture import bind_archive
 from scripts.v2_nba_expanded_pilot import run_verified_slot_pilot
+from scripts.v2_nba_prop_parlay_pipeline import ticket_formats
 from scripts.v2_nba_expanded_slot import ExpandedSlot
 from scripts.v2_nba_private_feed import SCHEMA,MAX_ROWS,MAX_TICKETS,empty,number
 from scripts.v2_nba_prop_markets import SUPPORTED_PROP_MARKETS
@@ -151,7 +152,7 @@ class PrivateResearchPublisher:
         except Exception:return False
 
     def publish_slot(self,slot,*,verified_settlement,evidence,game_receipt=None,game_publication=None,
-                     legs=2,kind="SGP",ticket_quotes=()):
+                     legs=2,kind="ALL",ticket_quotes=()):
         out={"status":"PRIVATE_FEED_HELD","db_requests":0,"provider_requests":0,"promotion":False,"plays":[]}
         if self.closed:return {**out,"status":"PRIVATE_FEED_SESSION_CLOSED"}
         self.closed=True
@@ -216,11 +217,10 @@ class PrivateResearchRun:
     never extends that lease. The database generation guard handles overlap.
     """
     def __init__(self,slot,publisher,*,verified_settlement,evidence,game_receipt=None,
-                 game_publication=None,legs=2,kind="SGP",ticket_quotes=()):
+                 game_publication=None,legs=2,kind="ALL",ticket_quotes=()):
+        ticket_formats(kind,legs)
         require(isinstance(slot,ExpandedSlot) and isinstance(publisher,PrivateResearchPublisher)
                 and isinstance(evidence,(list,tuple)) and len(evidence)<=16
-                and type(legs) is int and 2<=legs<=6 and kind in ("SGP","MULTI_GAME","MIXED")
-                and not (kind=="SGP" and legs>3) and not (kind=="MIXED" and legs<3)
                 and isinstance(ticket_quotes,(tuple,list)) and len(ticket_quotes)<=64)
         self.slot=slot;self.publisher=publisher
         self.options=deepcopy(dict(verified_settlement=verified_settlement,evidence=evidence,

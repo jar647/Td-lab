@@ -35,7 +35,7 @@ def run_expanded_pilot(session,board,captured_at,capture_id,*,verified_settlemen
 
 
 def run_verified_slot_pilot(slot,*,verified_settlement,evidence,game_receipt=None,
-                            game_publication=None,legs=2,kind="SGP",ticket_quotes=(),
+                            game_publication=None,legs=2,kind="ALL",ticket_quotes=(),
                             clock=lambda:datetime.now(timezone.utc)):
     """Research the exact verified replacement snapshot without another write.
 

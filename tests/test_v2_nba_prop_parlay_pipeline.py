@@ -477,3 +477,27 @@ class PropParlayTests(unittest.TestCase):
                          {"ALIGNED_RESEARCH_VERIFIED","JOINT_RESEARCH_VERIFIED"})
         self.assertEqual({t["all_win_probability"] for t in f["tickets"]},{.25,.6})
         self.assertEqual(f["plays"],[]);self.assertFalse(f["promotion"])
+
+    def test_all_formats_and_families_share_one_capture_and_evidence_batch(self):
+        from unittest.mock import patch
+        from scripts import v2_nba_prop_parlay_pipeline as pipeline
+        from scripts.v2_nba_private_feed_publish import projection
+        self.second_game(props=False,spreads=True)
+        frozen=self.frozen()
+        opts=dict(include_game_tickets=True,include_private_feed=True,game_receipt=frozen["receipt"],
+                  game_publication=frozen["publication"],kind="ALL",legs=2,max_tickets=6)
+        with patch.object(pipeline,"run_capture",wraps=pipeline.run_capture) as cap, \
+             patch.object(pipeline,"_evaluate_groups",wraps=pipeline._evaluate_groups) as group:
+            out=self.mixed(**opts)
+        self.assertEqual(cap.call_count,1);self.assertEqual(group.call_count,1)
+        self.assertEqual(len(out["tickets"]),6)
+        self.assertEqual({(t["kind"],any(q.contract.market.startswith("player_") for q in t["legs"]))
+                          for t in out["tickets"]},
+                         {(k,p) for k in ("SGP","MULTI_GAME","MIXED") for p in (True,False)})
+        f=out["private_feed"]
+        self.assertEqual(len(f["tickets"]),6)
+        self.assertEqual({t["kind"] for t in f["tickets"]},{"SGP","MULTI_GAME","MIXED"})
+        self.assertTrue(all(t["all_win_probability"] is None for t in f["tickets"] if t["kind"]!="SGP"))
+        self.assertEqual(projection(f,self.capture,NOW),f)
+        self.assertEqual(f["plays"],[]);self.assertFalse(f["promotion"])
+        with self.assertRaises(ValueError):self.mixed(kind="ALL",legs=4)

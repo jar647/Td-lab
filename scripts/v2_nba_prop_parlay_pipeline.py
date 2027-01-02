@@ -105,6 +105,16 @@ def _group_diagnostics(ticket,groups,indices,results):
         out.append(d)
     return out
 
+def ticket_formats(kind,legs):
+    """ALL is the default dashboard breadth policy, not a ticket kind."""
+    if type(legs) is not int or not 2<=legs<=6:
+        raise ValueError("Invalid leg count")
+    if kind=="ALL" and legs==2:
+        return (("SGP",2),("MULTI_GAME",2),("MIXED",3))
+    if kind not in ("SGP","MULTI_GAME","MIXED") or (kind=="SGP" and legs>3) or (kind=="MIXED" and legs<3):
+        raise ValueError("Invalid parlay format")
+    return ((kind,legs),)
+
 def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence,
                      game_receipt=None,game_publication=None,legs=2,kind="SGP",
                      max_pool=16,max_tickets=64,prop_markets=CORE_PROP_MARKETS,expanded_archive=None,ticket_quotes=(),include_private_feed=False,include_game_tickets=False,clock=lambda:datetime.now(timezone.utc)):
@@ -114,8 +124,8 @@ def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence
     Pure game groups use the existing frozen game-score evidence. Player
     groups use only aligned player/game draws. No settlement or payout EV.
     """
-    if (type(include_game_tickets) is not bool or type(include_private_feed) is not bool or type(legs) is not int or not 2<=legs<=6 or kind not in ("SGP","MULTI_GAME","MIXED") or
-        (kind=="SGP" and legs>3) or (kind=="MIXED" and legs<3) or type(max_tickets) is not int or
+    formats=ticket_formats(kind,legs)
+    if (type(include_game_tickets) is not bool or type(include_private_feed) is not bool or type(max_tickets) is not int or
         not 1<=max_tickets<=MAX_TICKETS or not isinstance(evidence,(list,tuple)) or len(evidence)>16):
         raise ValueError("Invalid player parlay policy")
     selected=selected_prop_markets(prop_markets)
@@ -137,25 +147,27 @@ def run_prop_parlays(board,captured_at,receipt_id,*,verified_settlement,evidence
     out["prop_market_coverage"]=cap["prop_market_coverage"]
     pool=[(r["target_quote"],r["decision"]["conservative_conditional_ev"])
           for r in cap["slate"]["research_candidates"] if r["contract"].market in (*selected,*GAME_MARKETS)]
-    built=construct(pool,now,legs=legs,kind=kind,max_pool=max_pool,max_tickets=max_tickets,
-                    require_player=True,max_same_game=3)
-    tickets=built["tickets"]
-    eligible=built["eligible_combinations"]
-    truncated=len(pool)>max_pool
+    # One bounded enumeration per format/family, one shared evidence batch.
+    game_pool=[(q,score) for q,score in pool if q.contract.market in GAME_MARKETS] if include_game_tickets else []
+    families=[];eligible_player=eligible_game=0
+    truncated=len(pool)>max_pool or len(game_pool)>max_pool
+    for mode,n in formats:
+        built=construct(pool,now,legs=n,kind=mode,max_pool=max_pool,max_tickets=max_tickets,
+                        require_player=True,max_same_game=3)
+        families.append(built["tickets"])
+        eligible_player+=built["eligible_combinations"]
+        if include_game_tickets:
+            game=construct(game_pool,now,legs=n,kind=mode,max_pool=max_pool,max_tickets=max_tickets,
+                           require_player=False,max_same_game=3)
+            families.append(game["tickets"])
+            eligible_game+=game["eligible_combinations"]
+    # Round-robin across formats and families. The first 20 entries can be
+    # projected without one abundant format crowding out the other formats.
+    tickets=[family[i] for i in range(max(map(len,families))) for family in families
+             if i<len(family)][:max_tickets]
+    eligible=eligible_player+eligible_game
     if include_game_tickets:
-        # Separate bounded pools prevent either ticket family from displacing
-        # the other. Evaluate both using the same capture and evidence batch.
-        game_pool=[(q,score) for q,score in pool if q.contract.market in GAME_MARKETS]
-        game=construct(game_pool,now,legs=legs,kind=kind,max_pool=max_pool,
-                       max_tickets=max_tickets,require_player=False,max_same_game=3)
-        game_tickets=game["tickets"]
-        out.update(eligible_player_combinations=eligible,eligible_game_combinations=game["eligible_combinations"])
-        eligible+=game["eligible_combinations"]
-        truncated=truncated or len(game_pool)>max_pool
-        # Alternate families within the shared limit, keeping order within
-        # each family. A game-only slate needs no player candidate.
-        tickets=[t for i in range(max(len(tickets),len(game_tickets),0))
-                 for family in (tickets,game_tickets) if i<len(family) for t in (family[i],)][:max_tickets]
+        out.update(eligible_player_combinations=eligible_player,eligible_game_combinations=eligible_game)
     out.update(eligible_combinations=eligible,search_truncated=truncated or eligible>len(tickets))
     if not tickets:
         if include_private_feed:

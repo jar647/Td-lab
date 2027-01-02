@@ -374,6 +374,42 @@ class ExpandedSlotTests(unittest.TestCase):
         self.assertEqual(config.complete(result["capture"])["db_requests"],0)
         self.assertEqual(len(sink.calls),1)
 
+    def test_default_private_runner_delivers_all_formats_once(self):
+        from scripts.v2_settlement_scope import PairRule,SettlementScope
+        event=self.board[0]
+        other=deepcopy(event);other.update(id="200",home_team="Home Two",away_team="Away Two")
+        for b in other["bookmakers"]:
+            for m in b["markets"]:
+                for o in m["outcomes"]:
+                    if o["name"] in ("Home","Away"):o["name"]+=" Two"
+                    if "player_id" in o:o["player_id"]="nba:200"
+        self.board.append(other)
+        for e in self.board:
+            for b in e["bookmakers"]:
+                prices=(120,-140) if b["key"]=="hardrock" else (-160,140)
+                for m in b["markets"]:
+                    for o,price in zip(m["outcomes"],prices):
+                        o.update(price=price)
+                        if "player_id" in o:o["description"]="Alpha Player" if e is event else "Beta Player"
+        scope=SettlementScope("synthetic_scope",tuple(PairRule(b["key"],m,"test","test","synthetic_scope","synthetic_scope",
+            NOW-timedelta(hours=1),NOW+timedelta(hours=1)) for b in event["bookmakers"] for m in ("player_points","h2h","spreads","totals")))
+        config,sink=self.private_run(scope=scope)
+        result,graded=self.runner(private_research=config)
+        self.assertEqual(result["capture"]["status"],"PRIVATE_CAPTURE_VERIFIED")
+        self.assertEqual(result["private_publication"]["status"],"PRIVATE_FEED_PUBLISHED")
+        self.assertEqual((result["provider_requests"],result["private_publication"]["db_requests"],graded),(1,1,0))
+        self.assertEqual(len(sink.calls),1)
+        f=sink.calls[0]["p_feed"]
+        self.assertEqual(len(f["candidates"]),8)
+        self.assertEqual(len(f["tickets"]),20)
+        self.assertEqual({(t["kind"],any(f["candidates"][i]["market"].startswith("player_") for i in t["legs"]))
+                          for t in f["tickets"]},
+                         {(k,p) for k in ("SGP","MULTI_GAME","MIXED") for p in (True,False)})
+        self.assertTrue(all(t["all_win_probability"] is None for t in f["tickets"]))
+        self.assertEqual(f["plays"],[]);self.assertFalse(f["promotion"])
+        self.assertEqual(self.api.calls,1);self.assertEqual(self.store.writes,2)
+        self.assertEqual(self.store.runner_calls[-1],"lease_release")
+
     def test_runner_private_preflight_held_before_store_or_provider(self):
         for args in ([],["--force-capture"],["--probe-results"]):
             config,sink=self.private_run(rest={**REST,"authorized":False} if not args else REST)
