@@ -403,7 +403,11 @@ markets in one in-memory Node subprocess. It prints counts/status only and
 discards raw draws. The existing 1.5 MB storage cap, 32 MB bridge input cap,
 180-second subprocess timeout, verified crosswalk, model eligibility and exact
 receipt digest validation all apply; missing evidence or oversized receipts
-hold rather than clipping players/markets or creating a second capture.
+hold rather than clipping players/markets or creating a second capture. An
+oversized run returns only aggregate encoded byte counts (game, participation,
+base-stat and combined-stat vectors), eligible-player and vector counts. Use
+these measurements to evaluate storage/encoding changes without raising caps
+blindly or disclosing any draw data.
 
 For an explicitly authorized live test only, in the trusted clean checkout of
 the exact V2 branch tip, use `capture_and_publish` instead of the diagnostic:

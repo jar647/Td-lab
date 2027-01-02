@@ -208,8 +208,15 @@ if(require.main===module){
       Object.keys(x).sort().join(',')!=='context,crosswalk,feed,game,injuries,roster')fail();
    const r=captureAligned(x.game,x.feed,x.injuries,x.roster,x.context,x.crosswalk,Date.now,Object.keys(MARKETS));
    if(!r.players.length){process.exitCode=3;}
-   else {const out=JSON.stringify(r);if(Buffer.byteLength(out)>1500000)process.exitCode=2;
-    else process.stdout.write(out);}
+   else {const out=JSON.stringify(r),bytes=Buffer.byteLength(out);if(bytes>1500000){
+    // Report only counts and encoded sizes, never partial draw evidence.
+    const diagnostic={payload_bytes:bytes,eligible_players:r.players.length,market_vectors:0,
+     game_vector_bytes:r.home.length+r.away.length,participation_bytes:0,base_vector_bytes:0,combined_vector_bytes:0};
+    for(const p of r.players){diagnostic.participation_bytes+=p.participation.length;
+     for(const [market,v] of Object.entries(p.markets)){diagnostic.market_vectors++;
+      diagnostic[Object.hasOwn(COMPONENTS,market)?'combined_vector_bytes':'base_vector_bytes']+=v.values.length;}}
+    process.stdout.write(JSON.stringify(diagnostic));process.exitCode=2;
+   }else process.stdout.write(out);}
   }else{
   if(process.argv.length!==2)fail();
   if(!Array.isArray(x.tickets)||x.tickets.length>384||!Array.isArray(x.evidence)||x.evidence.length>16)fail();

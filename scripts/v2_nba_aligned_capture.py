@@ -53,7 +53,21 @@ def _branch_checkout():
     return run("rev-parse","HEAD")
 
 
-class CaptureHeld(Exception): pass
+class CaptureHeld(Exception):
+    def __init__(self,status,details=None):
+        super().__init__(status);self.details=details or {}
+
+
+def size_diagnostic(raw):
+    require(0<len(raw)<=1024)
+    j=json.loads(raw)
+    fields={"payload_bytes","eligible_players","market_vectors","game_vector_bytes","participation_bytes",
+            "base_vector_bytes","combined_vector_bytes"}
+    require(isinstance(j,dict) and set(j)==fields and all(type(v) is int and 0<=v<=MAX_INPUT for v in j.values())
+            and j["payload_bytes"]>MAX_PAYLOAD and 1<=j["eligible_players"]<=50 and
+            j["eligible_players"]<=j["market_vectors"]<=11*j["eligible_players"] and
+            sum(j[k] for k in ("game_vector_bytes","participation_bytes","base_vector_bytes","combined_vector_bytes"))<=j["payload_bytes"])
+    return j
 
 
 def _bridge(payload):
@@ -61,7 +75,7 @@ def _bridge(payload):
     require(len(raw)<=MAX_INPUT)
     proc=subprocess.run(["node",str(ROOT/"game_nba_aligned_prop_evidence.js"),"--capture-private"],
         input=raw,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,env=clean_env(),cwd=ROOT,timeout=180)
-    if proc.returncode==2 and not proc.stdout:raise CaptureHeld("HOLD_RECEIPT_SIZE")
+    if proc.returncode==2:raise CaptureHeld("HOLD_RECEIPT_SIZE",size_diagnostic(proc.stdout))
     if proc.returncode==3 and not proc.stdout:raise CaptureHeld("HOLD_NO_ELIGIBLE_PLAYERS")
     require(proc.returncode==0 and 0<len(proc.stdout)<=MAX_PAYLOAD)
     return json.loads(proc.stdout)
@@ -112,7 +126,7 @@ def _capture(feed,injuries,roster,context,game_id,clock):
             eligible_players=len(r["players"]),market_vectors=sum(len(p["markets"]) for p in r["players"]),
             payload_bytes=len(row["payload"].encode("utf-8")),draws=r["draws"]),r
     except CaptureHeld as exc:
-        return report(str(exc),identity_matches=coverage["identity_matches"]),None
+        return report(str(exc),identity_matches=coverage["identity_matches"],**exc.details),None
     except Exception:
         return report("HOLD_SIMULATION_OR_RECEIPT",identity_matches=coverage["identity_matches"]),None
 

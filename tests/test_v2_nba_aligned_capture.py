@@ -73,6 +73,15 @@ class AlignedCapture(unittest.TestCase):
         # Actual Node process rejects a malformed payload, no fixture/receipt echo.
         with self.assertRaises(ValueError):op._bridge({"unexpected":"private test marker"})
 
+    def test_oversized_receipt_returns_only_validated_size_counters(self):
+        fields={"payload_bytes":2_000_000,"eligible_players":5,"market_vectors":30,"game_vector_bytes":100000,
+            "participation_bytes":10000,"base_vector_bytes":1200000,"combined_vector_bytes":600000}
+        self.assertEqual(op.size_diagnostic(compact(fields)),fields)
+        with patch.object(op,"_bridge",side_effect=op.CaptureHeld("HOLD_RECEIPT_SIZE",fields)):
+            s=self.diagnostic();self.assertEqual(s["payload_bytes"],2_000_000);self.assertEqual(s["db_writes"],0)
+        for changed in ({"receipt":"private"},{"eligible_players":True},{"market_vectors":56},{"payload_bytes":1000}):
+            with self.assertRaises(ValueError):op.size_diagnostic(compact({**fields,**changed}))
+
     def publish(self,transport,catalogs=None,remote=None,git=None):
         from unittest.mock import Mock
         factory=Mock(return_value=transport)
