@@ -1,7 +1,218 @@
 {
   "schema": "nba-v2-coverage-v2",
-  "state": "WAITING_FOR_LIVE_PILOT",
-  "reported_at": null,
-  "markets": null,
+  "state": "COVERAGE_RECORDED",
+  "reported_at": "2027-01-02T14:06:32.142615+00:00",
+  "markets": {
+    "h2h": {
+      "fresh_pairs": 40,
+      "hardrock_contracts": 10,
+      "exact_three_peer_contracts": 10,
+      "synchronized_contracts": 8,
+      "insufficient_peers": 0,
+      "incompatible_or_ambiguous": 2,
+      "pairs_per_book": {
+        "hardrock": 10,
+        "draftkings": 0,
+        "fanduel": 10,
+        "betmgm": 10,
+        "pinnacle": 10
+      }
+    },
+    "spreads": {
+      "fresh_pairs": 40,
+      "hardrock_contracts": 10,
+      "exact_three_peer_contracts": 3,
+      "synchronized_contracts": 2,
+      "insufficient_peers": 7,
+      "incompatible_or_ambiguous": 1,
+      "pairs_per_book": {
+        "hardrock": 10,
+        "draftkings": 0,
+        "fanduel": 10,
+        "betmgm": 10,
+        "pinnacle": 10
+      }
+    },
+    "totals": {
+      "fresh_pairs": 50,
+      "hardrock_contracts": 10,
+      "exact_three_peer_contracts": 6,
+      "synchronized_contracts": 6,
+      "insufficient_peers": 4,
+      "incompatible_or_ambiguous": 0,
+      "pairs_per_book": {
+        "hardrock": 10,
+        "draftkings": 10,
+        "fanduel": 10,
+        "betmgm": 10,
+        "pinnacle": 10
+      }
+    },
+    "player_points": {
+      "fresh_pairs": 528,
+      "hardrock_contracts": 123,
+      "exact_three_peer_contracts": 69,
+      "synchronized_contracts": 67,
+      "insufficient_peers": 54,
+      "incompatible_or_ambiguous": 2,
+      "pairs_per_book": {
+        "hardrock": 123,
+        "draftkings": 122,
+        "fanduel": 120,
+        "betmgm": 96,
+        "pinnacle": 67
+      }
+    },
+    "player_rebounds": {
+      "fresh_pairs": 486,
+      "hardrock_contracts": 120,
+      "exact_three_peer_contracts": 74,
+      "synchronized_contracts": 72,
+      "insufficient_peers": 46,
+      "incompatible_or_ambiguous": 2,
+      "pairs_per_book": {
+        "hardrock": 120,
+        "draftkings": 117,
+        "fanduel": 116,
+        "betmgm": 96,
+        "pinnacle": 37
+      }
+    },
+    "player_assists": {
+      "fresh_pairs": 379,
+      "hardrock_contracts": 105,
+      "exact_three_peer_contracts": 61,
+      "synchronized_contracts": 61,
+      "insufficient_peers": 44,
+      "incompatible_or_ambiguous": 0,
+      "pairs_per_book": {
+        "hardrock": 105,
+        "draftkings": 96,
+        "fanduel": 78,
+        "betmgm": 78,
+        "pinnacle": 22
+      }
+    },
+    "player_points_rebounds_assists": {
+      "fresh_pairs": 387,
+      "hardrock_contracts": 106,
+      "exact_three_peer_contracts": 36,
+      "synchronized_contracts": 36,
+      "insufficient_peers": 70,
+      "incompatible_or_ambiguous": 0,
+      "pairs_per_book": {
+        "hardrock": 106,
+        "draftkings": 98,
+        "fanduel": 105,
+        "betmgm": 78,
+        "pinnacle": 0
+      }
+    },
+    "player_points_rebounds": {
+      "fresh_pairs": 451,
+      "hardrock_contracts": 119,
+      "exact_three_peer_contracts": 50,
+      "synchronized_contracts": 50,
+      "insufficient_peers": 69,
+      "incompatible_or_ambiguous": 0,
+      "pairs_per_book": {
+        "hardrock": 119,
+        "draftkings": 119,
+        "fanduel": 117,
+        "betmgm": 96,
+        "pinnacle": 0
+      }
+    },
+    "player_points_assists": {
+      "fresh_pairs": 387,
+      "hardrock_contracts": 108,
+      "exact_three_peer_contracts": 35,
+      "synchronized_contracts": 35,
+      "insufficient_peers": 73,
+      "incompatible_or_ambiguous": 0,
+      "pairs_per_book": {
+        "hardrock": 108,
+        "draftkings": 99,
+        "fanduel": 102,
+        "betmgm": 78,
+        "pinnacle": 0
+      }
+    },
+    "player_rebounds_assists": {
+      "fresh_pairs": 360,
+      "hardrock_contracts": 106,
+      "exact_three_peer_contracts": 46,
+      "synchronized_contracts": 46,
+      "insufficient_peers": 60,
+      "incompatible_or_ambiguous": 0,
+      "pairs_per_book": {
+        "hardrock": 106,
+        "draftkings": 98,
+        "fanduel": 78,
+        "betmgm": 78,
+        "pinnacle": 0
+      }
+    },
+    "player_threes": {
+      "fresh_pairs": 411,
+      "hardrock_contracts": 102,
+      "exact_three_peer_contracts": 65,
+      "synchronized_contracts": 62,
+      "insufficient_peers": 37,
+      "incompatible_or_ambiguous": 3,
+      "pairs_per_book": {
+        "hardrock": 102,
+        "draftkings": 100,
+        "fanduel": 87,
+        "betmgm": 75,
+        "pinnacle": 47
+      }
+    },
+    "player_steals": {
+      "fresh_pairs": 92,
+      "hardrock_contracts": 86,
+      "exact_three_peer_contracts": 0,
+      "synchronized_contracts": 0,
+      "insufficient_peers": 86,
+      "incompatible_or_ambiguous": 0,
+      "pairs_per_book": {
+        "hardrock": 86,
+        "draftkings": 3,
+        "fanduel": 3,
+        "betmgm": 0,
+        "pinnacle": 0
+      }
+    },
+    "player_blocks": {
+      "fresh_pairs": 31,
+      "hardrock_contracts": 29,
+      "exact_three_peer_contracts": 0,
+      "synchronized_contracts": 0,
+      "insufficient_peers": 29,
+      "incompatible_or_ambiguous": 0,
+      "pairs_per_book": {
+        "hardrock": 29,
+        "draftkings": 1,
+        "fanduel": 1,
+        "betmgm": 0,
+        "pinnacle": 0
+      }
+    },
+    "player_blocks_steals": {
+      "fresh_pairs": 21,
+      "hardrock_contracts": 21,
+      "exact_three_peer_contracts": 0,
+      "synchronized_contracts": 0,
+      "insufficient_peers": 21,
+      "incompatible_or_ambiguous": 0,
+      "pairs_per_book": {
+        "hardrock": 21,
+        "draftkings": 0,
+        "fanduel": 0,
+        "betmgm": 0,
+        "pinnacle": 0
+      }
+    }
+  },
   "promotion": false
 }
