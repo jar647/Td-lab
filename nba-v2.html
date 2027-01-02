@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Prop Shop · NBA V2</title><link rel="icon" href="./apple-touch-icon.png"><link rel="stylesheet" href="./nba-v2.css">
+<script defer src="./game_simulator_capture_auth.js"></script>
+<script defer src="./nba-v2.js"></script>
+<script defer src="./nba-v2-private.js"></script></head>
+<body>
+<header><a class="brand" href="./nba.html"><img src="./apple-touch-icon.png" width="40" height="40" alt="">The Prop <strong>Shop</strong></a><nav aria-label="Main"><a href="./nba.html">NBA tools</a><a href="./index.html">NFL</a></nav></header>
+<main>
+<section class="hero"><div><p class="kicker">NBA · V2 preview</p><h1>Market intelligence.</h1><p>Compare exact Hard Rock main lines with peer books. Verified coverage first; recommendations stay on hold until validation.</p></div><div class="status" role="status" id="v2-state"><span class="dot"></span><strong id="v2-state-title">Checking report</strong><p id="v2-state-detail">Loading recorded evidence.</p></div></section>
+<section class="metrics" aria-label="Recorded coverage">
+<article><span>Hard Rock contracts</span><strong id="v2-contracts">—</strong></article><article><span>Exact peer matches</span><strong id="v2-matches">—</strong></article><article><span>Synchronized contracts</span><strong id="v2-synced">—</strong></article>
+</section>
+<section class="panel">
+<div class="section-head"><div><h2>Market comparison</h2><p id="v2-timestamp">No recorded live pilot yet.</p></div><button type="button" id="v2-refresh">Refresh report</button></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Market</th><th scope="col">Hard Rock</th><th scope="col">DraftKings</th><th scope="col">FanDuel</th><th scope="col">BetMGM</th><th scope="col">Pinnacle</th><th scope="col">Aligned</th></tr></thead><tbody id="v2-markets"></tbody></table></div>
+<p class="note">Counts are from the recorded research snapshot, not current prices, projected wins or betting plays. Aligned means the same Hard Rock main line at three or more peer books within a two-minute observation window. It does not establish equivalent settlement.</p>
+</section>
+<section class="panel" aria-labelledby="v2-private-heading">
+<div class="section-head"><div><h2 id="v2-private-heading">Private market research</h2><p>Exact Hard Rock lines · signed-in account only</p></div><button type="button" id="v2-private-refresh" disabled>Load research</button></div>
+<p id="v2-private-status" role="status">Checking sign-in status.</p>
+<div id="v2-private-content" hidden><p id="v2-private-time" class="note"></p>
+<h3>Research candidates</h3><div id="v2-private-candidates" class="private-grid"></div>
+<h3>Ticket research</h3><div id="v2-private-tickets" class="private-grid"></div></div>
+<p class="note">Market estimates are conditional on decisive outcomes. Simulation frequencies are not calibrated win probabilities or payout forecasts. Research expires automatically; there is no background odds refresh.</p>
+</section>
+<section class="panel"><h2>Recommendations</h2><div class="hold"><strong>On hold</strong><p>V2 recommendations require live integration and predictive validation. No unvalidated pick is shown here.</p></div></section>
+<section class="tools" aria-label="Existing NBA tools"><a href="./nba.html#nba-slate"><span>Existing NBA tools</span><strong>Player props <span aria-hidden="true">↗</span></strong></a><a href="./nba.html#nba-tools"><span>Existing NBA tools</span><strong>Game simulator <span aria-hidden="true">↗</span></strong></a><a href="./nba.html#nba-parlay-builder"><span>Existing NBA tools</span><strong>Parlay builder <span aria-hidden="true">↗</span></strong></a></section>
+<p class="note">Existing NBA tools remain available while V2 undergoes live verification.</p>
+</main></body></html>

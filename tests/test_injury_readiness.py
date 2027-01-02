@@ -1,5 +1,6 @@
 """Evidence-stage, official practice, and current-team injury regression checks."""
 import unittest
+from unittest.mock import patch
 import pandas as pd
 from injury_readiness import diagnose_injury_feed, trusted_injury_rows
 from build_feed import availability, practice_flags
@@ -7,6 +8,9 @@ from build_feed import availability, practice_flags
 
 class InjuryReadinessTests(unittest.TestCase):
     def setUp(self):
+        season = patch('build_feed.SEASON', 2026)
+        season.start()
+        self.addCleanup(season.stop)
         self.teams={"GB","CHI"}
         self.roster={"id1":"GB","id2":"GB","id3":"CHI"}
         self.rows=pd.DataFrame([

@@ -12,7 +12,9 @@ from nfl_depth_charts import apply_depth_chart_context, fetch_depth_charts
 from nfl_live_injuries import fetch_live_injuries
 from nfl_weather import kickoff_utc
 
-SEASON = int(os.getenv('TDLAB_SEASON', datetime.now(timezone.utc).year))
+from nfl_season import resolve_nfl_season
+
+SEASON = resolve_nfl_season(datetime.now(timezone.utc), os.getenv('TDLAB_SEASON'))
 # Recent-form window for game charts and usage trends. Season averages,
 # including every defensive allowance and league rank, use all completed games.
 WINDOW = int(os.getenv('TDLAB_WINDOW', '5'))
