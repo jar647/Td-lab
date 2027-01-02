@@ -200,6 +200,18 @@ if(require.main===module){
   const raw=require('node:fs').readFileSync(0,'utf8');
   if(Buffer.byteLength(raw)>32000000)fail();
   const x=JSON.parse(raw);
+  // Private subprocess mode for a trusted server operator. No odds, user-
+  // supplied analysis, clock or market subset may enter the capture. Never
+  // print a raw receipt to an interactive terminal or publish as an artifact.
+  if(process.argv.length===3&&process.argv[2]==='--capture-private'){
+   if(process.stdout.isTTY||!x||typeof x!=='object'||Array.isArray(x)||
+      Object.keys(x).sort().join(',')!=='context,crosswalk,feed,game,injuries,roster')fail();
+   const r=captureAligned(x.game,x.feed,x.injuries,x.roster,x.context,x.crosswalk,Date.now,Object.keys(MARKETS));
+   if(!r.players.length){process.exitCode=3;}
+   else {const out=JSON.stringify(r);if(Buffer.byteLength(out)>1500000)process.exitCode=2;
+    else process.stdout.write(out);}
+  }else{
+  if(process.argv.length!==2)fail();
   if(!Array.isArray(x.tickets)||x.tickets.length>384||!Array.isArray(x.evidence)||x.evidence.length>16)fail();
   const result=x.tickets.map(t=>{
    if(t?.fixture_ambiguous===true)return {status:'FIXTURE_UNVERIFIED',joint:null};
@@ -209,7 +221,9 @@ if(require.main===module){
     {status:'ALIGNED_RECEIPT_UNVERIFIED',joint:null};
   });
   process.stdout.write(JSON.stringify(result));
+  }
  }catch{process.exitCode=1;}
 }
+
 
 

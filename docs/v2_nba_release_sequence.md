@@ -382,3 +382,57 @@ stale manifest is marked stale; identifier access can still be verified, but
 the separate pilot freshness gate remains held. A successful run is valid fresh REST proof for the request commit; it does not
 prove browser owner access, live cross-book coverage, or model calibration.
 Do not use this mode until catalog and initial recovery checks are complete.
+
+## One-game aligned simulation operator (development)
+
+The private receipt storage session and Node aligned evaluator are now connected
+to an explicit odds-independent capture path. From a trusted server environment,
+use the current authenticated ESPN games, injury and roster snapshots and NBA
+context snapshot (including the separately identified expected-only NBA CDN
+fallback when eligible). Use the exact ESPN game ID; the fixture must be within
+the existing six-hour publication window. The CDN fallback requires a game
+within three hours and a still-valid 15-minute observation. No inferred identity,
+minutes, role or eligibility is added to make the receipt pass.
+
+Run the aggregate-only diagnostic before allowing any write:
+
+    python -m scripts.v2_nba_aligned_capture --data-dir /private/authenticated-nba-data --game-id <ESPN_GAME_ID>
+
+The diagnostic requests the actual 100,000-draw engine and all eleven prop
+markets in one in-memory Node subprocess. It prints counts/status only and
+discards raw draws. The existing 1.5 MB storage cap, 32 MB bridge input cap,
+180-second subprocess timeout, verified crosswalk, model eligibility and exact
+receipt digest validation all apply; missing evidence or oversized receipts
+hold rather than clipping players/markets or creating a second capture.
+
+For an explicitly authorized live test only, in the trusted clean checkout of
+the exact V2 branch tip, use `capture_and_publish` instead of the diagnostic:
+
+```python
+from scripts.v2_nba_aligned_capture import capture_and_publish, read_sources
+from scripts.v2_nba_recovery_operator import gh_api
+from scripts.v2_nba_private_receipts import ReceiptTransport
+
+summary, evidence = capture_and_publish(
+    *read_sources(authenticated_data_dir), exact_game_id,
+    api=gh_api,
+    catalog_loader=authenticated_aligned_catalog,
+    transport_factory=lambda: ReceiptTransport(private_url, private_service_key),
+)
+```
+
+`authenticated_aligned_catalog` is a trusted callback, not user or client input:
+return exactly `{"aligned_schema": preflight_row, "observed_at": db_timestamp}`
+from the authenticated hosted `scripts/v2_nba_aligned_receipt_preflight.sql`
+catalog check and contemporaneous server clock. The operator checks this at
+most twice (before simulation and immediately before publication), and rejects
+evidence older than 60 seconds. It independently verifies current GitHub CI and
+recent REST proof before simulation, then rechecks the branch/recovery gate before
+storage. `db_reads` refers to private Data API receipt reads (none); the separate
+`catalog_checks` counts management-catalog attempts. `db_writes` counts attempted
+receipt writes, not necessarily acknowledged ones. There is no CLI write flag,
+scheduled invocation, data-source network request, odds/AI request, new schema,
+or production deployment. Keep `evidence` in private memory only for the next
+verified slot handoff, never a log, public artifact or JSON file. Missing or
+ambiguous acknowledgement holds without retry. A real hosted acknowledgement
+is still required; synthetic regressions do not count as live receipts.
