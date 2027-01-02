@@ -133,6 +133,19 @@ class PrivateResearchPublisher:
             raise ValueError("Private publication authorization required")
         self.transport=transport;self.authorize=authorize;self.owner=owner;self.release_sha=release_sha
         self.clock=clock;self.closed=False
+    def _authorization(self):
+        proof,schema,observed_at=deepcopy(self.authorize())
+        now=self.clock()
+        require(rest_verified(proof,now,self.release_sha) and schema_verified(schema) and
+                aware(observed_at) and timedelta(0)<=now-observed_at<=timedelta(minutes=15))
+        return proof,observed_at,now
+
+    def ready(self):
+        """Check supplied proof before allocating a capture or contacting the store."""
+        if self.closed:return False
+        try:self._authorization();return True
+        except Exception:return False
+
     def publish_slot(self,slot,*,verified_settlement,evidence,game_receipt=None,game_publication=None,
                      legs=2,kind="SGP",ticket_quotes=()):
         out={"status":"PRIVATE_FEED_HELD","db_requests":0,"provider_requests":0,"promotion":False,"plays":[]}
@@ -146,10 +159,8 @@ class PrivateResearchPublisher:
             generation=stamp(archive["captured_at"]);now=self.clock()
             require(fresh(generation,now))
             bind_archive(board,generation,archive["capture_id"],archive,now)
-            proof,schema,observed_at=deepcopy(self.authorize())
-            now=self.clock()
-            require(fresh(generation,now) and rest_verified(proof,now,self.release_sha) and schema_verified(schema) and
-                    aware(observed_at) and timedelta(0)<=now-observed_at<=timedelta(minutes=15))
+            proof,observed_at,now=self._authorization()
+            require(fresh(generation,now))
         except Exception:
             return {**out,"status":"PRIVATE_FEED_PREFLIGHT_HELD"}
         try:
@@ -191,3 +202,42 @@ class PrivateResearchPublisher:
         completed=self.clock()
         if not aware(completed) or completed>=expiry:return {**out,"status":"PRIVATE_FEED_PUBLISHED_EXPIRED"}
         return {**out,"status":"PRIVATE_FEED_PUBLISHED","candidates":len(feed["candidates"]),"tickets":len(feed["tickets"])}
+
+
+class PrivateResearchRun:
+    """Explicit server-only pairing for one existing due capture slot.
+
+    The forward runner binds both steps to the same tested release. Research
+    runs after the shared odds-writer lease is released, so simulation work
+    never extends that lease. The database generation guard handles overlap.
+    """
+    def __init__(self,slot,publisher,*,verified_settlement,evidence,game_receipt=None,
+                 game_publication=None,legs=2,kind="SGP",ticket_quotes=()):
+        require(isinstance(slot,ExpandedSlot) and isinstance(publisher,PrivateResearchPublisher)
+                and isinstance(evidence,(list,tuple)) and len(evidence)<=16
+                and type(legs) is int and 2<=legs<=6 and kind in ("SGP","MULTI_GAME","MIXED")
+                and not (kind=="SGP" and legs>3) and not (kind=="MIXED" and legs<3)
+                and isinstance(ticket_quotes,(tuple,list)) and len(ticket_quotes)<=64)
+        self.slot=slot;self.publisher=publisher
+        self.options=deepcopy(dict(verified_settlement=verified_settlement,evidence=evidence,
+            game_receipt=game_receipt,game_publication=game_publication,legs=legs,kind=kind,ticket_quotes=ticket_quotes))
+        self.closed=False;self._ready=False
+    @property
+    def release_sha(self):return self.publisher.release_sha
+    def begin(self):
+        if self.closed:return False
+        self.closed=True
+        self._ready=(not self.slot.closed and not self.slot.session.closed and self.publisher.ready())
+        return self._ready
+    def cancel(self):
+        self.closed=True;self._ready=False
+    def complete(self,capture):
+        base={"status":"PRIVATE_FEED_CAPTURE_HELD","db_requests":0,"provider_requests":0,"promotion":False,"plays":[]}
+        if not self._ready:return base
+        self._ready=False
+        if (not isinstance(capture,dict) or capture.get("status")!="PRIVATE_CAPTURE_VERIFIED"
+            or capture.get("provider_requests")!=1 or capture.get("promotion") is not False):return base
+        try:
+            if self.slot.verified_release_sha()!=self.release_sha:return {**base,"status":"PRIVATE_FEED_RELEASE_MISMATCH"}
+        except StoreUnavailable:return base
+        return self.publisher.publish_slot(self.slot,**self.options)

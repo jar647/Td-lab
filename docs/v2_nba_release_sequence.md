@@ -327,3 +327,25 @@ synchronized peers and aligned pregame evidence. A real-bridge synthetic
 test proves that a core points ticket and an expanded PRA ticket are both
 evaluated in the same research run without duplicate player legs. Tampering
 even with a core row invalidates the full source binding.
+
+## Private feed: one opt-in capture-to-dashboard run
+
+The V2 dashboard now also contains a separate, signed-in private research section. Its manual load performs one owner-scoped REST read; public coverage remains a separate static aggregate. No scheduled private feed read or publication is enabled. The draft `docs/v2_nba_private_research_feed_draft.sql` still requires reviewed hosted deployment after recovery. Check `scripts/v2_nba_private_research_preflight.sql` through authenticated management SQL; it must return `PRIVATE_RESEARCH_SCHEMA_VERIFIED`. The actual REST proof, release SHA, and fresh hosted schema check remain mandatory. Signed-in browser acceptance must independently prove owner access, anonymous denial, expiry, and held-state behavior.
+
+After obtaining these proofs and independently verified settlement and pregame evidence, the trusted server-only operator may explicitly compose the existing `ExpandedSlot` with a `PrivateResearchPublisher` using the dedicated `ResearchFeedTransport`. The owner UUID and service credential must come from private, authorized configuration; never place them in a public report or client script. The publisher authorization callback returns exactly `(rest_proof, research_schema_preflight, schema_observed_at)` from authenticated sources; it must not issue automatic recovery or schema requests.
+
+In that private Python process, using already authenticated inputs:
+
+```python
+from scripts.nba_crossbook_forward import main
+from scripts.v2_nba_private_feed_publish import PrivateResearchRun
+
+run = PrivateResearchRun(
+    verified_slot, authorized_publisher,
+    verified_settlement=verified_scope,
+    evidence=verified_aligned_receipts,
+)
+summary = main(private_research=run)
+```
+
+This is not a new CLI switch or a scheduler. A missing publisher proof holds before constructing the store or reaching the provider. The capture and publisher must bind to the same tested release; quota, existing due-slot, and provider entitlement gates remain unchanged. Preserve and freeze the original core capture as before. Only an acknowledged expanded capture can enter the private research handoff. The shared odds writer lease is released before simulation and feed publication; the monotonic database generation guard prevents an older report from replacing a newer report or hold. At most one existing due-slot provider request and one additional private publication RPC are possible. A missing settlement scope publishes only a hold, never an approved recommendation. Unknown acknowledgement does not trigger a retry or readback. The returned/logged summary contains counts and states only, not raw snapshot, private feed, owner UUID or ticket odds. No default NBA scheduled behavior or NFL change is authorized by this code.

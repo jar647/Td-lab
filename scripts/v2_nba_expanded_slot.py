@@ -70,8 +70,9 @@ class ExpandedSlot:
         self.authorize=authorize
         self.closed=False
         self._board=None
+        self._release_sha=None
 
-    def run(self,store,api,clock,*,lease_metadata=None):
+    def run(self,store,api,clock,*,lease_metadata=None,expected_release_sha=None):
         base={"status":"EXPANDED_SLOT_HELD","provider_requests":0,"promotion":False,
               "stop_provider":True}
         if self.closed:
@@ -81,9 +82,14 @@ class ExpandedSlot:
         if (api.calls!=0 or api.retries!=0 or api.call_cap<1 or not callable(api.renew)
                 or self.session.closed):
             return base
-        before=authorized(self.authorize(),clock(),lease_metadata=lease_metadata)
+        evidence=deepcopy(self.authorize())
+        before=authorized(evidence,clock(),lease_metadata=lease_metadata)
         if before is None:
             return base
+        inputs=evidence["readiness_inputs"]
+        release_sha=inputs.get("head_sha") or inputs.get("release_sha")
+        if expected_release_sha is not None and release_sha!=expected_release_sha:
+            return {**base,"status":"EXPANDED_RELEASE_MISMATCH"}
         try:
             board=api.get(PATH,**QUERY)
         except ProviderUnavailable:
@@ -104,6 +110,7 @@ class ExpandedSlot:
         if expanded["capture_status"]!="PRIVATE_EXPANDED_CAPTURE_VERIFIED":
             return {**out,"status":"CORE_VERIFIED_EXPANDED_PAIRS_HELD","expanded":expanded}
         self._board=deepcopy(board)
+        self._release_sha=release_sha
         return {**out,"status":"PRIVATE_CAPTURE_VERIFIED","expanded":expanded,
                 "stop_provider":True}
 
@@ -112,3 +119,9 @@ class ExpandedSlot:
         if self._board is None:
             raise StoreUnavailable("Expanded slot not verified")
         return deepcopy(self._board),self.session.verified_receipt()
+
+    def verified_release_sha(self):
+        """Bound to the authenticated readiness proof used before this capture."""
+        if self._board is None or self._release_sha is None:
+            raise StoreUnavailable("Expanded release not verified")
+        return self._release_sha

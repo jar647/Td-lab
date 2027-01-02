@@ -153,7 +153,7 @@ def probe_results(store,api,clock):
     _,report=parse_results(data,event,tipoff,clock(),str(uuid.uuid4()))
     return report
 
-def capture_due_slot(store,api,clock,work,starts,*,force=False,expanded_slot=None,lease_metadata=None):
+def capture_due_slot(store,api,clock,work,starts,*,force=False,expanded_slot=None,lease_metadata=None,expected_release_sha=None):
     """One existing due slot; expanded execution is explicit and never forced."""
     if not due_capture(work,starts,clock(),force):
         return "NOT_DUE"
@@ -163,7 +163,7 @@ def capture_due_slot(store,api,clock,work,starts,*,force=False,expanded_slot=Non
         from scripts.v2_nba_expanded_slot import ExpandedSlot
         if not isinstance(expanded_slot,ExpandedSlot):
             raise ValueError("Invalid expanded slot")
-        return expanded_slot.run(store,api,clock,lease_metadata=lease_metadata)
+        return expanded_slot.run(store,api,clock,lease_metadata=lease_metadata,expected_release_sha=expected_release_sha)
     from scripts.propline_provider import reserve_reached
     if reserve_reached(api.quota,clock()):
         return "NOT_DUE"
@@ -187,13 +187,25 @@ def pilot_metadata(boards,states,observed_at):
         return {}
 
 
-def main(*,expanded_slot=None,clock=None):
+def main(*,expanded_slot=None,private_research=None,clock=None):
     from scripts.propline_history import HistoryAPI
     from scripts.propline_provider import ProviderUnavailable,reserve_reached
     from scripts.propline_store import PrivateStore,StoreUnavailable
     clock=clock or (lambda:dt.datetime.now(UTC))
-    api=None
+    api=None;private_started=False
     try:
+        if private_research is not None:
+            from scripts.v2_nba_private_feed_publish import PrivateResearchRun
+            if (not isinstance(private_research,PrivateResearchRun)
+                    or (expanded_slot is not None and expanded_slot is not private_research.slot)):
+                raise ValueError("Invalid private research run")
+            expanded_slot=private_research.slot
+            if "--force-capture" in sys.argv or "--probe-results" in sys.argv or not private_research.begin():
+                out={"status":"PRIVATE_RESEARCH_PREFLIGHT_HELD","provider_requests":0,
+                     "private_publication":{"status":"PRIVATE_FEED_PREFLIGHT_HELD","db_requests":0,"provider_requests":0,"promotion":False,"plays":[]}}
+                print("NBA_CROSSBOOK_FORWARD:",json.dumps(out,separators=(",",":")))
+                return out
+            private_started=True
         store=PrivateStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY",""))
         with store.writer_lease(240) as renew:
             if not renew:
@@ -213,7 +225,8 @@ def main(*,expanded_slot=None,clock=None):
                         out["result_probe"]=probe_results(store,api,clock)
                     out["capture"]=capture_due_slot(store,api,clock,work,
                         (boards.get(SPORT) or {}).get("event_starts",[]),force="--force-capture" in sys.argv,expanded_slot=expanded_slot,
-                        lease_metadata=pilot_metadata(boards,states,now) if expanded_slot is not None else None)
+                        lease_metadata=pilot_metadata(boards,states,now) if expanded_slot is not None else None,
+                        expected_release_sha=private_research.release_sha if private_research is not None else None)
                     if isinstance(out["capture"],dict) and (out["capture"]["status"]=="PRIVATE_CAPTURE_VERIFIED" or
                             out["capture"].get("core",{}).get("status")=="PRIVATE_CAPTURE_VERIFIED"):
                         out["new_frozen_hypotheses"]=store._request("rpc/prop_shop_nba_crossbook_freeze",{})
@@ -224,9 +237,14 @@ def main(*,expanded_slot=None,clock=None):
                     if expanded_slot is None:
                         out["report"]=store._request("rpc/prop_shop_nba_crossbook_report",{})
                     out["provider_requests"]=api.calls
+        # Research/publication has no provider usage and must not prolong the
+        # shared odds-writer lease. Only the exact verified slot may publish.
+        if private_research is not None:
+            out["private_publication"]=private_research.complete(out.get("capture"))
         print("NBA_CROSSBOOK_FORWARD:",json.dumps(out,allow_nan=False,separators=(",",":")))
         return out
     except (ProviderUnavailable,StoreUnavailable,ValueError,TypeError,KeyError,AttributeError):
+        if private_started:private_research.cancel()
         print("NBA_CROSSBOOK_FORWARD:",json.dumps({"status":"UNAVAILABLE","provider_requests":api.calls if api else 0}))
         raise SystemExit(1) from None
 

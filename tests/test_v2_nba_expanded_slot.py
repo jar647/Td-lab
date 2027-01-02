@@ -228,7 +228,7 @@ class ExpandedSlotTests(unittest.TestCase):
             return self.api
         slot=kwargs.pop("slot",self.slot())
         with patch.object(store,"writer_lease",lease,create=True),patch.object(store,"metadata",fetch_metadata,create=True),patch.object(store,"_request",request),patch("scripts.propline_store.PrivateStore",return_value=store),patch("scripts.propline_history.HistoryAPI",side_effect=api_factory),patch("scripts.nba_crossbook_forward.grade",return_value={"status":"GRADED"}) as grading,patch("sys.argv",["nba_crossbook_forward",*kwargs.get("args",[])]),redirect_stdout(StringIO()):
-            result=main(expanded_slot=slot,clock=lambda:NOW)
+            result=main(expanded_slot=slot,private_research=kwargs.get('private_research'),clock=lambda:NOW)
         return result,grading.call_count
 
     def test_runner_success_never_grades_or_reads_report(self):
@@ -273,3 +273,103 @@ class ExpandedSlotTests(unittest.TestCase):
         self.assertEqual(self.api.call_cap,2)
         self.assertEqual(graded,1)
         self.assertIn("report",result)
+
+
+    def private_run(self,*,scope=None,rest=None,schema=None,ack=True,release_sha=SHA):
+        from scripts.v2_nba_private_feed_publish import PrivateResearchPublisher,PrivateResearchRun
+        from test_v2_nba_private_feed_publish import Transport,SCHEMA,OWNER
+        slot=self.slot()
+        store=self.store
+        class Sink(Transport):
+            def publish_projection(self,payload):
+                # Simulation + feed publication must not hold the shared odds
+                # writer lease. Only the narrow projection crosses this boundary.
+                if store.runner_calls[-1]!="lease_release":
+                    raise AssertionError("Publication ran under shared writer lease")
+                return super().publish_projection(payload)
+        sink=Sink(ack)
+        publisher=PrivateResearchPublisher(sink,lambda:(REST if rest is None else rest,
+            SCHEMA if schema is None else schema,NOW),OWNER,release_sha,clock=lambda:NOW)
+        config=PrivateResearchRun(slot,publisher,verified_settlement=scope,evidence=[])
+        return config,sink
+
+    def test_runner_private_end_to_end_single_due_capture_one_publication(self):
+        import json
+        from scripts.v2_settlement_scope import PairRule,SettlementScope
+        # Real normalization and exact cross-book calculation inside the same
+        # normal due-slot runner, not a mocked result or invented probability.
+        event=self.board[0];event.update(home_team="Home",away_team="Away")
+        for book in event["bookmakers"]:
+            prices=(120,-140) if book["key"]=="hardrock" else (-160,140)
+            for market in book["markets"]:
+                for outcome,price in zip(market["outcomes"],prices):
+                    outcome.update(description="Alpha Player",price=price)
+        scope=SettlementScope("synthetic_scope",tuple(PairRule(b["key"],"player_points","test","test","synthetic_scope","synthetic_scope",
+            NOW-timedelta(hours=1),NOW+timedelta(hours=1)) for b in event["bookmakers"]))
+        config,sink=self.private_run(scope=scope)
+        result,graded=self.runner(slot=None,private_research=config)
+        self.assertEqual(result["capture"]["status"],"PRIVATE_CAPTURE_VERIFIED")
+        self.assertEqual(result["provider_requests"],1);self.assertEqual(graded,0)
+        self.assertEqual(result["private_publication"]["status"],"PRIVATE_FEED_PUBLISHED")
+        self.assertEqual(result["private_publication"]["db_requests"],1)
+        self.assertEqual(result["private_publication"]["provider_requests"],0)
+        self.assertEqual(result["private_publication"]["candidates"],1)
+        self.assertEqual(len(sink.calls),1)
+        f=sink.calls[0]["p_feed"];self.assertEqual(f["status"],"RESEARCH_ONLY")
+        self.assertEqual(f["candidates"][0]["american_price"],120)
+        self.assertEqual(f["candidates"][0]["line"],5.5)
+        self.assertEqual(f["candidates"][0]["reference_count"],3)
+        self.assertEqual(f["plays"],[]);self.assertFalse(f["promotion"])
+        self.assertEqual(config.slot.verified_release_sha(),SHA)
+        self.assertEqual(self.store.writes,2)
+        self.assertEqual(self.store.runner_calls.count("metadata"),1)
+        self.assertEqual(self.store.runner_calls[-1],"lease_release")
+        for forbidden in ("Alpha Player","american_price","market_probability","p_owner","private_feed","nba:100"):
+            self.assertNotIn(forbidden,json.dumps(result))
+        self.assertEqual(config.complete(result["capture"])["db_requests"],0)
+        self.assertEqual(len(sink.calls),1)
+
+    def test_runner_private_preflight_held_before_store_or_provider(self):
+        for args in ([],["--force-capture"],["--probe-results"]):
+            config,sink=self.private_run(rest={**REST,"authorized":False} if not args else REST)
+            result,graded=self.runner(slot=None,private_research=config,args=args)
+            self.assertEqual(result["status"],"PRIVATE_RESEARCH_PREFLIGHT_HELD")
+            self.assertEqual(self.store.runner_calls,[])
+            self.assertEqual(result["provider_requests"],0);self.assertEqual(graded,0)
+            self.assertEqual(sink.calls,[])
+        self.assertEqual(self.store.writes,0);self.assertEqual(self.api.calls,0)
+
+    def test_runner_private_release_mismatch_never_pulls(self):
+        sha="b"*40
+        config,sink=self.private_run(rest={**REST,"proof_head_sha":sha},release_sha=sha)
+        result,graded=self.runner(slot=None,private_research=config)
+        self.assertEqual(result["capture"]["status"],"EXPANDED_RELEASE_MISMATCH")
+        self.assertEqual(result["private_publication"]["status"],"PRIVATE_FEED_CAPTURE_HELD")
+        self.assertEqual((result["provider_requests"],graded),(0,0))
+        self.assertEqual(self.store.writes,0);self.assertEqual(sink.calls,[])
+
+    def test_runner_private_not_due_no_publication(self):
+        config,sink=self.private_run()
+        result,graded=self.runner(slot=None,private_research=config,work={"capture_count_today":24})
+        self.assertEqual(result["capture"],"NOT_DUE")
+        self.assertEqual(result["private_publication"]["db_requests"],0)
+        self.assertEqual((result["provider_requests"],graded),(0,0))
+        self.assertEqual(sink.calls,[])
+
+    def test_runner_private_storage_failure_preserves_core_without_publish(self):
+        self.store.bad=True;config,sink=self.private_run()
+        result,graded=self.runner(slot=None,private_research=config)
+        self.assertEqual(result["capture"]["status"],"CORE_VERIFIED_EXPANDED_STORAGE_HELD")
+        self.assertEqual(result["private_publication"]["db_requests"],0)
+        self.assertEqual((result["provider_requests"],graded),(1,0))
+        self.assertEqual(self.store.writes,2);self.assertEqual(sink.calls,[])
+
+    def test_runner_private_held_and_ack_unknown_no_retry(self):
+        config,sink=self.private_run(ack=StoreUnavailable("Private research HTTP 402"))
+        result,graded=self.runner(slot=None,private_research=config)
+        self.assertEqual(result["capture"]["status"],"PRIVATE_CAPTURE_VERIFIED")
+        self.assertEqual(result["private_publication"]["status"],"PRIVATE_FEED_ACK_UNKNOWN")
+        self.assertEqual((result["provider_requests"],graded),(1,0))
+        self.assertEqual(sink.calls[0]["p_feed"]["status"],"HELD")
+        self.assertEqual(config.complete(result["capture"])["db_requests"],0)
+        self.assertEqual(len(sink.calls),1)
