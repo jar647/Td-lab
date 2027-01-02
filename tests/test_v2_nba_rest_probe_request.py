@@ -29,3 +29,9 @@ class RequestTest(unittest.TestCase):
     def test_request_validation(self):
         for r in (None,[],{}, {**VALID,"extra":"secret"},{**VALID,"schema":"other"},{**VALID,"request_id":"bad"}):
             self.assertFalse(allowed(r))
+    def test_one_game_explicit_publish_authorization(self):
+        self.assertTrue(allowed({**VALID,"mode":"dashboard_tables","aligned_game_id":"401910241"}))
+        for value in (None,0,"0","01","1 2","$(bad)","1"*21):
+            self.assertFalse(allowed({**VALID,"mode":"dashboard_tables","aligned_game_id":value}))
+        self.assertFalse(allowed({**VALID,"aligned_game_id":"401910241"}))
+        self.assertFalse(allowed({**VALID,"mode":"dashboard_tables","aligned_game_id":"401910241"},attempt="2"))

@@ -10,6 +10,7 @@ REQUEST = ".github/v2-nba-rest-probe-request.json"
 BRANCH = "refs/heads/prop-shop-v2"
 MAX_AGE = dt.timedelta(minutes=30)
 ID = re.compile(r"[a-f0-9]{32}")
+GAME_ID = re.compile(r"[1-9][0-9]{0,19}")
 
 def parse_time(x):
     if not isinstance(x, str) or not x.endswith("Z"):
@@ -24,9 +25,13 @@ def authorize(request, *, changed, ref, attempt, now):
     # a live secret-bearing job. Do not retry a failed quota probe automatically.
     if ref != BRANCH or str(attempt) != "1" or changed != {REQUEST}:
         return False
-    if not isinstance(request, dict) or set(request) != {"schema", "request_id", "mode", "issued_at", "expires_at"}:
+    base={"schema", "request_id", "mode", "issued_at", "expires_at"}
+    if not isinstance(request, dict) or set(request) not in (base,base|{"aligned_game_id"}):
         return False
     if request["schema"] != "nba-rest-probe-request-v1" or not isinstance(request["request_id"], str) or not ID.fullmatch(request["request_id"]) or request["mode"] not in ("metadata", "research_table", "dashboard_tables"):
+        return False
+    if "aligned_game_id" in request and (request["mode"]!="dashboard_tables" or
+            not isinstance(request["aligned_game_id"],str) or not GAME_ID.fullmatch(request["aligned_game_id"])):
         return False
     try:
         start, end = map(parse_time, (request["issued_at"], request["expires_at"]))
@@ -34,20 +39,34 @@ def authorize(request, *, changed, ref, attempt, now):
     except (ValueError, TypeError, OverflowError):
         return False
 
-def main():
+def current_request(now):
     import os
+    if os.environ.get("GITHUB_EVENT_NAME")!="push" or os.environ.get("GITHUB_REPOSITORY")!="jar647/Td-lab":return None
     # Checkout is shallow depth 2 and exactly the workflow triggering commit.
     # Restrict to first-parent diff; if a push modifies anything else, hold.
-    changed = set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"], text=True).splitlines())
+    parent_line=subprocess.check_output(["git","rev-list","--parents","-n","1","HEAD"],text=True).split()
+    event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+    if len(parent_line)!=2 or event.get("before")!=parent_line[1] or event.get("after")!=parent_line[0] or event.get("ref")!=BRANCH:return None
+    # A shallow checkout may hide the parent of HEAD^, never the direct parent.
+    changed=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines()) if len(parent_line)==2 else set()
     try:
         request=json.loads(Path(REQUEST).read_text()) if changed=={REQUEST} else None
     except (OSError,ValueError):
         request=None
     ok=authorize(request,changed=changed,ref=os.environ.get("GITHUB_REF"),attempt=os.environ.get("GITHUB_RUN_ATTEMPT"),
-                 now=dt.datetime.now(dt.timezone.utc))
+                 now=now)
+    return request if ok else None
+
+def main():
+    import os
+    try:request=current_request(dt.datetime.now(dt.timezone.utc))
+    except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):request=None
+    ok=request is not None
     with open(os.environ["GITHUB_OUTPUT"],"a") as f:
         f.write("authorized="+str(ok).lower()+"\n")
         f.write("mode="+(request["mode"] if ok else "none")+"\n")
+        f.write("aligned_authorized="+str(ok and "aligned_game_id" in request).lower()+"\n")
     print("NBA_REST_PROBE_REQUEST",json.dumps({"authorized":ok,"mode":request["mode"] if ok else "none","provider_requests":0,"db_requests":0}))
 if __name__=="__main__":
     main()
+

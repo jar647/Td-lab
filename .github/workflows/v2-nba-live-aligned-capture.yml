@@ -1,0 +1,70 @@
+name: V2 NBA explicit private aligned receipt
+on:
+  push:
+    branches: [prop-shop-v2]
+    paths:
+      - '.github/v2-nba-rest-probe-request.json'
+      - '.github/workflows/v2-nba-live-aligned-capture.yml'
+      - 'scripts/v2_nba_live_aligned_capture.py'
+      - 'scripts/v2_nba_rest_probe_request.py'
+      - 'tests/test_v2_nba_live_aligned_capture.py'
+      - 'tests/test_v2_nba_rest_probe_request.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      aligned_authorized: ${{ steps.gate.outputs.aligned_authorized }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify explicit request and live runner policy without secrets
+        run: |
+          python -m unittest discover -s tests -p 'test_v2_nba_rest_probe_request.py' -v
+          python -m unittest discover -s tests -p 'test_v2_nba_live_aligned_capture.py' -v
+      - name: Check exact one-game request-only push
+        id: gate
+        run: python -m scripts.v2_nba_rest_probe_request
+  live:
+    needs: verify
+    if: github.ref == 'refs/heads/prop-shop-v2' && github.run_attempt == 1 && needs.verify.outputs.aligned_authorized == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: nba-v2-private-aligned-publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Recheck request immediately before accessing source snapshots
+        id: gate
+        run: python -m scripts.v2_nba_rest_probe_request
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.aligned_authorized == 'true'
+        with:
+          ref: main
+          path: production-feed
+          persist-credentials: false
+      - name: One genuine pregame simulation and bounded private publication
+        if: steps.gate.outputs.aligned_authorized == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: python -m scripts.v2_nba_live_aligned_capture

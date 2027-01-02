@@ -436,6 +436,34 @@ snapshot: 8 matched identities, 7 eligible players, 28 market vectors,
 adjustment, or betting validation. This is one game; other fixtures with
 larger complete receipts must still hold rather than shed evidence.
 
+### Explicit secret-backed one-game publication
+
+The development workflow `v2-nba-live-aligned-capture.yml` uses the existing
+GitHub Actions service-role secret, not a local key or a browser key. The
+separate `docs/v2_nba_aligned_catalog_draft.sql` is a review-only hosted
+migration for one stable, security-invoker, service-role-only metadata RPC.
+It repeats the existing aligned catalog check and returns server observation
+time; no receipt/player rows or prices. Deploy this draft only after disposable
+SQL CI and verify the hosted ACL, role behavior and exact result first.
+
+After that, and after the exact V2 code commit passes both CI jobs, request a
+specific genuine upcoming game by modifying **only** the existing
+`.github/v2-nba-rest-probe-request.json` with ordinary `dashboard_tables`
+mode, a fresh unique request ID and expiry (maximum 30 minutes), plus the
+explicit `aligned_game_id` (numeric ESPN game ID as a string). This is the only
+request shape enabling the new workflow; an ordinary dashboard probe remains
+read-only. A first-attempt, single-parent push of exactly that one file is
+required. The new workflow waits only for the same-SHA independent successful
+REST readiness workflow (bounded GitHub metadata checks), checks the exact
+CI/request chain, uses the authenticated production main source checkout, and
+runs one real pregame simulation. It performs at most two small read-only
+catalog RPCs and one receipt publication attempt, with fresh proof, current
+request/branch and actual pregame timing rechecked immediately before access.
+The existing receipt size/time/eligibility checks remain mandatory. No odds
+provider/AI requests, automatic reruns, private draw artifacts, schedule,
+production model changes, NFL changes or promotion. A successful result is
+the first real private receipt acknowledgement, not launch or betting proof.
+
 For an explicitly authorized live test only, in the trusted clean checkout of
 the exact V2 branch tip, use `capture_and_publish` instead of the diagnostic:
 
