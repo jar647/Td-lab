@@ -124,6 +124,7 @@ def _capture(feed,injuries,roster,context,game_id,clock):
                     and after<stamp(p["valid_until"]))
         return report("PRIVATE_ALIGNED_CAPTURE_READY",identity_matches=coverage["identity_matches"],
             eligible_players=len(r["players"]),market_vectors=sum(len(p["markets"]) for p in r["players"]),
+            derived_vectors=sum(m["values"]=="sum1" for p in r["players"] for m in p["markets"].values()),
             payload_bytes=len(row["payload"].encode("utf-8")),draws=r["draws"]),r
     except CaptureHeld as exc:
         return report(str(exc),identity_matches=coverage["identity_matches"],**exc.details),None

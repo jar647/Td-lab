@@ -409,6 +409,33 @@ base-stat and combined-stat vectors), eligible-player and vector counts. Use
 these measurements to evaluate storage/encoding changes without raising caps
 blindly or disclosing any draw data.
 
+### Lossless V2 aligned vectors
+
+The existing receipt schema and 1,500,000-byte hosted cap are unchanged.
+Vector strings support the original raw-deflate/base64 uint16 representation
+and a versioned `b1:<width>:<base64>` representation. The latter losslessly
+packs each unsigned integer (1–15 bits) in original draw order before raw
+deflate; the encoder chooses the shortest representation, including the
+legacy one. Both Node and Python decode the exact 100,000 values with strict
+base64, decompressed length, bounded output and trailing-stream checks.
+The fixed `sum1` marker is allowed only on a combined market whose complete
+same-player component vectors are already independently eligible and stored.
+The producer compares every reconstructed sum against the original ordered
+combined vector before sealing; the evaluator and publisher independently
+reconstruct and reject missing, recursive or overflowing components. Market
+eligibility sides stay separate; a missing/held component is never inserted
+or promoted. Combined vectors without complete components stay explicit.
+Legacy receipts remain readable. Receipt digests still bind the exact stored
+representation, and no hosted schema or cap change is required.
+
+2027-01-02 read-only diagnostic on the same genuine upcoming-game source
+snapshot: 8 matched identities, 7 eligible players, 28 market vectors,
+100,000 draws. Before encoding, 2,082,646 bytes was held; after encoding,
+1,456,968 bytes passed the full Python receipt validation (30.04% smaller,
+43,032 bytes below the cap). No hosted write, extra provider call, model
+adjustment, or betting validation. This is one game; other fixtures with
+larger complete receipts must still hold rather than shed evidence.
+
 For an explicitly authorized live test only, in the trusted clean checkout of
 the exact V2 branch tip, use `capture_and_publish` instead of the diagnostic:
 

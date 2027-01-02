@@ -132,3 +132,52 @@ test('expanded components cannot use different outcome sets or missing stats',()
   assert.throws(()=>sealAligned(game,roster,mapping,a,started,finished,['player_points_rebounds_assists']));
  }
 });
+
+test('compact integer vectors retain every ordered draw, including uint16 boundaries',()=>{
+ const {pack,unpack}=require('./game_nba_aligned_prop_evidence'),zlib=require('node:zlib');
+ for(const width of [1,2,3,5,7,8,9,12,15,16]){
+  let state=6472026;const max=2**width-1;
+  const values=Array.from({length:N},()=>{state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)&max;});
+  values[0]=0;values[1]=max;
+  const raw=Buffer.alloc(N*2);values.forEach((v,i)=>raw.writeUInt16LE(v,i*2));
+  const legacy=zlib.deflateRawSync(raw,{level:9}).toString('base64');
+  const encoded=pack(values);assert.ok(encoded.length<=legacy.length);
+  assert.deepEqual(unpack(encoded),raw);assert.deepEqual(unpack(legacy),raw);
+ }
+ const bits=pack(fill(i=>i===2?0:35),true);const active=unpack(bits);
+ for(let i=0;i<N;i++)assert.equal(active.readUInt16LE(i*2),i%4===2?0:1);
+ assert.throws(()=>unpack('b1:16:AAA='));assert.throws(()=>unpack('b1:1:AAA='));
+ const good=zlib.deflateRawSync(Buffer.alloc(N*2));
+ assert.throws(()=>unpack(Buffer.concat([good,Buffer.from([0])]).toString('base64')));
+});
+
+test('sum aliases preserve real joint bins and never create eligible component markets',()=>{
+ const {MARKETS,pack,marketVector}=require('./game_nba_aligned_prop_evidence');
+ const a=expanded(),r=sealAligned(game,roster,mapping,a,started,finished,Object.keys(MARKETS));
+ const legacy=structuredClone(r);
+ for(const market of Object.keys(r.players[0].markets)){
+  const values=a.rows.find(x=>x.playerId==='123'&&x.market===market).samples;
+  const reconstructed=marketVector(r.players[0].markets,market);
+  for(let i=0;i<N;i++)assert.equal(reconstructed.readUInt16LE(i*2),values[i]);
+  legacy.players[0].markets[market].values=pack(values);
+ }
+ assert.equal(r.players[0].markets.PRA.values,'sum1');
+ delete legacy.digest;legacy.digest=objectDigest(legacy);
+ const lp={...pub,receipt_digest:legacy.digest,object_digest:objectDigest(legacy)},rp={...pub,receipt_digest:r.digest,object_digest:objectDigest(r)};
+ for(const k of Object.keys(MARKETS))for(const side of ['over','under']){
+  const t=ticket(quote(k,'nba:100',side,7),money);
+  assert.deepEqual(go(t,r,rp),go(t,legacy,lp));
+ }
+ // Only a combined market is eligible: retain its own exact vector and
+ // do not add component markets that the selected-market gate excluded.
+ const only=sealAligned(game,roster,mapping,a,started,finished,['player_points_rebounds_assists']);
+ assert.deepEqual(Object.keys(only.players[0].markets),['PRA']);
+ assert.notEqual(only.players[0].markets.PRA.values,'sum1');
+ const missing=structuredClone(r.players[0].markets);delete missing.rebounds;
+ assert.throws(()=>marketVector(missing,'PRA'));
+ const recursive=structuredClone(r.players[0].markets);recursive.points.values='sum1';
+ assert.throws(()=>marketVector(recursive,'PRA'));
+ const overflow={points:{values:pack(fill(()=>65535))},rebounds:{values:pack(fill(()=>1))},'Points + Rebounds':{values:'sum1'}};
+ assert.throws(()=>marketVector(overflow,'Points + Rebounds'));
+});
+

@@ -29,6 +29,10 @@ META=("receipt_digest","game_id","tipoff","completed_at","published_at","object_
 HEX=re.compile(r"[a-f0-9]{64}")
 ID=re.compile(r"[0-9]+")
 B64=re.compile(r"[A-Za-z0-9+/]+={0,2}")
+BITPACK=re.compile(r"b1:([1-9]|1[0-5]):([A-Za-z0-9+/]+={0,2})")
+SUM="sum1"
+COMPONENTS={"PRA":("points","rebounds","assists"),"Points + Rebounds":("points","rebounds"),
+    "Points + Assists":("points","assists"),"Rebounds + Assists":("rebounds","assists"),"Steals + Blocks":("steals","blocks")}
 SCHEMA="nba-aligned-prop-evidence-v2"
 from scripts.v2_nba_prop_markets import MODEL_PROP_MARKETS
 MARKETS=set(MODEL_PROP_MARKETS.values())
@@ -51,19 +55,44 @@ def plain(v,n):
     return isinstance(v,str) and 0<len(v)<=n and bool(v.strip())
 
 def packed(v):
-    return isinstance(v,str) and len(v)<=400000 and matches(B64,v)
+    return isinstance(v,str) and len(v)<=400000 and v!=SUM and (matches(B64,v) or matches(BITPACK,v))
 
 def unpack(v):
     req(packed(v))
     try:
+        m=BITPACK.fullmatch(v);width=int(m[1]) if m else 16;encoded=m[2] if m else v
+        compressed=base64.b64decode(encoded,validate=True)
+        req(base64.b64encode(compressed).decode("ascii")==encoded)
+        length=100000*width//8
         d=zlib.decompressobj(-zlib.MAX_WBITS)
-        raw=d.decompress(base64.b64decode(v,validate=True),200001)
-        req(len(raw)==200000 and d.eof and not d.unused_data and not d.unconsumed_tail)
+        raw=d.decompress(compressed,length+1)
+        req(len(raw)==length and d.eof and not d.unused_data and not d.unconsumed_tail)
+        if width==8:return array.array("H",iter(raw))
+        if width!=16:
+            out=array.array("H");a=n=j=0;mask=(1<<width)-1
+            for _ in range(100000):
+                while n<width:
+                    a|=raw[j]<<n;j+=1;n+=8
+                out.append(a&mask);a>>=width;n-=width
+            req(j==length and n==0 and a==0)
+            return out
         out=array.array("H");out.frombytes(raw)
         if sys.byteorder!="little":out.byteswap()
         return out
     except (ValueError,zlib.error):
         raise ValueError("Invalid private aligned receipt") from None
+
+
+def market_vector(markets,market,cache):
+    if market not in cache:
+        m=markets.get(market);req(isinstance(m,dict))
+        if m["values"]==SUM:
+            req(market in COMPONENTS and all(k in markets and markets[k]["values"]!=SUM for k in COMPONENTS[market]))
+            parts=[market_vector(markets,k,cache) for k in COMPONENTS[market]]
+            sums=[sum(row) for row in zip(*parts)];req(all(v<=65535 for v in sums))
+            cache[market]=array.array("H",sums)
+        else:cache[market]=unpack(m["values"])
+    return cache[market]
 
 def prepare(receipt):
     """Retain JSON object order. JSONB would reorder keys and break the JS hash."""
@@ -92,16 +121,17 @@ def prepare(receipt):
         verified,expires=map(stamp,(p["verified_at"],p["valid_until"]))
         req(verified and expires and verified<=start<=end<expires)
         ms=p["markets"];req(isinstance(ms,dict) and 1<=len(ms)<=len(MARKETS) and set(ms)<=MARKETS)
-        for m in ms.values():
-            req(isinstance(m,dict) and set(m)=={"sides","values"} and packed(m["values"])
+        for market,m in ms.items():
+            req(isinstance(m,dict) and set(m)=={"sides","values"} and (packed(m["values"]) or (m["values"]==SUM and market in COMPONENTS))
                 and isinstance(m["sides"],list) and 1<=len(m["sides"])<=2
                 and all(x in ("over","under") for x in m["sides"]) and len(set(m["sides"]))==len(m["sides"]))
     home,away=unpack(receipt["home"]),unpack(receipt["away"])
     req(not any(h==a for h,a in zip(home,away)))
     for p in ps:
         participation=unpack(p["participation"]);req(all(x in (0,1) for x in participation))
-        for m in p["markets"].values():
-            values=unpack(m["values"]);req(not any(not active and v for active,v in zip(participation,values)))
+        cache={}
+        for market in p["markets"]:
+            values=market_vector(p["markets"],market,cache);req(not any(not active and v for active,v in zip(participation,values)))
     data={k:v for k,v in receipt.items() if k!="digest"}
     req(sha(compact(data))==receipt["digest"])
     return {"receipt_digest":receipt["digest"],"game_id":f["game_id"],"tipoff":f["starts_at"],
@@ -213,3 +243,4 @@ class ReceiptSession:
             raise
         self.cache[key]=deepcopy(e)
         return e
+

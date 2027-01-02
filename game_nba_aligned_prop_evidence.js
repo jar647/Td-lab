@@ -12,6 +12,7 @@ const MARKETS={player_points:'points',player_rebounds:'rebounds',player_assists:
 const CORE_MARKETS=Object.keys(MARKETS).slice(0,3);
 const COMPONENTS={'PRA':['points','rebounds','assists'],'Points + Rebounds':['points','rebounds'],
  'Points + Assists':['points','assists'],'Rebounds + Assists':['rebounds','assists'],'Steals + Blocks':['steals','blocks']};
+const SUM='sum1',B64=/^[A-Za-z0-9+/]+={0,2}$/;
 function selectedMarkets(keys){
  if(!Array.isArray(keys)||!keys.length||new Set(keys).size!==keys.length||keys.some(k=>typeof k!=='string'||!Object.hasOwn(MARKETS,k)))fail();
  return keys.map(k=>MARKETS[k]);
@@ -52,19 +53,55 @@ function identityMap(game,roster,crosswalk,started){
 }
 function pack(values,participation=false){
  if(!Array.isArray(values)||values.length!==N)fail();
- const b=Buffer.alloc(N*2);
+ const b=Buffer.alloc(N*2);let max=0;
  for(let i=0;i<N;i++){
   const v=values[i];
-  if(participation){if(!finite(v)||v<0||v>80)fail();b.writeUInt16LE(v>0?1:0,i*2);}
-  else {if(!Number.isSafeInteger(v)||v<0||v>65535)fail();b.writeUInt16LE(v,i*2);}
+  if(participation){if(!finite(v)||v<0||v>80)fail();b.writeUInt16LE(v>0?1:0,i*2);max=Math.max(max,v>0?1:0);}
+  else {if(!Number.isSafeInteger(v)||v<0||v>65535)fail();b.writeUInt16LE(v,i*2);max=Math.max(max,v);}
  }
- return zlib.deflateRawSync(b).toString('base64');
+ // The legacy uint16 vector remains a valid representation. Only choose a
+ // bitpacked representation if it is shorter; never round or truncate a draw.
+ const encode=raw=>zlib.deflateRawSync(raw,{level:9}).toString('base64');
+ let best=encode(b),width=Math.max(1,32-Math.clz32(max));
+ for(const w of new Set([width,...(width<8?[8]:[])])){
+  if(w>=16)continue;
+  const raw=Buffer.alloc(N*w/8);let a=0,n=0,j=0;
+  for(let i=0;i<N;i++){
+   a|=b.readUInt16LE(i*2)<<n;n+=w;
+   while(n>=8){raw[j++]=a&255;a>>>=8;n-=8;}
+  }
+  if(n||a||j!==raw.length)fail();
+  const candidate=`b1:${w}:${encode(raw)}`;
+  if(candidate.length<best.length)best=candidate;
+ }
+ return best;
 }
 function unpack(s){
- if(typeof s!=='string'||s.length>400000||! /^[A-Za-z0-9+/]+={0,2}$/.test(s))fail();
- const b=zlib.inflateRawSync(Buffer.from(s,'base64'),{maxOutputLength:N*2});
- if(b.length!==N*2)fail();
- return b;
+ if(typeof s!=='string'||s.length>400000)fail();
+ const m=/^b1:([1-9]|1[0-5]):([A-Za-z0-9+/]+={0,2})$/.exec(s),w=m?Number(m[1]):16,encoded=m?m[2]:s;
+ if(!B64.test(encoded))fail();
+ const compressed=Buffer.from(encoded,'base64');if(compressed.toString('base64')!==encoded)fail();
+ const length=N*w/8,{buffer:raw,engine}=zlib.inflateRawSync(compressed,{maxOutputLength:length,info:true});
+ if(raw.length!==length||engine.bytesWritten!==compressed.length)fail();
+ if(w===16)return raw;
+ const out=Buffer.alloc(N*2),mask=(1<<w)-1;let a=0,n=0,j=0;
+ for(let i=0;i<N;i++){
+  while(n<w){a|=raw[j++]<<n;n+=8;}
+  out.writeUInt16LE(a&mask,i*2);a>>>=w;n-=w;
+ }
+ if(n||a||j!==raw.length)fail();
+ return out;
+}
+function marketVector(markets,market){
+ const m=markets?.[market];if(!m)fail();
+ if(m.values!==SUM)return unpack(m.values);
+ // Fixed same-player component list; no arbitrary references, recursive
+ // aliases, or implicit eligibility for an unqualified market.
+ if(!Object.hasOwn(COMPONENTS,market))fail();
+ const parts=COMPONENTS[market].map(k=>{const p=markets[k];if(!p||p.values===SUM)fail();return unpack(p.values);});
+ const out=Buffer.alloc(N*2);
+ for(let i=0;i<N*2;i+=2){const v=parts.reduce((s,p)=>s+p.readUInt16LE(i),0);if(v>65535)fail();out.writeUInt16LE(v,i);}
+ return out;
 }
 function eligibility(row){
  const role=row.roleEvidence;
@@ -110,12 +147,21 @@ function sealAligned(game,roster,crosswalk,analysis,started,finished,marketKeys=
        r.team!==p.team||exactName(r.name)!==p.name_key||r.outcomeSetId!==g.outcomeSetId||
        !['over','under'].includes(r.side)||!['games','injuries','rosters'].every(k=>r.inputTimes?.[k]===analysis.inputTimes[k])||
        r.samples!==c[0].samples))fail();
-     pack(c[0].samples);return c[0].samples;
+     if(!Array.isArray(c[0].samples)||c[0].samples.length!==N||c[0].samples.some(v=>!Number.isSafeInteger(v)||v<0||v>65535))fail();
+     return c[0].samples;
     });
     for(let i=0;i<N;i++)if(group[0].samples[i]!==components.reduce((sum,c)=>sum+c[i],0))fail();
    }
    if(!Array.isArray(minutes)||minutes.length!==N||minutes.some((v,i)=>v===0&&group[0].samples[i]!==0))fail();
    markets[market]={sides:accepted.map(r=>r.side).sort(),values};
+  }
+  // All selected markets were independently checked above. Replace a
+  // combined vector only when every exact component already exists in this
+  // same player's eligible market map; otherwise retain its own vector.
+  for(const [m,parts] of Object.entries(COMPONENTS))if(Object.hasOwn(markets,m)&&parts.every(k=>Object.hasOwn(markets,k))){
+   const original=unpack(markets[m].values);
+   markets[m].values=SUM;
+   if(!marketVector(markets,m).equals(original))fail();
   }
   if(!Object.keys(markets).length)continue;
   players.push({provider_player_id:provider,model_player_id:p.model_player_id,team:p.team,name_key:p.name_key,
@@ -172,8 +218,8 @@ function evaluateAligned(receipt,publication,ticket,capturedAt,asOf){
        stamp(p.verified_at)>stamp(receipt.started_at)||!finite(stamp(p.valid_until))||stamp(p.valid_until)<=now||
        !finite(q.line)||q.line<0||!Number.isSafeInteger(q.line*2))return hold('PLAYER_EVIDENCE_HELD');
     identityExpiry=Math.min(identityExpiry,stamp(p.valid_until));
-    const v=unpack(m.values),played=unpack(p.participation);
-    legs.push(i=>{const j=i*2,active=played.readUInt16LE(j);if(active>1)fail();if(!active)return 'no_action';
+    const v=marketVector(p.markets,MARKETS[q.market]),played=unpack(p.participation);
+    legs.push(i=>{const j=i*2,active=played.readUInt16LE(j);if(active>1)fail();if(!active){if(v.readUInt16LE(j)!==0)fail();return 'no_action';}
      const d=(v.readUInt16LE(j)-q.line)*(q.side==='over'?1:-1);return d>0?'win':d<0?'loss':'push';});
    }else if(q.market==='h2h'||q.market==='spreads'){
     if(q.side!==q.participant||![ticket.home,ticket.away].includes(q.side)||
@@ -194,7 +240,7 @@ function evaluateAligned(receipt,publication,ticket,capturedAt,asOf){
    settlement_verified:false,validated:false,promotion:false}};
  }catch{return hold('ALIGNED_EVIDENCE_INVALID');}
 }
-module.exports={captureAligned,sealAligned,evaluateAligned,identityMap,MARKETS,CORE_MARKETS};
+module.exports={captureAligned,sealAligned,evaluateAligned,identityMap,pack,unpack,marketVector,MARKETS,CORE_MARKETS};
 if(require.main===module){
  try{
   const raw=require('node:fs').readFileSync(0,'utf8');

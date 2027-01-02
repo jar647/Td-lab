@@ -10,7 +10,7 @@ import urllib.error
 import urllib.parse
 import zlib
 from scripts.v2_nba_private_receipts import (ReceiptSession, ReceiptTransport, prepare, publication,
-    compact,sha,MAX_METADATA,MAX_READ,MAX_PAYLOAD,StoreUnavailable)
+    compact,sha,MAX_METADATA,MAX_READ,MAX_PAYLOAD,StoreUnavailable,unpack,market_vector)
 from scripts.propline_store import PROJECT_URL
 
 NOW=datetime(2027,1,1,16,tzinfo=timezone.utc)
@@ -107,6 +107,34 @@ class Receipts(unittest.TestCase):
         p=subprocess.run(["node","game_nba_aligned_prop_evidence.js"],input=json.dumps(payload),text=True,capture_output=True,check=True)
         result=json.loads(p.stdout)[0];self.assertEqual(result["status"],"ALIGNED_RESEARCH_VERIFIED")
         self.assertEqual(result["joint"]["all_win_count"],100000)
+    def test_cross_language_bitpacked_vectors_are_exact_and_bounded(self):
+        # Synthetic vectors for codec parity only. Each vector contains a
+        # deterministic nonconstant sequence plus the maximum representable value.
+        script="""const {pack}=require('./game_nba_aligned_prop_evidence');const crypto=require('node:crypto');
+const output=[];for(const w of [1,2,3,5,7,8,9,12,15,16]){
+let x=6472026;const mask=2**w-1;let a=Array.from({length:100000},()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)&mask;});
+a[0]=0;a[1]=mask;const b=Buffer.alloc(200000);a.forEach((v,i)=>b.writeUInt16LE(v,i*2));
+output.push({width:w,encoded:pack(a),digest:crypto.createHash('sha256').update(b).digest('hex')});}process.stdout.write(JSON.stringify(output));"""
+        p=subprocess.run(["node","-e",script],capture_output=True,text=True,check=True)
+        rows=json.loads(p.stdout);self.assertTrue(any(r["encoded"].startswith("b1:") for r in rows))
+        for r in rows:
+            v=unpack(r["encoded"]);self.assertEqual(len(v),100000);self.assertEqual(v[1],2**r["width"]-1)
+            self.assertEqual(sha(struct.pack("<100000H",*v)),r["digest"])
+        for bad in ("b1:0:AAA=","b1:16:AAA=","b1:3:AAA=",packed(1)+"A", "sum1"):
+            with self.assertRaises(ValueError):unpack(bad)
+        raw=base64.b64decode(packed(1))+b"x"
+        with self.assertRaises(ValueError):unpack(base64.b64encode(raw).decode())
+    def test_derived_receipt_publication_and_invalid_aliases(self):
+        r=receipt();m=r["players"][0]["markets"]
+        m["rebounds"]={"sides":["under"],"values":packed(6)};m["assists"]={"sides":["over"],"values":packed(4)}
+        m["PRA"]={"sides":["over"],"values":"sum1"}
+        r["digest"]=sha(compact({k:v for k,v in r.items() if k!="digest"}));prepare(r)
+        self.assertEqual(market_vector(m,"PRA",{})[0],30)
+        meta=metadata(r);self.assertEqual(publication(r,meta,NOW+timedelta(seconds=1))["receipt"],r)
+        for mutate in (lambda m:m.pop("rebounds"),lambda m:m["points"].update(values="sum1"),
+                       lambda m:m["points"].update(values=packed(65535))):
+            bad=deepcopy(r);mutate(bad["players"][0]["markets"]);bad["digest"]=sha(compact({k:v for k,v in bad.items() if k!="digest"}))
+            with self.assertRaises(ValueError):prepare(bad)
     def test_transport_bounds_and_402(self):
         class Response:
             def __enter__(self):return self
@@ -129,3 +157,4 @@ class Receipts(unittest.TestCase):
                     if action=="read":s.recover("999",self.r["digest"])
                     else:s.publish(self.r)
                 self.assertEqual(self.transport.calls,[])
+
