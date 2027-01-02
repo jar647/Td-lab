@@ -1,9 +1,15 @@
 """Ensure practice injuries never get converted to game-day OUT decisions."""
 import unittest
+from unittest.mock import patch
 import pandas as pd
 from build_feed import availability, practice_flags
 
 class InjuryPracticeTests(unittest.TestCase):
+    def setUp(self):
+        season = patch('build_feed.SEASON', 2026)
+        season.start()
+        self.addCleanup(season.stop)
+
     def test_practice_dnp_is_warning_not_game_out(self):
         rows=pd.DataFrame([dict(season=2026,week=8,gsis_id="id1",report_status=None,practice_status="Did Not Participate")])
         self.assertEqual(availability(rows,8),{})
