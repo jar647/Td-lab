@@ -19,6 +19,7 @@ from scripts.v2_nba_release_readiness import (
 )
 from scripts.v2_nba_rest_probe_request import REQUEST
 from scripts.v2_nba_private_receipts import ReceiptTransport
+from scripts.v2_nba_private_feed_publish import schema_verified as private_research_schema_verified
 
 ROOT="repos/"+REPO
 SHA=re.compile(r"[a-f0-9]{40}")
@@ -104,8 +105,14 @@ def report(status,**kw):
 
 
 def run_operator(api,catalog_loader,transport_factory,*,clock=lambda:datetime.now(timezone.utc),
-                 probe_tables=False):
-    """At most two private REST reads, only after all other gates succeed."""
+                 probe_tables=False,dashboard=False):
+    """At most two private REST reads, only after all other gates succeed.
+
+    Dashboard mode additionally requires the hosted private feed schema and
+    permissions preflight. This is not signed-in browser acceptance.
+    """
+    if type(dashboard) is not bool or type(probe_tables) is not bool:
+        return report("HOLD_OPERATOR_POLICY")
     try:
         git=collect_github(api,clock)
     except Exception:
@@ -114,12 +121,16 @@ def run_operator(api,catalog_loader,transport_factory,*,clock=lambda:datetime.no
         return report("HOLD_REST_RECOVERY")
     try:
         catalog=catalog_loader()
-        if not isinstance(catalog,dict) or set(catalog)!={"expanded_schema","aligned_schema","metadata"}:
+        fields={"expanded_schema","aligned_schema","metadata"}
+        if dashboard:fields.add("private_research_schema")
+        if not isinstance(catalog,dict) or set(catalog)!=fields:
             return report("HOLD_CATALOG_EVIDENCE")
         if not schema_verified(catalog["expanded_schema"],"expanded"):
             return report("HOLD_EXPANDED_SCHEMA")
         if not schema_verified(catalog["aligned_schema"],"aligned"):
             return report("HOLD_ALIGNED_SCHEMA")
+        if dashboard and not private_research_schema_verified(catalog["private_research_schema"]):
+            return report("HOLD_PRIVATE_RESEARCH_SCHEMA")
         quota=quota_readiness(catalog["metadata"],clock())
         if quota["status"]!="QUOTA_AND_BOARD_VERIFIED":
             return report("HOLD_BOARD_OR_QUOTA",quota_status=quota["status"])
@@ -128,7 +139,7 @@ def run_operator(api,catalog_loader,transport_factory,*,clock=lambda:datetime.no
     except Exception:
         return report("HOLD_CATALOG_EVIDENCE")
     if probe_tables is not True:
-        return report("READY_FOR_EXPLICIT_TABLE_PROBE")
+        return report("READY_FOR_EXPLICIT_TABLE_PROBE",**({"private_research_schema":True} if dashboard else {}))
     try:
         # Transport construction itself performs no request.
         transport=transport_factory()
@@ -143,8 +154,15 @@ def run_operator(api,catalog_loader,transport_factory,*,clock=lambda:datetime.no
     try:
         if head(api)!=git["head_sha"]:
             return report("HOLD_CHANGED_OR_EXPIRED_EVIDENCE",db_reads=reads)
-        gate=readiness(**git,**catalog,table_probe=proof,now=clock())
-        return report(gate["status"],db_reads=reads,checks=gate["checks"])
+        core={k:catalog[k] for k in ("expanded_schema","aligned_schema","metadata")}
+        gate=readiness(**git,**core,table_probe=proof,now=clock())
+        status=gate["status"];checks=gate["checks"]
+        if dashboard:
+            checks["private_research_schema"]=private_research_schema_verified(catalog["private_research_schema"])
+            if not checks["private_research_schema"]:status="HOLD_PRIVATE_RESEARCH_SCHEMA"
+            elif status=="READY_FOR_PRIVATE_SUPPLIED_SNAPSHOT_PILOT":
+                status="READY_FOR_PRIVATE_DASHBOARD_PILOT"
+        return report(status,db_reads=reads,checks=checks)
     except Exception:
         return report("HOLD_REVALIDATION",db_reads=reads)
 
@@ -172,12 +190,13 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog-file",required=True,help="Private aggregate-only management SQL JSON bundle")
     parser.add_argument("--probe-tables",action="store_true",help="Explicitly allow two identifier-only REST reads")
+    parser.add_argument("--dashboard",action="store_true",help="Also require the hosted private research schema/permissions preflight")
     args=parser.parse_args()
     outcome=run_operator(gh_api,lambda:read_catalog(args.catalog_file),
         lambda:ReceiptTransport(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY","")),
-        probe_tables=args.probe_tables)
+        probe_tables=args.probe_tables,dashboard=args.dashboard)
     print("NBA_V2_RECOVERY_OPERATOR",json.dumps(outcome,separators=(",",":"),allow_nan=False))
-    if outcome["status"] not in ("READY_FOR_EXPLICIT_TABLE_PROBE","READY_FOR_PRIVATE_SUPPLIED_SNAPSHOT_PILOT"):
+    if outcome["status"] not in ("READY_FOR_EXPLICIT_TABLE_PROBE","READY_FOR_PRIVATE_SUPPLIED_SNAPSHOT_PILOT","READY_FOR_PRIVATE_DASHBOARD_PILOT"):
         raise SystemExit(1)
 
 

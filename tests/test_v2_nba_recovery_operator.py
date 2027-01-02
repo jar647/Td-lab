@@ -146,3 +146,43 @@ class OperatorTests(unittest.TestCase):
         result=self.run_gate(True,clock)
         self.assertEqual(result["status"],"HOLD_BOARD_OR_QUOTA")
         self.assertEqual(result["db_reads"],2)
+
+    def dashboard_gate(self,probe=False):
+        return run_operator(self.github,self.loader,self.factory,probe_tables=probe,
+                            dashboard=True,clock=lambda:NOW)
+
+    def test_dashboard_needs_its_own_schema_and_permissions_before_any_rest(self):
+        self.assertEqual(self.dashboard_gate(True)["status"],"HOLD_CATALOG_EVIDENCE")
+        from test_v2_nba_private_feed_publish import SCHEMA
+        for row in ({},{**SCHEMA,"permissions_verified":False},{**SCHEMA,"publisher_present":False},
+                    {**SCHEMA,"promotion":True},{**SCHEMA,"feed":{"secret":"synthetic"}}):
+            self.catalog["private_research_schema"]=row
+            self.assertEqual(self.dashboard_gate(True)["status"],"HOLD_PRIVATE_RESEARCH_SCHEMA")
+        self.assertEqual(self.factory_calls,0)
+        self.assertEqual(self.transport.calls,[])
+
+    def test_dashboard_ready_still_read_only_no_extra_probe(self):
+        from test_v2_nba_private_feed_publish import SCHEMA
+        self.catalog["private_research_schema"]=deepcopy(SCHEMA)
+        out=self.dashboard_gate()
+        self.assertEqual(out["status"],"READY_FOR_EXPLICIT_TABLE_PROBE")
+        self.assertTrue(out["private_research_schema"])
+        self.assertEqual(self.factory_calls,0)
+        out=self.dashboard_gate(True)
+        self.assertEqual(out["status"],"READY_FOR_PRIVATE_DASHBOARD_PILOT")
+        self.assertTrue(all(out["checks"].values()))
+        self.assertEqual((out["db_reads"],out["db_writes"],out["provider_requests"]),(2,0,0))
+        self.assertEqual(len(self.transport.calls),2)
+        self.assertFalse(out["production_ready"])
+        self.assertFalse(out["promotion"])
+
+    def test_dashboard_mode_does_not_skip_failed_rest_or_stale_core_metadata(self):
+        from test_v2_nba_private_feed_publish import SCHEMA
+        self.catalog["private_research_schema"]=deepcopy(SCHEMA)
+        self.github.probe["head_sha"]="d"*40
+        self.assertEqual(self.dashboard_gate(True)["status"],"HOLD_REST_RECOVERY")
+        self.assertEqual(self.catalog_calls,0)
+        self.github.probe["head_sha"]=TIP
+        self.catalog["metadata"]={}
+        self.assertEqual(self.dashboard_gate(True)["status"],"HOLD_BOARD_OR_QUOTA")
+        self.assertEqual(self.factory_calls,0)
