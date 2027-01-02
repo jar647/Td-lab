@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "generated_at": "2027-01-02T00:26:24.774Z",
+  "generated_at": "2027-01-02T03:36:58.010Z",
   "mode": "GAME_ONLY_SHADOW_REVIEW",
   "runs": 100000,
   "coverage": {
     "NBA": {
-      "scheduled": 22,
-      "captured": 10,
+      "scheduled": 18,
+      "captured": 2,
       "existing": 34,
       "held": 0
     },
@@ -5546,8 +5546,8 @@
         "minimum_prospective_days": 8,
         "limits": "Exact source mode and engine; only grades available before capture; retrospective replay capped at the most recent 120 graded fixtures by capture time; total unchanged; no probability adjustment or ATS eligibility. Market comparison required separately before production."
       },
-      "frozen": 47,
-      "unique_games": 47,
+      "frozen": 48,
+      "unique_games": 48,
       "graded": 24,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -5785,8 +5785,8 @@
         "minimum_prospective_days": 8,
         "limits": "Exact source mode and engine; only grades available before capture; retrospective replay capped at the most recent 120 graded fixtures by capture time; total unchanged; no probability adjustment or ATS eligibility. Market comparison required separately before production."
       },
-      "frozen": 47,
-      "unique_games": 47,
+      "frozen": 48,
+      "unique_games": 48,
       "graded": 24,
       "historical_replay": {
         "status": "RECONSTRUCTED_RESEARCH_ONLY",
@@ -80070,6 +80070,133 @@
         "paceChange": 1.2142857361264419,
         "shotTarget": 86.9874213836478,
         "baselineRegFGA": 85.93596673596674,
+        "rotationPreserved": true
+      },
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|ui-strength|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401910258\",\"2027-01-04T01:00Z\"]",
+      "group": "NBA|ui-strength|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "ui-strength",
+      "engine_version": "79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401910258",
+      "starts_at": "2027-01-04T01:00Z",
+      "captured_at": "2027-01-02T03:36:02.646Z",
+      "home_team": "Oklahoma City Thunder",
+      "away_team": "Sacramento Kings",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 117.9,
+        "away": 104.6,
+        "margin": 13.3,
+        "total": 222.5,
+        "simulated_home": 117.9,
+        "simulated_away": 104.6,
+        "underlying_projection": {
+          "home": 117.9,
+          "away": 104.6,
+          "margin": 13.3,
+          "total": 222.5
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.786,
+          "away": 0.214,
+          "tie": 0
+        },
+        "pace": 99.38037171896804,
+        "margin_interval": {
+          "p10": -8,
+          "p25": 2,
+          "median": 13,
+          "p75": 25,
+          "p90": 35
+        },
+        "total_interval": {
+          "p10": 199,
+          "p25": 210,
+          "median": 222,
+          "p75": 235,
+          "p90": 247
+        }
+      },
+      "input_timestamps": {
+        "games": "2027-01-02T00:05:36.859295+00:00",
+        "injuries": "2027-01-02T00:56:21.273647+00:00",
+        "rosters": "2027-01-02T00:05:42.710511+00:00"
+      },
+      "candidate_diagnostics": null,
+      "strength_error": null,
+      "grade": null,
+      "shadow": null,
+      "margin_residual_shadow": null
+    },
+    {
+      "key": "[\"NBA|candidate-shadow|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1\",\"401910258\",\"2027-01-04T01:00Z\"]",
+      "group": "NBA|candidate-shadow|79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a|nba-possession-audit-v11-rebound-possession|100000|simulated-score-v1",
+      "sport": "NBA",
+      "mode": "candidate-shadow",
+      "engine_version": "79e40e6c93f43adc3bb55984f15df445ae013ab2ccb7317f2ef30fc85c6e269a",
+      "model_version": "nba-possession-audit-v11-rebound-possession",
+      "game_id": "401910258",
+      "starts_at": "2027-01-04T01:00Z",
+      "captured_at": "2027-01-02T03:36:57.864Z",
+      "home_team": "Oklahoma City Thunder",
+      "away_team": "Sacramento Kings",
+      "draws": 100000,
+      "seed": 6472026,
+      "forecast": {
+        "home": 119.7,
+        "away": 106.1,
+        "margin": 13.6,
+        "total": 225.8,
+        "simulated_home": 119.7,
+        "simulated_away": 106.1,
+        "underlying_projection": {
+          "home": 119.7,
+          "away": 106.1,
+          "margin": 13.6,
+          "total": 225.7
+        },
+        "basis": "simulated-score-v1",
+        "probabilities": {
+          "home": 0.79137,
+          "away": 0.20863,
+          "tie": 0
+        },
+        "pace": 100.51289171320875,
+        "margin_interval": {
+          "p10": -8,
+          "p25": 3,
+          "median": 13,
+          "p75": 25,
+          "p90": 35
+        },
+        "total_interval": {
+          "p10": 202,
+          "p25": 213,
+          "median": 225,
+          "p75": 238,
+          "p90": 250
+        }
+      },
+      "input_timestamps": {
+        "games": "2027-01-02T00:05:36.859295+00:00",
+        "injuries": "2027-01-02T00:56:21.273647+00:00",
+        "rosters": "2027-01-02T00:05:42.710511+00:00"
+      },
+      "candidate_diagnostics": {
+        "mode": "SHADOW_ONLY",
+        "priorGames": 506,
+        "paceChange": 1.1325199942407096,
+        "shotTarget": 87.45833333333333,
+        "baselineRegFGA": 86.47331670822943,
         "rotationPreserved": true
       },
       "strength_error": null,
