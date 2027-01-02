@@ -4423,6 +4423,12 @@
           }
         },
         "method": "Opponent-adjusted offensive/defensive scoring ratings and historical QB effects. Prior season downweighted; current weeks weighted by recency. Other injuries and drive-level efficiency are not modeled. Candidate does not replace the displayed baseline or authorize a bet."
+      },
+      "actual": {
+        "home": 37.0,
+        "away": 30.0,
+        "home_team": "CIN",
+        "away_team": "BAL"
       }
     },
     "2026_17_NO_ATL|opponent-score-ridge-v1": {
@@ -4908,15 +4914,15 @@
   },
   "summary": {
     "frozen": 135,
-    "graded": 119,
+    "graded": 120,
     "models": {
       "baseline": {
-        "margin_mae": 9.8891,
-        "total_mae": 10.8218
+        "margin_mae": 9.8258,
+        "total_mae": 10.8892
       },
       "candidate": {
-        "margin_mae": 9.3252,
-        "total_mae": 10.9
+        "margin_mae": 9.2692,
+        "total_mae": 10.9208
       }
     }
   },
