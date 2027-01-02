@@ -1,6 +1,6 @@
 {
   "version": "injury-shadow-v1",
-  "generated_at": "2027-01-02T09:03:15.163Z",
+  "generated_at": "2027-01-02T16:13:46.889Z",
   "records": [
     {
       "game_id": "2026_14_MIN_NE",
@@ -5845,7 +5845,43 @@
           }
         }
       },
-      "grade": null,
+      "grade": {
+        "actual": {
+          "home": 37,
+          "away": 30
+        },
+        "graded_at": "2027-01-02T16:13:42.362Z",
+        "scores": {
+          "current": {
+            "home_error": -8.600000000000001,
+            "away_error": -5.5,
+            "margin_error": -3.1,
+            "total_error": -14.100000000000001,
+            "brier": 0.10293710746666668
+          },
+          "shrink32": {
+            "home_error": -8.100000000000001,
+            "away_error": -5.5,
+            "margin_error": -2.5999999999999996,
+            "total_error": -13.600000000000001,
+            "brier": 0.09663207679999998
+          },
+          "shrink64": {
+            "home_error": -8,
+            "away_error": -5.5,
+            "margin_error": -2.5,
+            "total_error": -13.5,
+            "brier": 0.09663207679999998
+          },
+          "none": {
+            "home_error": -7.899999999999999,
+            "away_error": -5.5,
+            "margin_error": -2.4000000000000004,
+            "total_error": -13.399999999999999,
+            "brier": 0.09480629219999998
+          }
+        }
+      },
       "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
     },
     {
@@ -6361,35 +6397,699 @@
       },
       "grade": null,
       "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_17_NO_ATL",
+      "home_team": "ATL",
+      "away_team": "NO",
+      "starts_at": "2027-01-03T18:00:00+00:00",
+      "captured_at": "2027-01-02T16:13:43.586Z",
+      "source_generated_at": "2027-01-02T14:26:06.296918+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 21,
+            "away": 25.2
+          },
+          "units": [
+            {
+              "team": "ATL",
+              "affected": "NO",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038980",
+                  "name": "Zach Harrison",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.24,
+              "shift": 1.01,
+              "absent": 10,
+              "present": 21
+            }
+          ],
+          "home": 21,
+          "away": 25.1,
+          "margin": -4.1,
+          "total": 46.1,
+          "probabilities": {
+            "home": 0.34202,
+            "away": 0.62907,
+            "tie": 0.02891
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 21,
+            "away": 24.6
+          },
+          "units": [
+            {
+              "team": "ATL",
+              "affected": "NO",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038980",
+                  "name": "Zach Harrison",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.24,
+              "shift": 0.43,
+              "absent": 10,
+              "present": 21
+            }
+          ],
+          "home": 21,
+          "away": 24.5,
+          "margin": -3.5,
+          "total": 45.5,
+          "probabilities": {
+            "home": 0.36141,
+            "away": 0.60664,
+            "tie": 0.03195
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 21,
+            "away": 24.4
+          },
+          "units": [
+            {
+              "team": "ATL",
+              "affected": "NO",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038980",
+                  "name": "Zach Harrison",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.24,
+              "shift": 0.24,
+              "absent": 10,
+              "present": 21
+            }
+          ],
+          "home": 21,
+          "away": 24.2,
+          "margin": -3.2,
+          "total": 45.2,
+          "probabilities": {
+            "home": 0.36748,
+            "away": 0.59914,
+            "tie": 0.03338
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 21,
+            "away": 24.2
+          },
+          "units": [
+            {
+              "team": "ATL",
+              "affected": "NO",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0038980",
+                  "name": "Zach Harrison",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.24,
+              "shift": 0,
+              "absent": 10,
+              "present": 21
+            }
+          ],
+          "home": 21,
+          "away": 24.1,
+          "margin": -3.1,
+          "total": 45.1,
+          "probabilities": {
+            "home": 0.37081,
+            "away": 0.59579,
+            "tie": 0.0334
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_17_SEA_CAR",
+      "home_team": "CAR",
+      "away_team": "SEA",
+      "starts_at": "2027-01-03T18:00:00+00:00",
+      "captured_at": "2027-01-02T16:13:44.687Z",
+      "source_generated_at": "2027-01-02T14:26:06.296918+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 21.7,
+            "away": 24.6
+          },
+          "units": [
+            {
+              "team": "SEA",
+              "affected": "SEA",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039299",
+                  "name": "George Holani",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.01,
+              "shift": -0.05,
+              "absent": 17,
+              "present": 13
+            }
+          ],
+          "home": 21.7,
+          "away": 24.7,
+          "margin": -3,
+          "total": 46.4,
+          "probabilities": {
+            "home": 0.38236,
+            "away": 0.58371,
+            "tie": 0.03393
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 21.7,
+            "away": 24.7
+          },
+          "units": [
+            {
+              "team": "SEA",
+              "affected": "SEA",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039299",
+                  "name": "George Holani",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.01,
+              "shift": -0.02,
+              "absent": 17,
+              "present": 13
+            }
+          ],
+          "home": 21.7,
+          "away": 24.8,
+          "margin": -3.1,
+          "total": 46.5,
+          "probabilities": {
+            "home": 0.37717,
+            "away": 0.58676,
+            "tie": 0.03607
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 21.7,
+            "away": 24.7
+          },
+          "units": [
+            {
+              "team": "SEA",
+              "affected": "SEA",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039299",
+                  "name": "George Holani",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.01,
+              "shift": -0.01,
+              "absent": 17,
+              "present": 13
+            }
+          ],
+          "home": 21.7,
+          "away": 24.8,
+          "margin": -3.1,
+          "total": 46.5,
+          "probabilities": {
+            "home": 0.37717,
+            "away": 0.58676,
+            "tie": 0.03607
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 21.7,
+            "away": 24.7
+          },
+          "units": [
+            {
+              "team": "SEA",
+              "affected": "SEA",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039299",
+                  "name": "George Holani",
+                  "status": "OUT"
+                }
+              ],
+              "original": -0.01,
+              "shift": 0,
+              "absent": 17,
+              "present": 13
+            }
+          ],
+          "home": 21.7,
+          "away": 24.8,
+          "margin": -3.1,
+          "total": 46.5,
+          "probabilities": {
+            "home": 0.37717,
+            "away": 0.58676,
+            "tie": 0.03607
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_17_NYG_DAL",
+      "home_team": "DAL",
+      "away_team": "NYG",
+      "starts_at": "2027-01-03T18:00:00+00:00",
+      "captured_at": "2027-01-02T16:13:45.814Z",
+      "source_generated_at": "2027-01-02T14:26:06.296918+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 32.1,
+            "away": 26.5
+          },
+          "units": [
+            {
+              "team": "DAL",
+              "affected": "DAL",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039062",
+                  "name": "Jonathan Mingo",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.65,
+              "shift": 3.43,
+              "absent": 5,
+              "present": 17
+            },
+            {
+              "team": "NYG",
+              "affected": "DAL",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040243",
+                  "name": "Korie Black",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.02,
+              "shift": 0.12,
+              "absent": 3,
+              "present": 8
+            }
+          ],
+          "home": 32.2,
+          "away": 26.6,
+          "margin": 5.6,
+          "total": 58.8,
+          "probabilities": {
+            "home": 0.66313,
+            "away": 0.30462,
+            "tie": 0.03225
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 29.9,
+            "away": 26.5
+          },
+          "units": [
+            {
+              "team": "DAL",
+              "affected": "DAL",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039062",
+                  "name": "Jonathan Mingo",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.65,
+              "shift": 1.21,
+              "absent": 5,
+              "present": 17
+            },
+            {
+              "team": "NYG",
+              "affected": "DAL",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040243",
+                  "name": "Korie Black",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.02,
+              "shift": 0.04,
+              "absent": 3,
+              "present": 8
+            }
+          ],
+          "home": 30,
+          "away": 26.6,
+          "margin": 3.4,
+          "total": 56.6,
+          "probabilities": {
+            "home": 0.5771,
+            "away": 0.38553,
+            "tie": 0.03737
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 29.3,
+            "away": 26.5
+          },
+          "units": [
+            {
+              "team": "DAL",
+              "affected": "DAL",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039062",
+                  "name": "Jonathan Mingo",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.65,
+              "shift": 0.65,
+              "absent": 5,
+              "present": 17
+            },
+            {
+              "team": "NYG",
+              "affected": "DAL",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040243",
+                  "name": "Korie Black",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.02,
+              "shift": 0.02,
+              "absent": 3,
+              "present": 8
+            }
+          ],
+          "home": 29.4,
+          "away": 26.6,
+          "margin": 2.8,
+          "total": 56,
+          "probabilities": {
+            "home": 0.54974,
+            "away": 0.41244,
+            "tie": 0.03782
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 28.6,
+            "away": 26.5
+          },
+          "units": [
+            {
+              "team": "DAL",
+              "affected": "DAL",
+              "side": "offense",
+              "players": [
+                {
+                  "id": "00-0039062",
+                  "name": "Jonathan Mingo",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.65,
+              "shift": 0,
+              "absent": 5,
+              "present": 17
+            },
+            {
+              "team": "NYG",
+              "affected": "DAL",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040243",
+                  "name": "Korie Black",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.02,
+              "shift": 0,
+              "absent": 3,
+              "present": 8
+            }
+          ],
+          "home": 28.7,
+          "away": 26.6,
+          "margin": 2.1,
+          "total": 55.3,
+          "probabilities": {
+            "home": 0.52901,
+            "away": 0.4354,
+            "tie": 0.03559
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
+    },
+    {
+      "game_id": "2026_17_PHI_SF",
+      "home_team": "SF",
+      "away_team": "PHI",
+      "starts_at": "2027-01-03T21:25:00+00:00",
+      "captured_at": "2027-01-02T16:13:46.889Z",
+      "source_generated_at": "2027-01-02T14:26:06.296918+00:00",
+      "mode": "matchup-lineup",
+      "model_version": "nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2",
+      "version": "injury-shadow-v1",
+      "production_injury_shrink_games": 64,
+      "draws": 100000,
+      "seed": 6472026,
+      "forecasts": {
+        "current": {
+          "underlying": {
+            "home": 29.1,
+            "away": 17.3
+          },
+          "units": [
+            {
+              "team": "SF",
+              "affected": "PHI",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040660",
+                  "name": "Mykel Williams",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.21,
+              "shift": 0.95,
+              "absent": 8,
+              "present": 20
+            }
+          ],
+          "home": 29.9,
+          "away": 16.7,
+          "margin": 13.2,
+          "total": 46.6,
+          "probabilities": {
+            "home": 0.852,
+            "away": 0.13982,
+            "tie": 0.00818
+          }
+        },
+        "shrink32": {
+          "underlying": {
+            "home": 29.1,
+            "away": 16.8
+          },
+          "units": [
+            {
+              "team": "SF",
+              "affected": "PHI",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040660",
+                  "name": "Mykel Williams",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.21,
+              "shift": 0.38,
+              "absent": 8,
+              "present": 20
+            }
+          ],
+          "home": 29.9,
+          "away": 16.3,
+          "margin": 13.6,
+          "total": 46.2,
+          "probabilities": {
+            "home": 0.85622,
+            "away": 0.13466,
+            "tie": 0.00912
+          }
+        },
+        "shrink64": {
+          "underlying": {
+            "home": 29.1,
+            "away": 16.6
+          },
+          "units": [
+            {
+              "team": "SF",
+              "affected": "PHI",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040660",
+                  "name": "Mykel Williams",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.21,
+              "shift": 0.21,
+              "absent": 8,
+              "present": 20
+            }
+          ],
+          "home": 29.9,
+          "away": 16.1,
+          "margin": 13.8,
+          "total": 46,
+          "probabilities": {
+            "home": 0.85865,
+            "away": 0.13209,
+            "tie": 0.00926
+          }
+        },
+        "none": {
+          "underlying": {
+            "home": 29.1,
+            "away": 16.4
+          },
+          "units": [
+            {
+              "team": "SF",
+              "affected": "PHI",
+              "side": "defense",
+              "players": [
+                {
+                  "id": "00-0040660",
+                  "name": "Mykel Williams",
+                  "status": "OUT"
+                }
+              ],
+              "original": 0.21,
+              "shift": 0,
+              "absent": 8,
+              "present": 20
+            }
+          ],
+          "home": 29.9,
+          "away": 15.8,
+          "margin": 14.1,
+          "total": 45.7,
+          "probabilities": {
+            "home": 0.86025,
+            "away": 0.12869,
+            "tie": 0.01106
+          }
+        }
+      },
+      "grade": null,
+      "engine_fingerprint": "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d"
     }
   ],
   "failures": [],
   "summary": {
-    "games": 28,
+    "games": 29,
     "results": {
       "current": {
-        "games": 28,
-        "margin_mae": 8.982142857142858,
-        "total_mae": 12.075000000000001,
-        "brier": 0.1687553737666667
+        "games": 29,
+        "margin_mae": 8.779310344827586,
+        "total_mae": 12.144827586206898,
+        "brier": 0.1664857783770115
       },
       "shrink32": {
-        "games": 28,
-        "margin_mae": 8.821428571428573,
-        "total_mae": 12.164285714285713,
-        "brier": 0.16531148639285712
+        "games": 29,
+        "margin_mae": 8.60689655172414,
+        "total_mae": 12.213793103448275,
+        "brier": 0.16294323088965515
       },
       "shrink64": {
-        "games": 28,
-        "margin_mae": 8.810714285714285,
-        "total_mae": 12.19642857142857,
-        "brier": 0.16485462407619048
+        "games": 29,
+        "margin_mae": 8.593103448275862,
+        "total_mae": 12.241379310344826,
+        "brier": 0.162502122445977
       },
       "none": {
-        "games": 28,
-        "margin_mae": 8.771428571428574,
-        "total_mae": 12.235714285714286,
-        "brier": 0.16364835400952385
+        "games": 29,
+        "margin_mae": 8.551724137931036,
+        "total_mae": 12.275862068965518,
+        "brier": 0.16127448980919545
       }
     },
     "status": "RESEARCH_ONLY_NO_AUTO_PROMOTION"
@@ -6456,31 +7156,31 @@
       "status": "RESEARCH_ONLY_NO_AUTO_PROMOTION"
     },
     "b7cde239594d832bd297cc35acba972c160a033f335b4026b6d43e0852d94d2d|nfl-qb-lineup-scenario-v3-conservative-injury+nfl-matchup-multifactor-v2|matchup-lineup": {
-      "games": 8,
+      "games": 9,
       "results": {
         "current": {
-          "games": 8,
-          "margin_mae": 8.462499999999999,
-          "total_mae": 11.162500000000001,
-          "brier": 0.16658161335000002
+          "games": 9,
+          "margin_mae": 7.8666666666666645,
+          "total_mae": 11.488888888888889,
+          "brier": 0.15951000158518522
         },
         "shrink32": {
-          "games": 8,
-          "margin_mae": 7.9750000000000005,
-          "total_mae": 11.024999999999999,
-          "brier": 0.16029495541666666
+          "games": 9,
+          "margin_mae": 7.377777777777778,
+          "total_mae": 11.31111111111111,
+          "brier": 0.15322130223703703
         },
         "shrink64": {
-          "games": 8,
-          "margin_mae": 7.874999999999999,
-          "total_mae": 11.024999999999999,
-          "brier": 0.159120908675
+          "games": 9,
+          "margin_mae": 7.277777777777778,
+          "total_mae": 11.299999999999999,
+          "brier": 0.15217770513333334
         },
         "none": {
-          "games": 8,
-          "margin_mae": 7.7375,
-          "total_mae": 10.9875,
-          "brier": 0.1564711012
+          "games": 9,
+          "margin_mae": 7.144444444444444,
+          "total_mae": 11.255555555555556,
+          "brier": 0.14961945575555555
         }
       },
       "status": "RESEARCH_ONLY_NO_AUTO_PROMOTION"
