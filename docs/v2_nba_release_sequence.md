@@ -373,11 +373,12 @@ After the three **actual hosted** catalog preflights verify and the restriction
 has lifted, the existing intentional request file also supports the explicit
 `dashboard_tables` mode. It runs on the tested V2 branch, through the same
 first-attempt, exact-file, expiry gate; never on a regular push or rerun.
-This mode uses the existing secret-bearing runner, then checks one fresh
+This mode uses the existing secret-bearing runner, then checks one bounded
 metadata manifest and reads at most one non-quote identifier from each of
 the expanded and aligned tables in the same session. Responses are capped at
 2 KiB per read, no identifier values are logged, no writes or provider calls
-are permitted, and the first failure or stale board stops the session. A
-successful run is valid fresh REST proof for the request commit; it does not
+are permitted, and the first malformed response or transport failure stops the session. A valid but
+stale manifest is marked stale; identifier access can still be verified, but
+the separate pilot freshness gate remains held. A successful run is valid fresh REST proof for the request commit; it does not
 prove browser owner access, live cross-book coverage, or model calibration.
 Do not use this mode until catalog and initial recovery checks are complete.

@@ -67,15 +67,23 @@ class DashboardReadinessTest(unittest.TestCase):
         self.assertTrue(r["expanded_rest_verified"] and r["aligned_rest_verified"])
         self.assertNotIn(capture,json.dumps(r));self.assertNotIn(digest,json.dumps(r))
         self.assertFalse(r["promotion"])
-    def test_first_failure_or_stale_board_stops(self):
+    def test_first_failure_stops(self):
         from scripts.v2_nba_binding_readiness import dashboard_probe
         for responses,n,exc in (([StoreUnavailable("HTTP 402")],1,StoreUnavailable),
-           ([manifest(6)],1,ValueError),([manifest(),StoreUnavailable("HTTP 402")],2,StoreUnavailable),
+           ([manifest(),StoreUnavailable("HTTP 402")],2,StoreUnavailable),
            ([manifest(),[{"capture_id":"bad","payload":"private"}]],2,ValueError),
            ([manifest(),[],[{"receipt_digest":"bad"}]],3,ValueError)):
             s=Store(responses)
             with self.assertRaises(exc):dashboard_probe(s,clock=lambda:NOW)
             self.assertEqual(len(s.calls),n)
+    def test_stale_manifest_verifies_access_but_never_yields_fresh_board(self):
+        from scripts.v2_nba_binding_readiness import dashboard_probe
+        s=Store([manifest(6),[],[]])
+        r=dashboard_probe(s,clock=lambda:NOW)
+        self.assertEqual(r["status"],"PRIVATE_DASHBOARD_TABLE_REST_VERIFIED")
+        self.assertFalse(r["board_fresh"])
+        self.assertEqual(r["db_reads"],3)
+        self.assertFalse(r["promotion"])
     def test_transport_is_fixed_allowlist_bounded_and_no_writes(self):
         import io
         from scripts.v2_nba_binding_readiness import DashboardProbeStore,MANIFEST,PATHS

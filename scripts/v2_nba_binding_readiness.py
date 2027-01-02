@@ -66,8 +66,9 @@ def dashboard_probe(store,clock=lambda:dt.datetime.now(dt.timezone.utc)):
     authenticated management catalog checks. Never read payloads or odds.
     """
     out=probe(store,clock=clock)
-    if not out["board_fresh"]:
-        raise ValueError("Fresh board required before private table probe")
+    # Access and board freshness are independent. A valid but stale manifest
+    # is still evidence of REST availability, not permission to research it.
+    # The pilot separately requires fresh board/quota and exact quote times.
     for path,key in PATHS:
         rows=store._request(path)
         if not isinstance(rows,list) or len(rows)>1:
