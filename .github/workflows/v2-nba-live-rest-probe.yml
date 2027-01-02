@@ -65,3 +65,9 @@ jobs:
           SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
         run: python -m scripts.v2_nba_binding_readiness --research-table
+      - name: Bounded dashboard metadata and identifier REST probes
+        if: steps.gate.outputs.authorized == 'true' && steps.gate.outputs.mode == 'dashboard_tables'
+        env:
+          SUPABASE_URL: https://sztsnosjypcokgwpquxx.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.GAME_CAPTURE_SERVICE_ROLE_KEY }}
+        run: python -m scripts.v2_nba_binding_readiness --dashboard-tables

@@ -82,3 +82,9 @@ rollout. The account-specific restriction cause and reset time still require the
 organization Usage/Billing dashboard. A recovery probe should be deliberately
 requested only after there is new evidence the restriction has lifted. Do not
 purchase a plan upgrade or issue extra provider calls to test this gate.
+
+The explicit `dashboard_tables` request mode is separate from the spread-only
+research-table probe. After all three hosted V2 catalog preflights pass and
+recovery is confirmed, it performs a bounded metadata read and two bounded
+identifier reads from the expanded and aligned receipt tables, stopping on
+any failure. No odds, storage writes or private identifiers in logs.

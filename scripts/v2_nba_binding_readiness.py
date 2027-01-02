@@ -5,6 +5,9 @@ import os
 import re
 import sys
 import urllib.request
+import uuid
+from scripts.v2_nba_private_receipts import ReceiptTransport
+from scripts.v2_nba_release_readiness import PATHS
 from scripts.propline_provider import stamp
 from scripts.propline_store import PrivateStore
 from scripts.v2_nba_ats_audit import safe_failure
@@ -47,12 +50,48 @@ def probe(store,check_table=False,clock=lambda:dt.datetime.now(dt.timezone.utc))
     return {"status":"REST_AVAILABLE_FRESH_BOARD" if board_fresh else "REST_AVAILABLE_BOARD_MISSING_OR_STALE",
             "rest_verified":True,"research_table_read_verified":bool(check_table),
             "board_fresh":board_fresh,"db_reads":reads,"db_writes":0,"provider_requests":0,"promotion":False}
+class DashboardProbeStore(ReceiptTransport):
+    """Byte-bounded, fixed-path GET only; no raw feed or credentials in logs."""
+    def bounded_request(self,path,data=None,*,limit):
+        if path not in (MANIFEST,*(p for p,_ in PATHS)) or data is not None or limit!=2048:
+            raise ValueError("Invalid dashboard readiness request")
+        return super().bounded_request(path,limit=limit)
+    def _request(self,path):
+        return self.bounded_request(path,limit=2048)
+
+def dashboard_probe(store,clock=lambda:dt.datetime.now(dt.timezone.utc)):
+    """One manifest and two identifier reads, stopping on any error.
+
+    Only the explicitly authorized dashboard request may run this after
+    authenticated management catalog checks. Never read payloads or odds.
+    """
+    out=probe(store,clock=clock)
+    if not out["board_fresh"]:
+        raise ValueError("Fresh board required before private table probe")
+    for path,key in PATHS:
+        rows=store._request(path)
+        if not isinstance(rows,list) or len(rows)>1:
+            raise ValueError("Malformed identifier response")
+        for r in rows:
+            if not isinstance(r,dict) or set(r)!={key} or not isinstance(r[key],str):
+                raise ValueError("Malformed identifier response")
+            if key=="capture_id" and str(uuid.UUID(r[key]))!=r[key]:
+                raise ValueError("Invalid capture ID")
+            if key=="receipt_digest" and not re.fullmatch(r"[a-f0-9]{64}",r[key]):
+                raise ValueError("Invalid receipt digest")
+        out["db_reads"]+=1
+    return {**out,"status":"PRIVATE_DASHBOARD_TABLE_REST_VERIFIED",
+            "expanded_rest_verified":True,"aligned_rest_verified":True}
+
 def main():
     try:
-        if len(sys.argv)>2 or len(sys.argv)==2 and sys.argv[1]!="--research-table":
+        if len(sys.argv)>2 or len(sys.argv)==2 and sys.argv[1] not in ("--research-table","--dashboard-tables"):
             raise ValueError("Invalid audit input")
-        store=ReadOnlyProbeStore(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY",""))
-        out=probe(store,check_table=len(sys.argv)==2)
+        args=(os.environ.get("SUPABASE_URL",""),os.environ.get("SUPABASE_SERVICE_ROLE_KEY",""))
+        if len(sys.argv)==2 and sys.argv[1]=="--dashboard-tables":
+            out=dashboard_probe(DashboardProbeStore(*args))
+        else:
+            out=probe(ReadOnlyProbeStore(*args),check_table=len(sys.argv)==2)
         print("NBA_BINDING_REST_READINESS",json.dumps(out,separators=(",",":")))
     except Exception as exc:
         print("NBA_BINDING_REST_READINESS",json.dumps({"status":safe_failure(exc),"rest_verified":False,"provider_requests":0,"promotion":False},separators=(",",":")))

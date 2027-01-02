@@ -26,7 +26,7 @@ def authorize(request, *, changed, ref, attempt, now):
         return False
     if not isinstance(request, dict) or set(request) != {"schema", "request_id", "mode", "issued_at", "expires_at"}:
         return False
-    if request["schema"] != "nba-rest-probe-request-v1" or not isinstance(request["request_id"], str) or not ID.fullmatch(request["request_id"]) or request["mode"] not in ("metadata", "research_table"):
+    if request["schema"] != "nba-rest-probe-request-v1" or not isinstance(request["request_id"], str) or not ID.fullmatch(request["request_id"]) or request["mode"] not in ("metadata", "research_table", "dashboard_tables"):
         return False
     try:
         start, end = map(parse_time, (request["issued_at"], request["expires_at"]))

@@ -366,3 +366,18 @@ The raw provider snapshot digest binds game markets as well as prop markets. The
 Verified slot research also includes a separate bounded game-only ticket pool (moneyline, spread, total) alongside player-containing combinations. Both share the same capture, overall ticket limit, and evidence validation; same-game game-only probabilities require a verified frozen score distribution. Multi-game and mixed combinations remain bounds-only, absent evidence stays held, and no combined price or payout EV is inferred. No additional provider or hosted read/write is enabled by this change.
 
 The default private publication now covers all three formats in a single bounded evaluation: two-leg same-game, two-leg multi-game, and three-leg mixed research. Game-only and player-containing families are interleaved across formats within the existing 64-ticket research and 20-ticket projection limits. An explicit kind and valid leg count remain supported; `ALL` uses the default 2/2/3 policy. One captured board, one evidence batch, one private projection, no additional provider/storage requests. Absence of valid candidates or evidence is never filled with invented tickets.
+
+## Secret-backed hosted dashboard identifier verification
+
+After the three **actual hosted** catalog preflights verify and the restriction
+has lifted, the existing intentional request file also supports the explicit
+`dashboard_tables` mode. It runs on the tested V2 branch, through the same
+first-attempt, exact-file, expiry gate; never on a regular push or rerun.
+This mode uses the existing secret-bearing runner, then checks one fresh
+metadata manifest and reads at most one non-quote identifier from each of
+the expanded and aligned tables in the same session. Responses are capped at
+2 KiB per read, no identifier values are logged, no writes or provider calls
+are permitted, and the first failure or stale board stops the session. A
+successful run is valid fresh REST proof for the request commit; it does not
+prove browser owner access, live cross-book coverage, or model calibration.
+Do not use this mode until catalog and initial recovery checks are complete.

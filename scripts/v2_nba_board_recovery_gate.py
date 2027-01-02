@@ -8,7 +8,7 @@ import subprocess
 REPO="jar647/Td-lab"
 BRANCH="prop-shop-v2"
 WORKFLOW=".github/workflows/v2-nba-live-rest-probe.yml"
-PROBES={"One bounded metadata-only REST probe","Explicit post-schema identifier-only REST probe"}
+PROBES={"One bounded metadata-only REST probe","Explicit post-schema identifier-only REST probe","Bounded dashboard metadata and identifier REST probes"}
 MAX_AGE=dt.timedelta(minutes=15)
 MAX_RUNS=12
 

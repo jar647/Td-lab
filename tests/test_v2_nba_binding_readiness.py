@@ -54,3 +54,39 @@ class ReadOnlyTransportTest(unittest.TestCase):
     def test_redirect_is_denied(self):
         from scripts.v2_nba_binding_readiness import NoRedirect
         self.assertIsNone(NoRedirect().redirect_request(None,None,302,"redirect",{},"https://example.invalid"))
+
+class DashboardReadinessTest(unittest.TestCase):
+    def test_reads_only_fresh_manifest_and_two_identifiers(self):
+        from scripts.v2_nba_binding_readiness import dashboard_probe,MANIFEST,PATHS
+        capture="10000000-0000-4000-8000-000000000001";digest="a"*64
+        s=Store([manifest(),[{"capture_id":capture}],[{"receipt_digest":digest}]])
+        r=dashboard_probe(s,clock=lambda:NOW)
+        self.assertEqual(r["status"],"PRIVATE_DASHBOARD_TABLE_REST_VERIFIED")
+        self.assertEqual(s.calls,[MANIFEST,*(p for p,_ in PATHS)])
+        self.assertEqual((r["db_reads"],r["db_writes"],r["provider_requests"]),(3,0,0))
+        self.assertTrue(r["expanded_rest_verified"] and r["aligned_rest_verified"])
+        self.assertNotIn(capture,json.dumps(r));self.assertNotIn(digest,json.dumps(r))
+        self.assertFalse(r["promotion"])
+    def test_first_failure_or_stale_board_stops(self):
+        from scripts.v2_nba_binding_readiness import dashboard_probe
+        for responses,n,exc in (([StoreUnavailable("HTTP 402")],1,StoreUnavailable),
+           ([manifest(6)],1,ValueError),([manifest(),StoreUnavailable("HTTP 402")],2,StoreUnavailable),
+           ([manifest(),[{"capture_id":"bad","payload":"private"}]],2,ValueError),
+           ([manifest(),[],[{"receipt_digest":"bad"}]],3,ValueError)):
+            s=Store(responses)
+            with self.assertRaises(exc):dashboard_probe(s,clock=lambda:NOW)
+            self.assertEqual(len(s.calls),n)
+    def test_transport_is_fixed_allowlist_bounded_and_no_writes(self):
+        import io
+        from scripts.v2_nba_binding_readiness import DashboardProbeStore,MANIFEST,PATHS
+        from scripts.propline_store import PROJECT_URL
+        calls=[]
+        def opener(req,timeout):
+            calls.append(req);return io.BytesIO(b"[]")
+        s=DashboardProbeStore(PROJECT_URL,"synthetic-key",opener)
+        for path,data,limit in (("other_table",None,2048),(PATHS[0][0],[],2048),(MANIFEST,None,50000)):
+            with self.assertRaises(ValueError):s.bounded_request(path,data,limit=limit)
+        self.assertEqual(calls,[])
+        for path in (MANIFEST,*(p for p,_ in PATHS)):self.assertEqual(s._request(path),[])
+        self.assertEqual(len(calls),3)
+        self.assertTrue(all(r.get_method()=="GET" and r.data is None for r in calls))

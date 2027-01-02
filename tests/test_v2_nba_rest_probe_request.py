@@ -11,6 +11,8 @@ class RequestTest(unittest.TestCase):
         self.assertTrue(allowed())
     def test_only_allowed_modes(self):
         self.assertTrue(allowed({**VALID,"mode":"research_table"}))
+        self.assertTrue(allowed({**VALID,"mode":"dashboard_tables"}))
+        self.assertFalse(allowed({**VALID,"mode":"dashboard_tables"},changed={REQUEST,"other"}))
         for mode in ("write","refresh","",None):
             self.assertFalse(allowed({**VALID,"mode":mode}))
     def test_normal_push_never_authorizes(self):

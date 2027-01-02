@@ -42,3 +42,12 @@ class GateTest(unittest.TestCase):
         p=check([run(2,conclusion="failure")],{2:jobs(conclusion="failure")})
         self.assertEqual(p["db_requests"],0);self.assertEqual(p["provider_requests"],0);self.assertFalse(p["promotion"])
         self.assertEqual(set(p),{"status","authorized","db_requests","provider_requests","promotion","proof_run_id"})
+
+    def test_dashboard_combined_probe_is_valid_fresh_proof_only_on_success(self):
+        step={"name":"Bounded dashboard metadata and identifier REST probes","status":"completed",
+              "conclusion":"success","completed_at":"2027-01-01T14:25:00Z"}
+        skipped=[{"name":n,"status":"completed","conclusion":"skipped"} for n in
+                 ("One bounded metadata-only REST probe","Explicit post-schema identifier-only REST probe")]
+        self.assertTrue(check([run()],{1:jobs(steps=skipped+[step])})["authorized"])
+        self.assertFalse(check([run()],{1:jobs(steps=skipped+[{**step,"conclusion":"failure"}])})["authorized"])
+        self.assertFalse(check([run(run_attempt=2)],{1:jobs(steps=skipped+[step])})["authorized"])
