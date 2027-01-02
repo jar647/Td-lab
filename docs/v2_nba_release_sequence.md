@@ -288,3 +288,24 @@ unchanged; no provider request, second write, promotion or automated retry
 is allowed. A synthetic real-bridge regression verifies expiry both while
 the capture itself is still fresh (a quote has aged out) and after the
 capture window ends.
+
+## V2 dashboard preview and report boundary
+
+`nba-v2.html` is the separate NBA V2 market comparison page, linked from
+the development NBA page. The existing NBA tools remain reachable and are
+explicitly labeled as existing tools. The page consumes only the aggregate
+`data/nba-v2-coverage.json` contract. The committed initial state is
+`WAITING_FOR_LIVE_PILOT`; absent evidence is shown as unknown, never zero
+or a fictitious successful run. No raw price, player name, event ID or ticket
+is exposed and refresh is a static report read, not a provider/REST call.
+
+A successful real `run_verified_slot_pilot` now returns an allowlisted
+`dashboard_report` derived from its exact archive coverage; the private
+research result remains private. Only an authorized operator may publish
+that report after verifying a real (not synthetic) live run, never the
+whole returned pilot object. The recorded time describes the coverage
+observation, not a claim that prices are presently available. The report
+validates all eleven markets, five book keys and count identities on both
+producer and browser. No automatic publication, promotion, betting picks
+or changes to NFL. This is a new V2 coverage UI and report boundary,
+not the final private recommendation endpoint or completed V2 launch.
