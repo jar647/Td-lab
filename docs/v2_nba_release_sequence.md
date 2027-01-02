@@ -309,3 +309,21 @@ validates all eleven markets, five book keys and count identities on both
 producer and browser. No automatic publication, promotion, betting picks
 or changes to NFL. This is a new V2 coverage UI and report boundary,
 not the final private recommendation endpoint or completed V2 launch.
+
+## Full-market verified-slot research
+
+The original three props must not disappear when the expanded capture is
+enabled. The verified replacement-slot handoff now selects all eleven
+supported markets for research; core P/R/A rows are normalized from the
+exact original raw board, whose source digest has been authenticated against
+the expanded receipt. Expanded rows must match that receipt, and exact game
+markets retain their existing separate checks. The core database writer
+still stores its original P/R/A rows; this does not claim a content readback
+of that core table. The supplied-snapshot expanded-only helper maintains its
+existing default. A core-only call incorrectly paired with an expanded
+receipt still holds. No extra provider request, database read or write is
+introduced, and every market still needs verified independent settlement,
+synchronized peers and aligned pregame evidence. A real-bridge synthetic
+test proves that a core points ticket and an expanded PRA ticket are both
+evaluated in the same research run without duplicate player legs. Tampering
+even with a core row invalidates the full source binding.

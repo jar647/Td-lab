@@ -8,6 +8,7 @@ existing independent research and settlement gates. No new odds or AI calls.
 from copy import deepcopy
 from datetime import datetime, timezone
 from scripts.v2_nba_expanded_capture import EXPANDED, ExpandedCaptureSession
+from scripts.v2_nba_prop_markets import SUPPORTED_PROP_MARKETS
 from scripts.v2_nba_slot_coverage import coverage
 from scripts.v2_nba_dashboard_report import build_report
 from scripts.v2_nba_expanded_slot import ExpandedSlot
@@ -51,7 +52,7 @@ def run_verified_slot_pilot(slot,*,verified_settlement,evidence,game_receipt=Non
     coverage_report=coverage(snapshot,archive,now)
     research=run_prop_parlays(snapshot,captured_at,capture_id,
         verified_settlement=verified_settlement,evidence=evidence,game_receipt=game_receipt,
-        game_publication=game_publication,legs=legs,kind=kind,prop_markets=EXPANDED,
+        game_publication=game_publication,legs=legs,kind=kind,prop_markets=SUPPORTED_PROP_MARKETS,
         expanded_archive=archive,ticket_quotes=ticket_quotes,clock=clock)
     result={"status":"RESEARCH_ONLY","capture_status":"PRIVATE_EXPANDED_CAPTURE_VERIFIED",
             "research":research,"coverage":coverage_report,"provider_requests":0,"db_requests":0,"plays":[],"promotion":False}

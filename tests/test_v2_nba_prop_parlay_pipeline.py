@@ -311,3 +311,54 @@ class PropParlayTests(unittest.TestCase):
             t=self.run_sgp(ticket_quotes=quotes)["tickets"][0]
             self.assertEqual(t["quote_status"],"INVALID_OR_AMBIGUOUS_COMBINED_QUOTE")
             self.assertIsNone(t["diagnostics"])
+
+
+    def test_verified_slot_research_includes_core_and_expanded_markets(self):
+        from unittest.mock import patch
+        from scripts.v2_nba_expanded_pilot import run_verified_slot_pilot
+        from scripts.v2_nba_expanded_slot import ExpandedSlot
+        from scripts.v2_nba_expanded_capture import ExpandedCaptureSession
+        from scripts.v2_nba_research_pipeline import run_capture
+        from scripts.v2_nba_prop_markets import SUPPORTED_PROP_MARKETS
+        from test_v2_nba_expanded_capture import Transport,PROOF,ID
+        expanded="player_points_rebounds_assists"
+        for b in self.board[0]["bookmakers"]:
+            market=deepcopy(b["markets"][1]);market["key"]=expanded
+            b["markets"].append(market)
+        scope=SettlementScope(self.policy.rule_id,self.policy.rules+tuple(
+            PairRule(b["key"],expanded,"test","test",self.policy.rule_id,self.policy.rule_id,
+                     NOW-timedelta(hours=1),NOW+timedelta(hours=1)) for b in self.board[0]["bookmakers"]))
+        script=NODE.replace("const receipt=sealAligned(game,roster,m,analysis,started,started+1000);",
+          """const r=fill(i=>[6,4,0,3][i]),a=fill(i=>[7,2,0,4][i]);
+          analysis.rows.push({...row,market:'rebounds',samples:r},{...row,market:'assists',samples:a},
+           {...row,market:'PRA',samples:samples.map((v,i)=>v+r[i]+a[i])});
+          const receipt=sealAligned(game,roster,m,analysis,started,started+1000,['player_points','player_points_rebounds_assists']);""")
+        x=subprocess.run(["node","-e",script],input=json.dumps({"tip":self.tip,"now":NOW.isoformat()}),text=True,capture_output=True,check=True)
+        evidence=json.loads(x.stdout)
+        transport=Transport();session=ExpandedCaptureSession(transport,lambda:PROOF,clock=lambda:NOW)
+        self.assertEqual(session.publish(self.board,self.capture,ID)["stored_pairs"],4)
+        archive=session.verified_receipt();slot=ExpandedSlot(session,lambda:{})
+        with patch.object(slot,"verified_snapshot",return_value=(self.board,archive)):
+            result=run_verified_slot_pilot(slot,verified_settlement=scope,evidence=[evidence],clock=lambda:NOW)
+        research=result["research"]
+        coverage=research["prop_market_coverage"]
+        self.assertEqual(set(coverage),set(SUPPORTED_PROP_MARKETS))
+        for market in ("player_points",expanded):
+            self.assertEqual(coverage[market],dict(paired=4,settlement_approved=4,fresh=4,candidate_sides=1))
+        self.assertEqual(research["archived_expanded_pairs"],4)
+        self.assertEqual(research["eligible_combinations"],2)
+        self.assertEqual(len(research["tickets"]),2)
+        for t in research["tickets"]:
+            self.assertEqual(t["joint_status"],"ALIGNED_RESEARCH_VERIFIED")
+            self.assertEqual(sum(q.contract.market.startswith("player_") for q in t["legs"]),1)
+        players={q.contract.market for t in research["tickets"] for q in t["legs"] if q.contract.market.startswith("player_")}
+        self.assertEqual(players,{"player_points",expanded})
+        self.assertEqual(result["provider_requests"],0)
+        self.assertEqual(result["db_requests"],0)
+        self.assertEqual(len(transport.calls),1)
+        self.assertFalse(result["promotion"]);self.assertEqual(result["plays"],[])
+        tampered=deepcopy(self.board)
+        tampered[0]["bookmakers"][0]["markets"][1]["outcomes"][0]["price"]=125
+        held=run_capture(tampered,self.capture,ID,verified_settlement=scope,
+            prop_markets=SUPPORTED_PROP_MARKETS,expanded_archive=archive,clock=lambda:NOW)
+        self.assertEqual(held["reason"],"EXPANDED_ARCHIVE_UNVERIFIED")

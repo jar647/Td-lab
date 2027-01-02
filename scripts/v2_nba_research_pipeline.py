@@ -70,7 +70,7 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
     event_ids = [str(e.get("id", "")) for e in board]
     if any(not e.isdigit() for e in event_ids) or len(set(event_ids)) != len(event_ids):
         return blocked("INVALID_OR_AMBIGUOUS_EVENT")
-    if expanded_archive is not None and not set(selected)<=set(EXPANDED):
+    if expanded_archive is not None and not set(selected).intersection(EXPANDED):
         return blocked("EXPANDED_ARCHIVE_SCOPE_MISMATCH")
     try:
         rows, rejected = normalize(board, captured_at, receipt_id, prop_markets=selected)
@@ -79,9 +79,16 @@ def run_capture(board, captured_at, receipt_id, *, verified_settlement,
                 archived=bind_archive(board,captured_at,receipt_id,expanded_archive,now)
             except (ValueError,TypeError,KeyError,AttributeError,OverflowError):
                 return blocked("EXPANDED_ARCHIVE_UNVERIFIED")
-            rows=[r for r in archived if r["market"] in selected]
+            # bind_archive verifies the digest of the *entire* original
+            # provider board. Keep the selected core rows normalized from
+            # those exact bytes; use only authenticated archive rows for
+            # expanded markets. Never confuse core normalization with an
+            # independent readback of stored core database rows.
+            core_rows=[r for r in rows if r["market"] in CORE_PROP_MARKETS]
+            expanded_rows=[r for r in archived if r["market"] in selected]
+            rows=core_rows+expanded_rows
             out["expanded_archive_status"]="EXACT_EXPANDED_SNAPSHOT_VERIFIED"
-            out["archived_expanded_pairs"]=len(rows)
+            out["archived_expanded_pairs"]=len(expanded_rows)
         for m,n in Counter(r['market'] for r in rows).items():out['prop_market_coverage'][m]['paired']=n
         # Match the existing NBA capture window, without pulling another board.
         game_board = [e for e in board if (tip := stamp(e.get("commence_time")))
